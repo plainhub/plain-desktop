@@ -1,7 +1,8 @@
 import { isPairingActive } from '@/lib/device/pairing'
 import { isLocalMode } from '@/lib/device/local-mode'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import emitter from '@/plugins/eventbus'
 import toast from '@/components/toaster'
@@ -17,9 +18,10 @@ export function useAppSocket() {
   const { t } = useI18n()
   document.title = 'PlainApp'
 
-  const wsStatus = ref('')
+  const route = useRoute()
+  const connected = ref<boolean | null>(null)
+  const showDisconnectBanner = computed(() => route.name !== 'login' && connected.value === false)
   const tapPhoneMessage = ref('')
-  let clearStatusTimer: ReturnType<typeof setTimeout> | undefined
   let stopPeerUpdates: (() => void) | undefined
   let disposed = false
   let stopPrefsChanges: (() => void) | undefined
@@ -29,21 +31,6 @@ export function useAppSocket() {
 
   const closeTapPhone = () => {
     tapPhoneMessage.value = ''
-  }
-
-  function handleOpen() {
-    if (clearStatusTimer) clearTimeout(clearStatusTimer)
-    clearStatusTimer = setTimeout(() => {
-      wsStatus.value = ''
-    }, 2000)
-  }
-
-  function setDisconnected() {
-    if (clearStatusTimer) {
-      clearTimeout(clearStatusTimer)
-      clearStatusTimer = undefined
-    }
-    wsStatus.value = 'closed'
   }
 
   const stopSubscriptions: (() => void)[] = []
@@ -112,21 +99,19 @@ export function useAppSocket() {
         else stopPeerUpdates = stop
       }).catch(console.error)
     }
-    stopConnection = graphqlSubscriptions.onConnectionChange((connected) => {
-      if (connected === null) wsStatus.value = ''
-      else if (connected) handleOpen()
-      else setDisconnected()
+    stopConnection = graphqlSubscriptions.onConnectionChange(status => {
+      if (status === false && connected.value === null) return
+      connected.value = status
     })
   })
 
   onUnmounted(() => {
     disposed = true
-    clearTimeout(clearStatusTimer)
     stopConnection?.()
     stopPeerUpdates?.()
     stopPrefsChanges?.()
     stopHttpStatus?.()
   })
 
-  return { wsStatus, tapPhoneMessage, closeTapPhone }
+  return { showDisconnectBanner, tapPhoneMessage, closeTapPhone }
 }

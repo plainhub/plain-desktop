@@ -4,6 +4,7 @@ const mock = vi.hoisted(() => ({
   mounted: [] as Array<() => void>,
   unmounted: [] as Array<() => void>,
   listeners: new Map<string, (value: any) => void>(),
+  route: { name: 'home' },
   emit: vi.fn(),
   changeColor: vi.fn(),
   getCurrentMode: vi.fn(),
@@ -14,10 +15,15 @@ vi.mock('vue', async original => ({
   onMounted: (fn: () => void) => mock.mounted.push(fn),
   onUnmounted: (fn: () => void) => mock.unmounted.push(fn),
 }))
+vi.mock('vue-router', async () => {
+  const { reactive } = await import('vue')
+  mock.route = reactive(mock.route)
+  return { useRoute: () => mock.route }
+})
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (value: string) => value }) }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {
   subscribe: (name: string, handler: (value: any) => void) => { mock.listeners.set(name, handler); return () => mock.listeners.delete(name) },
-  onConnectionChange: (handler: (value: boolean) => void) => { mock.listeners.set('connection', handler); return () => mock.listeners.delete('connection') },
+  onConnectionChange: (handler: (value: boolean | null) => void) => { mock.listeners.set('connection', handler); return () => mock.listeners.delete('connection') },
 } }))
 vi.mock('@/plugins/eventbus', () => ({ default: { emit: mock.emit, on: vi.fn() } }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
@@ -32,6 +38,7 @@ vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => false }))
 import { useAppSocket } from '../../src/hooks/app-socket'
 
 beforeEach(() => {
+  mock.route.name = 'home'
   mock.mounted.length = 0
   mock.unmounted.length = 0
   mock.listeners.clear()
@@ -46,18 +53,28 @@ beforeEach(() => {
 })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 
-it('uses GraphQL connection status and releases listeners on unmount', async () => {
+it('only shows a disconnect after the current session has established a connection', () => {
   const state = useAppSocket()
   mock.mounted.forEach(fn => fn())
-  mock.listeners.get('connection')!(false)
-  expect(state.wsStatus.value).toBe('closed')
-  mock.listeners.get('connection')!(true)
-  mock.listeners.get('connection')!(false)
-  await vi.advanceTimersByTimeAsync(2000)
-  expect(state.wsStatus.value).toBe('closed')
-  mock.listeners.get('connection')!(true)
-  await vi.advanceTimersByTimeAsync(2000)
-  expect(state.wsStatus.value).toBe('')
+  const connection = mock.listeners.get('connection')!
+  connection(false)
+  expect(state.showDisconnectBanner.value).toBe(false)
+  connection(true)
+  connection(false)
+  expect(state.showDisconnectBanner.value).toBe(true)
+  connection(false)
+  expect(state.showDisconnectBanner.value).toBe(true)
+  mock.route.name = 'login'
+  expect(state.showDisconnectBanner.value).toBe(false)
+  connection(null)
+  mock.route.name = 'home'
+  connection(false)
+  expect(state.showDisconnectBanner.value).toBe(false)
+  connection(true)
+  connection(false)
+  expect(state.showDisconnectBanner.value).toBe(true)
+  connection(true)
+  expect(state.showDisconnectBanner.value).toBe(false)
   mock.unmounted.forEach(fn => fn())
   expect(mock.listeners.size).toBe(0)
 })

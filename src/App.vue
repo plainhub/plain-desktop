@@ -1,5 +1,5 @@
 <template>
-  <div v-if="wsStatus" class="top-error">
+  <div v-if="showDisconnectBanner" class="top-error">
     {{ $t('fix_disconnect_tips') }}
   </div>
   <router-view />
@@ -44,7 +44,7 @@ else watch(managedPeerFailure, async (failure) => {
   }
 })
 
-const { wsStatus, tapPhoneMessage, closeTapPhone } = useAppSocket()
+const { showDisconnectBanner, tapPhoneMessage, closeTapPhone } = useAppSocket()
 useAppSubscriptions()
 // Initialize the device pairing listener (and global incoming-request modal) early
 // so pairing requests are handled even if the user never opens the Nearby modal.
