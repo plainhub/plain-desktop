@@ -14,6 +14,8 @@ export default {
   create_folder: 'கோப்பகம் உருவாக்கு',
   upload_files: 'கோப்புகளை பதிவேற்று',
   upload_folder: 'கோப்பகம் பதிவேற்று',
+  choose_another_folder: 'வேறு கோப்புறையைத் தேர்வுசெய்…',
+  browser_default: 'உலாவியின் இயல்புநிலை',
   save_to: 'இங்கே சேமி',
   save_location: 'சேமிக்கும் இடம்',
   upload: 'பதிவேற்று',

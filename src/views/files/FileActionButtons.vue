@@ -4,19 +4,7 @@
       <v-icon-button v-tooltip="$t('download')" class="sm" @click.stop="downloadDir(item.path)">
         <i-material-symbols:download-rounded />
       </v-icon-button>
-      <v-dropdown v-if="!inZip" v-model="uploadMenuVisible">
-        <template #trigger>
-          <v-icon-button v-tooltip="$t('upload')" class="sm">
-            <i-material-symbols:upload-rounded />
-          </v-icon-button>
-        </template>
-        <div class="dropdown-item" @click.stop="uploadFiles(item.path); uploadMenuVisible = false">
-          {{ $t('upload_files') }}
-        </div>
-        <div class="dropdown-item" @click.stop="uploadDir(item.path); uploadMenuVisible = false">
-          {{ $t('upload_folder') }}
-        </div>
-      </v-dropdown>
+      <TransferDropdown v-if="!inZip" mode="upload" small :destination="item.path" @first="uploadFiles(item.path)" @second="uploadDir(item.path)" />
     </template>
     <template v-else>
       <v-icon-button v-tooltip="$t('download')" class="sm" @click.stop="downloadFile(item.path)">
@@ -79,6 +67,7 @@
 </template>
 
 <script setup lang="ts">
+import TransferDropdown from '@/components/TransferDropdown.vue'
 import { ref } from 'vue'
 import type { IFile } from '@/lib/file'
 
@@ -108,7 +97,6 @@ const emit = defineEmits<{
   addToFavorites: [item: IFile]
 }>()
 
-const uploadMenuVisible = ref(false)
 const infoMenuVisible = ref(false)
 const actionsMenuVisible = ref(false)
 

@@ -14,6 +14,8 @@ export default {
   create_folder: 'Crear carpeta',
   upload_files: 'Cargar archivos',
   upload_folder: 'Cargar carpeta',
+  choose_another_folder: 'Elegir otra carpeta…',
+  browser_default: 'Predeterminado del navegador',
   save_to: 'Guardar en',
   save_location: 'Ubicación de guardado',
   upload: 'Cargar',

@@ -15,6 +15,8 @@ export default {
   create_folder: '建立資料夾',
   upload_files: '上傳檔案',
   upload_folder: '上傳資料夾',
+  choose_another_folder: '選擇其他資料夾…',
+  browser_default: '瀏覽器預設',
   save_to: '儲存至',
   save_location: '儲存位置',
   upload: '上傳',

@@ -2,44 +2,57 @@
   <v-icon-button v-if="single" v-tooltip="$t('download')" :loading="loading" @click.stop="$emit('download')">
     <i-material-symbols:download-rounded />
   </v-icon-button>
-  <v-dropdown v-else v-model="menuVisible">
-    <template #trigger>
-      <v-icon-button v-tooltip="$t('download')" :loading="loading">
-        <i-material-symbols:download-rounded />
-      </v-icon-button>
-    </template>
-    <div class="context-menu">
-      <div class="dropdown-item" @click="choose('download-each')">
-        <i-material-symbols:download-rounded class="dropdown-item-icon" />
-        {{ $t('download_individually') }}
-      </div>
-      <div class="dropdown-item" @click="choose('download-zip')">
-        <i-material-symbols:folder-zip-outline-rounded class="dropdown-item-icon" />
-        {{ $t('download_as_zip') }}
-      </div>
-    </div>
-  </v-dropdown>
+  <TransferDropdown v-else mode="download" :loading="loading"
+    :destination="destination" :editable="editable" :folders="folders"
+    @select="selectFolder" @open="loadFolders"
+    @first="$emit('download-each')" @second="$emit('download-zip')" :choose-directory="editDirectory"
+  />
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import TransferDropdown from '@/components/TransferDropdown.vue'
+import { browserDirectories, selectBrowserDirectory, canPickDownloadDirectory, pickBrowserDownloadDirectory, restoreDownloadDirectory } from '@/lib/browser-download-directory'
+import { showActionError } from '@/hooks/show-action-error'
+import { desktopDirectories, pickDesktopDirectory, readDesktopDirectories, selectDesktopDirectory } from '@/lib/desktop-download-directories'
 
 defineProps<{
   single: boolean
   loading?: boolean
 }>()
 
-const emit = defineEmits<{
+defineEmits<{
   download: []
   'download-each': []
   'download-zip': []
 }>()
 
-const menuVisible = ref(false)
+const { t } = useI18n()
+const editable = __IS_TAURI__ || canPickDownloadDirectory
+const folders = computed(() => __IS_TAURI__ ? desktopDirectories.value : browserDirectories.value.map(folder => folder.name))
+const destination = computed(() => folders.value[0] ?? (__IS_TAURI__ ? '' : t('browser_default')))
 
-function choose(event: 'download-each' | 'download-zip') {
-  menuVisible.value = false
-  if (event === 'download-each') emit('download-each')
-  else emit('download-zip')
+async function loadFolders() {
+  try {
+    if (__IS_TAURI__) await readDesktopDirectories()
+    else if (canPickDownloadDirectory) await restoreDownloadDirectory()
+  } catch (error) { showActionError(error) }
+}
+
+async function selectFolder(index: number) {
+  try {
+    if (__IS_TAURI__) await selectDesktopDirectory(desktopDirectories.value[index])
+    else await selectBrowserDirectory(browserDirectories.value[index])
+  } catch (error) { showActionError(error) }
+}
+
+async function editDirectory() {
+  try {
+    return __IS_TAURI__ ? await pickDesktopDirectory() : await pickBrowserDownloadDirectory()
+  } catch (error) {
+    showActionError(error)
+    return false
+  }
 }
 </script>

@@ -15,6 +15,8 @@ export default {
   create_folder: '创建目录',
   upload_files: '上传文件',
   upload_folder: '上传目录',
+  choose_another_folder: '选择其他文件夹…',
+  browser_default: '浏览器默认',
   save_to: '保存到',
   save_location: '保存位置',
   upload: '上传',

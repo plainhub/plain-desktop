@@ -7,7 +7,6 @@ import VTextButton from '@/components/base/VTextButton.vue'
 import VFilledButton from '@/components/base/VFilledButton.vue'
 import VModal from '@/components/base/VModal.vue'
 import VCircularProgress from '@/components/base/VCircularProgress.vue'
-import { popModal } from '@/components/modal'
 import type { DirectoryPickerVolume } from '@/hooks/directory-picker'
 import tooltip from '@/plugins/tooltip'
 
@@ -18,7 +17,7 @@ vi.mock('@/hooks/recent-selected-dirs', () => ({
   useRecentSelectedDirs: () => ({ recentDirs: ref(mock.recents), remember: mock.remember }),
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
-vi.mock('@/components/modal', () => ({ Modal: { EVENT_PROMPT: 'prompt' }, popModal: vi.fn() }))
+vi.mock('@/components/modal', () => ({ Modal: { EVENT_PROMPT: 'prompt' } }))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -100,7 +99,7 @@ it('opens recent directories for review before confirmation and preserves cancel
   bindings.chooseCurrent()
   expect(selected).toHaveBeenCalledExactlyOnceWith('/media/archive/Backups')
   bindings.cancel()
-  expect(popModal).toHaveBeenCalledOnce()
+  expect(selected).toHaveBeenLastCalledWith(undefined)
   expect(mock.remember).toHaveBeenCalledExactlyOnceWith('/media/archive/Backups')
 })
 

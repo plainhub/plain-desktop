@@ -15,6 +15,8 @@ export default {
   create_folder: 'Create folder',
   upload_files: 'Upload files',
   upload_folder: 'Upload folder',
+  choose_another_folder: 'Choose another folder…',
+  browser_default: 'Browser default',
   save_to: 'Save to',
   save_location: 'Save location',
   upload: 'Upload',

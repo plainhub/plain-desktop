@@ -14,6 +14,8 @@ export default {
   create_folder: 'Créer un dossier',
   upload_files: 'Télécharger des fichiers',
   upload_folder: 'Télécharger un dossier',
+  choose_another_folder: 'Choisir un autre dossier…',
+  browser_default: 'Par défaut du navigateur',
   save_to: 'Enregistrer dans',
   save_location: 'Emplacement de sauvegarde',
   upload: 'Télécharger',

@@ -154,8 +154,8 @@ const {
   selectedIdSet, shiftEffectingIdSet,
   downloadItems, downloadItemsEach, downloadFile, trashLoading, trash, restoreLoading, restore,
   gotoPage, onChangePageSize, getQuery, sort, handleMouseOverMode,
-  uploadFilesClick, uploadDirClick, dropFiles2,
-  uploadDir, uploadDirEditable, editUploadDir,
+  dropFiles2,
+  uploadMenu,
 } = mp
 
 const { noMore, sentinel, isGroupMode, scrollMode, groupedItems, setupSentinelObserver, teardownObserver, prefetchNext } = useGroupedScroll({
@@ -215,7 +215,7 @@ const actionsProps = useMediaPageActions({
   sortBy: videoSortBy,
   sortItems,
   onSort: sort,
-  upload: { dir: uploadDir, editable: uploadDirEditable, onUploadFiles: uploadFilesClick, onUploadDir: uploadDirClick, onEditDir: editUploadDir },
+  upload: uploadMenu,
   view: { cardView: videosCardView, hide: isGroupMode, onUpdateCardView: (v: boolean) => { videosCardView.value = v } },
   options: {
     show: true,

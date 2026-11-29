@@ -489,6 +489,7 @@ declare module 'vue' {
     ThemeChanger: typeof import('./src/components/ThemeChanger.vue')['default']
     TokenSearchField: typeof import('./src/components/TokenSearchField.vue')['default']
     TouchPhone: typeof import('./src/components/base/TouchPhone.vue')['default']
+    TransferDropdown: typeof import('./src/components/TransferDropdown.vue')['default']
     UIModeToggleButton: typeof import('./src/components/UIModeToggleButton.vue')['default']
     UploadBatchTaskItem: typeof import('./src/components/UploadBatchTaskItem.vue')['default']
     UploadFailedList: typeof import('./src/components/UploadFailedList.vue')['default']

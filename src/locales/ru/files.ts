@@ -14,6 +14,8 @@ export default {
   create_folder: 'Создать папку',
   upload_files: 'Загрузить файлы',
   upload_folder: 'Загрузить папку',
+  choose_another_folder: 'Выбрать другую папку…',
+  browser_default: 'По умолчанию в браузере',
   save_to: 'Сохранить в',
   save_location: 'Место сохранения',
   upload: 'Загрузить',

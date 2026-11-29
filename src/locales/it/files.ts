@@ -14,6 +14,8 @@ export default {
   create_folder: 'Crea cartella',
   upload_files: 'Carica file',
   upload_folder: 'Carica cartella',
+  choose_another_folder: 'Scegli un’altra cartella…',
+  browser_default: 'Predefinita del browser',
   save_to: 'Salva in',
   save_location: 'Posizione di salvataggio',
   upload: 'Carica',

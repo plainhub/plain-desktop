@@ -14,6 +14,8 @@ export default {
   create_folder: 'Criar pasta',
   upload_files: 'Carregar arquivos',
   upload_folder: 'Carregar pasta',
+  choose_another_folder: 'Escolher outra pasta…',
+  browser_default: 'Padrão do navegador',
   save_to: 'Salvar em',
   save_location: 'Local de salvamento',
   upload: 'Carregar',

@@ -1,3 +1,4 @@
+import { readDesktopDirectories } from './desktop-download-directories'
 import { GqlError } from '@/lib/api/gql-error'
 import { getProxyUrl } from '@/lib/api/api'
 import { nativeGraphql, nativeViewScope, type NativeTarget } from '@/lib/api/native-client'
@@ -35,17 +36,17 @@ export async function downloadToDir(url: string, name: string, reference?: Downl
     const { pathname, search } = new URL(url)
     return getProxyUrl(pathname + search)
   })()
-  const { downloadDir } = await import('@tauri-apps/api/path')
+  const [directory] = await readDesktopDirectories()
   if (resource) {
     const scope = await nativeViewScope()
-    return invoke<string>('native_resource_download', { ...resource, scope, directory: await downloadDir(), name })
+    return invoke<string>('native_resource_download', { ...resource, scope, directory, name })
   }
   const response = await nativeGraphql<{
     data?: { copyFileToDirectory: string }
     errors?: Array<{ message: string }>
   }>({
     query: 'mutation($source:String!,$directory:String!,$name:String!){copyFileToDirectory(src:$source,directory:$directory,name:$name)}',
-    variables: { source, directory: await downloadDir(), name },
+    variables: { source, directory, name },
   }, 24 * 60 * 60 * 1000)
   if (response.errors?.length) throw GqlError.fromGraphql(response.errors[0])
   const path = response.data?.copyFileToDirectory

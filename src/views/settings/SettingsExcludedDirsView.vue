@@ -53,7 +53,7 @@ async function save(paths: string[]) {
 }
 
 async function add() {
-  const path = await promptModal<string>(DirectoryPickerModal, {})
+  const path = await promptModal<string | undefined>(DirectoryPickerModal, {})
   if (typeof path === 'string' && path && !directories.value.includes(path)) {
     await save([...directories.value, path])
   }

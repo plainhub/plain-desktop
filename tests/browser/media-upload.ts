@@ -11,7 +11,7 @@ const app = createApp({
     state: { filterTrash: false, checked: false },
     sort: { sortBy: '', items: [], onSort: () => {} },
     hideMoreMenu: true,
-    upload: { dir: path, editable: true, onUploadFiles: () => {}, onUploadDir: () => {}, onEditDir: () => {} },
+    upload: { dir: path, editable: true, onUploadFiles: () => {}, onUploadDir: () => {}, folders: [path, '/fixtures/archive/photos'], load: async () => true, select: async () => {}, chooseDirectory: async () => true },
   }),
 })
 app.provide('isPhone', ref(false))
@@ -22,13 +22,14 @@ app.use(createI18n({ legacy: false, locale: 'en', messages: { en: {
 document.querySelector<HTMLElement>('.v-dropdown-container button')!.click()
 await new Promise(resolve => setTimeout(resolve, 50))
 const menu = document.querySelector<HTMLElement>('.v-dropdown-portal')!
-const destination = menu.querySelector<HTMLElement>('.upload-dest-path')!
-const range = document.createRange()
-range.selectNodeContents(destination)
-const edit = menu.querySelector<HTMLElement>('.upload-dest-edit')!
-const menuRect = menu.getBoundingClientRect()
-document.body.dataset.layout = [menuRect.width, menuRect.left, menuRect.right, innerWidth, range.getClientRects().length, edit.getBoundingClientRect().right].join(',')
-document.body.dataset.result = menuRect.width <= 322 &&
-  menuRect.left >= 16 && menuRect.right <= innerWidth - 16 &&
-  range.getClientRects().length > 1 && destination.textContent === path &&
-  edit.getBoundingClientRect().right <= menuRect.right ? 'pass' : 'fail'
+const destination = menu.querySelector<HTMLElement>('.destination')!
+const pathLabel = destination.querySelector<HTMLElement>('.path')!
+const rows = [...menu.querySelectorAll<HTMLElement>('.dropdown-item')]
+document.body.dataset.result = rows.length === 3 && rows.every(row => row.offsetHeight === 40) &&
+  rows.slice(0, 2).every(row => {
+    const range = document.createRange()
+    range.selectNodeContents(row)
+    return !row.querySelector('svg') && range.getBoundingClientRect().left === destination.querySelector('.label')!.getBoundingClientRect().left
+  }) &&
+  destination.title === path && pathLabel.textContent === path && pathLabel.scrollWidth > pathLabel.clientWidth &&
+  getComputedStyle(pathLabel).whiteSpace === 'nowrap' ? 'pass' : 'fail'

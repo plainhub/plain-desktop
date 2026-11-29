@@ -8,6 +8,8 @@ import { type DataType } from '@/lib/data'
 import { useDragDropUpload, useFileUpload } from '@/hooks/upload'
 import { createBucketUploadTarget, getDefaultUploadDir } from '@/hooks/media-upload'
 import { pickUploadDir } from '@/lib/upload/pick-upload-dir'
+import { useRecentSelectedDirs } from './recent-selected-dirs'
+import { addRecentDirectory } from '@/lib/recent-directories'
 import { useMounts } from '@/hooks/files'
 
 export interface MediaPageUploadOptions {
@@ -44,19 +46,36 @@ export function useMediaPageUpload(options: MediaPageUploadOptions) {
     const bucketDir = uploadTarget.getSelectedBucketDir()
     if (bucketDir) return bucketDir
     const internalPath = mounts.value.find((m) => m.driveType === 'INTERNAL_STORAGE')?.path ?? ''
-    return mainStore.uploadDirs[options.uploadStorageKey] || getDefaultUploadDir(options.dataType, internalPath)
+    return mainStore.uploadDirs[options.uploadStorageKey] || getDefaultUploadDir(options.dataType, internalPath) || tempStore.app.downloadsDir || ''
   })
   const uploadDirEditable = computed(() => !uploadTarget.getSelectedBucketDir())
 
-  async function editUploadDir() {
-    await pickUploadDir({ ...picker, initialPath: uploadDir.value })
-  }
+  const history = useRecentSelectedDirs(false)
+  const uploadMenu = computed(() => {
+    const folders = addRecentDirectory(history.recentDirs.value, uploadDir.value)
+    return {
+      dir: uploadDir.value,
+      editable: uploadDirEditable.value,
+      folders,
+      load: history.load,
+      onUploadFiles: uploadFilesClick,
+      onUploadDir: uploadDirClick,
+      async select(index: number) {
+        const dir = folders[index]
+        picker.setValue(dir)
+        await history.remember(dir)
+      },
+      async chooseDirectory() {
+        return !!await pickUploadDir({ ...picker, initialPath: uploadDir.value })
+      },
+    }
+  })
   function uploadFilesClick() { uploadFiles(uploadDir.value) }
   function uploadDirClick() { doUploadDir(uploadDir.value) }
   function dropFiles2(e: DragEvent) { dropFiles(e, () => Promise.resolve(uploadDir.value || undefined), (file) => options.fileFilter(file.name)) }
 
   return {
     fileInput, dirFileInput, uploadChanged, dirUploadChanged, dropping, fileDragEnter, fileDragLeave,
-    uploadFilesClick, uploadDirClick, dropFiles2, uploadDir, uploadDirEditable, editUploadDir,
+    uploadFilesClick, uploadDirClick, dropFiles2, uploadDir, uploadMenu,
   }
 }

@@ -76,7 +76,7 @@ const canDisable = computed(() => props.volume.indexMode === 'ALLOWLIST' || prop
 const canSave = computed(() => mode.value === 'BLOCKLIST' || (mode.value === 'ALLOWLIST' && draft.value.includedDirs.length > 0))
 
 async function add(field: 'includedDirs' | 'excludedDirs') {
-  const path = await promptModal<string>(DirectoryPickerModal, {
+  const path = await promptModal<string | undefined>(DirectoryPickerModal, {
     initialPath: draft.value.path,
     volume: { mountPoint: props.volume.path, name: props.volumeName },
   })

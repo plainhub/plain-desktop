@@ -5,7 +5,7 @@ const fixture = vi.hoisted(() => ({
   invoke: vi.fn(), graphql: vi.fn(), proxy: vi.fn(), events: [] as string[],
 }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: fixture.invoke }))
-vi.mock('@tauri-apps/api/path', () => ({ downloadDir: async () => '/downloads' }))
+vi.mock('@/lib/desktop-download-directories', () => ({ readDesktopDirectories: async () => ['/downloads'] }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => fixture.local }))
 vi.mock('@/lib/device/client-id', () => ({ getRemoteClientId: () => fixture.local ? '' : '706c6169-89f1-81c6-8bc7-6b67c2ffa178' }))
 vi.mock('@/lib/device/login-peers', () => ({ getLoginPeerRevision: () => 0 }))

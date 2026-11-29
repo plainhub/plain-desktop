@@ -1,0 +1,109 @@
+<template>
+  <v-dropdown v-model="visible" borderless>
+    <template #trigger>
+      <v-icon-button v-tooltip="$t(mode)" :aria-label="$t(mode)" :class="{ sm: small }" :loading="loading">
+        <i-material-symbols:upload-rounded v-if="mode === 'upload'" />
+        <i-material-symbols:download-rounded v-else />
+      </v-icon-button>
+    </template>
+    <div class="transfer-menu" @keydown.esc.stop="back">
+      <template v-if="directoriesOpen">
+        <button ref="backButton" class="dropdown-item" @click="back">
+          <i-material-symbols:arrow-back-rounded />{{ $t('save_to') }}
+        </button>
+        <button v-for="(folder, index) in folders" :key="index" class="dropdown-item" :title="folder" @click="select(index)">
+          <i-material-symbols:folder-outline-rounded />
+          <span class="path"><bdi>{{ folder }}</bdi></span>
+          <i-material-symbols:check-rounded v-if="index === 0 && !!destination" class="trailing" />
+        </button>
+        <button class="dropdown-item" @click="pickDirectory">
+          <i-material-symbols:add-rounded />{{ $t('choose_another_folder') }}
+        </button>
+      </template>
+      <template v-else>
+        <button class="dropdown-item" @click="visible = false; $emit('first')">
+          {{ $t(mode === 'upload' ? 'upload_files' : 'download_individually') }}
+        </button>
+        <button class="dropdown-item" @click="visible = false; $emit('second')">
+          {{ $t(mode === 'upload' ? 'upload_folder' : 'download_as_zip') }}
+        </button>
+        <component :is="editable ? 'button' : 'div'" v-if="destination !== undefined" ref="destinationRow" class="dropdown-item destination" :title="destination" @click="openDestination">
+          <span class="label">{{ $t('save_to') }}</span>
+          <span class="path trailing"><bdi>{{ destination || $t('select_folder') }}</bdi></span>
+          <i-material-symbols:chevron-right-rounded v-if="editable" />
+        </component>
+      </template>
+    </div>
+  </v-dropdown>
+</template>
+
+<script setup lang="ts">
+import { nextTick, ref, watch } from 'vue'
+
+const props = defineProps<{ mode: 'upload' | 'download'; destination?: string; folders?: string[]; editable?: boolean; loading?: boolean; small?: boolean; chooseDirectory?: () => Promise<boolean> }>()
+const emit = defineEmits<{ first: []; second: []; select: [index: number]; open: [] }>()
+const visible = ref(false)
+const directoriesOpen = ref(false)
+const backButton = ref<HTMLButtonElement>()
+const destinationRow = ref<HTMLElement>()
+
+watch(visible, open => {
+  directoriesOpen.value = false
+  if (open) emit('open')
+})
+
+function openDestination() {
+  if (!props.editable) return
+  directoriesOpen.value = true
+  nextTick(() => backButton.value?.focus())
+}
+
+async function pickDirectory() {
+  visible.value = false
+  const chosen = await props.chooseDirectory?.()
+  visible.value = true
+  await nextTick()
+  if (chosen) destinationRow.value?.focus()
+  else openDestination()
+}
+
+function back() {
+  if (!directoriesOpen.value) {
+    visible.value = false
+    return
+  }
+  directoriesOpen.value = false
+  nextTick(() => destinationRow.value?.focus())
+}
+
+function select(index: number) {
+  emit('select', index)
+  back()
+}
+</script>
+
+<style scoped>
+.transfer-menu {
+  box-sizing: border-box;
+  width: min(304px, calc(100vw - 32px));
+  padding: 4px;
+}
+.dropdown-item {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: start;
+}
+button.dropdown-item:hover { background: var(--md-sys-color-surface-variant); }
+.dropdown-item svg { width: 20px; height: 20px; flex: none; }
+.destination { background: var(--md-sys-color-surface-container-high); }
+div.destination { cursor: default; }
+.label { color: var(--md-sys-color-on-surface-variant); }
+.path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: start; }
+.trailing { margin-left: auto; }
+</style>

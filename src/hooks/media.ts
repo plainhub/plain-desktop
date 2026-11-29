@@ -68,7 +68,7 @@ export const useMoveToFolder = (modalId: string) => {
   const onMoveClick = async (type: string, ids: string[], realAllChecked: boolean, query: string) => {
     const q = moveItems(type, ids, realAllChecked, query)
     if (q === undefined) return
-    const destDir = await promptModal<string>(DirectoryPickerModal, {
+    const destDir = await promptModal<string | undefined>(DirectoryPickerModal, {
       title: t('move_to_folder'),
       modalId,
     })

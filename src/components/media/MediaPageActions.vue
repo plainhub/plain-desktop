@@ -1,27 +1,13 @@
 <template>
   <template v-if="placement === 'top'">
-    <v-dropdown v-if="upload && !state.filterTrash && (!isPhone || !state.checked)" v-model="uploadMenu">
-      <template #trigger>
-        <v-icon-button v-tooltip="$t('upload')">
-          <i-material-symbols:upload-rounded />
-        </v-icon-button>
-      </template>
-      <div class="upload-menu-content">
-        <div class="dropdown-item" @click.stop="handleUploadFiles">
-          {{ $t('upload_files') }}
-        </div>
-        <div class="dropdown-item" @click.stop="handleUploadDir">
-          {{ $t('upload_folder') }}
-        </div>
-        <div v-if="upload.onEditDir || upload.dir" class="upload-dest-row">
-          <span class="upload-dest-label">{{ $t('save_to') }}</span>
-          <span class="upload-dest-path" :title="upload.dir || ''">{{ upload.dir || '—' }}</span>
-          <v-icon-button v-if="upload.editable && upload.onEditDir" v-tooltip="$t('edit')" class="upload-dest-edit" @click.stop="handleEditUploadDir">
-            <i-material-symbols:edit-outline-rounded />
-          </v-icon-button>
-        </div>
-      </div>
-    </v-dropdown>
+    <TransferDropdown
+      v-if="upload && !state.filterTrash && (!isPhone || !state.checked)"
+      mode="upload"
+      :destination="upload.dir"
+      :editable="upload.editable" :folders="upload.folders" :choose-directory="upload.chooseDirectory"
+      @open="upload.editable && upload.load()" @select="upload.select"
+      @first="upload.onUploadFiles" @second="upload.onUploadDir"
+    />
 
     <v-dropdown v-if="!state.checked && !hideMoreMenu && !options?.show" v-model="moreMenu">
       <template #trigger>
@@ -103,6 +89,7 @@
 
 <script setup lang="ts">
 import { computed, inject, ref, type Ref } from 'vue'
+import TransferDropdown from '@/components/TransferDropdown.vue'
 import ViewToggleButtons from '@/components/ViewToggleButtons.vue'
 import ViewOptionsPanel from '@/components/media/ViewOptionsPanel.vue'
 import { openModal } from '@/components/modal'
@@ -115,7 +102,7 @@ type GroupByItem = { label: string; value: string }
 type Placement = 'top' | 'secondary'
 type ActionsState = { filterTrash: boolean; checked: boolean }
 type SortConfig = { sortBy: string; items: SortItem[]; onSort: (value: string) => void }
-type UploadConfig = { dir?: string; editable?: boolean; onUploadFiles: () => void; onUploadDir: () => void; onEditDir?: () => void }
+import type { MediaUploadMenu } from '@/hooks/media-page-actions'
 type ViewConfig = { show?: boolean; cardView?: boolean; hide?: boolean; onUpdateCardView: (value: boolean) => void }
 type OptionsConfig = {
   show?: boolean
@@ -131,7 +118,7 @@ const props = defineProps<{
   placement: Placement
   state: ActionsState
   sort: SortConfig
-  upload?: UploadConfig
+  upload?: MediaUploadMenu
   view?: ViewConfig
   options?: OptionsConfig
   hideMoreMenu?: boolean
@@ -139,24 +126,11 @@ const props = defineProps<{
 
 const isPhone = inject<Ref<boolean>>('isPhone')!
 const { t } = useI18n()
-const uploadMenu = ref(false)
 const moreMenu = ref(false)
 const safeCardView = computed(() => props.view?.cardView ?? false)
 
 function openKeyboardShortcuts() {
   openModal(KeyboardShortcutsModal, { title: t('keyboard_shortcuts'), shortcuts: mediaKeyboardShortcuts })
-}
-function handleUploadFiles() {
-  props.upload?.onUploadFiles()
-  uploadMenu.value = false
-}
-function handleUploadDir() {
-  props.upload?.onUploadDir()
-  uploadMenu.value = false
-}
-function handleEditUploadDir() {
-  props.upload?.onEditDir?.()
-  uploadMenu.value = false
 }
 function handleOpenKeyboardShortcuts() {
   openKeyboardShortcuts()
@@ -167,35 +141,3 @@ function handleSort(value: string) {
   moreMenu.value = false
 }
 </script>
-
-<style scoped>
-.upload-menu-content {
-  max-width: min(320px, calc(100vw - 40px));
-}
-
-.upload-dest-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border-top: 1px solid var(--md-sys-color-outline-variant);
-  min-height: 56px;
-}
-
-.upload-dest-label {
-  font-size: 0.8rem;
-  color: var(--md-sys-color-on-surface-variant);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.upload-dest-path {
-  font-size: 0.8rem;
-  color: var(--md-sys-color-on-surface);
-  flex: 1;
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  font-weight: 600;
-}
-</style>

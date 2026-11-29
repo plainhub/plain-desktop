@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { createRenderer } from 'vue'
-import { addRecentDirectory, useRecentSelectedDirs } from '@/hooks/recent-selected-dirs'
+import { addRecentDirectory } from '@/lib/recent-directories'
+import { useRecentSelectedDirs } from '@/hooks/recent-selected-dirs'
 
 const api = vi.hoisted(() => ({ context: 'device-a', read: vi.fn(), set: vi.fn() }))
 vi.mock('@/lib/api/gql-client', () => ({

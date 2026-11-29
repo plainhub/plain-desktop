@@ -1,5 +1,9 @@
 import { computed, type Ref } from 'vue'
 
+import type { useMediaPageUpload } from './media-page-upload'
+
+export type MediaUploadMenu = ReturnType<typeof useMediaPageUpload>['uploadMenu']['value']
+
 type SortItem = { label: string; value: string }
 type GroupByItem = { label: string; value: string }
 
@@ -9,13 +13,7 @@ export interface MediaPageActionsOptions {
   sortBy: Ref<string>
   sortItems: SortItem[]
   onSort: (value: string) => void
-  upload?: {
-    dir: Ref<string>
-    editable: Ref<boolean>
-    onUploadFiles: () => void
-    onUploadDir: () => void
-    onEditDir: () => void
-  }
+  upload?: Ref<MediaUploadMenu>
   view?: {
     show?: boolean
     cardView: Ref<boolean>
@@ -44,13 +42,7 @@ export function useMediaPageActions(options: MediaPageActionsOptions) {
       items: options.sortItems,
       onSort: options.onSort,
     },
-    upload: options.upload && {
-      dir: options.upload.dir.value,
-      editable: options.upload.editable.value,
-      onUploadFiles: options.upload.onUploadFiles,
-      onUploadDir: options.upload.onUploadDir,
-      onEditDir: options.upload.onEditDir,
-    },
+    upload: options.upload?.value,
     view: options.view && {
       show: options.view.show ?? true,
       cardView: options.view.cardView.value,

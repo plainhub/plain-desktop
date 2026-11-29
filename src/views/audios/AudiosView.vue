@@ -137,8 +137,8 @@ const {
   clearSelection, toggleAllChecked, toggleSelect, total, checked, shiftEffectingIds, handleItemClick, shouldSelect,
   downloadItems, downloadItemsEach, downloadFile, trashLoading, trash, restoreLoading, restore,
   gotoPage, onChangePageSize, getQuery, sort, handleMouseOverMode,
-  uploadFilesClick, uploadDirClick, dropFiles2,
-  uploadDir, uploadDirEditable, editUploadDir,
+  dropFiles2,
+  uploadMenu,
 } = mp
 
 const isAudioPlaying = (item: IAudioWithFileId) => audioPlaying.value && audioPlayback.value.mediaId === item.id
@@ -188,7 +188,7 @@ const actionsProps = useMediaPageActions({
   sortBy: audioSortBy,
   sortItems,
   onSort: sort,
-  upload: { dir: uploadDir, editable: uploadDirEditable, onUploadFiles: uploadFilesClick, onUploadDir: uploadDirClick, onEditDir: editUploadDir },
+  upload: uploadMenu,
   options: {
     show: true,
     scrollPaging: audiosScrollPaging,

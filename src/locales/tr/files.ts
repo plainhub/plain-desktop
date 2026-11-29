@@ -14,6 +14,8 @@ export default {
   create_folder: 'Klasör oluştur',
   upload_files: 'Dosyaları yükle',
   upload_folder: 'Klasör yükle',
+  choose_another_folder: 'Başka bir klasör seç…',
+  browser_default: 'Tarayıcı varsayılanı',
   save_to: 'Kaydet',
   save_location: 'Kayıt konumu',
   upload: 'Yükle',

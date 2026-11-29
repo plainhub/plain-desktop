@@ -2,19 +2,7 @@
   <v-icon-button v-if="!inZip" v-tooltip="$t('create_folder')" :aria-label="$t('create_folder')" @click="createDir">
       <i-material-symbols:create-new-folder-outline-rounded />
   </v-icon-button>
-  <v-dropdown v-if="!inZip" v-model="uploadMenuVisible">
-    <template #trigger>
-      <v-icon-button v-tooltip="$t('upload')" :aria-label="$t('upload')">
-          <i-material-symbols:upload-rounded />
-      </v-icon-button>
-    </template>
-    <div class="dropdown-item" @click.stop="uploadFilesClick(currentDir); uploadMenuVisible = false">
-      {{ $t('upload_files') }}
-    </div>
-    <div class="dropdown-item" @click.stop="uploadDirClick(currentDir); uploadMenuVisible = false">
-      {{ $t('upload_folder') }}
-    </div>
-  </v-dropdown>
+  <TransferDropdown v-if="!inZip" mode="upload" :destination="currentDir" @first="uploadFilesClick(currentDir)" @second="uploadDirClick(currentDir)" />
   <v-icon-button v-if="canPaste && !inZip" v-tooltip="$t('paste')" :aria-label="$t('paste')" :loading="pasting" @click="pasteDir">
       <i-material-symbols:content-paste-rounded />
   </v-icon-button>
@@ -41,6 +29,7 @@
 </template>
 
 <script setup lang="ts">
+import TransferDropdown from '@/components/TransferDropdown.vue'
 import { ref } from 'vue'
 
 const props = defineProps({
@@ -94,7 +83,6 @@ const emit = defineEmits<{
   toggleShowHidden: []
 }>()
 
-const uploadMenuVisible = ref(false)
 const sortMenuVisible = ref(false)
 
 function createDir() {

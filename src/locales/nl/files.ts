@@ -14,6 +14,8 @@ export default {
   create_folder: 'Map aanmaken',
   upload_files: 'Bestanden uploaden',
   upload_folder: 'Map uploaden',
+  choose_another_folder: 'Andere map kiezen…',
+  browser_default: 'Browserstandaard',
   save_to: 'Opslaan in',
   save_location: 'Opslaglocatie',
   upload: 'Uploaden',

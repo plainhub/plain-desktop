@@ -10,7 +10,7 @@ export async function pickUploadDir(options: {
 }): Promise<string | undefined> {
   const saved = options.getValue ? String(options.getValue() || '').trim() : ''
 
-  const selected = await promptModal<string>(DirectoryPickerModal, {
+  const selected = await promptModal<string | undefined>(DirectoryPickerModal, {
     title: options.title,
     initialPath: saved || options.initialPath,
     modalId: options.modalId || 'directory-picker',

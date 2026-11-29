@@ -1,3 +1,4 @@
+import { canPickDownloadDirectory, writeBrowserDownload } from '@/lib/browser-download-directory'
 import { ResourcePurpose } from './aad-purpose.generated'
 import { FileAction, fileQuery, withFileAction } from './file-action'
 import { arrayBufferToHex } from '../strutil'
@@ -68,6 +69,16 @@ export function download(url: string, name: string, chat = false, reference?: Do
     return
   }
 
+  if (!__IS_TAURI__ && canPickDownloadDirectory) {
+    void writeBrowserDownload(url, name).then(written => {
+      if (!written) downloadLink(url, name)
+    }).catch(handleSaveError)
+    return
+  }
+  downloadLink(url, name)
+}
+
+function downloadLink(url: string, name: string) {
   const link = document.createElement('a')
   if (typeof link.download === 'string') {
     link.href = url

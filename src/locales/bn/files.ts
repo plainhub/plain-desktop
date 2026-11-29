@@ -14,6 +14,8 @@ export default {
   create_folder: 'ফোল্ডার তৈরি করুন',
   upload_files: 'ফাইল আপলোড করুন',
   upload_folder: 'ফোল্ডার আপলোড করুন',
+  choose_another_folder: 'অন্য ফোল্ডার বেছে নিন…',
+  browser_default: 'ব্রাউজারের ডিফল্ট',
   save_to: 'সংরক্ষণ স্থান',
   save_location: 'সংরক্ষণের স্থান',
   upload: 'আপলোড করুন',

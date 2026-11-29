@@ -25,6 +25,8 @@ vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => fixture.local }))
 vi.mock('@tauri-apps/api/path', () => ({ downloadDir: fixture.directory }))
 vi.mock('@tauri-apps/plugin-fs', () => ({ writeFile: fixture.write, exists: fixture.exists }))
 
+vi.mock('@/lib/desktop-download-directories', () => ({ readDesktopDirectories: async () => [await fixture.directory()] }))
+
 import { downloadToDir, downloadAs } from '../../src/lib/download-dir'
 
 beforeEach(() => {

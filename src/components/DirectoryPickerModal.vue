@@ -36,7 +36,7 @@
 </template>
 
 <script setup lang="ts">
-import { Modal, popModal } from '@/components/modal'
+import { Modal } from '@/components/modal'
 import DirectoryBrowser from '@/components/DirectoryBrowser.vue'
 import { useDirectoryPicker, type DirectoryPickerVolume } from '@/hooks/directory-picker'
 import { useRecentSelectedDirs } from '@/hooks/recent-selected-dirs'
@@ -54,7 +54,7 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{
-  (e: typeof Modal.EVENT_PROMPT, path: string): void
+  (e: typeof Modal.EVENT_PROMPT, path: string | undefined): void
 }>()
 
 const { volumes, loadingMounts, rootPath, currentDir, listing, listingError, dirItems, selectRoot, selectDirectory, enterDir, dirName, reload } = useDirectoryPicker(props.initialPath, props.volume)
@@ -66,7 +66,7 @@ function chooseCurrent() {
   void remember(path)
   emit(Modal.EVENT_PROMPT, path)
 }
-function cancel() { popModal() }
+function cancel() { emit(Modal.EVENT_PROMPT, undefined) }
 </script>
 
 <style scoped>

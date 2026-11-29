@@ -14,6 +14,8 @@ export default {
   create_folder: 'Tạo thư mục',
   upload_files: 'Tải lên tệp',
   upload_folder: 'Tải lên thư mục',
+  choose_another_folder: 'Chọn thư mục khác…',
+  browser_default: 'Mặc định của trình duyệt',
   save_to: 'Lưu vào',
   save_location: 'Vị trí lưu',
   upload: 'Tải lên',
