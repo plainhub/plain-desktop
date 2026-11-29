@@ -8,7 +8,7 @@
     @checkbox-click="list.selection.toggleSelect($event, item, index)"
   >
     <template #image>
-      <div class="image" @click.stop="list.openFile(item)">
+      <div class="image">
         <FileThumb
           :is-dir="item.isDir" :thumb-url="thumbUrl" :extension="item.extension"
           :thumb-error="thumbError" :ext-error="extError"

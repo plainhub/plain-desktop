@@ -14,6 +14,7 @@
     <div class="title">{{ item.name }} <OnlinePreviewIcon :name="item.name" :is-dir="item.isDir" /></div>
     <div class="subtitle"><FileItemDetails :item="item" /></div>
     <slot name="actions" />
+    <FileAudioControls v-if="!item.isDir && isAudio(item.name)" :path="item.path" />
   </section>
   <ListItemPhone
     v-else
@@ -29,6 +30,7 @@
     <template #title>{{ item.name }} <OnlinePreviewIcon :name="item.name" :is-dir="item.isDir" /></template>
     <template #subtitle><FileItemDetails :item="item" /></template>
     <template #actions><slot name="actions" /></template>
+    <template #footer><FileAudioControls v-if="!item.isDir && isAudio(item.name)" :path="item.path" /></template>
   </ListItemPhone>
 </template>
 
@@ -37,6 +39,7 @@ export const fileRowEstimate = (compact: boolean) => compact ? 120 : 80
 </script>
 
 <script setup lang="ts">
+import { isAudio } from '@/lib/file'
 import FileItemDetails, { type FileRow } from './FileItemDetails.vue'
 
 defineProps<{

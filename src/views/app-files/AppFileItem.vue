@@ -41,6 +41,7 @@
         <i-material-symbols:download-rounded />
       </v-icon-button>
     </div>
+    <FileAudioControls v-if="isAudio(item.fileName)" :path="getAppFilePath(item)" />
   </section>
 </template>
 
@@ -51,11 +52,11 @@ import { ref, computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
 import type { IAppFile } from './useAppFilesData'
-import { getAppFileFid } from './useAppFilesData'
+import { getAppFilePath } from './useAppFilesData'
 import { formatFileSize, formatDateTime, formatTimeAgo } from '@/lib/format'
 import { getFileUrl, getFileId, getFileExtension, download } from '@/lib/api/file'
 import FieldId from '@/components/FieldId.vue'
-import { isImage, isVideo } from '@/lib/file'
+import { isAudio, isImage, isVideo } from '@/lib/file'
 
 const props = defineProps<{
   item: IAppFile
@@ -77,12 +78,12 @@ const extError = ref(false)
 const ext = computed(() => getFileExtension(props.item.fileName))
 const canThumb = computed(() => isImage(props.item.fileName) || isVideo(props.item.fileName))
 const thumbUrl = computed(() => {
-  const fileId = getFileId(urlTokenKey.value, `fid:${getAppFileFid(props.item)}`)
+  const fileId = getFileId(urlTokenKey.value, getAppFilePath(props.item))
   return getFileUrl(fileId, '&size=SM')
 })
 
 function handleDownload() {
-  const path = `fid:${getAppFileFid(props.item)}`
+  const path = getAppFilePath(props.item)
   const fileId = getFileId(urlTokenKey.value, path)
   const url = getFileUrl(fileId, '', FileAction.Download)
   download(url, props.item.fileName)

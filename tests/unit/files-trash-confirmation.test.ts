@@ -2,15 +2,18 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { h, KeepAlive, provide, ref } from 'vue'
 import FilesTrashView from '@/views/files/FilesTrashView.vue'
 import FilePreviewListItem from '@/views/files/FilePreviewListItem.vue'
+import FileAudioControls from '@/components/FileAudioControls.vue'
 import FileTrashActions from '@/views/files/FileTrashActions.vue'
 import FileItemDetails from '@/views/files/FileItemDetails.vue'
 import ListItemPhone from '@/components/base/ListItemPhone.vue'
 import FileItemLayout from '@/views/files/FileItemLayout.vue'
+import { provideFileAudio } from '@/hooks/file-audio'
 import { click, clientTemplate, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 const state = vi.hoisted(() => ({
   rows: [] as { path: string; name: string; size: number; updatedAt: string; isDir: boolean }[],
   preview: vi.fn(),
+  audio: vi.fn((path: string) => path),
   purge: vi.fn(),
   refresh: () => {},
 }))
@@ -43,6 +46,7 @@ clientTemplate(FilePreviewListItem, 'src/views/files/FilePreviewListItem.vue')
 clientTemplate(FileTrashActions, 'src/views/files/FileTrashActions.vue')
 clientTemplate(FileItemDetails, 'src/views/files/FileItemDetails.vue')
 clientTemplate(ListItemPhone, 'src/components/base/ListItemPhone.vue')
+clientTemplate(FileAudioControls, 'src/components/FileAudioControls.vue')
 clientTemplate(FileItemLayout, 'src/views/files/FileItemLayout.vue')
 
 beforeEach(() => {
@@ -58,13 +62,15 @@ afterEach(() => vi.unstubAllGlobals())
 
 function mountTrash(isPhone = false) {
   return renderView({ setup() {
+    const player = provideFileAudio(state.audio)
     provide('compactLayout', ref(isPhone))
-    return () => h(KeepAlive, null, () => h(FilesTrashView))
+    return () => h('main', [h('audio', { ref: player.element }), h(KeepAlive, null, () => h(FilesTrashView))])
   } }, {}, {
     NoDataPlaceholder: () => null,
     FileThumb: { render: () => h('span') },
     OnlinePreviewIcon: () => null,
     ListItemPhone,
+    FileAudioControls,
     VDropdown: () => null,
 
 
@@ -72,6 +78,8 @@ function mountTrash(isPhone = false) {
     VCheckbox: { render: () => h('input') },
     VIconButton: { render: () => h('button') },
     DeleteConfirmPopup: { render: () => h('div', { 'data-popup': true }) },
+  }, element => {
+    if (element.tag === 'audio') Object.assign(element, { play: vi.fn(), pause: vi.fn(), removeEventListener: vi.fn() })
   })
 }
 
@@ -132,4 +140,18 @@ it.each([false, true])('opens a trashed file and reuses row selection (phone: %s
   } finally {
     view.unmount()
   }
+})
+
+it('plays the trash reference inline and exposes only the playback toggle', async () => {
+  const path = '/disk/.plain-trash/files/f-123-a.wav'
+  state.rows = [{ ...state.rows[0]!, name: 'a.wav', path }]
+  const view = mountTrash()
+  try {
+    await flush()
+    click(nodes(view.root).find(node => String(node.props.class).split(' ').includes('file-item'))!)
+    await flush()
+    expect(state.audio).toHaveBeenCalledWith(path, 12, expect.anything())
+    const controls = nodes(view.root).find(node => node.props.class === 'file-audio-controls')!
+    expect(nodes(controls).filter(node => node.tag === 'button')).toHaveLength(1)
+  } finally { view.unmount() }
 })

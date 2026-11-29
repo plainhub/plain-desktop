@@ -6,7 +6,7 @@ import type { NativeTarget } from '@/lib/api/native-client'
 import { onUnmounted, ref, shallowRef, type Ref } from 'vue'
 import { createFileTaskGQL, createDirGQL, initMutation, renameFileGQL } from '@/lib/api/mutation'
 import type { GqlResultType, GqlVariablesType } from '@/lib/api/graphql/operations'
-import { enrichFile, isAudio, isImage, isVideo, type IFile } from '@/lib/file'
+import { canView, enrichFile, isAudio, isImage, isVideo, type IFile } from '@/lib/file'
 import { initQuery, favoriteFoldersGQL, mountsGQL } from '@/lib/api/query'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
@@ -151,7 +151,7 @@ export const useView = (sources: Ref<ISource[]>, ivView: (sources: ISource[], i:
   return {
     view(items: IFile[], f: IFile) {
       sources.value = items
-        .filter((it) => !it.isDir && (isImage(it.name) || isVideo(it.name) || isAudio(it.name)))
+        .filter((it) => !it.isDir && canView(it.name))
         .map((it) => ({
           path: it.path,
           src: '',

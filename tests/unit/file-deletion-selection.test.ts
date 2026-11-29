@@ -3,7 +3,7 @@ import { computed, createRenderer, h, KeepAlive, ref } from 'vue'
 import type { IFile } from '@/lib/file'
 import emitter from '@/plugins/eventbus'
 
-const state = vi.hoisted(() => ({ loadRecent: (_: { recentFiles: IFile[] }, _error: string) => {}, remove: vi.fn() }))
+const state = vi.hoisted(() => ({ loadRecent: (_: { recentFiles: IFile[] }, _error: string) => {}, remove: vi.fn(), playAudio: vi.fn() }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: { subscribe: () => vi.fn() } }))
 vi.mock('@/lib/api/query', () => ({
   recentFilesGQL: 'recent',
@@ -37,7 +37,7 @@ vi.mock('@/hooks/files', () => ({
 }))
 vi.mock('@/hooks/open-media', () => ({ useOpenMedia: () => ({ open: vi.fn() }) }))
 vi.mock('@/hooks/device', () => ({ getIsPhone: () => ref(false) }))
-vi.mock('@/hooks/file-open', () => ({ useFileOpen: () => ({ openFile: vi.fn() }) }))
+vi.mock('@/hooks/file-audio', () => ({ useFileAudio: () => ({ play: state.playAudio }) }))
 
 import { useFilesRecent } from '@/hooks/files-recent'
 import { useFilesKeyEvents } from '@/hooks/key-events'
@@ -140,4 +140,15 @@ it('moves files on the list shortcut without handling typing, overlays or held k
   keyDown(key)
   expect(preventDefault).toHaveBeenCalledOnce()
   expect(trash).toHaveBeenCalledOnce()
+})
+
+it('opens the selected Recent Files audio reference in the shared player', () => {
+  let page!: ReturnType<typeof useFilesRecent>
+  const unmount = mountPage(() => { page = useFilesRecent() })
+  try {
+    const item = file('fixture.wav')
+    state.loadRecent({ recentFiles: [item] }, '')
+    page.list.openFile(page.items.value[0]!)
+    expect(state.playAudio).toHaveBeenCalledExactlyOnceWith(item)
+  } finally { unmount() }
 })

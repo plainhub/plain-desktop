@@ -1,3 +1,4 @@
+import type { provideFileAudio } from './file-audio'
 import { showActionError } from '@/hooks/show-action-error'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
@@ -21,6 +22,11 @@ function beginSelection() {
   return () => intent === playbackIntent && context === getGraphqlContextKey()
 }
 
+export function beginFilePlayback(path: string) {
+  beginSelection()
+  audioPlayback.value = { path, mediaId: null, direct: true }
+}
+
 export function usePlayAudio(enqueue = false) {
   const store = useAudioPlaylistStore()
   const { mutate, loading } = initMutation({ document: enqueue ? enqueueAndSelectAudioGQL : selectAudioGQL }, showActionError)
@@ -41,7 +47,7 @@ export function usePlayAudio(enqueue = false) {
   return { play, loading }
 }
 
-export function useAudioPlaylist(audioRef: Ref<HTMLAudioElement | undefined>) {
+export function useAudioPlaylist(audioRef: Ref<HTMLAudioElement | undefined>, fileAudio?: ReturnType<typeof provideFileAudio>) {
   const { app, urlTokenKey, audioPlaying } = storeToRefs(useTempStore())
   const store = useAudioPlaylistStore()
   const audios = computed<IAudioItem[]>(() => store.items.value)
@@ -55,7 +61,7 @@ export function useAudioPlaylist(audioRef: Ref<HTMLAudioElement | undefined>) {
   const current = ref<IAudioItem | undefined>()
   const src = computed(() => {
     const { path, mediaId, direct } = audioPlayback.value
-    if (!path || !urlTokenKey.value) return ''
+    if (!path || !urlTokenKey.value || (direct && !mediaId)) return ''
     return direct && mediaId
       ? getFileUrl(getFileId(urlTokenKey.value, path, mediaId))
       : getFileUrlByPath(urlTokenKey.value, path)
@@ -132,7 +138,7 @@ export function useAudioPlaylist(audioRef: Ref<HTMLAudioElement | undefined>) {
 
   function bindPlayback() {
     const element = audioRef.value
-    if (!element) return
+    if (!element || fileAudio?.path.value) return
     const context = getGraphqlContextKey()
     const expected = { element, context, mediaId: audioPlayback.value.mediaId,
       path: audioPlayback.value.path || '', intent: playbackIntent }
@@ -261,7 +267,7 @@ export function useAudioPlaylist(audioRef: Ref<HTMLAudioElement | undefined>) {
 
   const onLoadedMetadata = async () => {
     const element = audioRef.value
-    if (!element || !restoreInitialPosition) return
+    if (!element || fileAudio?.path.value || !restoreInitialPosition) return
     const { mediaId, path } = audioPlayback.value
     const intent = playbackIntent
     try {
@@ -298,6 +304,7 @@ export function useAudioPlaylist(audioRef: Ref<HTMLAudioElement | undefined>) {
     }
     if (pendingPause || pendingPlay) await Promise.all([pendingPause, pendingPlay])
     if (!active()) return
+    fileAudio?.reset()
     current.value = track
     audioPlayback.value = { mediaId: track.mediaId, path: track.path, direct: track.direct }
     await nextTick()

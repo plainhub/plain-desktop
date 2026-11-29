@@ -97,6 +97,11 @@
 </template>
 
 <script setup lang="ts">
+import { provideFileAudio } from '@/hooks/file-audio'
+import { beginFilePlayback } from '@/hooks/audio-player'
+import { resolveFileUrlByPath } from '@/lib/api/file'
+import { useTempStore } from '@/stores/temp'
+import { getGraphqlContextKey } from '@/lib/api/gql-client'
 import LayoutPanel from '@/components/LayoutPanel.vue'
 import { computed, inject, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -122,6 +127,10 @@ const {
   hasTasks, hasActiveUploads, hasLeftSidebar, showHeaderSearch, localMode,
   toggleSidebar, toggleQuick, getSidebar2CacheKey, resizeWidth,
 } = useMainView()
+
+const temp = useTempStore()
+const fileAudio = provideFileAudio((path, size, owner) => resolveFileUrlByPath(owner, temp.urlTokenKey, path, size), beginFilePlayback)
+watch(getGraphqlContextKey, fileAudio.reset)
 
 const { t } = useI18n()
 const route = useRoute()

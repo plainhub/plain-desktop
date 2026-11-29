@@ -1,3 +1,4 @@
+import { useFileAudio } from '@/hooks/file-audio'
 import { type Ref, type ComputedRef } from 'vue'
 import { type IFile, isZipFile, joinZipPath } from '@/lib/file'
 import { getFileUrlByPath } from '@/lib/api/file'
@@ -40,6 +41,7 @@ export function useFilesNavigation(opts: UseFilesNavigationOptions) {
     replacePath(mainStore, getUrl(buildQ(filter)))
   }
 
+  const player = useFileAudio()
   const { openFile } = useFileOpen<IFile>({
     items,
     getName: (item) => item.name,
@@ -48,6 +50,7 @@ export function useFilesNavigation(opts: UseFilesNavigationOptions) {
       openUrl(`/text-file?id=${encodeURIComponent(fileId)}`)
     },
     openBrowserFile: (item) => openUrl(getFileUrlByPath(urlTokenKey.value, item.path)),
+    playAudio: (item) => player.play(item),
     viewMedia: view,
     download: (item) => downloadFile(item.path),
   })

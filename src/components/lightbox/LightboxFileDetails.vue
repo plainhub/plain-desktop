@@ -13,7 +13,7 @@
     </LightboxFileInfoItem>
     
     <LightboxFileInfoItem 
-      v-if="current && (isAudio(current?.name || '') || isVideo(current?.name || ''))" 
+      v-if="current && isVideo(current.name)"
       :label="$t('duration')"
       :value="formatDurationMs(fileInfo?.data?.durationMs ?? current?.durationMs)"
     />
@@ -29,7 +29,7 @@
 
 <script setup lang="ts">
 import { formatFileSize, formatDurationMs, formatSeconds, formatDateTime, formatDateTimeFull } from '@/lib/format'
-import { isVideo, isImage, isAudio } from '@/lib/file'
+import { isVideo, isImage } from '@/lib/file'
 import { getFinalPath } from '@/lib/api/file'
 import type { ISource } from './types'
 

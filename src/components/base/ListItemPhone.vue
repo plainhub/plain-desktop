@@ -27,6 +27,7 @@
       
       <slot name="actions" />
     </div>
+    <slot name="footer" />
   </section>
 </template>
 

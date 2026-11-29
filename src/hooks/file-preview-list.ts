@@ -1,3 +1,4 @@
+import { useFileAudio } from '@/hooks/file-audio'
 import { onActivated, onDeactivated, ref, type Ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
@@ -28,6 +29,7 @@ export function useFilePreviewList(items: Ref<IFile[]>, readOnly = false) {
 
   const { open } = useOpenMedia()
   const { view } = useView(ref<ISource[]>([]), (sources, index) => open(index, sources, readOnly))
+  const player = useFileAudio()
   const { openFile } = useFileOpen({
     items,
     getName: (item) => item.name,
@@ -36,6 +38,7 @@ export function useFilePreviewList(items: Ref<IFile[]>, readOnly = false) {
       openUrl(`/text-file?id=${encodeURIComponent(id)}`)
     },
     openBrowserFile: (item) => window.open(getFileUrlByPath(urlTokenKey.value, item.path), '_blank'),
+    playAudio: (item) => player.play(item),
     viewMedia: view,
     download: (item) => downloads.downloadFile(item.path, item.name),
   })

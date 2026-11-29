@@ -38,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import { useFileAudio } from '@/hooks/file-audio'
 import { useCompactLayout } from '@/hooks/panel-layout'
 import { FileAction } from '@/lib/api/file-action'
 
@@ -46,14 +47,14 @@ import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
 import { getFileUrl, getFileId, download } from '@/lib/api/file'
 import { getTextFileId } from '@/lib/api/text-file'
-import { isTextFile, canOpenInBrowser, canView } from '@/lib/file'
+import { isAudio, isTextFile, canOpenInBrowser, canView } from '@/lib/file'
 import { openUrl } from '@/lib/browser'
 import { noDataKey } from '@/lib/list'
 import { useSelectable } from '@/hooks/list'
 import { useDownload, useDownloadItems } from '@/hooks/files'
 import type { ISource } from '@/components/lightbox/types'
 import FileSkeletonItem from '@/views/files/FileSkeletonItem.vue'
-import { useAppFilesData, getAppFileFid, type IAppFile } from './useAppFilesData'
+import { useAppFilesData, getAppFilePath, type IAppFile } from './useAppFilesData'
 import AppFileItem from './AppFileItem.vue'
 import { useOpenMedia } from '@/hooks/open-media'
 
@@ -74,7 +75,7 @@ function downloadSelected() {
   if (!realAllChecked.value && selectedIds.value.length === 1) {
     const item = items.value.find((it) => it.id === selectedIds.value[0])
     if (item) {
-      downloadFile(`fid:${getAppFileFid(item)}`, item.fileName)
+      downloadFile(getAppFilePath(item), item.fileName)
       clearSelection()
       return
     }
@@ -85,7 +86,7 @@ function downloadSelected() {
 async function downloadSelectedEach() {
   const selected = items.value.filter((it: IAppFile) => selectedIds.value.includes(it.id))
   for (const item of selected) {
-    downloadFile(`fid:${getAppFileFid(item)}`, item.fileName)
+    downloadFile(getAppFilePath(item), item.fileName)
     await new Promise((resolve) => setTimeout(resolve, 250))
   }
   clearSelection()
@@ -107,22 +108,26 @@ function setupObserver() {
 watch(sentinel, (el) => { if (el) setupObserver() })
 
 function getAppFileUrl(item: IAppFile) {
-  return getFileUrl(getFileId(urlTokenKey.value, `fid:${getAppFileFid(item)}`))
+  return getFileUrl(getFileId(urlTokenKey.value, getAppFilePath(item)))
 }
 
 function getAppFileDownloadUrl(item: IAppFile) {
-  const path = `fid:${getAppFileFid(item)}`
+  const path = getAppFilePath(item)
   const fileId = getFileId(urlTokenKey.value, path)
   return getFileUrl(fileId, '', FileAction.Download)
 }
 
+const player = useFileAudio()
+
 function clickItem(item: IAppFile) {
   const name = item.fileName
   if (isTextFile(name)) {
-    const fileId = getTextFileId(urlTokenKey.value, `fid:${getAppFileFid(item)}`)
+    const fileId = getTextFileId(urlTokenKey.value, getAppFilePath(item))
     openUrl(`/text-file?id=${encodeURIComponent(fileId)}`)
   } else if (canOpenInBrowser(name)) {
     openUrl(getAppFileUrl(item))
+  } else if (isAudio(name)) {
+    void player.play({ path: getAppFilePath(item), name, size: item.size })
   } else if (canView(name)) {
     viewMedia(item)
   } else {
@@ -134,14 +139,10 @@ function viewMedia(item: IAppFile) {
   const sources = items.value
     .filter((it) => canView(it.fileName))
     .map((it) => ({
-      path: `fid:${getAppFileFid(it)}`, src: getAppFileUrl(it), name: it.fileName, size: it.size, durationMs: 0,
+      path: getAppFilePath(it), src: getAppFileUrl(it), name: it.fileName, size: it.size, durationMs: 0,
     })) as ISource[]
-  const targetPath = `fid:${getAppFileFid(item)}`
+  const targetPath = getAppFilePath(item)
   const index = sources.findIndex((s) => s.path === targetPath)
-  if (index < 0) {
-    openMedia(0, [item] as unknown as ISource[])
-    return
-  }
   openMedia(index, sources)
 }
 

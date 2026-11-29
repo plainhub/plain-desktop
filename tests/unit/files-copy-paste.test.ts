@@ -84,12 +84,12 @@ it('keeps an empty clipboard as a no-op', async () => {
 
 it('keeps each preview source attached to its own file and modification timestamp', () => {
   const files = [
-    { id: 'selected', name: 'selected.wav', path: '/selected.wav', isDir: false, size: 16044, updatedAt: '2026-01-01T00:00:00.001Z' },
-    { id: 'neighbor', name: 'neighbor.wav', path: '/neighbor.wav', isDir: false, size: 33, updatedAt: '2026-01-01T00:00:00.002Z' },
+    { id: 'selected', name: 'selected.jpg', path: '/selected.jpg', isDir: false, size: 16044, updatedAt: '2026-01-01T00:00:00.001Z' },
+    { id: 'neighbor', name: 'neighbor.mp4', path: '/neighbor.mp4', isDir: false, size: 33, updatedAt: '2026-01-01T00:00:00.002Z' },
   ] as IFile[]
   const previews = ref<ISource[]>([])
   const open = vi.fn()
-  useView(previews, open).view(files, files[0]!)
+  useView(previews, open).view([...files, { ...files[0]!, name: 'audio.wav' }], files[0]!)
   expect(previews.value.map(item => ({ path: item.path, updatedAt: item.updatedAt, itemPath: item.data.path }))).toEqual(
     files.map(item => ({ path: item.path, updatedAt: item.updatedAt, itemPath: item.path }))
   )

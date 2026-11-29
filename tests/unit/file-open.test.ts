@@ -47,3 +47,11 @@ it('opens source code and configuration files directly in the text viewer', () =
   expect(media).not.toHaveBeenCalled()
   expect(download).not.toHaveBeenCalled()
 })
+
+it('routes an audio file to its row player without opening a preview', () => {
+  const items = ref([{ name: 'fixture.MP3' }])
+  const playAudio = vi.fn(), viewMedia = vi.fn()
+  useFileOpen({ items, getName: f => f.name, playAudio, viewMedia, openBrowserFile: vi.fn(), download: vi.fn() }).openFile(items.value[0]!)
+  expect(playAudio).toHaveBeenCalledExactlyOnceWith(items.value[0])
+  expect(viewMedia).not.toHaveBeenCalled()
+})

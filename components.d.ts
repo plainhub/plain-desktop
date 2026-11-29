@@ -116,6 +116,7 @@ declare module 'vue' {
     FeedsSidebar2: typeof import('./src/views/feeds/FeedsSidebar2.vue')['default']
     FieldId: typeof import('./src/components/FieldId.vue')['default']
     FileActionButtons: typeof import('./src/views/files/FileActionButtons.vue')['default']
+    FileAudioControls: typeof import('./src/components/FileAudioControls.vue')['default']
     FileIndexCard: typeof import('./src/views/home/file-index/FileIndexCard.vue')['default']
     FileIndexDefaults: typeof import('./src/views/home/file-index/FileIndexDefaults.vue')['default']
     FileIndexScopeDialog: typeof import('./src/views/home/file-index/FileIndexScopeDialog.vue')['default']

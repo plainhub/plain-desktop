@@ -4,7 +4,7 @@ import { computed, ref, reactive, watch, onMounted, onBeforeUnmount, type Ref, t
 import { on, off, isArray } from '@/components/lightbox/utils/index'
 import { useImage, useMouse, useTouch } from '@/components/lightbox/utils/hooks'
 import type { ISource, IImgWrapperState, IndexChangeActions } from '@/components/lightbox/types'
-import { isVideo, isImage, isAudio, isSvg, isHeic, fileNameError } from '@/lib/file'
+import { isVideo, isImage, isSvg, isHeic, fileNameError } from '@/lib/file'
 import { ensurePlayableVideoUrl } from '@/lib/video-codec'
 import { resolveFileUrlByPath } from '@/lib/api/file'
 import { createNativeResourceOwner, isNativeResourceUrl, type NativeResourceOwner } from '@/hooks/native-resource-url'
@@ -567,7 +567,7 @@ export function useLightboxFileActions(
     const source = current.value
     if (!source?.data) return false
     const { type, data: item, path } = source
-    if (type === DataType.VIDEO || type === DataType.AUDIO || type === DataType.IMAGE) {
+    if (type === DataType.VIDEO || type === DataType.IMAGE) {
       return deleteItem(type, item)
     }
     const result = await deleteFiles({ paths: [path] })

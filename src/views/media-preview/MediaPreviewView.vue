@@ -3,6 +3,7 @@
 </template>
 
 <script setup lang="ts">
+import { canView } from '@/lib/file'
 import { onMounted, onBeforeUnmount, watch } from 'vue'
 import { useTempStore } from '@/stores/temp'
 import { useI18n } from 'vue-i18n'
@@ -21,6 +22,7 @@ async function parseSource(): Promise<ISource | null> {
   let src = params.get('src') ?? ''
   const name = params.get('name') ?? ''
   const path = params.get('path') ?? src
+  if (name && !canView(name)) throw new Error('Unsupported preview format')
   if (!src && !path) return null
   if (!src || isNativeResourceUrl(src)) {
     if (!path || isNativeResourceUrl(path)) throw new Error('Native preview requires the original file reference')

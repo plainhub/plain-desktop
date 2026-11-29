@@ -50,11 +50,6 @@
               @playing="videoLoad && $event.currentTarget === video && onPlaying()" @pause="videoLoad && $event.currentTarget === video && onPause()"
               @volumechange="onVolumeChange" />
           </div>
-          <div v-else-if="current && isAudio(current.name)" v-show="!status.loading && !status.loadError" class="v-audio-wrapper" @click.self="onBackdropClick">
-            <div style="padding: 50px">
-              <audio controls autoplay="true" :src="current.src" @error="onError" @canplay="onLoad" />
-            </div>
-          </div>
           <div v-else-if="current && isImage(current.name)" v-show="!status.loading && !status.loadError" class="v-img-wrapper" :style="imgWrapperStyle">
             <img
               ref="imgRef"
@@ -147,7 +142,7 @@ import { computed, inject, ref, watch, toRef, onMounted, onUnmounted } from 'vue
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
 import { preventDefault } from './utils/index'
-import { isVideo, isImage, isAudio, isSvg } from '@/lib/file'
+import { isVideo, isImage, isSvg } from '@/lib/file'
 import { openMediaInWindow, openImageEditor } from '@/lib/api/tauri-window'
 import {
   useLightboxState,
@@ -362,17 +357,13 @@ const { onMouseDown, onMouseMove, onMouseUp, onTouchStart, onTouchMove, onTouchE
   }
 }
 
-.v-video-wrapper,
-.v-audio-wrapper {
+.v-video-wrapper {
   display: flex;
   justify-content: center;
   align-items: center;
   flex-direction: column;
   height: 100%;
 
-  audio {
-    width: 400px;
-  }
 
   video {
     height: 95%;

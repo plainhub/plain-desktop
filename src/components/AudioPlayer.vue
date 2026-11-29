@@ -4,10 +4,10 @@
       <button v-tooltip="$t('close')" class="btn-icon" @click.prevent="store.quick = ''">
         <i-material-symbols:arrow-back-rounded />
       </button>
-      <div class="title">{{ current?.title ?? $t('audio_player') }}</div>
+      <div class="title">{{ fileAudio.name.value || current?.title || $t('audio_player') }}</div>
     </div>
     <div class="quick-content-body">
-      <audio ref="audioRef" class="audio" controls :src="src" />
+      <audio ref="audioRef" class="audio" controls :src="(fileAudio.path.value ? fileAudio.src.value : src) || undefined" />
       <div v-if="audios.length" class="buttons">
         <button class="btn-icon" @click.stop="playPrev">
           <i-material-symbols:skip-previous-outline-rounded />
@@ -53,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import { useFileAudio } from '@/hooks/file-audio'
 import { ref } from 'vue'
 import { formatDurationMs, formatSeconds } from '@/lib/format'
 import type { IAudioItem } from '@/lib/interfaces'
@@ -62,10 +63,11 @@ import { useAudioPlaylist } from '@/hooks/audio-player'
 import { useDragSort } from '@/hooks/use-drag-sort'
 
 const store = useMainStore()
-const audioRef = ref<HTMLAudioElement>()
+const fileAudio = useFileAudio()
+const audioRef = fileAudio.element
 
 const { mode, audios, playlistAudios, queueTotal, queueLoading, loadMore, current, src, clearLoading, playPrev, playNext, changeMode, playItem, deleteItem, clearPlaylist, onReorder } =
-  useAudioPlaylist(audioRef)
+  useAudioPlaylist(audioRef, fileAudio)
 
 const listEl = ref<HTMLElement>()
 

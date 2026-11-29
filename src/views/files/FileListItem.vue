@@ -9,7 +9,7 @@
     @checkbox-click="toggleSelect($event, item, index)"
   >
     <template #image>
-      <div class="image" @click="viewItem($event, item)">
+      <div class="image" @click="!selectedIds.length && viewItem($event, item)">
         <v-circular-progress v-if="deleting" indeterminate :size="24" class="delete-spinner" />
         <FileThumb
           v-else

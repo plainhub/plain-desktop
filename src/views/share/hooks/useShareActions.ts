@@ -1,3 +1,4 @@
+import { provideFileAudio } from '@/hooks/file-audio'
 import { FileAction } from '@/lib/api/file-action'
 import { ref, type Ref } from 'vue'
 import { download, getFileExtension } from '@/lib/api/file'
@@ -14,6 +15,7 @@ export function useShareActions(
   entries: Ref<SharedFile[]>,
   navigateTo: (path: string) => void,
 ) {
+  const player = provideFileAudio(path => getSharedFileUrl(info.value!.urlToken, sharedId.value, path))
   const thumbErrorIds = ref<string[]>([])
   const extErrorIds = ref<string[]>([])
 
@@ -52,6 +54,7 @@ export function useShareActions(
 
   const { openFile } = useFileOpen<SharedFile>({
     items: entries,
+    playAudio: entry => player.play({ path: entry.relativePath, name: entry.name, size: entry.size }),
     getName: (item) => item.name,
     openTextFile: (entry) => {
       const fileId = getSharedFileId(info.value!.urlToken, sharedId.value, entry.relativePath)
@@ -71,6 +74,7 @@ export function useShareActions(
   }
 
   return {
+    player,
     thumbErrorIds,
     extErrorIds,
     entryExt,

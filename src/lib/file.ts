@@ -79,7 +79,7 @@ export function isRaw(name: string) {
 }
 
 export function canView(name: string) {
-  return isImage(name) || isVideo(name) || isAudio(name)
+  return isImage(name) || isVideo(name)
 }
 
 export function canOpenInBrowser(name: string) {

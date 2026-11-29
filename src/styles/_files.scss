@@ -199,3 +199,9 @@
     }
   }
 }
+
+.list-item-phone:has(> .file-audio-controls) {
+  flex-wrap: wrap;
+  > .file-audio-controls { flex-basis: 100%; box-sizing: border-box; }
+}
+:where(.file-item, .list-item-phone):has(> .file-audio-controls) .title { color: var(--md-sys-color-primary); }

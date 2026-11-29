@@ -9,7 +9,7 @@
 <script lang="ts">
 import type { IFile } from '@/lib/file'
 
-export type FileRow = Pick<IFile, 'name' | 'isDir' | 'size' | 'updatedAt'> & { childCount?: number }
+export type FileRow = Pick<IFile, 'path' | 'name' | 'isDir' | 'size' | 'updatedAt'> & { childCount?: number }
 </script>
 
 <script setup lang="ts">

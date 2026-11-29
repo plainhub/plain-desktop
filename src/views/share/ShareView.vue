@@ -54,16 +54,19 @@
                 <i-material-symbols:download-rounded />
               </v-icon-button>
             </div>
+            <FileAudioControls v-if="!entry.isDir && isAudio(entry.name)" :path="entry.relativePath" />
           </div>
         </div>
       </template>
     </div>
 
+    <audio ref="audioElement" :src="player.src.value || undefined" />
     <lightbox />
   </div>
 </template>
 
 <script setup lang="ts">
+import { isAudio } from '@/lib/file'
 import { computed, onMounted, watch } from 'vue'
 import VBreadcrumb from '@/components/base/VBreadcrumb.vue'
 import { useRoute } from 'vue-router'
@@ -79,11 +82,12 @@ const sharedToken = computed(() => route.hash.replace(/^#/, ''))
 
 const { state, errorCode, info, entries, shareTitle, errorTitle, errorTip, load } = useShareData(sharedId, sharedToken)
 const { currentPath, breadcrumbs, navigateTo, goUp } = useShareNavigation(load)
-const { thumbErrorIds, extErrorIds, entryExt, thumbSrc, onThumbError, onExtError, downloadEntry, onItemClick } =
+const { player, thumbErrorIds, extErrorIds, entryExt, thumbSrc, onThumbError, onExtError, downloadEntry, onItemClick } =
   useShareActions(sharedId, info, entries, navigateTo)
 
+const audioElement = player.element
 onMounted(() => load(currentPath.value))
-watch(() => [sharedId.value, sharedToken.value], () => load(currentPath.value))
+watch(() => [sharedId.value, sharedToken.value], () => { player.reset(); void load(currentPath.value) })
 </script>
 
 <style lang="scss" scoped>
