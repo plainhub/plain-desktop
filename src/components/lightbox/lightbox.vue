@@ -1,8 +1,17 @@
 <template>
   <Teleport to="body">
-    <div v-if="tempStore.lightbox.visible || videoLoad" v-show="tempStore.lightbox.visible" class="lightbox" @touchmove="preventDefault" @wheel="onWheel">
+    <div v-if="tempStore.lightbox.visible || videoLoad" v-show="tempStore.lightbox.visible" :class="{ lightbox: fullPreview, 'mini-player': miniPlayer }" @touchmove="fullPreview && preventDefault($event)" @wheel="fullPreview && onWheel($event)">
       <div class="layout">
+        <div v-if="miniPlayer" class="mini-controls">
+          <v-icon-button v-tooltip="$t('return_to_preview')" :aria-label="$t('return_to_preview')" @click="miniPlayer = false">
+            <i-lucide-maximize />
+          </v-icon-button>
+          <v-icon-button v-tooltip="$t('close')" :aria-label="$t('close')" @click="onCloseDialog">
+            <i-material-symbols:close-rounded />
+          </v-icon-button>
+        </div>
         <LightboxHeader
+          v-else
           :current="current"
           :popup="popup"
           :read-only="readOnly"
@@ -11,6 +20,7 @@
           :info-visible="lightboxInfoVisible"
           @close="onCloseDialog"
           @download="downloadFile"
+          @minimize="miniPlayer = true"
           @zoom-in="zoomIn"
           @zoom-out="zoomOut"
           @resize="resize"
@@ -22,10 +32,10 @@
           @undo-last="onUndoLast"
         />
         <section class="content" @click.self="onBackdropClick">
-          <div v-if="tempStore.lightbox.sources.length > 1 && (loop || imgIndex > 0)" class="btn-prev" @click="onPrev">
+          <div v-if="!miniPlayer && tempStore.lightbox.sources.length > 1 && (loop || imgIndex > 0)" class="btn-prev" @click="onPrev">
             <i-material-symbols:chevron-left-rounded />
           </div>
-          <div v-if="tempStore.lightbox.sources.length > 1 && (loop || imgIndex < tempStore.lightbox.sources.length - 1)" class="btn-next" @click="onNext">
+          <div v-if="!miniPlayer && tempStore.lightbox.sources.length > 1 && (loop || imgIndex < tempStore.lightbox.sources.length - 1)" class="btn-next" @click="onNext">
             <i-material-symbols:chevron-right-rounded />
           </div>
           <div v-if="status.loading" class="loading">
@@ -72,7 +82,7 @@
         
         <!-- Desktop info panel -->
         <LightboxInfo
-          v-if="current && lightboxInfoVisible && !isPhone && !isTablet"
+          v-if="!miniPlayer && current && lightboxInfoVisible && !isPhone && !isTablet"
           :current="current"
           :file-info="fileInfo"
           :url-token-key="urlTokenKey ? urlTokenKey.toString() : ''"
@@ -89,7 +99,7 @@
       </div>
       
       <!-- Mobile info bottom sheet -->
-      <BottomSheet v-if="current && (isPhone || isTablet)" v-model="lightboxInfoVisible" :title="$t('info')" show-footer>
+      <BottomSheet v-if="!miniPlayer && current && (isPhone || isTablet)" v-model="lightboxInfoVisible" :title="$t('info')" show-footer>
         <LightboxQualityDropdown
           v-if="isImage(current.name)"
           :model-value="imageViewQuality"
@@ -133,7 +143,7 @@
 </template>
 <script setup lang="ts">
 import { isTrashedMediaPath } from '@/lib/media/trash-path'
-import { computed, inject, toRef, onMounted, onUnmounted } from 'vue'
+import { computed, inject, ref, watch, toRef, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
 import { preventDefault } from './utils/index'
@@ -179,6 +189,10 @@ const { zoomIn, zoomOut, rotateLeft, rotateRight, resize, onDblclick, onWheel } 
 const { imgSrc, videoLoad, closeDialog, changeIndex, onNext, onPrev } =
   useLightboxNavigation(tempStore, imgIndex, current, imgWrapperState, status, tagsMap, loadTags, loadInfo, loadItemTags, toRef(props, 'loop'), emit as (event: string, ...args: any[]) => void, imageViewQuality)
 
+const miniPlayer = ref(false)
+const fullPreview = computed(() => tempStore.lightbox.visible && !miniPlayer.value)
+watch(videoLoad, () => { miniPlayer.value = false })
+
 const readOnly = computed(() => tempStore.lightbox.readOnly)
 
 const showMoveToFolders = computed(
@@ -192,7 +206,7 @@ function onUndoLast() {
 }
 
 function onUndoKeydown(event: KeyboardEvent) {
-  if (!tempStore.lightbox.visible) return
+  if (!fullPreview.value) return
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
     event.preventDefault()
     onUndoLast()
@@ -210,10 +224,10 @@ const { downloadFile, deleteFile, renameFile, handleActionSuccess } =
   useLightboxFileActions(current, refetchInfo, isPhone, lightboxInfoVisible)
 
 const { onLoad, onError, onPlaying, onPause, onVolumeChange } =
-  useLightboxEvents(tempStore, current, video, status, imgState, setImgSize, refetchInfo, onCloseDialog, onNext, onPrev, changeIndex, emit as (event: string, ...args: any[]) => void, toRef(props, 'popup'))
+  useLightboxEvents(tempStore, current, video, status, imgState, setImgSize, refetchInfo, onCloseDialog, onNext, onPrev, changeIndex, emit as (event: string, ...args: any[]) => void, toRef(props, 'popup'), fullPreview)
 
 function onBackdropClick() {
-  if (props.popup) return
+  if (props.popup || miniPlayer.value) return
   onCloseDialog()
 }
 
@@ -264,7 +278,8 @@ const { onMouseDown, onMouseMove, onMouseUp, onTouchStart, onTouchMove, onTouchE
   }
 }
 
-.lightbox {
+.lightbox,
+.mini-player {
   background: var(--md-sys-color-surface);
   overflow: hidden;
 }
@@ -276,6 +291,32 @@ const { onMouseDown, onMouseMove, onMouseUp, onTouchStart, onTouchMove, onTouchE
     'content info';
   grid-template-columns: 1fr auto;
   grid-template-rows: auto 1fr;
+}
+
+.mini-player {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 10;
+  width: min(360px, calc(100vw - 32px));
+  border-radius: 8px;
+
+  .mini-controls {
+    grid-area: toolbar;
+    text-align: right;
+  }
+
+  .content {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: calc(100dvh - 64px);
+  }
+
+  .v-video-wrapper video {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+  }
 }
 
 /* Mobile BottomSheet styles */

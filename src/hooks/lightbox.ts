@@ -635,7 +635,8 @@ export function useLightboxEvents(
   onPrev: () => void,
   changeIndex: (i: number) => void,
   emit: (event: string, ...args: any[]) => void,
-  popup: Ref<boolean> = ref(false),
+  popup: Ref<boolean>,
+  fullPreview: Ref<boolean>,
 ) {
   let isVideoPlaying = true
 
@@ -657,7 +658,7 @@ export function useLightboxEvents(
   const onVolumeChange = () => { video.value?.blur() }
 
   const onKeyPress = (e: Event) => {
-    if (!tempStore.lightbox.visible) return
+    if (!fullPreview.value) return
     const evt = e as KeyboardEvent
     if (evt.key === 'Escape') {
       if (popup.value) return

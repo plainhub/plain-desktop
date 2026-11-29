@@ -39,6 +39,9 @@
       <v-icon-button v-tooltip="$t('download')" @click="$emit('download')">
         <i-material-symbols:download-rounded />
       </v-icon-button>
+      <v-icon-button v-if="!popup && !isTauri && isVideo(current.name)" v-tooltip="$t('mini_player')" :aria-label="$t('mini_player')" @click="$emit('minimize')">
+        <i-lucide-minimize-2 />
+      </v-icon-button>
       <template v-if="isImage(current.name)">
         <v-icon-button v-if="!readOnly" v-tooltip="$t('edit_image')" @click="$emit('edit-image')">
           <i-material-symbols:edit-rounded />
@@ -97,6 +100,7 @@ withDefaults(
 defineEmits<{
   close: []
   download: []
+  minimize: []
   'zoom-in': []
   'zoom-out': []
   resize: []
@@ -185,13 +189,6 @@ defineEmits<{
     .actions {
       margin-left: auto;
     }
-  }
-
-  .info-btn {
-    width: 40px;
-    height: 40px;
-    margin: 0;
-    flex-shrink: 0;
   }
 
   @media (max-width: 480px) {

@@ -1,6 +1,8 @@
 export default {
   video_transcode_tip: 'Ce navigateur ne peut pas décoder le HEVC (H.265) : la vidéo est lue depuis un flux H.264 converti — la qualité peut être réduite et le premier chargement plus lent.',
   video_transcode_help: 'Comment lire en qualité d\'origine →',
+  mini_player: 'Mini-lecteur',
+  return_to_preview: 'Revenir à l’aperçu',
   audio_player: 'Lecteur audio',
   music: 'Musique',
   videos: 'Vidéos',

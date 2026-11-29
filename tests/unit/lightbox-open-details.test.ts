@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { defineComponent, h, provide, ref, type FunctionalComponent } from 'vue'
 import { createPinia, defineStore, setActivePinia } from 'pinia'
+import LightboxHeader from '@/components/lightbox/LightboxHeader.vue'
+import VIconButton from '@/components/base/VIconButton.vue'
 import Lightbox from '@/components/lightbox/lightbox.vue'
 import LightboxFileActionButtons from '@/components/lightbox/LightboxFileActionButtons.vue'
 import DeleteConfirmPopup from '@/components/base/DeleteConfirmPopup.vue'
@@ -21,7 +23,7 @@ vi.mock('@/components/toaster', () => ({ default: vi.fn(), toastWithAction: vi.f
 vi.mock('@/lib/api/query', () => ({ initLazyQuery: () => ({ fetch: vi.fn() }), fileInfoGQL: '', tagRelationsGQL: '', tagsGQL: '' }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: vi.fn() }))
 vi.mock('@/hooks/files', () => ({ useRename: () => ({}) }))
-vi.mock('@/hooks/media-play-history', () => ({ useMediaPlayHistory: () => ({}) }))
+vi.mock('@/hooks/media-play-history', () => ({ useMediaPlayHistory: () => ({ restoreAndPlay: vi.fn(async () => undefined) }) }))
 vi.mock('@/hooks/organize-undo', () => ({ useOrganizeUndo: () => ({ count: ref(0), clear: vi.fn(), record: vi.fn() }) }))
 vi.mock('@/hooks/native-resource-url', () => ({ createNativeResourceOwner: () => ({ dispose: vi.fn() }), isNativeResourceUrl: () => false }))
 vi.mock('@/lib/api/tauri-window', () => ({ openMediaInWindow: vi.fn(), openImageEditor: vi.fn() }))
@@ -33,6 +35,8 @@ vi.mock('@/components/lightbox/OrganizeConfirmModal.vue', () => ({ default: {} }
 vi.mock('@/components/modal', () => ({ openModal: vi.fn(), promptModal: vi.fn() }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
+clientTemplate(LightboxHeader, 'src/components/lightbox/LightboxHeader.vue')
+clientTemplate(VIconButton, 'src/components/base/VIconButton.vue')
 clientTemplate(Lightbox, 'src/components/lightbox/lightbox.vue')
 clientTemplate(LightboxFileActionButtons, 'src/components/lightbox/LightboxFileActionButtons.vue')
 clientTemplate(DeleteConfirmPopup, 'src/components/base/DeleteConfirmPopup.vue')
@@ -67,7 +71,7 @@ function mountLightbox(phone: boolean, tablet: boolean, components: Record<strin
     },
   })
   const view = renderView(Shell, {}, {
-    LightboxHeader: Empty, LightboxInfo: Details, LightboxFileDetails: Details, LightboxFileTags: Empty,
+    VIconButton, LightboxHeader: Empty, LightboxInfo: Details, LightboxFileDetails: Details, LightboxFileTags: Empty,
     BottomSheet: Sheet, VCircularProgress: Empty, LightboxQualityDropdown: Empty, LightboxFileActionButtons: Empty,
     ...components,
   })
@@ -130,6 +134,35 @@ it.each([
     expect(fixture.store.lightbox.visible).toBe(selected !== undefined)
     expect(image()?.props.src).toBe(selected === undefined ? undefined : `/fixture/${selected}.png`)
     expect(fixture.store.lightbox.sources.map((source: ISource) => source.name)).toEqual(affectedCount ? [`${1 - index}.png`] : ['0.png', '1.png'])
+  } finally {
+    view.unmount()
+  }
+})
+
+it('keeps the mounted video when minimizing and restoring, and unloads it on close', async () => {
+  vi.stubGlobal('__IS_TAURI__', false)
+  const view = mountLightbox(false, false, { LightboxHeader })
+  const video = () => nodes(view.portal).find(node => node.tag === 'video')
+  const button = (label: string) => nodes(view.portal).find(node => node.props['aria-label'] === label)!
+  try {
+    useOpenMedia().open(0, [{ name: 'movie.mp4', path: '/movie.mp4', src: '/movie.mp4', playbackUrl: '/movie.mp4', size: 1, durationMs: 1000 }])
+    await flush()
+    const player = Object.assign(video()!, { removeAttribute: vi.fn(), load: vi.fn() })
+    click(button('mini_player'))
+    await flush()
+    expect(nodes(view.portal).some(node => node.props.class === 'mini-player')).toBe(true)
+    expect(video()).toBe(player)
+    click(button('return_to_preview'))
+    await flush()
+    expect(nodes(view.portal).some(node => node.props.class === 'lightbox')).toBe(true)
+    expect(video()).toBe(player)
+    expect(player.load).not.toHaveBeenCalled()
+    click(button('mini_player'))
+    await flush()
+    click(button('close'))
+    await flush()
+    expect(video()).toBeUndefined()
+    expect(player.load).toHaveBeenCalledOnce()
   } finally {
     view.unmount()
   }
