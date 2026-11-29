@@ -1,11 +1,8 @@
 <template>
-  <v-icon-button v-if="single" v-tooltip="$t('download')" :loading="loading" @click.stop="$emit('download')">
-    <i-material-symbols:download-rounded />
-  </v-icon-button>
-  <TransferDropdown v-else mode="download" :loading="loading"
+  <TransferDropdown mode="download" :single-download="single" :loading="loading"
     :destination="destination" :editable="editable" :folders="folders"
     @select="selectFolder" @open="loadFolders"
-    @first="$emit('download-each')" @second="$emit('download-zip')" :choose-directory="editDirectory"
+    @first="single ? $emit('download') : $emit('download-each')" @second="$emit('download-zip')" :choose-directory="editDirectory"
   />
 </template>
 

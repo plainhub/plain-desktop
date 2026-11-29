@@ -22,9 +22,9 @@
       </template>
       <template v-else>
         <button class="dropdown-item" @click="visible = false; $emit('first')">
-          {{ $t(mode === 'upload' ? 'upload_files' : 'download_individually') }}
+          {{ $t(mode === 'upload' ? 'upload_files' : singleDownload ? 'download' : 'download_individually') }}
         </button>
-        <button class="dropdown-item" @click="visible = false; $emit('second')">
+        <button v-if="!singleDownload" class="dropdown-item" @click="visible = false; $emit('second')">
           {{ $t(mode === 'upload' ? 'upload_folder' : 'download_as_zip') }}
         </button>
         <component :is="editable ? 'button' : 'div'" v-if="destination !== undefined" ref="destinationRow" class="dropdown-item destination" :title="destination" @click="openDestination">
@@ -40,7 +40,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 
-const props = defineProps<{ mode: 'upload' | 'download'; destination?: string; folders?: string[]; editable?: boolean; loading?: boolean; small?: boolean; chooseDirectory?: () => Promise<boolean> }>()
+const props = defineProps<{ mode: 'upload' | 'download'; singleDownload?: boolean; destination?: string; folders?: string[]; editable?: boolean; loading?: boolean; small?: boolean; chooseDirectory?: () => Promise<boolean> }>()
 const emit = defineEmits<{ first: []; second: []; select: [index: number]; open: [] }>()
 const visible = ref(false)
 const directoriesOpen = ref(false)
