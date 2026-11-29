@@ -227,10 +227,19 @@ export function useLightboxNavigation(
     player.removeAttribute('src')
     player.load()
   }
-  const videoLoad = ref<{ key: number; onLoadedmetadata: (event: Event) => void; onVnodeUnmounted: typeof unloadVideo }>()
+  let element: (HTMLVideoElement & { webkitPresentationMode?: string }) | undefined
+  const inPictureInPicture = () => !!element && (document.pictureInPictureElement === element || element.webkitPresentationMode === 'picture-in-picture')
+  const videoLoad = ref<{
+    key: number
+    onLoadedmetadata: (event: Event) => void
+    onLeavepictureinpicture: () => void
+    onWebkitpresentationmodechanged: () => void
+    onVnodeUnmounted: typeof unloadVideo
+  }>()
   let retireVideo: (() => void) | undefined
   function stopVideo() {
     retireVideo?.()
+    element = undefined
     retireVideo = undefined
     videoLoad.value = undefined
   }
@@ -293,8 +302,20 @@ export function useLightboxNavigation(
     current.value = undefined
   }
 
+  const dismissPreview = () => {
+    if (inPictureInPicture() && current.value) {
+      stopPreloadWatch?.()
+      stopPreloadWatch = undefined
+      retainSources(new Set([current.value]))
+    } else clearResources()
+  }
+
+  const onPresentationChange = () => {
+    if (!tempStore.lightbox.visible && !inPictureInPicture()) clearResources()
+  }
+
   const closeDialog = () => {
-    clearResources()
+    dismissPreview()
     tempStore.lightbox.visible = false
     tempStore.lightbox.index = -1
     imgIndex.value = 0
@@ -373,7 +394,7 @@ export function useLightboxNavigation(
     const active = () => change === generation && tempStore.lightbox.visible && tempStore.lightbox.sources === sources
     let metadata: ((event: Event) => void) | undefined
     if (isVideo(source.name)) {
-      let element: HTMLVideoElement | undefined
+      const playbackActive = () => active() || (change === generation && inPictureInPicture())
       let release: (() => void) | undefined
       let resolve!: (video?: HTMLVideoElement) => void
       const ready = new Promise<HTMLVideoElement | undefined>(done => { resolve = done })
@@ -388,8 +409,8 @@ export function useLightboxNavigation(
         release?.()
       }
       const mediaId = source.type === DataType.VIDEO ? source.data?.id : undefined
-      void history.restoreAndPlay(ready, mediaId ? { mediaId, type: 'VIDEO' } : undefined, active).then(stop => {
-        if (active()) release = stop
+      void history.restoreAndPlay(ready, mediaId ? { mediaId, type: 'VIDEO' } : undefined, playbackActive).then(stop => {
+        if (playbackActive()) release = stop
         else stop?.()
       }).catch(error => {
         if (!active()) return
@@ -415,7 +436,13 @@ export function useLightboxNavigation(
       }
       reset(isImage(source.name) && decodedUrls.has(displayUrl(source) ?? ''))
       current.value = source
-      if (metadata) videoLoad.value = { key: change, onLoadedmetadata: metadata, onVnodeUnmounted: unloadVideo }
+      if (metadata) videoLoad.value = {
+        key: change,
+        onLoadedmetadata: metadata,
+        onLeavepictureinpicture: onPresentationChange,
+        onWebkitpresentationmodechanged: onPresentationChange,
+        onVnodeUnmounted: unloadVideo,
+      }
       setTimeout(() => {
         if (!active()) return
         const type = source.type ?? ''
@@ -481,7 +508,7 @@ export function useLightboxNavigation(
 
   watch(() => [tempStore.lightbox.sources, tempStore.lightbox.index, tempStore.lightbox.visible] as const,
     ([sources, index, visible], previous) => {
-      if (!visible) { clearResources(); return }
+      if (!visible) { dismissPreview(); return }
       if (previous && sources !== previous[0]) clearResources()
       if (index >= 0 && index < sources.length) void changeIndex(index)
     }, { immediate: true })

@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div v-if="tempStore.lightbox.visible" class="lightbox" @touchmove="preventDefault" @wheel="onWheel">
+    <div v-if="tempStore.lightbox.visible || videoLoad" v-show="tempStore.lightbox.visible" class="lightbox" @touchmove="preventDefault" @wheel="onWheel">
       <div class="layout">
         <LightboxHeader
           :current="current"

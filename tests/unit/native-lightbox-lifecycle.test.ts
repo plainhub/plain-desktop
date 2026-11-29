@@ -326,3 +326,30 @@ it('cancels each mounted video request on navigation and close, even before meta
     expect(player.load).toHaveBeenCalledOnce()
   }
 })
+
+it.each(['standard', 'webkit', 'inline'])('closes the video preview in %s presentation mode', async mode => {
+  mount(1)
+  Object.assign(fixture.store.lightbox.sources[0], { src: '/movie.mp4', name: 'movie.mp4' })
+  await nav.changeIndex(0); await flush()
+  const player = Object.assign(players[0]!, { pause: vi.fn(), webkitPresentationMode: mode === 'webkit' ? 'picture-in-picture' : 'inline' })
+  const load = nav.videoLoad.value!
+  load.onLoadedmetadata({ currentTarget: player } as unknown as Event)
+  Object.defineProperty(document, 'pictureInPictureElement', { configurable: true, value: mode === 'standard' ? player : null })
+  nav.closeDialog(); await flush()
+  expect(fixture.store.lightbox.visible).toBe(false)
+  if (mode !== 'inline') {
+    expect(player.pause).not.toHaveBeenCalled()
+    expect(player.load).not.toHaveBeenCalled()
+    expect(nav.videoLoad.value?.key).toBe(load.key)
+    expect(fixture.startVideo.mock.calls[0]![2]()).toBe(true)
+    Object.defineProperty(document, 'pictureInPictureElement', { value: null })
+    if (mode === 'webkit') {
+      player.webkitPresentationMode = 'inline'
+      load.onWebkitpresentationmodechanged()
+    } else load.onLeavepictureinpicture()
+    await flush()
+  }
+  expect(player.pause).toHaveBeenCalledOnce()
+  expect(player.load).toHaveBeenCalledOnce()
+  expect(nav.videoLoad.value).toBeUndefined()
+})
