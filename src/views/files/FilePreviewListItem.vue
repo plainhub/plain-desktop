@@ -19,9 +19,7 @@
     <template #actions>
       <slot name="actions">
         <div class="actions">
-          <v-icon-button v-tooltip="$t('download')" @click.stop="list.downloadFile(item.path)">
-            <i-material-symbols:download-rounded />
-          </v-icon-button>
+          <DownloadButton @download="list.downloadFile(item.path)" />
           <v-dropdown v-model="infoOpen">
             <template #trigger>
               <v-icon-button v-tooltip="$t('info')">

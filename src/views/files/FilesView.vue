@@ -16,7 +16,7 @@
         <v-icon-button v-if="!inZip" v-tooltip="$t('move_to_trash')" :loading="bulkTrashing" @click.stop="trashItems">
           <i-material-symbols:delete-outline-rounded />
         </v-icon-button>
-        <bulk-download-button :single="selectedIds.length === 1" :loading="downloadLoading" @download="downloadSelectedItem" @download-each="downloadEachItems" @download-zip="downloadZipItems" />
+        <download-button :single="selectedIds.length === 1" :loading="downloadLoading" @download="downloadSelectedItem" @download-each="downloadEachItems" @download-zip="downloadZipItems" />
       </template>
     </div>
     <div v-if="!compact && !checked" class="actions">

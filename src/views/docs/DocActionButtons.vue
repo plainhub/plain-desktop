@@ -7,9 +7,7 @@
       <v-icon-button v-tooltip="$t('restore')" class="sm" :loading="restoreLoading(`ids:${item.id}`)" @click.stop="restore(dataType, `ids:${item.id}`)">
         <i-material-symbols:restore-from-trash-outline-rounded />
       </v-icon-button>
-      <v-icon-button v-tooltip="$t('download')" class="sm" @click.stop="$emit('download-file', item.path)">
-        <i-material-symbols:download-rounded />
-      </v-icon-button>
+      <DownloadButton small @download="$emit('download-file', item.path)" />
     </template>
     <template v-else>
       <v-icon-button
@@ -20,9 +18,7 @@
       >
         <i-material-symbols:delete-outline-rounded />
       </v-icon-button>
-      <v-icon-button v-tooltip="$t('download')" class="sm" @click.stop="$emit('download-file', item.path)">
-        <i-material-symbols:download-rounded />
-      </v-icon-button>
+      <DownloadButton small @download="$emit('download-file', item.path)" />
       <TagRelationsDropdown :type="dataType" :tags="tags" :item="{ key: item.id }" :selected="item.tags" />
 
       <v-dropdown v-model="infoVisible">

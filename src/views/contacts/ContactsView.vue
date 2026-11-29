@@ -6,9 +6,6 @@
       <span v-else>{{ $t('page_title.contacts') }} ({{ total.toLocaleString() }})</span>
       <template v-if="checked">
         <bulk-delete-button :confirming="confirmingDelete" :count="deleteCount" :loading="deleteLoading" @click="deleteItems" @confirm="doDeleteItems" @cancel="cancelDeleteItems" />
-        <v-icon-button v-tooltip="$t('download')" style="display: none">
-          <i-material-symbols:download-rounded />
-        </v-icon-button>
         <BulkTagDropdown :type="dataType" :tags="tags" :items="items" :selected-ids="selectedIds" :real-all-checked="realAllChecked" :q="q" />
       </template>
     </div>

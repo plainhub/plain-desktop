@@ -1,6 +1,6 @@
 import { createApp, h } from 'vue'
 import { createI18n } from 'vue-i18n'
-import BulkDownloadButton from '@/components/BulkDownloadButton.vue'
+import DownloadButton from '@/components/DownloadButton.vue'
 import { download } from '@/lib/api/file'
 import tooltip from '@/plugins/tooltip'
 import files from '@/locales/en-US/files'
@@ -11,7 +11,7 @@ function fixtureDownload(name: string, bytes: Uint8Array) {
   download(url, name)
 }
 createApp({
-  render: () => h(BulkDownloadButton, {
+  render: () => h(DownloadButton, {
     single: new URLSearchParams(location.search).has('single'),
     onDownload: () => fixtureDownload('single.txt', new Uint8Array([7])),
     onDownloadEach: () => {

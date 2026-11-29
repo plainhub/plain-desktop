@@ -12,7 +12,7 @@ clientTemplate(VIconButton, 'src/components/base/VIconButton.vue')
 
 it('uses the shared circular icon button sizing for the sidebar toggle', () => {
   vi.stubGlobal('__IS_TAURI__', false)
-  const view = renderView(LightboxHeader, { current: { name: 'fixture.mp4' } }, { VIconButton, VCircularProgress: () => h('span') })
+  const view = renderView(LightboxHeader, { current: { name: 'fixture.mp4' } }, { DownloadButton: () => null, VIconButton, VCircularProgress: () => h('span') })
   try {
     const toggle = nodes(view.root).find(node => node.props.class?.includes('info-btn'))
     expect(toggle?.tag).toBe('button')

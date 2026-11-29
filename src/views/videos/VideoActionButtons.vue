@@ -7,9 +7,7 @@
       <v-icon-button v-tooltip="$t('restore')" class="sm" :loading="restoreLoading(`ids:${item.id}`)" @click.stop="restore(dataType, `ids:${item.id}`)">
           <i-material-symbols:restore-from-trash-outline-rounded />
       </v-icon-button>
-      <v-icon-button v-tooltip="$t('download')" class="sm" @click.stop="downloadFile(item.path, getFileName(item.path).replace(' ', '-'))">
-          <i-material-symbols:download-rounded />
-      </v-icon-button>
+      <DownloadButton small @download="downloadFile(item.path, getFileName(item.path).replace(' ', '-'))" />
     </template>
     <template v-else>
         <v-icon-button
@@ -20,9 +18,7 @@
         >
             <i-material-symbols:delete-outline-rounded />
         </v-icon-button>
-        <v-icon-button v-tooltip="$t('download')" class="sm" @click.stop="downloadFile(item.path, getFileName(item.path).replace(' ', '-'))">
-            <i-material-symbols:download-rounded />
-        </v-icon-button>
+        <DownloadButton small @download="downloadFile(item.path, getFileName(item.path).replace(' ', '-'))" />
         <TagRelationsDropdown :type="dataType" :tags="tags" :item="{ key: item.id }" :selected="item.tags" />
     </template>
     <delete-confirm-popup v-model="confirming" :anchor="deleteAnchor" :name="item.title" @confirm="onConfirmDelete" />

@@ -37,9 +37,7 @@
       <span v-tooltip="formatDateTime(item.updatedAt)">{{ formatTimeAgo(item.updatedAt) }}</span>
     </div>
     <div class="actions">
-      <v-icon-button v-tooltip="$t('download')" class="sm" @click.stop="handleDownload">
-        <i-material-symbols:download-rounded />
-      </v-icon-button>
+      <DownloadButton small @download="handleDownload" />
     </div>
     <FileAudioControls v-if="isAudio(item.fileName)" :path="getAppFilePath(item)" />
   </section>

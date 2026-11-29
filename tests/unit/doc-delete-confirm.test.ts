@@ -24,7 +24,7 @@ it('confirms permanent deletion in the anchored Files popup and preserves the do
     item, filter: { trash: true }, dataType: DataType.DOC, tags: [],
     trash: vi.fn(), restore: vi.fn(), restoreLoading: () => false, trashLoading: () => false, deleteItem, onDeleteItem,
   }, {
-    VIconButton, VFilledButton, VOutlinedButton, DeleteConfirmPopup, VDropdownMenu, VDropdown: empty, TagRelationsDropdown: empty, VCircularProgress: empty,
+    DownloadButton: empty, VIconButton, VFilledButton, VOutlinedButton, DeleteConfirmPopup, VDropdownMenu, VDropdown: empty, TagRelationsDropdown: empty, VCircularProgress: empty,
   })
   const open = () => click(nodes(view.root).find(node => nodes(node).some(icon => icon.tag === 'i-material-symbols:delete-forever-outline-rounded') && node.tag === 'button')!)
   const button = (label: string) => nodes(view.portal).find(node => node.tag === 'button' && content(node) === label)!

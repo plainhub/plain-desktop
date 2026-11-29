@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
-import BulkDownloadButton from '@/components/BulkDownloadButton.vue'
+import DownloadButton from '@/components/DownloadButton.vue'
+import LightboxHeader from '@/components/lightbox/LightboxHeader.vue'
 import TransferDropdown from '@/components/TransferDropdown.vue'
 import VDropdown from '@/components/base/VDropdown.vue'
 import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
@@ -12,23 +13,25 @@ vi.mock('@/lib/desktop-download-directories', () => ({
   selectDesktopDirectory: (path: string) => { selected(path) },
 }))
 const selected = vi.fn()
-clientTemplate(BulkDownloadButton, 'src/components/BulkDownloadButton.vue')
+clientTemplate(DownloadButton, 'src/components/DownloadButton.vue')
 clientTemplate(TransferDropdown, 'src/components/TransferDropdown.vue')
 clientTemplate(VDropdown, 'src/components/base/VDropdown.vue')
+clientTemplate(LightboxHeader, 'src/components/lightbox/LightboxHeader.vue')
 afterEach(() => vi.unstubAllGlobals())
 
-it('lets a single selection choose a destination before dispatching its download', async () => {
+it.each(['toolbar', 'lightbox'])('lets %s choose a destination before dispatching a single download', async entry => {
   vi.stubGlobal('__IS_TAURI__', true)
   vi.stubGlobal('document', new EventTarget())
   vi.stubGlobal('window', new EventTarget())
+  selected.mockClear()
   const download = vi.fn()
-  const { root, portal, unmount } = renderView(BulkDownloadButton, { single: true, onDownload: download },
-    { VDropdown, VIconButton: { render: () => h('button') } }, element => Object.assign(element, {
+  const { root, portal, unmount } = renderView(entry === 'lightbox' ? LightboxHeader : DownloadButton, entry === 'lightbox' ? { current: { name: 'fixture.jpg' }, onDownload: download } : { single: true, onDownload: download },
+    { DownloadButton, VDropdown, VIconButton: { render: () => h('button') } }, element => Object.assign(element, {
       focus() {}, getBoundingClientRect: () => ({ left: 0, top: 0, bottom: 40, right: 40, width: 40 }),
     }))
   const find = (label: string) => nodes(portal).find(n => n.tag === 'button' && content(n).includes(label))
   try {
-    const trigger = nodes(root).find(n => n.tag === 'button')!
+    const trigger = nodes(root).find(n => n.tag === 'button' && n.props['aria-label'] === 'download')!
     click(trigger)
     click(trigger.parent!)
     await flush()

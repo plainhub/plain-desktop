@@ -94,7 +94,7 @@ async function render(compact = false) {
   app.provide('compactLayout', ref(compact))
   app.config.globalProperties.$t = (key: string, value?: any) => key === 'x_selected' ? `${value.count} selected` : key
   app.directive('tooltip', {})
-  for (const name of ['FilesActionButtons', 'BulkDeleteButton', 'BulkDownloadButton', 'VIconButton', 'FileSkeletonItem']) app.component(name, { render: () => null })
+  for (const name of ['FilesActionButtons', 'BulkDeleteButton', 'DownloadButton', 'VIconButton', 'FileSkeletonItem']) app.component(name, { render: () => null })
   app.component('VCheckbox', defineComponent({ props: ['checked'], emits: ['change'], setup: props => () => h('input', { type: 'checkbox', checked: props.checked }) }))
   app.component('FileListItem', defineComponent({ props: ['item'], setup: props => () => h('span', { file: props.item.id }, props.item.name) }))
   return renderToString(app)

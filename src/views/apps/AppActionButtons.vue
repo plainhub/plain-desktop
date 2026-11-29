@@ -8,9 +8,7 @@
       <v-icon-button v-tooltip="$t('uninstall')" class="sm" @click.stop="uninstall">
         <i-material-symbols:delete-forever-outline-rounded />
       </v-icon-button>
-      <v-icon-button v-tooltip="$t('download')" class="sm" @click.stop="download">
-        <i-material-symbols:download-rounded />
-      </v-icon-button>
+      <DownloadButton small @download="download" />
     </template>
   </div>
 </template>

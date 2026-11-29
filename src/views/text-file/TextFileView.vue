@@ -64,15 +64,7 @@
           >
             <i-lucide-folder-open />
           </v-outlined-button>
-          <v-outlined-button
-            v-else
-            v-tooltip="$t('download')"
-            class="action-btn"
-            :aria-label="$t('download')"
-            @click="downloadFile"
-          >
-            <i-lucide-download />
-          </v-outlined-button>
+          <DownloadButton v-else @download="downloadFile" />
           <v-outlined-button
             v-if="canEdit"
             v-tooltip="$t('edit')"

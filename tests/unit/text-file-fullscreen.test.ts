@@ -25,6 +25,7 @@ it('keeps only the viewer area and its exit control in fullscreen, then restores
   clientTemplate(StatusBar, 'src/views/text-file/StatusBar.vue')
   const component = clientTemplate(TextFileView, 'src/views/text-file/TextFileView.vue')
   const view = renderView(component, {}, {
+    DownloadButton: () => null,
     HeaderActions: { render: () => null },
     VCircularProgress: { render: () => null },
     VCopyButton: { render: () => h('button', 'copy') },

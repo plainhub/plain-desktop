@@ -36,9 +36,7 @@
           <i-material-symbols:open-in-new-rounded />
         </v-icon-button>
       </template>
-      <v-icon-button v-tooltip="$t('download')" @click="$emit('download')">
-        <i-material-symbols:download-rounded />
-      </v-icon-button>
+      <DownloadButton @download="$emit('download')" />
       <v-icon-button v-if="!popup && !isTauri && isVideo(current.name)" v-tooltip="$t('mini_player')" :aria-label="$t('mini_player')" @click="$emit('minimize')">
         <i-material-symbols:picture-in-picture-alt-rounded />
       </v-icon-button>

@@ -4,7 +4,7 @@
     <div class="title">
       <span v-if="checked">{{ $t('x_selected', { count: realAllChecked ? total.toLocaleString() : selectedIds.length.toLocaleString() }) }}</span>
       <span v-else>{{ $t('app_files') }} ({{ total }})</span>
-      <bulk-download-button v-if="checked" :single="realAllChecked || selectedIds.length === 1" @download="downloadSelected" @download-each="downloadSelectedEach" @download-zip="downloadItemsZip(realAllChecked, selectedIds, '')" />
+      <download-button v-if="checked" :single="realAllChecked || selectedIds.length === 1" @download="downloadSelected" @download-each="downloadSelectedEach" @download-zip="downloadItemsZip(realAllChecked, selectedIds, '')" />
     </div>
     <v-icon-button v-if="!checked" v-tooltip="$t('refresh')" @click="refresh">
       <i-material-symbols:refresh-rounded />

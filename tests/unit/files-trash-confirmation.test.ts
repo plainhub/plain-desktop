@@ -66,6 +66,7 @@ function mountTrash(isPhone = false) {
     provide('compactLayout', ref(isPhone))
     return () => h('main', [h('audio', { ref: player.element }), h(KeepAlive, null, () => h(FilesTrashView))])
   } }, {}, {
+    DownloadButton: () => null,
     NoDataPlaceholder: () => null,
     FileThumb: { render: () => h('span') },
     OnlinePreviewIcon: () => null,

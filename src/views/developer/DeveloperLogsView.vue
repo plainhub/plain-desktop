@@ -1,8 +1,6 @@
 <template>
   <Teleport v-if="isActive" to="#header-end-slot" defer>
-    <v-icon-button v-if="logPath" v-tooltip="$t('download')" @click="downloadLogs">
-      <i-lucide:download />
-    </v-icon-button>
+    <DownloadButton v-if="logPath" @download="downloadLogs" />
     <v-icon-button v-if="lines.length > 0" v-tooltip="$t('developer.clear_logs')" :loading="clearing" @click="clearLogs">
       <i-lucide:trash-2 />
     </v-icon-button>

@@ -4,7 +4,7 @@ import { FileAction } from '@/lib/api/file-action'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { revealLocalFile, saveLocalFileAs, saveTextFileAs } from '@/lib/native-file-actions'
+import { revealLocalFile } from '@/lib/native-file-actions'
 import { useTempStore } from '@/stores/temp'
 import { storeToRefs } from 'pinia'
 import { useMarkdown, useSafeMarkdown } from '@/hooks/markdown'
@@ -212,30 +212,12 @@ export function useTextFile() {
       download(managedFileUrl(managed.peer, urlTokenKey.value, { type: 'MEDIA', id: managed.media }, FileAction.Download), fileName.value)
       return
     }
-    if (isDocumentFile.value) {
-      if (isLocalMode() && decryptedPath.value) {
-        saveLocalFileAs(decryptedPath.value, fileName.value).catch((err) => console.error('document export failed', err))
-        return
-      }
-      download(getFileUrl(fileId.value, '', FileAction.Download), fileName.value)
-      return
+    const url = getFileUrl(fileId.value, '', FileAction.Download)
+    if (isLocalMode() && !route.query.sid && decryptedPath.value) {
+      download(url, fileName.value, false, { path: decryptedPath.value, target: { kind: 'LOCAL' } })
+    } else {
+      download(url, fileName.value)
     }
-    if (!content.value || !fileName.value) return
-    // WKWebView ignores <a download>, so hand the already-fetched content to
-    // the native save dialog instead of creating a blob link.
-    if (isTauri) {
-      saveTextFileAs(fileName.value, content.value).catch((err) => console.error('text export failed', err))
-      return
-    }
-    const blob = new Blob([content.value], { type: 'text/plain;charset=utf-8' })
-    const url = window.URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = fileName.value
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    window.URL.revokeObjectURL(url)
   }
 
   async function save() {

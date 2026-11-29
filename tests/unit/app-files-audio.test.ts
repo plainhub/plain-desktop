@@ -36,7 +36,7 @@ it('uses the same fid for opening an App file and showing its inline controls', 
     provide('compactLayout', ref(false))
     return () => h('main', [h('audio', { ref: player.element }), h(KeepAlive, null, () => h(AppFilesView))])
   } }, {}, {
-    NoDataPlaceholder: stub, VCheckbox: stub, BulkDownloadButton: stub, VIconButton: { render: () => h('button') }, FieldId: stub, FileAudioControls,
+    NoDataPlaceholder: stub, VCheckbox: stub, DownloadButton: stub, VIconButton: { render: () => h('button') }, FieldId: stub, FileAudioControls,
   }, element => {
     if (element.tag === 'audio') Object.assign(element, { play: vi.fn(), pause: vi.fn(), removeEventListener: vi.fn() })
   })

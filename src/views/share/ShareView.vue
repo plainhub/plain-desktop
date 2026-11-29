@@ -50,9 +50,7 @@
             </div>
             <div class="subtitle">{{ entry.isDir ? $t('folder') : formatFileSize(entry.size) }}</div>
             <div class="actions">
-              <v-icon-button v-tooltip="$t('download')" @click.stop="downloadEntry(entry)">
-                <i-material-symbols:download-rounded />
-              </v-icon-button>
+              <DownloadButton @download="downloadEntry(entry)" />
             </div>
             <FileAudioControls v-if="!entry.isDir && isAudio(entry.name)" :path="entry.relativePath" />
           </div>

@@ -1,5 +1,5 @@
 <template>
-  <TransferDropdown mode="download" :single-download="single" :loading="loading"
+  <TransferDropdown mode="download" :single-download="single" :loading="loading" :small="small"
     :destination="destination" :editable="editable" :folders="folders"
     @select="selectFolder" @open="loadFolders"
     @first="single ? $emit('download') : $emit('download-each')" @second="$emit('download-zip')" :choose-directory="editDirectory"
@@ -14,10 +14,11 @@ import { browserDirectories, selectBrowserDirectory, canPickDownloadDirectory, p
 import { showActionError } from '@/hooks/show-action-error'
 import { desktopDirectories, pickDesktopDirectory, readDesktopDirectories, selectDesktopDirectory } from '@/lib/desktop-download-directories'
 
-defineProps<{
-  single: boolean
+withDefaults(defineProps<{
+  single?: boolean
+  small?: boolean
   loading?: boolean
-}>()
+}>(), { single: true })
 
 defineEmits<{
   download: []

@@ -1,16 +1,7 @@
 <template>
   <div class="actions">
-    <template v-if="item.isDir">
-      <v-icon-button v-tooltip="$t('download')" class="sm" @click.stop="downloadDir(item.path)">
-        <i-material-symbols:download-rounded />
-      </v-icon-button>
-      <TransferDropdown v-if="!inZip" mode="upload" small :destination="item.path" @first="uploadFiles(item.path)" @second="uploadDir(item.path)" />
-    </template>
-    <template v-else>
-      <v-icon-button v-tooltip="$t('download')" class="sm" @click.stop="downloadFile(item.path)">
-        <i-material-symbols:download-rounded />
-      </v-icon-button>
-    </template>
+    <DownloadButton small @download="item.isDir ? downloadDir(item.path) : downloadFile(item.path)" />
+    <TransferDropdown v-if="item.isDir && !inZip" mode="upload" small :destination="item.path" @first="uploadFiles(item.path)" @second="uploadDir(item.path)" />
 
     <v-icon-button v-if="!inZip" v-tooltip="$t('move_to_trash')" class="sm" @click.stop="$emit('trashItem', item)">
       <i-material-symbols:delete-outline-rounded />

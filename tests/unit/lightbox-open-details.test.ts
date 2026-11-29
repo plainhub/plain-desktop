@@ -71,7 +71,7 @@ function mountLightbox(phone: boolean, tablet: boolean, components: Record<strin
     },
   })
   const view = renderView(Shell, {}, {
-    VIconButton, LightboxHeader: Empty, LightboxInfo: Details, LightboxFileDetails: Details, LightboxFileTags: Empty,
+    DownloadButton: Empty, VIconButton, LightboxHeader: Empty, LightboxInfo: Details, LightboxFileDetails: Details, LightboxFileTags: Empty,
     BottomSheet: Sheet, VCircularProgress: Empty, LightboxQualityDropdown: Empty, LightboxFileActionButtons: Empty,
     ...components,
   })
