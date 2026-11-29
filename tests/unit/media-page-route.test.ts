@@ -78,7 +78,7 @@ function mountMediaPage(dataType: MediaPageOptions['dataType'], routePath: strin
     return () => null
   } }
   const app = renderer.createApp({ render: () => h(KeepAlive, null, () => active.value ? h(Page) : null) })
-  app.provide('isPhone', ref(false))
+  app.provide('compactLayout', ref(false))
   app.mount({})
   const push = (type = dataType) => state.subscriptions.get('mediaUpdated')?.({ types: [type] })
   const respond = async (request: number, data: { id: string }[]) => {

@@ -1,0 +1,5 @@
+@use 'panel';
+
+:export {
+  compactWidth: panel.$compact-width;
+}

@@ -13,12 +13,12 @@ import { initLazyQuery, recentFilesGQL } from '@/lib/api/query'
 import emitter from '@/plugins/eventbus'
 import type { IFileDeletedEvent, IFileRenamedEvent } from '@/lib/interfaces'
 import { createRefreshScheduler } from '@/lib/refresh-scheduler'
-import { getIsPhone } from '@/hooks/device'
+import { useCompactLayout } from '@/hooks/panel-layout'
 import { useFilePreviewList } from '@/hooks/file-preview-list'
 
 export function useFilesRecent() {
   const { t } = useI18n()
-  const isPhone = getIsPhone()
+  const compact = useCompactLayout()
   const { app } = storeToRefs(useTempStore())
   const items = ref<IFile[]>([])
   const list = useFilePreviewList(items)
@@ -99,5 +99,5 @@ export function useFilesRecent() {
     stopPermissionsUpdated?.()
   })
 
-  return { app, items, list, listError, loading, isPhone, downloadSelectedItem, downloadEachItems, downloadZipItems }
+  return { app, items, list, listError, loading, compact, downloadSelectedItem, downloadEachItems, downloadZipItems }
 }

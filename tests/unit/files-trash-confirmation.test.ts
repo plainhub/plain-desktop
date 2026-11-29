@@ -58,7 +58,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 function mountTrash(isPhone = false) {
   return renderView({ setup() {
-    provide('isPhone', ref(isPhone))
+    provide('compactLayout', ref(isPhone))
     return () => h(KeepAlive, null, () => h(FilesTrashView))
   } }, {}, {
     NoDataPlaceholder: () => null,
@@ -114,6 +114,10 @@ it.each([false, true])('opens a trashed file and reuses row selection (phone: %s
   try {
     await flush()
     const rows = () => nodes(view.root).filter(node => String(node.props.class).split(' ').includes(isPhone ? 'list-item-phone' : 'file-item'))
+    if (isPhone) {
+      const subtitle = nodes(rows()[0]!).find(node => node.props.class === 'subtitle-container')!
+      expect(subtitle.children.filter(node => node.tag === 'span')).toHaveLength(1)
+    }
     click(rows()[0]!)
     await flush()
     expect(state.preview).toHaveBeenCalledExactlyOnceWith('/text-file?id=' + encodeURIComponent('/disk/.plain-trash/files/f-123-a.txt'))

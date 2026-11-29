@@ -1,3 +1,4 @@
+@use '@/styles/panel';
 .grids {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -71,7 +72,7 @@
   }
 }
 
-@media (max-width: 768px) {
+@container panel (max-width: 768px) {
   .grids {
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
     gap: 12px;
@@ -86,7 +87,7 @@
   min-width: 0;
 }
 
-@media (max-width: 480px) {
+@include panel.compact {
   .remote-access-card,
   .file-index-card {
     grid-column: 1 / -1;

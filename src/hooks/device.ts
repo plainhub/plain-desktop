@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, toValue, type MaybeRef } from 'vue'
 
 const windowHeight = ref(window.innerHeight)
 const isPhone = ref(window.innerWidth <= 480)
@@ -20,6 +20,6 @@ export function getIsPhone() {
   return isPhone
 }
 
-export function useVirtualRowCount(estimatedRowHeight: number) {
-  return computed(() => Math.max(1, Math.ceil(windowHeight.value / estimatedRowHeight)) * 3)
+export function useVirtualRowCount(estimatedRowHeight: MaybeRef<number>) {
+  return computed(() => Math.max(1, Math.ceil(windowHeight.value / toValue(estimatedRowHeight))) * 3)
 }

@@ -373,6 +373,7 @@ declare module 'vue' {
     JsonViewer: typeof import('./src/components/jsonviewer/json-viewer.vue')['default']
     KeyboardShortcuts: typeof import('./src/components/KeyboardShortcuts.vue')['default']
     KeyboardShortcutsModal: typeof import('./src/components/KeyboardShortcutsModal.vue')['default']
+    LayoutPanel: typeof import('./src/components/LayoutPanel.vue')['default']
     LeftSidebar: typeof import('./src/components/LeftSidebar.vue')['default']
     Lightbox: typeof import('./src/components/lightbox/lightbox.vue')['default']
     LightboxFileActionButtons: typeof import('./src/components/lightbox/LightboxFileActionButtons.vue')['default']

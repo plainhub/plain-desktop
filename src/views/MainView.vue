@@ -42,7 +42,7 @@
         <div
           v-if="hasLeftSidebar && appReady" class="sidebar-backdrop"
           :class="{ visible: !sidebarCollapsed && isTablet }" @click="globalSearch ? searchSidebarCollapsed = true : store.miniSidebar = true"></div>
-        <main v-if="appReady" class="main" :class="'main-' + ($route.meta.className || 'default')">
+        <LayoutPanel as="main" v-if="appReady" class="main" :class="'main-' + ($route.meta.className || 'default')">
           <router-view v-slot="{ Component }" name="LeftSidebar2">
             <keep-alive :max="12">
               <component :is="Component" :key="getSidebar2CacheKey()" />
@@ -53,7 +53,7 @@
               <component :is="Component" :key="$route.fullPath" />
             </keep-alive>
           </router-view>
-        </main>
+        </LayoutPanel>
         <div v-if="!appReady" class="loading-overlay">
           <v-circular-progress indeterminate />
         </div>
@@ -79,7 +79,7 @@
       </div>
       <transition name="width">
         <div
-          v-if="appReady" v-show="store.quick" class="quick-content"
+          v-if="appReady" v-show="store.quick" class="quick-content layout-panel"
           :style="{ width: store.quickContentWidth + 'px' }">
           <upload-list v-show="store.quick === 'upload'" />
           <audio-player v-show="store.quick === 'audio'" />
@@ -97,6 +97,7 @@
 </template>
 
 <script setup lang="ts">
+import LayoutPanel from '@/components/LayoutPanel.vue'
 import { computed, inject, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'

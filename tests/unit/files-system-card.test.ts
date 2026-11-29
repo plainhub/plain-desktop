@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { createSSRApp, defineComponent, h } from 'vue'
+import { createSSRApp, defineComponent, h, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 const state = vi.hoisted(() => ({ data: undefined as any, events: undefined as any }))
@@ -88,9 +88,10 @@ vi.mock('@/views/files/SystemFilesHeader.vue', async () => {
 import FilesView from '@/views/files/FilesView.vue'
 
 afterEach(() => { state.data = undefined; state.events = undefined })
-async function render() {
+async function render(compact = false) {
   const app = createSSRApp(FilesView)
   app.provide('isPhone', false)
+  app.provide('compactLayout', ref(compact))
   app.config.globalProperties.$t = (key: string, value?: any) => key === 'x_selected' ? `${value.count} selected` : key
   app.directive('tooltip', {})
   for (const name of ['FilesActionButtons', 'BulkDeleteButton', 'BulkDownloadButton', 'VIconButton', 'FileSkeletonItem']) app.component(name, { render: () => null })
@@ -119,4 +120,9 @@ it('preserves the full result count when only part of the directory is loaded', 
   expect((await render()).replace(/<[^>]*>/g, '')).toContain('Storage (10001)')
   state.events.onDeleted([{ id: '/unrelated', path: '/unrelated' }])
   expect(state.data.totalRef.value).toBe(10002)
+})
+
+it('uses the phone toolbar inside a narrow file panel on a wide desktop', async () => {
+  expect(await render(true)).toContain('class="secondary-actions"')
+  expect(await render(false)).not.toContain('class="secondary-actions"')
 })

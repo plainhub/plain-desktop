@@ -1,4 +1,4 @@
-import { defineComponent, h, onActivated, onBeforeMount, onMounted, onUnmounted, ref, watch } from 'vue'
+import { defineComponent, h, nextTick, onActivated, onBeforeMount, onMounted, onUnmounted, ref, watch } from 'vue'
 import Virtual from './virtual'
 import { Item } from './item'
 import { VSlot } from './slot'
@@ -42,6 +42,20 @@ export default defineComponent({
         virtual.handleDataSourcesChange()
       }
     )
+    watch(() => props.estimateSize, async estimate => {
+      const index = virtual.getScrollOvers()
+      const start = virtual.getOffset(index)
+      const fraction = (getOffset() - start) / (virtual.getOffset(index + 1) - start)
+      virtual.resetMeasurements()
+      virtual.updateParam('estimateSize', estimate)
+      await nextTick()
+      if (!root.value) return
+      virtual.updateRange(virtual.range.start, virtual.range.end)
+      await nextTick()
+      if (!root.value) return
+      const newStart = virtual.getOffset(index)
+      scrollToOffset(newStart + fraction * (virtual.getOffset(index + 1) - newStart))
+    })
     watch(
       () => props.keeps,
       (newValue) => {

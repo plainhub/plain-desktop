@@ -1,6 +1,6 @@
 <!-- eslint-disable vue/no-v-html -->
 <template>
-  <div class="note-edit-page">
+  <div class="layout-panel note-edit-page">
     <div class="top-app-bar">
       <v-icon-button v-tooltip="$t('back')" @click.prevent="backToList">
         <i-material-symbols:arrow-back-rounded />
@@ -151,7 +151,7 @@ async function onPasteImages(files: File[]) {
   padding: 4px 10px;
   border-radius: 6px;
 }
-@media (max-width: 960px) {
+@container panel (max-width: 960px) {
   .note-edit-page {
     padding: 8px 10px 10px;
   }

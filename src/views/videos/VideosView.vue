@@ -7,7 +7,7 @@
     :can-delete="canDeleteSelection"
     :restore-query-loading="restoreLoading(getQuery())" :trash-query-loading="trashLoading(getQuery())"
     :limit="limit" :all-checked-alert-visible="allCheckedAlertVisible"
-    :show-secondary="isPhone && !checked"
+    :show-secondary="compact && !checked"
     :confirming-delete="confirmingDelete" :delete-count="deleteCount" :delete-loading="deleteLoading"
     @toggle-all-checked="toggleAllChecked" @delete="deleteItems"
     @confirm="doDeleteItems" @cancel="cancelDeleteItems"
@@ -87,7 +87,7 @@
 
     <div v-else class="main-list media-list" :class="{ 'select-mode': checked }">
       <VideoListItem
-v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="isPhone"
+v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact"
         :selected-ids="selectedIds" :shift-effecting-ids="shiftEffectingIds" :should-select="shouldSelect"
         :buckets-map="bucketsMap" :filter="filter" :data-type="dataType" :tags="tags"
         :main-store="mainStore" :handle-item-click="handleItemClick" :handle-mouse-over="handleMouseOverMode"
@@ -95,7 +95,7 @@ v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="isP
         :delete-item="deleteItem" :restore="restore" :download-file="downloadFile" :trash="trash"
         :view="view"
         :restore-loading="restoreLoading" :trash-loading="trashLoading" />
-      <image-video-list-skeleton v-if="loading && items.length === 0" :limit="limit" :is-phone="isPhone" />
+      <image-video-list-skeleton v-if="loading && items.length === 0" :limit="limit" :is-phone="compact" />
     </div>
 
     <NoDataPlaceholder v-if="!loading && items.length === 0" :loading="loading" :access="app.access" :placeholder-key="listError" feature="VIDEOS" />
@@ -145,7 +145,7 @@ const mp = useMediaPage({
   onSort: () => { noMore.value = false },
 })
 const {
-  isPhone, mainStore, tempStore, app, urlTokenKey,
+  compact, mainStore, tempStore, app, urlTokenKey,
   filter, page, q, limit, dataType,
   fileInput, dirFileInput, uploadChanged, dirUploadChanged, dropping, fileDragEnter, fileDragLeave,
   tags, bucketsMap, deleteItems, canDeleteSelection, deleteItem, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, viewBucket,

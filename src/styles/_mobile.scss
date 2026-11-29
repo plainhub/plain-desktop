@@ -1,4 +1,6 @@
-@media (max-width: 480px) {
+@use 'panel';
+
+@include panel.compact {
   .top-app-bar {
     gap: 0px !important;
     .v-checkbox:first-child {
@@ -6,10 +8,10 @@
     }
   }
   .media-grid, .top-app-bar {
-    padding-inline: 12px !important;
+    padding-inline: 8px !important;
   }
   .sidebar2-item {
-    margin-inline: 12px !important;
+    margin-inline: 8px !important;
   }
 }
 

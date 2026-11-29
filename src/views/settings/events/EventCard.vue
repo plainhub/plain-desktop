@@ -56,7 +56,7 @@ h2 { margin: 0; font-size: 1rem; font-weight: 500; line-height: 32px; }
 .event-facts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 4px; }
 .event-error { color: var(--md-sys-color-error); }
 :global(.v-dropdown-portal:has(> .event-raw)) { border: 0; }
-@media (max-width: 600px) {
+@container panel (max-width: 600px) {
   .event-card { grid-template-columns: 48px 8px minmax(0, 1fr); gap: 8px; }
   .event-facts { display: grid; gap: 4px; }
 }

@@ -19,23 +19,23 @@
         <bulk-download-button :single="selectedIds.length === 1" :loading="downloadLoading" @download="downloadSelectedItem" @download-each="downloadEachItems" @download-zip="downloadZipItems" />
       </template>
     </div>
-    <div v-if="!isPhone && !checked" class="actions">
+    <div v-if="!compact && !checked" class="actions">
       <FilesActionButtons v-bind="actionButtonProps" />
     </div>
   </div>
 
-  <div v-if="isPhone && !checked" class="secondary-actions">
+  <div v-if="compact && !checked" class="secondary-actions">
     <FilesActionButtons v-bind="actionButtonProps" />
   </div>
 
   <div v-if="loading && firstInit" class="scroller-wrapper">
     <div class="scroller main-list">
-      <FileSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="isPhone" />
+      <FileSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" />
     </div>
   </div>
   <div class="scroller-wrapper" @dragover.stop.prevent="fileDragEnter">
     <div v-show="dropping" class="drag-mask" @drop.stop.prevent="dropFiles2" @dragleave.stop.prevent="fileDragLeave">{{ $t('release_to_send_files') }}</div>
-    <VirtualList v-if="items.length > 0" class="scroller main-list" :class="{ 'system-files-list': systemItems.length > 0 }" :data-key="'id'" :data-sources="visibleItems" :estimate-size="80" :keeps="renderedRows">
+    <VirtualList v-if="items.length > 0" class="scroller main-list" :class="{ 'system-files-list': systemItems.length > 0 }" :data-key="'id'" :data-sources="visibleItems" :estimate-size="rowHeight" :keeps="renderedRows">
       <template v-if="systemItems.length" #header>
         <SystemFilesHeader :count="systemItems.length" :expanded="systemExpanded" @toggle="systemExpanded = !systemExpanded" />
       </template>
@@ -43,7 +43,7 @@
         <div :class="{ 'system-file-row': systemItems.length && item.isSystem, 'system-file-last': systemItems.length && index === systemItems.length - 1 }">
         <FileListItem
 :item="item" :index="index" :selected-ids="selectedIds" :shift-effecting-ids="shiftEffectingIds"
-          :should-select="shouldSelect" :is-phone="isPhone" :image-error-ids="imageErrorIds"
+          :should-select="shouldSelect" :is-phone="compact" :image-error-ids="imageErrorIds"
           :extension-image-error-ids="extensionImageErrorIds" :can-paste="canPaste()" :in-zip="inZip" :handle-item-click="handleItemClick"
           :handle-mouse-over="handleMouseOver" :toggle-select="toggleSelect" :on-image-error="onImageError"
           :on-extension-image-error="onExtensionImageError" :view-item="viewItem" :click-item="clickItem"
@@ -62,7 +62,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, ref, watch } from 'vue'
+import { fileRowEstimate } from './FileItemLayout.vue'
+import { useCompactLayout } from '@/hooks/panel-layout'
+import { computed, ref, watch } from 'vue'
 import VBreadcrumb from '@/components/base/VBreadcrumb.vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -91,8 +93,9 @@ import { useFileIndexStatus } from './hooks/useFileIndexStatus'
 import { useSystemFiles } from './hooks/useSystemFiles'
 import SystemFilesHeader from './SystemFilesHeader.vue'
 
-const isPhone = inject('isPhone') as boolean
-const renderedRows = useVirtualRowCount(80)
+const compact = useCompactLayout()
+const rowHeight = computed(() => fileRowEstimate(compact.value))
+const renderedRows = useVirtualRowCount(rowHeight)
 const { t } = useI18n()
 const tempStore = useTempStore()
 const { app, urlTokenKey, uploads } = storeToRefs(tempStore)

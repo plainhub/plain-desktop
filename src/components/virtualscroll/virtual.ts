@@ -31,13 +31,7 @@ export default class Virtual {
     this.param = param
     this.callUpdate = callUpdate
 
-    // size data
-    this.sizes = new Map()
-    this.firstRangeTotalSize = 0
-    this.firstRangeAverageSize = 0
-    this.lastCalcIndex = 0
-    this.fixedSizeValue = 0
-    this.calcType = CALC_TYPE.INIT
+    this.resetMeasurements()
 
     // scroll data
     this.offset = 0
@@ -52,6 +46,15 @@ export default class Virtual {
     // benchmark test data
     // this.__bsearchCalls = 0
     // this.__getIndexOffsetCalls = 0
+  }
+
+  resetMeasurements() {
+    this.sizes = new Map()
+    this.firstRangeTotalSize = 0
+    this.firstRangeAverageSize = 0
+    this.lastCalcIndex = 0
+    this.fixedSizeValue = 0
+    this.calcType = CALC_TYPE.INIT
   }
 
   destroy() {

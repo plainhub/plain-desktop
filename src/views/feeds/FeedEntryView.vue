@@ -1,6 +1,6 @@
 <!-- eslint-disable vue/no-v-html -->
 <template>
-  <div class="content">
+  <LayoutPanel as="div" v-slot="{ compact }" class="content">
     <feed-entry-skeleton-view v-if="loading && !entry" />
     <article v-else-if="entry">
       <feed-entry-toolbar
@@ -8,7 +8,7 @@
         :data-type="dataType"
         :tags="tags ?? []"
         :sync-content-loading="syncContentLoading"
-        :is-phone="isPhone"
+        :is-phone="compact"
         @view-feed="viewFeed"
         @sync-content="syncContent"
         @save-to-notes="saveToNotes({ query: `ids:${id}` })"
@@ -23,15 +23,16 @@
       </div>
       <div class="md-container" :style="{ fontSize: mainStore.feedEntryFontSize + 'px' }" v-html="markdown"></div>
     </article>
-  </div>
+  </LayoutPanel>
 </template>
 
 <script setup lang="ts">
+import LayoutPanel from '@/components/LayoutPanel.vue'
 import FeedEntryToolbar from '@/views/feeds/FeedEntryToolbar.vue'
 import { useFeedEntry } from '@/hooks/feed-entry'
 
 const {
-  id, entry, tags, markdown, loading, isPhone, dataType, mainStore,
+  id, entry, tags, markdown, loading, dataType, mainStore,
   syncContentLoading, viewFeed, syncContent, saveToNotes, print, backToList,
 } = useFeedEntry()
 </script>

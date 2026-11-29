@@ -1,5 +1,5 @@
 <template>
-  <aside class="sidebar" :class="{ mini: isCollapsed }" :inert="isCollapsed" :style="{ width: mainStore.sidebarWidth + 'px' }">
+  <aside class="sidebar layout-panel" :class="{ mini: isCollapsed }" :inert="isCollapsed" :style="{ width: mainStore.sidebarWidth + 'px' }">
     <div class="sidebar-body" @click="handleMenuClick">
       <slot name="body" />
     </div>

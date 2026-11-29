@@ -1,5 +1,6 @@
+import { useCompactLayout } from '@/hooks/panel-layout'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
-import { computed, inject, onActivated, onDeactivated, reactive, ref, watch, type Ref } from 'vue'
+import { computed, onActivated, onDeactivated, reactive, ref, watch, type Ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useMainStore } from '@/stores/main'
@@ -44,7 +45,7 @@ export interface MediaPageOptions {
 
 export function useMediaPage(options: MediaPageOptions) {
   const { dataType, routePath, items, sortByRef, fileFilter, doFetch } = options
-  const isPhone = inject<Ref<boolean>>('isPhone')!
+  const compact = useCompactLayout()
   const mainStore = useMainStore()
   const tempStore = useTempStore()
   const { app, urlTokenKey } = storeToRefs(tempStore)
@@ -266,7 +267,7 @@ export function useMediaPage(options: MediaPageOptions) {
   })
 
   return {
-    isPhone, mainStore, tempStore, app, urlTokenKey, noDataKey,
+    compact, mainStore, tempStore, app, urlTokenKey, noDataKey,
     filter, page, q, sorting, limit, dataType,
     ...upload,
     tags, buckets, bucketsMap, deleteItems, canDeleteSelection, deleteItem, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, viewBucket,

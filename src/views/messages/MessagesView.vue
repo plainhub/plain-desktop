@@ -1,5 +1,5 @@
 <template>
-  <div class="content">
+  <div class="layout-panel content">
     <MessageChatHeader
       :name="thread.contactName.value"
       :address="thread.contactAddress.value"

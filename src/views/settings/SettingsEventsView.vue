@@ -64,7 +64,7 @@ watch([entries, loading], loadNextPage, { flush: 'post' })
 .timeline-entry:last-child::before { bottom: auto; height: var(--event-marker-offset); }
 .timeline-entry:only-child::before { display: none; }
 .event-date { margin: 0 0 24px 112px; line-height: 24px; font-weight: 500; }
-@media (max-width: 600px) {
+@container panel (max-width: 600px) {
   .events-view { --event-axis-center: calc(48px + 8px + 4px); padding: 16px; }
   .event-date { margin-inline-start: 72px; }
 }

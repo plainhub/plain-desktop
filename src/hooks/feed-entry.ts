@@ -1,7 +1,7 @@
 import { AccessErrorCode } from '@/lib/api/access-error-code'
 import { showActionError } from '@/hooks/show-action-error'
 import { useRoute } from 'vue-router'
-import { onActivated, onDeactivated, inject, ref } from 'vue'
+import { onActivated, onDeactivated, ref } from 'vue'
 import toast from '@/components/toaster'
 import { useI18n } from 'vue-i18n'
 import { feedEntryGQL, initLazyQuery, initQuery, tagsGQL } from '@/lib/api/query'
@@ -19,7 +19,6 @@ const dataType = 'FEED_ENTRY'
 
 export function useFeedEntry() {
   const { t } = useI18n()
-  const isPhone = inject<boolean>('isPhone')
   const route = useRoute()
   const id = ref(route.params.id)
   const entry = ref<IFeedEntryDetail>()
@@ -89,7 +88,7 @@ export function useFeedEntry() {
   })
 
   return {
-    id, entry, tags, markdown, loading, isPhone, dataType, mainStore,
+    id, entry, tags, markdown, loading, dataType, mainStore,
     syncContentLoading, viewFeed, syncContent, saveToNotes, print, backToList,
   }
 }

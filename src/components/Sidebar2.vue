@@ -1,11 +1,12 @@
 <template>
-  <aside class="sidebar2" :class="{ 'sidebar2-full': !detail }" :style="detail ? { width: mainStore.sidebar2Width + 'px' } : undefined">
-    <slot />
+  <LayoutPanel as="aside" v-slot="{ compact }" class="sidebar2" :class="{ 'sidebar2-full': !detail }" :style="detail ? { width: mainStore.sidebar2Width + 'px' } : undefined">
+    <slot :compact="compact" />
     <div class="sidebar-drag-indicator" @mousedown="resizeWidth"></div>
-  </aside>
+  </LayoutPanel>
 </template>
 
 <script setup lang="ts">
+import LayoutPanel from '@/components/LayoutPanel.vue'
 import { useMainStore } from '@/stores/main'
 import { useLeftSidebarResize } from '@/hooks/sidebar'
 

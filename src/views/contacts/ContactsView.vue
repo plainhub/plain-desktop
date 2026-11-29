@@ -36,7 +36,7 @@
         :selected-ids="selectedIds"
         :shift-effecting-ids="shiftEffectingIds"
         :should-select="shouldSelect"
-        :is-phone="isPhone"
+        :is-phone="compact"
         :data-type="dataType"
         :tags="tags"
         :call-loading="callLoading"
@@ -51,7 +51,7 @@
         @call="call"
       />
       <template v-if="loading && items.length === 0">
-        <ContactSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="isPhone" />
+        <ContactSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" />
       </template>
     </div>
     <NoDataPlaceholder :placeholder-key="listError" v-if="!loading && items.length === 0" :loading="loading" :access="app.access" feature="CONTACTS" />
@@ -60,13 +60,13 @@
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue'
+import { useCompactLayout } from '@/hooks/panel-layout'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import ContactListItem from '@/views/contacts/ContactListItem.vue'
 import { useContactsData } from './hooks/useContactsData'
 import { useContactsActions } from './hooks/useContactsActions'
 
-const isPhone = inject('isPhone') as boolean
+const compact = useCompactLayout()
 
 const {
   items, listError, page, limit, q, loading, tags, dataType, app, sources, fetch,

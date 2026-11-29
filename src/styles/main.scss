@@ -209,7 +209,7 @@
   padding: 0 16px 16px;
 }
 
-@media (max-width: 720px) {
+@container panel (max-width: 720px) {
   .settings-page {
     padding: 0 12px 12px;
   }
@@ -326,6 +326,8 @@
     @include form.btn-icon-size(32px, 20px);
   }
 }
+
+.layout-panel { container: panel / inline-size; }
 
 .page-content {
   display: flex;

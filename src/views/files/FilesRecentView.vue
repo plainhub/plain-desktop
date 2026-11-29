@@ -8,24 +8,25 @@
     </template>
   </div>
   <div v-if="loading && items.length === 0" class="scroller main-list">
-    <FileRecentSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="isPhone" />
+    <FileRecentSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" />
   </div>
-  <VirtualList v-if="items.length > 0" class="scroller main-list" :data-key="'id'" :data-sources="items" :estimate-size="isPhone ? 120 : 80">
+  <VirtualList v-if="items.length > 0" class="scroller main-list" :data-key="'id'" :data-sources="items" :estimate-size="fileRowEstimate(compact)">
     <template #item="{ index, item }">
-      <FilePreviewListItem :key="item.id" :item="item" :index="index" :is-phone="isPhone" :list="list" />
+      <FilePreviewListItem :key="item.id" :item="item" :index="index" :is-phone="compact" :list="list" />
     </template>
   </VirtualList>
   <NoDataPlaceholder v-if="!loading && items.length === 0" :placeholder-key="listError" :loading="loading" :access="app.access" feature="FILES" />
 </template>
 
 <script setup lang="ts">
+import { fileRowEstimate } from './FileItemLayout.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import VirtualList from '@/components/virtualscroll'
 import FilePreviewListItem from './FilePreviewListItem.vue'
 import { useFilesRecent } from '@/hooks/files-recent'
 
 const {
-  app, items, list, listError, loading, isPhone, downloadSelectedItem, downloadEachItems, downloadZipItems,
+  app, items, list, listError, loading, compact, downloadSelectedItem, downloadEachItems, downloadZipItems,
 } = useFilesRecent()
 const { selectedIds, allChecked, realAllChecked, checked, total, toggleAllChecked } = list.selection
 </script>

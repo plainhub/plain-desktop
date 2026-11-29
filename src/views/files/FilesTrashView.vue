@@ -12,7 +12,7 @@
       <div v-if="items.length" role="list">
         <FilePreviewListItem
           v-for="(item, index) in items" :key="item.id" role="listitem"
-          :item="item" :index="index" :is-phone="isPhone" :list="list"
+          :item="item" :index="index" :is-phone="compact" :list="list"
         >
           <template #actions>
             <FileTrashActions :busy="busy" @restore="apply([item.path], false)" @delete="confirm([item.path], $event)" />
@@ -28,7 +28,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onActivated, onDeactivated, inject, ref, type Ref } from 'vue'
+import { useCompactLayout } from '@/hooks/panel-layout'
+import { computed, onActivated, onDeactivated, ref } from 'vue'
 import { GqlError } from '@/lib/api/gql-error'
 import { gqlFetch } from '@/lib/api/gql-client'
 import { trashedFilesGQL } from '@/lib/api/query'
@@ -44,7 +45,7 @@ import FilePreviewListItem from './FilePreviewListItem.vue'
 import FileTrashActions from './FileTrashActions.vue'
 
 type TrashItem = GqlResultType<'trashedFilesGQL'>['trashedFiles'][number]
-const isPhone = inject<Ref<boolean>>('isPhone')!
+const compact = useCompactLayout()
 const items = ref<(IFile & Pick<TrashItem, 'childCount'>)[]>([])
 const list = useFilePreviewList(items, true)
 const { selectedIds, selectedIdSet, checked, allChecked, toggleAllChecked, clearSelection } = list.selection

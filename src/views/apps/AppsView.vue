@@ -9,7 +9,7 @@
       </template>
     </div>
 
-    <div v-if="!isPhone || !checked" class="actions">
+    <div v-if="!compact || !checked" class="actions">
       <AppsActionButtons
         :sorting="sorting"
         :sort-items="sortItems"
@@ -39,7 +39,7 @@
         :selected-ids="selectedIds"
         :shift-effecting-ids="shiftEffectingIds"
         :should-select="shouldSelect"
-        :is-phone="isPhone"
+        :is-phone="compact"
         :handle-item-click="handleItemClick"
         :handle-mouse-over="handleMouseOver"
         :toggle-select="toggleSelect"
@@ -48,7 +48,7 @@
         @cancel-uninstall="cancelUninstall"
       />
       <template v-if="loading && items.length === 0">
-        <AppSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="isPhone" />
+        <AppSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" />
       </template>
     </div>
     <NoDataPlaceholder :placeholder-key="listError" v-if="!loading && items.length === 0" :loading="loading" :access="app.access" feature="APPS" />
@@ -58,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue'
+import { useCompactLayout } from '@/hooks/panel-layout'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import { getSortItems } from '@/lib/file'
 import AppsActionButtons from '@/views/apps/AppsActionButtons.vue'
@@ -67,7 +67,7 @@ import AppListItem from '@/views/apps/AppListItem.vue'
 import { useAppsData } from './hooks/useAppsData'
 import { useAppsActions } from './hooks/useAppsActions'
 
-const isPhone = inject('isPhone') as boolean
+const compact = useCompactLayout()
 const sortItems = getSortItems()
 
 const {

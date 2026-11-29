@@ -47,7 +47,7 @@ export const Item = defineComponent({
     return () => {
       const { component, index, source, uniqueKey } = props
 
-      return h('div', { key: uniqueKey, ref: rootRef }, component!({ index, item: source }))
+      return h('div', { key: uniqueKey, ref: rootRef, style: { display: 'flow-root' } }, component!({ index, item: source }))
     }
   },
 })

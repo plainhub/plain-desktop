@@ -218,7 +218,7 @@ function openLink(url: string) {
   }
 }
 
-@media (max-width: 768px) {
+@container panel (max-width: 768px) {
   .link-previews .link-preview-item {
     max-width: 100%;
     

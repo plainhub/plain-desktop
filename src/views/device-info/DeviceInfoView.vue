@@ -134,6 +134,7 @@ onActivated(() => {
 })
 </script>
 <style lang="scss" scoped>
+@use '@/styles/panel';
 .scroll-content {
   padding: 0 0 16px 0;
 }
@@ -160,7 +161,7 @@ onActivated(() => {
   vertical-align: middle;
 }
 
-@media (max-width: 480px) {
+@include panel.compact {
   .grids {
     grid-template-columns: minmax(0, 1fr);
   }

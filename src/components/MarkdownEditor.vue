@@ -551,7 +551,7 @@ defineExpose({ insertText })
   color: var(--md-sys-color-on-surface);
 }
 
-@media (max-width: 768px) {
+@container panel (max-width: 768px) {
   .fmt-bar {
     display: flex;
   }

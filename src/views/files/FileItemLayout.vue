@@ -32,6 +32,10 @@
   </ListItemPhone>
 </template>
 
+<script lang="ts">
+export const fileRowEstimate = (compact: boolean) => compact ? 120 : 80
+</script>
+
 <script setup lang="ts">
 import FileItemDetails, { type FileRow } from './FileItemDetails.vue'
 

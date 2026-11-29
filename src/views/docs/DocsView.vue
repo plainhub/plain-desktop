@@ -135,7 +135,7 @@ const mp = useMediaPage({
   onSort: () => { noMore.value = false },
 })
 const {
-  isPhone, mainStore, app, urlTokenKey,
+  mainStore, app, urlTokenKey,
   filter, page, q, limit, dataType,
   fileInput, dirFileInput, uploadChanged, dirUploadChanged, dropping, fileDragEnter, fileDragLeave,
   deleteItems, canDeleteSelection, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, bucketsMap, viewBucket, tags,

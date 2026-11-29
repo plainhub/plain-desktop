@@ -1,5 +1,5 @@
 <template>
-  <Sidebar2 :detail="!!route.params.id">
+  <Sidebar2 v-slot="{ compact }" :detail="!!route.params.id">
     <ListTopBar
       :title="$t('page_title.feeds')"
       :total="total"
@@ -24,7 +24,7 @@
       </template>
     </ListTopBar>
     <div v-if="listLoading && items.length === 0" class="scroller">
-      <Sidebar2ItemSkeleton v-for="i in 20" :key="i" :index="i" :is-phone="isPhone" />
+      <Sidebar2ItemSkeleton v-for="i in 20" :key="i" :index="i" :is-phone="compact" />
     </div>
     <VirtualList v-if="items.length > 0" class="scroller" :data-key="'id'" :data-sources="items" :estimate-size="100" @tobottom="loadMore">
       <template #item="{ index, item }">
@@ -62,7 +62,7 @@
 </template>
 
 <script setup lang="ts">
-import { inject, onBeforeUnmount, ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { formatTimeAgo, formatDateTime } from '@/lib/format'
 import { resolveFileUrlByPath } from '@/lib/api/file'
 import type { IFeedEntry } from '@/lib/interfaces'
@@ -72,7 +72,6 @@ import VirtualList from '@/components/virtualscroll'
 import { useFeedEntriesData } from './hooks/useFeedEntriesData'
 import { useFeedEntriesActions } from './hooks/useFeedEntriesActions'
 
-const isPhone = inject('isPhone')
 const tempStore = useTempStore()
 
 const {

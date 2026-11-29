@@ -13,7 +13,7 @@
 
   <div v-if="loading && firstInit" class="scroller-wrapper app-files-list">
     <div class="scroller main-list">
-      <FileSkeletonItem v-for="i in 10" :key="i" :index="i" :is-phone="isPhone" />
+      <FileSkeletonItem v-for="i in 10" :key="i" :index="i" :is-phone="compact" />
     </div>
   </div>
   <NoDataPlaceholder :placeholder-key="listError" v-if="items.length === 0 && !loading" :loading="loading" />
@@ -38,9 +38,10 @@
 </template>
 
 <script setup lang="ts">
+import { useCompactLayout } from '@/hooks/panel-layout'
 import { FileAction } from '@/lib/api/file-action'
 
-import { inject, ref, watch, onActivated, onDeactivated } from 'vue'
+import { ref, watch, onActivated, onDeactivated } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
 import { getFileUrl, getFileId, download } from '@/lib/api/file'
@@ -56,7 +57,7 @@ import { useAppFilesData, getAppFileFid, type IAppFile } from './useAppFilesData
 import AppFileItem from './AppFileItem.vue'
 import { useOpenMedia } from '@/hooks/open-media'
 
-const isPhone = inject('isPhone') as boolean
+const compact = useCompactLayout()
 const { urlTokenKey } = storeToRefs(useTempStore())
 const { open: openMedia } = useOpenMedia()
 

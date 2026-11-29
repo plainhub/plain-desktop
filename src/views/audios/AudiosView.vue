@@ -36,7 +36,7 @@
     <div v-show="dropping" class="drag-mask" @drop.stop.prevent="dropFiles2" @dragleave.stop.prevent="fileDragLeave">{{ $t('release_to_send_files') }}</div>
     <div class="main-list" :class="{ 'select-mode': checked }">
       <AudioListItem
-v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="isPhone"
+v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact"
         :selected-ids="selectedIds" :shift-effecting-ids="shiftEffectingIds" :should-select="shouldSelect"
         :image-error-ids="imageErrorIds" :buckets-map="bucketsMap" :filter="filter" :data-type="dataType" :tags="tags"
         :animating-ids="animatingIds" :play-loading="playLoading" :play-path="playPath" :main-store="mainStore"
@@ -47,7 +47,7 @@ v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="isP
         :is-audio-playing="isAudioPlaying" :is-in-playlist="isInPlaylist"
         :restore-loading="restoreLoading" :trash-loading="trashLoading" />
       <template v-if="loading && !loaded && items.length === 0">
-        <AudioSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="isPhone" />
+        <AudioSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" />
       </template>
     </div>
     <NoDataPlaceholder v-if="(loaded || !loading) && items.length === 0" :loading="loading && !loaded" :access="app.access" :placeholder-key="listError" feature="AUDIO" />
@@ -129,7 +129,7 @@ const mp = useMediaPage({
   },
 })
 const {
-  isPhone, mainStore, app, urlTokenKey,
+  compact, mainStore, app, urlTokenKey,
   filter, page, q, limit, dataType,
   fileInput, dirFileInput, uploadChanged, dirUploadChanged, dropping, fileDragEnter, fileDragLeave,
   bucketsMap, deleteItems, canDeleteSelection, deleteItem, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, viewBucket, tags,

@@ -1,0 +1,7 @@
+$compact-width: 480px;
+
+@mixin compact {
+  @container panel (max-width: #{$compact-width}) {
+    @content;
+  }
+}

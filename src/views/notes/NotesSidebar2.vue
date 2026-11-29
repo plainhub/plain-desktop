@@ -1,5 +1,5 @@
 <template>
-  <Sidebar2 :detail="!!route.params.id">
+  <Sidebar2 v-slot="{ compact }" :detail="!!route.params.id">
     <ListTopBar
       :title="$t('page_title.notes')"
       :total="total"
@@ -32,7 +32,7 @@
       </template>
     </ListTopBar>
     <div v-if="loading && items.length === 0" class="scroller">
-      <Sidebar2ItemSkeleton v-for="i in 20" :key="i" :index="i" :is-phone="isPhone" :image="false" />
+      <Sidebar2ItemSkeleton v-for="i in 20" :key="i" :index="i" :is-phone="compact" :image="false" />
     </div>
     <VirtualList v-if="items.length" class="scroller" :data-key="'id'" :data-sources="items" :estimate-size="100" :class="{ 'select-mode': checked }">
       <template #item="{ index, item }">
@@ -65,14 +65,12 @@
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue'
 import VirtualList from '@/components/virtualscroll'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import { formatTimeAgo, formatDateTime } from '@/lib/format'
 import { useNotesData } from './hooks/useNotesData'
 import { useNotesActions } from './hooks/useNotesActions'
 
-const isPhone = inject('isPhone') as boolean
 
 const {
   items, listError, filter, page, limit, q, loading, fetch, tags, dataType, route,

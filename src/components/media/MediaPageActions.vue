@@ -1,7 +1,7 @@
 <template>
   <template v-if="placement === 'top'">
     <TransferDropdown
-      v-if="upload && !state.filterTrash && (!isPhone || !state.checked)"
+      v-if="upload && !state.filterTrash && (!compact || !state.checked)"
       mode="upload"
       :destination="upload.dir"
       :editable="upload.editable" :folders="upload.folders" :choose-directory="upload.chooseDirectory"
@@ -34,7 +34,7 @@
 
 
     <ViewToggleButtons
-      v-if="view?.show && !isPhone && !view.hide"
+      v-if="view?.show && !compact && !view.hide"
       :card-view="safeCardView"
       @update:card-view="(value: boolean) => view?.onUpdateCardView(value)"
     />
@@ -88,7 +88,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, ref, type Ref } from 'vue'
+import { useCompactLayout } from '@/hooks/panel-layout'
+import { computed, ref } from 'vue'
 import TransferDropdown from '@/components/TransferDropdown.vue'
 import ViewToggleButtons from '@/components/ViewToggleButtons.vue'
 import ViewOptionsPanel from '@/components/media/ViewOptionsPanel.vue'
@@ -124,7 +125,7 @@ const props = defineProps<{
   hideMoreMenu?: boolean
 }>()
 
-const isPhone = inject<Ref<boolean>>('isPhone')!
+const compact = useCompactLayout()
 const { t } = useI18n()
 const moreMenu = ref(false)
 const safeCardView = computed(() => props.view?.cardView ?? false)

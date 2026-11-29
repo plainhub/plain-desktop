@@ -14,7 +14,7 @@ const app = createApp({
     upload: { dir: path, editable: true, onUploadFiles: () => {}, onUploadDir: () => {}, folders: [path, '/fixtures/archive/photos'], load: async () => true, select: async () => {}, chooseDirectory: async () => true },
   }),
 })
-app.provide('isPhone', ref(false))
+app.provide('compactLayout', ref(false))
 app.use(createI18n({ legacy: false, locale: 'en', messages: { en: {
   upload: 'Upload', upload_files: 'Upload files', upload_folder: 'Upload folder', save_to: 'Save to', edit: 'Edit',
 } } })).use(tooltip).mount('#app')

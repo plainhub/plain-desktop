@@ -19,7 +19,7 @@
   text-overflow: ellipsis;
 }
 
-@media (max-width: 720px) {
+@container panel (max-width: 720px) {
   .settings-kv {
     grid-template-columns: 1fr;
     align-items: start;
