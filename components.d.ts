@@ -319,6 +319,7 @@ declare module 'vue' {
     'IMaterialSymbols:pauseCircleOutlineRounded': typeof import('~icons/material-symbols/pause-circle-outline-rounded')['default']
     'IMaterialSymbols:pauseRounded': typeof import('~icons/material-symbols/pause-rounded')['default']
     'IMaterialSymbols:personOutlineRounded': typeof import('~icons/material-symbols/person-outline-rounded')['default']
+    'IMaterialSymbols:pictureInPictureAltRounded': typeof import('~icons/material-symbols/picture-in-picture-alt-rounded')['default']
     'IMaterialSymbols:playArrowRounded': typeof import('~icons/material-symbols/play-arrow-rounded')['default']
     'IMaterialSymbols:playlistAdd': typeof import('~icons/material-symbols/playlist-add')['default']
     'IMaterialSymbols:playlistRemove': typeof import('~icons/material-symbols/playlist-remove')['default']
