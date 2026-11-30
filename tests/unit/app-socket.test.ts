@@ -3,12 +3,18 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const mock = vi.hoisted(() => ({
   mounted: [] as Array<() => void>,
   unmounted: [] as Array<() => void>,
-  listeners: new Map<string, (value: any) => void>(),
+  listeners: new Map<string, (value: any) => void | Promise<unknown>>(),
   route: { name: 'home' },
   emit: vi.fn(),
   changeColor: vi.fn(),
   getCurrentMode: vi.fn(),
   addMediaListener: vi.fn(),
+  localMode: false,
+  pairingActive: vi.fn(),
+  showDesktopNotification: vi.fn(),
+  getAllWindows: vi.fn(),
+  currentLabel: 'main',
+  requestUserAttention: vi.fn(),
 }))
 vi.mock('vue', async original => ({
   ...await original<typeof import('vue')>(),
@@ -22,18 +28,28 @@ vi.mock('vue-router', async () => {
 })
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (value: string) => value }) }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {
-  subscribe: (name: string, handler: (value: any) => void) => { mock.listeners.set(name, handler); return () => mock.listeners.delete(name) },
+  subscribe: (name: string, handler: (value: any) => void | Promise<unknown>) => { mock.listeners.set(name, handler); return () => mock.listeners.delete(name) },
   onConnectionChange: (handler: (value: boolean | null) => void) => { mock.listeners.set('connection', handler); return () => mock.listeners.delete('connection') },
 } }))
 vi.mock('@/plugins/eventbus', () => ({ default: { emit: mock.emit, on: vi.fn() } }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/lib/api/api', () => ({ getUrlToken: () => 'fixture', setLocalServerPort: vi.fn(), setLocalServerHttpsPort: vi.fn() }))
-vi.mock('@/lib/device/login-peers', () => ({ subscribeLoginPeerUpdates: vi.fn() }))
+vi.mock('@/lib/device/login-peers', () => ({ subscribeLoginPeerUpdates: async () => () => {} }))
 vi.mock('@/lib/theme', () => ({ changeColor: mock.changeColor, getCurrentMode: mock.getCurrentMode }))
 vi.mock('@/lib/api/file', () => ({ tokenToKey: () => new Uint8Array(32) }))
 vi.mock('@/lib/prefs/core', () => ({ preload: vi.fn() }))
 vi.mock('@/lib/prefs/appearance', () => ({ apply: vi.fn() }))
-vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => false }))
+vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => mock.localMode }))
+vi.mock('@/lib/device/pairing', () => ({ isPairingActive: mock.pairingActive }))
+vi.mock('@/lib/desktop-notification', () => ({ showDesktopNotification: mock.showDesktopNotification }))
+vi.mock('@tauri-apps/api/window', () => ({
+  getAllWindows: mock.getAllWindows,
+  getCurrentWindow: () => ({ label: mock.currentLabel, requestUserAttention: mock.requestUserAttention }),
+  UserAttentionType: { Informational: 2 },
+}))
+vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }))
+vi.mock('@/lib/api/local-server', () => ({ readLocalServer: async () => ({ httpPort: 8080, httpsPort: 8443 }) }))
+vi.mock('@/lib/api/native-invoke', () => ({ invoke: async () => 1, Channel: class {} }))
 
 import { useAppSocket } from '../../src/hooks/app-socket'
 
@@ -46,6 +62,12 @@ beforeEach(() => {
   mock.changeColor.mockClear()
   mock.getCurrentMode.mockReturnValue('OFF')
   mock.addMediaListener.mockClear()
+  mock.localMode = false
+  mock.pairingActive.mockReset()
+  mock.showDesktopNotification.mockReset().mockResolvedValue(true)
+  mock.requestUserAttention.mockReset()
+  mock.getAllWindows.mockReset()
+  mock.currentLabel = 'main'
   vi.useFakeTimers()
   vi.stubGlobal('document', { title: '' })
   vi.stubGlobal('window', { matchMedia: () => ({ addEventListener: mock.addMediaListener }) })
@@ -103,4 +125,98 @@ it('follows system theme changes only in the stored device-theme mode', () => {
   mock.getCurrentMode.mockReturnValue('USE_DEVICE_THEME')
   update()
   expect(mock.changeColor).toHaveBeenCalledOnce()
+})
+
+
+const pairingRequest = {
+  fromId: 'peer-1',
+  fromName: 'Synthetic Device',
+  fromIp: '192.0.2.1',
+  verificationCode: '12345678',
+  identityChanged: false,
+  deviceType: 'PHONE',
+}
+
+function desktopPairing(windows: Record<string, boolean | 'minimized'>) {
+  vi.stubGlobal('__IS_TAURI__', true)
+  mock.localMode = true
+  mock.getAllWindows.mockResolvedValue(Object.entries(windows).map(([label, focused]) => ({
+    label, isFocused: async () => focused !== false, isMinimized: async () => focused === 'minimized',
+  })))
+  useAppSocket()
+  mock.mounted.forEach(fn => fn())
+  return async () => {
+    await mock.listeners.get('pairingRequested')!(pairingRequest)
+  }
+}
+
+it('notifies once for an incoming pairing while Desktop is in the background without exposing request details', async () => {
+  const receive = desktopPairing({ main: false, 'window-2': false })
+  await receive()
+  await receive()
+  expect(mock.emit).toHaveBeenCalledWith('PAIRING_REQUESTED', pairingRequest)
+  expect(mock.showDesktopNotification).toHaveBeenCalledExactlyOnceWith({ title: 'pair_request' }, false)
+  expect(mock.requestUserAttention).not.toHaveBeenCalled()
+  await mock.listeners.get('pairingCanceled')!({ deviceId: pairingRequest.fromId })
+  await receive()
+  expect(mock.showDesktopNotification).toHaveBeenCalledTimes(2)
+})
+
+it('does not send a notification if another desktop window is focused', async () => {
+  const receive = desktopPairing({ main: false, 'window-2': true })
+  await receive()
+  expect(mock.emit).toHaveBeenCalledWith('PAIRING_REQUESTED', pairingRequest)
+  expect(mock.showDesktopNotification).not.toHaveBeenCalled()
+})
+
+it('lets only one background window notify and does not change outgoing pairing', async () => {
+  const receive = desktopPairing({ main: false, 'window-2': false })
+  mock.currentLabel = 'window-2'
+  await receive()
+  expect(mock.showDesktopNotification).not.toHaveBeenCalled()
+  mock.currentLabel = 'main'
+  mock.pairingActive.mockReturnValue(true)
+  mock.emit.mockClear()
+  await receive()
+  expect(mock.emit).not.toHaveBeenCalledWith('PAIRING_REQUESTED', pairingRequest)
+  expect(mock.showDesktopNotification).not.toHaveBeenCalled()
+})
+
+it('keeps browser pairing in-app', async () => {
+  useAppSocket()
+  mock.mounted.forEach(fn => fn())
+  await mock.listeners.get('pairingRequested')!(pairingRequest)
+  expect(mock.emit).toHaveBeenCalledWith('PAIRING_REQUESTED', pairingRequest)
+  expect(mock.getAllWindows).not.toHaveBeenCalled()
+  expect(mock.showDesktopNotification).not.toHaveBeenCalled()
+})
+
+
+it('can notify from the remaining desktop window when it is minimized', async () => {
+  const receive = desktopPairing({ 'window-2': 'minimized' })
+  mock.currentLabel = 'window-2'
+  await receive()
+  expect(mock.showDesktopNotification).toHaveBeenCalledOnce()
+})
+
+
+it('requests brief window attention only once if the background notification is unavailable', async () => {
+  mock.showDesktopNotification.mockResolvedValue(false)
+  const receive = desktopPairing({ main: false })
+  await receive()
+  await receive()
+  expect(mock.requestUserAttention).toHaveBeenCalledExactlyOnceWith(2)
+})
+
+it('still requests brief window attention if submitting a notification fails', async () => {
+  mock.showDesktopNotification.mockRejectedValue(new Error('Notification submission failed'))
+  const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    const receive = desktopPairing({ main: false })
+    await receive()
+    expect(warning).toHaveBeenCalledOnce()
+    expect(mock.requestUserAttention).toHaveBeenCalledExactlyOnceWith(2)
+  } finally {
+    warning.mockRestore()
+  }
 })

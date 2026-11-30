@@ -12,6 +12,9 @@ import { changeColor, getCurrentMode } from '@/lib/theme'
 import { preload as preloadPrefs } from '@/lib/prefs/core'
 import { apply as applyAppearance } from '@/lib/prefs/appearance'
 import { readLocalServer } from '@/lib/api/local-server'
+import { getAllWindows, getCurrentWindow, UserAttentionType } from '@tauri-apps/api/window'
+import { showDesktopNotification } from '@/lib/desktop-notification'
+import type { PairingRequest } from '@/lib/pairing-types'
 
 
 export function useAppSocket() {
@@ -33,6 +36,28 @@ export function useAppSocket() {
     tapPhoneMessage.value = ''
   }
 
+  const pairingNotices = new Map<string, PairingRequest>()
+  async function notifyIncomingPairing(request: PairingRequest) {
+    const previous = pairingNotices.get(request.fromId)
+    if (previous?.verificationCode === request.verificationCode) return
+    pairingNotices.set(request.fromId, request)
+    const windows = await getAllWindows()
+    const appWindows = windows.filter(({ label }) => label === 'main' || label.startsWith('window-'))
+    const owner = appWindows.find(({ label }) => label === 'main') ?? appWindows.sort((a, b) => a.label.localeCompare(b.label))[0]
+    const window = getCurrentWindow()
+    if (owner?.label !== window.label) return
+    const foreground = await Promise.all(appWindows.map(async window => await window.isFocused() && !await window.isMinimized()))
+    if (foreground.some(Boolean)) return
+    if (disposed || pairingNotices.get(request.fromId) !== request) return
+    try {
+      if (await showDesktopNotification({ title: t('pair_request') }, false)) return
+    } catch (error) {
+      console.warn('Pairing notification could not be sent', error)
+    }
+    if (disposed || pairingNotices.get(request.fromId) !== request) return
+    await window.requestUserAttention(UserAttentionType.Informational)
+  }
+
   const stopSubscriptions: (() => void)[] = []
   onUnmounted(() => stopSubscriptions.forEach(stop => stop()))
   onMounted(() => {
@@ -46,12 +71,23 @@ export function useAppSocket() {
       tapPhoneMessage.value = ''
     }))
     stopSubscriptions.push(graphqlSubscriptions.subscribe('pairingCompleted', (result) => {
+      pairingNotices.delete(result.deviceId)
       emitter.emit('PAIRING_COMPLETED', { ...result, error: '' })
     }))
-    stopSubscriptions.push(graphqlSubscriptions.subscribe('pairingRequested', (request) => { if (!isPairingActive(request.fromId)) emitter.emit('PAIRING_REQUESTED', request) }))
+    stopSubscriptions.push(graphqlSubscriptions.subscribe('pairingRequested', (request) => {
+      if (isPairingActive(request.fromId)) return
+      emitter.emit('PAIRING_REQUESTED', request)
+      if (isLocalMode()) return notifyIncomingPairing(request)
+    }))
     stopSubscriptions.push(graphqlSubscriptions.subscribe('pairingStarted', (result) => emitter.emit('PAIRING_STARTED', { ...result, error: result.error ?? '' })))
-    stopSubscriptions.push(graphqlSubscriptions.subscribe('pairingFailed', (result) => emitter.emit('PAIRING_FAILED', { ...result, error: result.error ?? '' })))
-    stopSubscriptions.push(graphqlSubscriptions.subscribe('pairingCanceled', (result) => emitter.emit('PAIRING_CANCELED', { ...result, error: result.error ?? '' })))
+    stopSubscriptions.push(graphqlSubscriptions.subscribe('pairingFailed', (result) => {
+      pairingNotices.delete(result.deviceId)
+      emitter.emit('PAIRING_FAILED', { ...result, error: result.error ?? '' })
+    }))
+    stopSubscriptions.push(graphqlSubscriptions.subscribe('pairingCanceled', (result) => {
+      pairingNotices.delete(result.deviceId)
+      emitter.emit('PAIRING_CANCELED', { ...result, error: result.error ?? '' })
+    }))
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
       if (getCurrentMode() !== 'USE_DEVICE_THEME') return
       changeColor()
