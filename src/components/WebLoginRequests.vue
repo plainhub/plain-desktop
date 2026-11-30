@@ -7,7 +7,7 @@
         <v-list-item :title="$t('os')" :value="`${current.request.osName} ${current.request.osVersion}`" />
         <v-list-item :title="$t('ip_address')" :value="current.clientIp" />
       </ul>
-      <RequestVerificationCode v-if="current.request.verificationCode" :code="current.request.verificationCode" :hint="$t('login.compare_code')" />
+      <RequestVerificationCode v-if="current.request.verificationCode" class="login-verification-code" :code="current.request.verificationCode" :hint="$t('login.compare_code')" />
       <p v-if="error" role="alert">{{ error }}</p>
     </template>
     <template #actions>
@@ -55,3 +55,9 @@ async function decide(allowed: boolean) {
   } finally { busy.value = false }
 }
 </script>
+
+<style scoped>
+.login-verification-code {
+  margin-block-start: 16px;
+}
+</style>
