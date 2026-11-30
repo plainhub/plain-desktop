@@ -23,7 +23,7 @@
         <section class="end">
           <div id="header-end-slot"></div>
           <HeaderSearch
-            v-if="showHeaderSearch || appReady"
+            v-if="route.meta.group !== 'screen_mirror' && (showHeaderSearch || appReady)"
             :global-search="globalSearch" :global-keyword="globalKeyword" :global-only="globalSearchOnly" :enable-global-search="enableGlobalSearch"
             :placeholder="$route.meta.group === 'files' ? '' : $t('search')" @global-search="submitGlobalSearch">
             <template #start><SearchDeviceDropdown :search="search" /></template>
