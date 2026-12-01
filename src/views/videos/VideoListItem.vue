@@ -14,7 +14,7 @@
     <div class="image">
       <MediaThumbnail class="image-thumb" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" scale-down />
     </div>
-    <div class="title">{{ getFileName(item.path) }}</div>
+    <div class="title">{{ displayTitle }}</div>
     <div class="subtitle">
       <span>{{ formatFileSize(item.size) }}</span>
       <span>{{ formatDurationMs(item.durationMs) }}</span>
@@ -57,7 +57,7 @@
       </div>
     </template>
     
-    <template #title>{{ getFileName(item.path) }}</template>
+    <template #title>{{ displayTitle }}</template>
     
     <template #subtitle>
       <div class="subtitle">
@@ -87,11 +87,13 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { IVideoItem, IBucket, IFilter, ITag } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
-import { formatFileSize, formatDurationMs, formatSeconds, formatDateTime, formatTimeAgo } from '@/lib/format'
+import { formatFileSize, formatDurationMs, formatDateTime, formatTimeAgo } from '@/lib/format'
 import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
-import { getFileUrl, getFileName } from '@/lib/api/file'
+import { getFileUrl } from '@/lib/api/file'
+import { mediaDisplayTitle } from '@/lib/media/file-name'
 
 interface Props {
   item: IVideoItem
@@ -119,5 +121,6 @@ interface Props {
   trashLoading: (query: string) => boolean
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
+const displayTitle = computed(() => mediaDisplayTitle(props.item))
 </script> 

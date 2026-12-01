@@ -89,7 +89,7 @@ import { DataType } from '@/lib/data'
 import { formatFileSize, formatDateTime, formatTimeAgo } from '@/lib/format'
 import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
 import { getFileUrl } from '@/lib/api/file'
-import { mediaFileName } from '@/lib/media/file-name'
+import { mediaDisplayTitle } from '@/lib/media/file-name'
 
 interface Props {
   item: IImageItem
@@ -118,5 +118,5 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-const displayTitle = computed(() => props.item.title || mediaFileName(props.item))
+const displayTitle = computed(() => mediaDisplayTitle(props.item))
 </script>

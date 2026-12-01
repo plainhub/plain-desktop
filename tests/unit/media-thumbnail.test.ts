@@ -65,12 +65,29 @@ it.each([
   }
 })
 
+const listTitles = [
+  { kind: 'image', component: ImageListItem, extension: 'jpg' },
+  { kind: 'video', component: VideoListItem, extension: 'mp4' },
+]
 
-it.each([false, true])('renders the backend image title rather than path basename (phone: %s)', async isPhone => {
+it.each(listTitles)('renders the backend $kind title rather than path basename in both layouts', async ({ component, extension }) => {
   vi.stubGlobal('__IS_TAURI__', false)
   vi.stubGlobal('window', { fileIdMap: new Map() })
   vi.stubGlobal('localStorage', { getItem: () => null })
-  const item = { id: 'synthetic', path: 'ph://synthetic-asset/L0/001', title: 'photo.jpg', size: 355, updatedAt: '2026-01-01T00:00:00Z', tags: [], bucketId: 'bucket' }
-  const html = await renderListItem(ImageListItem, { ...item, fileId: getFileId(key, item.path, item.id) }, isPhone)
-  expect(html.replace(/<!--.*?-->/g, '')).toMatch(/<div class="title"[^>]*>\s*photo[.]jpg\s*<\/div>/)
+  const item = {
+    id: 'synthetic', size: 355, updatedAt: '2026-01-01T00:00:00Z',
+    tags: [], bucketId: 'bucket', durationMs: 1200,
+  }
+  for (const isPhone of [false, true]) {
+    for (const { path, title, expected } of [
+      { path: 'ph://synthetic-asset/L0/001', title: `camera.${extension}`, expected: `camera.${extension}` },
+      { path: 'ph://synthetic-asset/L0/001', title: '', expected: '' },
+      { path: `/fixtures/camera.${extension}`, title: 'Album highlights', expected: 'Album highlights' },
+      { path: `/fixtures/camera.${extension}`, title: '', expected: `camera.${extension}` },
+    ]) {
+      const html = await renderListItem(component, { ...item, path, title, fileId: getFileId(key, path, item.id) }, isPhone)
+      const renderedTitle = html.replace(/<!--.*?-->/g, '').match(/<div class="title"[^>]*>(.*?)<\/div>/)?.[1]?.trim()
+      expect(renderedTitle, `phone=${isPhone}, path=${path}, title=${title}`).toBe(expected)
+    }
+  }
 })
