@@ -65,6 +65,7 @@ function mount(count = 100) {
   app.mount({}); unmount = () => app.unmount()
 }
 async function flush() { for (let i = 0; i < 16; i++) await nextTick() }
+async function finishLoading() { status.loading = false; await flush() }
 
 beforeEach(() => {
   quality.value = 'original'
@@ -97,7 +98,8 @@ it('keeps only current and actual neighbour handles while browsing, then release
   mount()
   for (let index = 0; index < 100; index++) {
     await nav.changeIndex(index); await flush()
-    expect(live.size).toBeLessThanOrEqual(4)
+    await finishLoading()
+    expect(live.size).toBeLessThanOrEqual(3)
   }
   nav.closeDialog(); await flush()
   expect(live.size).toBe(0)
@@ -125,8 +127,9 @@ it('reopens evicted sources instead of using retired source and playback URLs', 
 it('retires the old source list even when the replacement has the same index', async () => {
   mount(4)
   fixture.store.lightbox.index = 0; await flush()
+  await finishLoading()
   const old = fixture.store.lightbox.sources
-  expect(live.size).toBe(3)
+  expect(live.size).toBe(2)
   fixture.store.lightbox = { visible: true, index: 0, sources: [source(100)] }
   await flush()
   expect(old.every((item: ISource) => !item.src)).toBe(true)
@@ -181,19 +184,43 @@ it('deduplicates looping neighbours and does not open audio solely for preloadin
   expect(fixture.store.lightbox.sources[1].src).toBe('')
   fixture.store.lightbox.sources[1] = source(1)
   await nav.changeIndex(0); await flush()
+  await finishLoading()
   expect(live.size).toBe(2)
+})
+
+it('loads the selected Web image before preloading the immediate neighbours', async () => {
+  vi.stubGlobal('__IS_TAURI__', false)
+  quality.value = 'fast'
+  mount(5)
+  for (const [index, item] of fixture.store.lightbox.sources.entries()) {
+    item.src = `http://device.invalid/fs?id=${index}&action=PREVIEW`
+  }
+
+  fixture.store.lightbox.index = 2
+  await flush()
+  expect(nav.imgSrc.value).toContain('?id=2&action=PREVIEW&size=LG')
+  expect(status.loading).toBe(true)
+  expect(images).toHaveLength(0)
+
+  await finishLoading()
+  expect(images.map(image => new URL(image.src).searchParams.get('id'))).toEqual(['3', '1'])
+
+  quality.value = 'original'
+  await flush()
+  expect(images).toHaveLength(2)
+  expect(images.every(image => image.src === '')).toBe(true)
 })
 
 it('preloads adjacent images after playback starts without opening another video stream', async () => {
   mount(3)
-  fixture.store.lightbox.sources[0] = { ...source(0), path: '/current.mp4', name: 'current.mp4' }
-  fixture.store.lightbox.sources[1] = { ...source(1), path: '/next.mp4', name: 'next.mp4' }
-  await nav.changeIndex(0); await flush()
+  fixture.store.lightbox.sources[0] = { ...source(0), path: '/previous.mp4', name: 'previous.mp4' }
+  fixture.store.lightbox.sources[1] = { ...source(1), path: '/playing.mp4', name: 'playing.mp4' }
+  await nav.changeIndex(1); await flush()
   expect(live.size).toBe(0)
-  status.loading = false; await flush()
+  await finishLoading()
   expect(images).toHaveLength(1)
   expect(videos).toHaveLength(0)
-  expect(fixture.store.lightbox.sources[1].src).toBe('')
+  expect(fixture.store.lightbox.sources[0].src).toBe('')
   nav.closeDialog(); await flush()
   expect(live.size).toBe(0)
   expect(images.every(image => image.src === '' && image.onload === null)).toBe(true)
@@ -217,6 +244,7 @@ it('retries a failed neighbour preload on the first navigation after recovery', 
     ? Promise.reject(new Error('temporarily unavailable')) : invoke(command, args))
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   await nav.changeIndex(0); await flush()
+  await finishLoading()
   expect(neighbour.src).toBe('')
   unavailable = false
   await nav.changeIndex(1); await flush()
@@ -238,9 +266,11 @@ it('does not discard a newer binding when an evicted preload fails late', async 
   })
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   await nav.changeIndex(0); await flush()
+  await finishLoading()
   expect(rejectOld).toBeDefined()
   await nav.changeIndex(10); await flush()
   await nav.changeIndex(0); await flush()
+  await finishLoading()
   const renewedUrl = neighbour.src
   expect(renewedUrl).toMatch(/^plain-resource:/)
   rejectOld!(new Error('old request failed'))

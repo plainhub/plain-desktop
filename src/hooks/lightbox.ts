@@ -373,7 +373,7 @@ export function useLightboxNavigation(
   const neighbours = (sources: ISource[], index: number) => {
     const selected = new Set<ISource>()
     if (sources.length < 2) return selected
-    for (const offset of [1, 2, -1]) {
+    for (const offset of [1, -1]) {
       let next = index + offset
       if (loop.value) next = ((next % sources.length) + sources.length) % sources.length
       const source = sources[next]
@@ -392,8 +392,10 @@ export function useLightboxNavigation(
     stopPreloadWatch?.()
     stopPreloadWatch = undefined
     const active = () => change === generation && tempStore.lightbox.visible && tempStore.lightbox.sources === sources
+    const image = isImage(source.name)
+    const video = isVideo(source.name)
     let metadata: ((event: Event) => void) | undefined
-    if (isVideo(source.name)) {
+    if (video) {
       const playbackActive = () => active() || (change === generation && inPictureInPicture())
       let release: (() => void) | undefined
       let resolve!: (video?: HTMLVideoElement) => void
@@ -428,13 +430,13 @@ export function useLightboxNavigation(
     try {
       await resolveSource(source)
       if (!active()) return
-      if (isVideo(source.name) && source.src && !source.playbackUrl) {
+      if (video && source.src && !source.playbackUrl) {
         const { url, transcoded } = await ensurePlayableVideoUrl(source.src, source.isFromChat)
         if (!active()) return
         source.playbackUrl = url
         source.transcoded = transcoded
       }
-      reset(isImage(source.name) && decodedUrls.has(displayUrl(source) ?? ''))
+      reset(image && decodedUrls.has(displayUrl(source) ?? ''))
       current.value = source
       if (metadata) videoLoad.value = {
         key: change,
@@ -454,14 +456,16 @@ export function useLightboxNavigation(
         retainSources(new Set([source, ...adjacent]))
         for (const neighbour of adjacent) void preloadImage(neighbour)
       }
-      if (isVideo(source.name) && status.loading) {
+      if (status.loading && (image || video)) {
         retainSources(new Set([source]))
-        stopPreloadWatch = watch(() => status.loading, loading => {
-          if (loading) return
-          stopPreloadWatch?.()
-          stopPreloadWatch = undefined
-          preload()
-        })
+        if (adjacent.size) {
+          stopPreloadWatch = watch(() => status.loading, loading => {
+            if (loading) return
+            stopPreloadWatch?.()
+            stopPreloadWatch = undefined
+            if (!status.loadError) preload()
+          })
+        }
       } else preload()
       if (oldIndex !== newIndex) {
         if (actions) {
@@ -487,10 +491,7 @@ export function useLightboxNavigation(
     onCleanup(() => { active = false })
     if (source !== previous[0]) imgSrc.value = undefined
     if (!source || !isImage(source.name)) return
-    if (source === previous[0]) {
-      trimPreloads()
-      for (const neighbour of neighbours(tempStore.lightbox.sources, imgIndex.value)) void preloadImage(neighbour)
-    }
+    if (source === previous[0]) trimPreloads()
     try {
       const url = await resolveDisplayUrl(source)
       if (active) {
