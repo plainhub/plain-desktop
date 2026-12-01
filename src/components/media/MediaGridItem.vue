@@ -16,7 +16,7 @@
     <v-icon-button v-if="checked" v-tooltip="$t('open')" class="btn-zoom sm" @click.stop="$emit('view')">
       <i-material-symbols:zoom-in-rounded />
     </v-icon-button>
-    <div class="info" :class="{ 'has-tags': !!item?.tags.length }">
+    <div v-if="showInfo" class="info" :class="{ 'has-tags': !!item?.tags.length }">
       <item-tags v-if="item" :tags="item.tags" :type="dataType" />
       <span class="right"><slot name="info-right" /></span>
     </div>
@@ -36,7 +36,8 @@ const props = withDefaults(defineProps<{
   shouldSelect: boolean
   dataType: DataType
   selectable?: boolean
-}>(), { item: undefined, selectable: true })
+  showInfo?: boolean
+}>(), { item: undefined, selectable: true, showInfo: true })
 
 const isChecked = computed(() => (props.shiftSelected ? props.shouldSelect : props.selected))
 
