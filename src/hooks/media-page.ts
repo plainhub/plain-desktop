@@ -5,7 +5,7 @@ import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useMainStore } from '@/stores/main'
 import { useTempStore } from '@/stores/temp'
-import { mediaRemovalActions, type IBucket, type IFilter, type IItemTagsUpdatedEvent, type IItemsTagsUpdatedEvent, type IMediaItemsActionedEvent } from '@/lib/interfaces'
+import { mediaRemovalActions, type IBucket, type IFilter, type IMedia, type IItemTagsUpdatedEvent, type IItemsTagsUpdatedEvent, type IMediaItemsActionedEvent } from '@/lib/interfaces'
 import type { IUploadItem } from '@/stores/temp'
 import { decodeBase64 } from '@/lib/strutil'
 import { noDataKey } from '@/lib/list'
@@ -21,6 +21,7 @@ import emitter from '@/plugins/eventbus'
 import { DataType } from '@/lib/data'
 import { getDirFromPath } from '@/lib/file'
 import { generateDownloadFileName } from '@/lib/format'
+import { mediaFileName } from '@/lib/media/file-name'
 import { isSystemPhotoPath } from '@/lib/media/trash-path'
 import { subscribeMediaLibraryUpdates, type MediaDataType } from '@/lib/media/library-updates'
 import { createRefreshScheduler } from '@/lib/refresh-scheduler'
@@ -86,11 +87,18 @@ export function useMediaPage(options: MediaPageOptions) {
   )
   const { downloadFile } = useDownload(urlTokenKey)
 
+  function downloadMediaFile(item: Pick<IMedia, 'id' | 'path' | 'title'>) {
+    if (isSystemPhotoPath(item.path)) {
+      return downloadFile(item.path, mediaFileName(item), item.id)
+    }
+    return downloadFile(item.path)
+  }
+
   function downloadItems(realAllChecked: boolean, ids: string[], query: string) {
     if (!realAllChecked && ids.length === 1) {
       const item = items.value.find((it: any) => it.id === ids[0])
       if (item) {
-        downloadFile(item.path)
+        void downloadMediaFile(item)
         sel.clearSelection()
         return
       }
@@ -101,7 +109,7 @@ export function useMediaPage(options: MediaPageOptions) {
   async function downloadItemsEach(ids: string[]) {
     const selected = items.value.filter((it: any) => ids.includes(it.id))
     for (const item of selected) {
-      downloadFile(item.path)
+      void downloadMediaFile(item)
       await new Promise((resolve) => setTimeout(resolve, 250))
     }
     sel.clearSelection()
@@ -273,7 +281,7 @@ export function useMediaPage(options: MediaPageOptions) {
     filter, page, q, sorting, limit, dataType,
     ...upload,
     tags, buckets, bucketsMap, deleteItems, deleteItem, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, viewBucket,
-    ...sel, downloadItems, downloadItemsEach, downloadFile,
+    ...sel, downloadItems, downloadItemsEach, downloadFile, downloadMediaFile,
     trashLoading, trash, restoreLoading, restore,
     gotoPage, onChangePageSize, getQuery, sort, handleMouseOverMode, refreshItems,
   }

@@ -25,7 +25,7 @@
       :tags="tags"
       :delete-item="deleteItem"
       :restore="restore"
-      :download-file="downloadFile"
+      :download-media-file="downloadMediaFile"
       :trash="trash"
       :restore-loading="restoreLoading"
       :trash-loading="trashLoading"
@@ -73,7 +73,7 @@
         :tags="tags"
         :delete-item="deleteItem"
         :restore="restore"
-        :download-file="downloadFile"
+        :download-media-file="downloadMediaFile"
         :trash="trash"
         :restore-loading="restoreLoading"
         :trash-loading="trashLoading"
@@ -110,7 +110,7 @@ interface Props {
   viewBucket: (store: any, bucketId: string) => void
   deleteItem: (dataType: DataType, item: IImageItem) => void
   restore: (dataType: DataType, query: string) => void
-  downloadFile: (path: string, fileName: string) => void
+  downloadMediaFile: (item: IImageItem) => void
   trash: (dataType: DataType, query: string) => void
   view: (index: number) => void
   restoreLoading: (query: string) => boolean

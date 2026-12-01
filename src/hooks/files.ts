@@ -111,11 +111,9 @@ export const useFavoriteFolders = () => {
 
 export const useDownload = (urlTokenKey: Ref<Uint8Array | null>) => {
   return {
-    async downloadFile(path: string, fileName?: string) {
+    async downloadFile(path: string, fileName?: string, mediaId = '') {
       const name = fileName || getFileName(path)
-      const id = fileName
-        ? getFileId(urlTokenKey.value, path)
-        : getFileId(urlTokenKey.value, path)
+      const id = getFileId(urlTokenKey.value, path, mediaId)
       const url = getFileUrl(id, '', FileAction.Download)
       const target: NativeTarget = isLocalMode() ? { kind: 'LOCAL' } : { kind: 'PEER', peerId: getRemoteClientId() }
       download(url, name, false, { path, target })

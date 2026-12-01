@@ -91,7 +91,7 @@ v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="com
         :buckets-map="bucketsMap" :filter="filter" :data-type="dataType" :tags="tags"
         :main-store="mainStore" :handle-item-click="handleItemClick" :handle-mouse-over="handleMouseOverMode"
         :toggle-select="toggleSelect" :view-bucket="viewBucket"
-        :delete-item="deleteItem" :restore="restore" :download-file="downloadFile" :trash="trash"
+        :delete-item="deleteItem" :restore="restore" :download-media-file="downloadMediaFile" :trash="trash"
         :view="view"
         :restore-loading="restoreLoading" :trash-loading="trashLoading" />
       <image-video-list-skeleton v-if="loading && items.length === 0" :limit="limit" :is-phone="compact" />
@@ -152,7 +152,7 @@ const {
   selectedIds, allChecked, realAllChecked, selectRealAll, allCheckedAlertVisible,
   clearSelection, toggleAllChecked, toggleSelect, total, checked, shiftEffectingIds, handleItemClick, shouldSelect, groupSelectionState, setGroupChecked, toggleGroupChecked,
   selectedIdSet, shiftEffectingIdSet,
-  downloadItems, downloadItemsEach, downloadFile, trashLoading, trash, restoreLoading, restore,
+  downloadItems, downloadItemsEach, downloadMediaFile, trashLoading, trash, restoreLoading, restore,
   gotoPage, onChangePageSize, getQuery, sort, handleMouseOverMode,
   dropFiles2,
   uploadMenu,

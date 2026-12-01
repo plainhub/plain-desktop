@@ -7,7 +7,7 @@
       <v-icon-button v-tooltip="$t('restore')" class="sm" :loading="restoreLoading(`ids:${item.id}`)" @click.stop="restore(dataType, `ids:${item.id}`)">
           <i-material-symbols:restore-from-trash-outline-rounded />
       </v-icon-button>
-      <DownloadButton small @download="downloadFile(item.path, getFileName(item.path).replace(' ', '-'))" />
+      <DownloadButton small @download="downloadMediaFile(item)" />
     </template>
     <template v-else>
         <v-icon-button
@@ -18,7 +18,7 @@
         >
             <i-material-symbols:delete-outline-rounded />
         </v-icon-button>
-        <DownloadButton small @download="downloadFile(item.path, getFileName(item.path).replace(' ', '-'))" />
+        <DownloadButton small @download="downloadMediaFile(item)" />
         <TagRelationsDropdown :type="dataType" :tags="tags" :item="{ key: item.id }" :selected="item.tags" />
     </template>
     <delete-confirm-popup v-model="confirming" :anchor="deleteAnchor" :name="item.title" @confirm="onConfirmDelete" />
@@ -29,7 +29,6 @@
 import { ref, useId } from 'vue'
 import type { IVideoItem, IFilter, ITag } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
-import { getFileName } from '@/lib/api/file'
 import { useI18n } from 'vue-i18n'
 
 const { t: $t } = useI18n()
@@ -42,7 +41,7 @@ interface Props {
   // Functions passed from parent
   deleteItem: (dataType: DataType, item: IVideoItem) => void
   restore: (dataType: DataType, query: string) => void
-  downloadFile: (path: string, fileName: string) => void
+  downloadMediaFile: (item: IVideoItem) => void
   trash: (dataType: DataType, query: string) => void
   restoreLoading: (query: string) => boolean
   trashLoading: (query: string) => boolean

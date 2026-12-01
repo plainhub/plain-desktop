@@ -82,6 +82,7 @@ import { useOpenMedia } from '@/hooks/open-media'
 import { globalSearchKey, searchGroupTotal, type SearchGroup } from '@/hooks/global-search'
 import type { SearchHit } from '@/lib/api/global-search'
 import { download, getFileName } from '@/lib/api/file'
+import { mediaFileName } from '@/lib/media/file-name'
 import { FileAction } from '@/lib/api/file-action'
 import { getTextFileId } from '@/lib/api/text-file'
 import { isLocalMode } from '@/lib/device/local-mode'
@@ -143,7 +144,7 @@ function open(group: SearchGroup, hit: SearchHit) {
     src: client.url(entry),
     thumbnail: client.thumbnailUrl(entry),
     path: entry.item.path,
-    name: getFileName(entry.item.path) || entry.item.title,
+    name: mediaFileName(entry.item) || entry.item.title,
     size: entry.item.size,
     durationMs: entry.domain === 'videos' ? entry.item.durationMs : 0,
     updatedAt: entry.item.updatedAt,
