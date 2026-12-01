@@ -257,6 +257,7 @@ export default {
   clipboard_direction_save_failed: "无法保存同步方向。",
   clipboard_direction_both: '双向同步',
   screen_capture_permission_denied: '需要屏幕录制权限。请在「系统设置 > 隐私与安全性 > 屏幕录制」中允许 PlainApp 后重试。',
+  confirm_media_delete_on_iphone: '请在 iPhone 上打开 PlainApp 并确认删除。',
   check_phone: '请在手机上查看操作。',
   access_settings: '访问设置',
   set_login_password: '设置密码',

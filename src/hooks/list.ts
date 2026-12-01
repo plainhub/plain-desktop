@@ -231,7 +231,7 @@ export function useListConfirmation<T>(isCurrent: (target: T) => boolean) {
 
 type DeleteSelection = Pick<ReturnType<typeof useSelectable>, 'selectedIds' | 'realAllChecked' | 'total'>
 
-export function useDelete(gql: string, selection: DeleteSelection, query: Ref<string>, done: (query: string) => void, type?: string) {
+export function useDelete(gql: string, selection: DeleteSelection, query: Ref<string>, done: (query: string) => void, type?: string, dispatch?: (query: string) => Promise<boolean>) {
   const { t } = useI18n()
   const target = computed(() => selection.realAllChecked.value
     ? { query: selectAllQuery(query.value), count: selection.total.value }
@@ -239,7 +239,8 @@ export function useDelete(gql: string, selection: DeleteSelection, query: Ref<st
   const { pending, open, close } = useListConfirmation<typeof target.value>(
     (snapshot) => snapshot.query === target.value.query && snapshot.count === target.value.count,
   )
-  const { mutate, loading: deleteLoading } = initMutation({ document: gql }, showActionError)
+  const { mutate } = initMutation({ document: gql }, showActionError)
+  const deleteLoading = ref(false)
 
   return {
     confirmingDelete: computed(() => pending.value !== null),
@@ -256,9 +257,15 @@ export function useDelete(gql: string, selection: DeleteSelection, query: Ref<st
     doDeleteItems: async () => {
       if (!pending.value || deleteLoading.value) return
       const { query } = pending.value
-      if (await mutate(type ? { type, query } : { query })) {
-        close()
-        done(query)
+      deleteLoading.value = true
+      try {
+        const deleted = dispatch ? await dispatch(query) : await mutate(type ? { type, query } : { query })
+        if (deleted) {
+          close()
+          done(query)
+        }
+      } finally {
+        deleteLoading.value = false
       }
     },
     cancelDeleteItems: close,

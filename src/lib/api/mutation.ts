@@ -301,6 +301,7 @@ export const deleteMediaItemsGQL = `
   mutation deleteMediaItems($type: MediaDataType!, $query: String!) {
     deleteMediaItems(type: $type, query: $query) {
       affectedCount
+      confirmationId
     }
   }
 `

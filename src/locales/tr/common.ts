@@ -203,6 +203,7 @@ export default {
   clipboard_direction_save_failed: "Eşitleme yönü kaydedilemedi.",
   clipboard_direction_both: 'Çift yönlü eşitleme',
   screen_capture_permission_denied: "Ekran kaydı izni gerekiyor. Sistem Ayarları > Gizlilik ve Güvenlik > Ekran Kaydı bölümünde PlainApp'e izin verin ve tekrar deneyin.",
+  confirm_media_delete_on_iphone: 'iPhone’da PlainApp’i açın ve silme işlemini onaylayın.',
   check_phone: 'Lütfen telefonunuzu kontrol edin.',
   login_confirmation_hint: 'Bu seçenek açıkken yeni girişleri PlainApp’te onaylamanız gerekir.',
   open_access_settings: 'Erişim Ayarlarını Aç',

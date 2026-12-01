@@ -523,6 +523,15 @@ export interface GqlOperations {
       token: string
     }
   }
+  actionFinishedSubscription: {
+    result: {
+      actionFinished: {
+        confirmationId: string
+        success: boolean
+      }
+    }
+    variables: undefined
+  }
   addAudioToQueueGQL: {
     result: {
       addAudioToQueue: boolean
@@ -1236,6 +1245,7 @@ export interface GqlOperations {
     result: {
       deleteMediaItems: {
         affectedCount: number
+        confirmationId?: string
       }
     }
     variables: {

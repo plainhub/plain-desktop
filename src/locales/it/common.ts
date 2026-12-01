@@ -208,6 +208,7 @@ export default {
   clipboard_direction_both: 'Sincronizzazione bidirezionale',
   screen_capture_permission_denied:
     "È richiesta l'autorizzazione di registrazione dello schermo. Consenti PlainApp in Impostazioni di sistema > Privacy e sicurezza > Registrazione schermo e riprova.",
+  confirm_media_delete_on_iphone: 'Apri PlainApp sul tuo iPhone e conferma l’eliminazione.',
   check_phone: 'Si prega di controllare il telefono.',
   login_confirmation_hint: 'Se attivi questa opzione, dovrai approvare i nuovi accessi in PlainApp.',
   open_access_settings: 'Apri Impostazioni di accesso',

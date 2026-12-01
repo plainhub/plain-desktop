@@ -6,7 +6,7 @@
       <span v-else>{{ $t(pageTitle) }} ({{ total.toLocaleString() }})</span>
       <template v-if="checked">
         <template v-if="filterTrash">
-          <bulk-delete-button v-if="canDelete" :confirming="confirmingDelete" :count="deleteCount" :loading="deleteLoading" @click="$emit('delete')" @confirm="$emit('confirm')" @cancel="$emit('cancel')" />
+          <bulk-delete-button :confirming="confirmingDelete" :count="deleteCount" :loading="deleteLoading" @click="$emit('delete')" @confirm="$emit('confirm')" @cancel="$emit('cancel')" />
           <v-icon-button v-tooltip="$t('restore')" :loading="restoreQueryLoading" @click.stop="$emit('restore')"><i-material-symbols:restore-from-trash-outline-rounded /></v-icon-button>
           <download-button :single="realAllChecked || selectedCount === 1" @download="$emit('download')" @download-each="$emit('download-each')" @download-zip="$emit('download-zip')" />
         </template>
@@ -42,7 +42,6 @@ defineProps<{
   realAllChecked: boolean
   total: number
   filterTrash: boolean
-  canDelete: boolean
   restoreQueryLoading: boolean
   trashQueryLoading: boolean
   limit: number

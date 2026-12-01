@@ -204,6 +204,7 @@ export default {
   clipboard_direction_save_failed: "同期の方向を保存できませんでした。",
   clipboard_direction_both: '双方向同期',
   screen_capture_permission_denied: '画面収録の権限が必要です。「システム設定 > プライバシーとセキュリティ > 画面収録」で PlainApp を許可してから、もう一度お試しください。',
+  confirm_media_delete_on_iphone: 'iPhone で PlainApp を開き、削除を確認してください。',
   check_phone: 'スマートフォンをご確認ください。',
   login_confirmation_hint: 'この設定をオンにすると、新しいログインを PlainApp で承認する必要があります。',
   open_access_settings: 'アクセス設定を開く',

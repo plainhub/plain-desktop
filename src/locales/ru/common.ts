@@ -204,6 +204,7 @@ export default {
   clipboard_direction_save_failed: "Не удалось сохранить направление синхронизации.",
   clipboard_direction_both: 'Двусторонняя синхронизация',
   screen_capture_permission_denied: 'Требуется разрешение на запись экрана. Разрешите PlainApp в Системных настройках > Конфиденциальность и безопасность > Запись экрана и повторите попытку.',
+  confirm_media_delete_on_iphone: 'Откройте PlainApp на iPhone и подтвердите удаление.',
   check_phone: 'Пожалуйста, проверьте телефон.',
   login_confirmation_hint: 'Если эта настройка включена, вам нужно будет подтверждать новые входы в PlainApp.',
   open_access_settings: 'Открыть настройки доступа',

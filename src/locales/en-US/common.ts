@@ -267,6 +267,7 @@ export default {
   clipboard_direction_save_failed: "Could not save the sync direction.",
   clipboard_direction_both: 'Two-way sync',
   screen_capture_permission_denied: 'Screen recording permission is required. Allow PlainApp in System Settings > Privacy & Security > Screen Recording, then try again.',
+  confirm_media_delete_on_iphone: 'Confirm deletion in PlainApp on your iPhone.',
   check_phone: 'Please check your phone.',
   access_settings: 'Access Settings',
   set_login_password: 'Set password',

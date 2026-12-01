@@ -25,7 +25,7 @@ vi.mock('@/lib/api/subscription-client', () => ({
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: state.gqlFetch }))
 vi.mock('@/hooks/media', () => ({
   useBucketsTags: () => ({ tags: ref([]), buckets: ref([]), fetch: vi.fn() }),
-  useDeleteMediaItem: () => vi.fn(), useBuckets: () => ({ view: vi.fn() }),
+  useDeleteMedia: () => ({ remove: vi.fn() }), useDeleteMediaItem: () => vi.fn(), useBuckets: () => ({ view: vi.fn() }),
 }))
 vi.mock('@/hooks/files', () => ({ useDownload: () => ({ downloadFile: vi.fn() }), useDownloadItems: () => ({ downloadItems: vi.fn() }) }))
 vi.mock('@/hooks/media-page-upload', () => ({ useMediaPageUpload: () => ({}) }))

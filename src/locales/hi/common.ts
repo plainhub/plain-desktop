@@ -204,6 +204,7 @@ export default {
   clipboard_direction_save_failed: "सिंक की दिशा सेव नहीं हो सकी।",
   clipboard_direction_both: 'दो-तरफ़ा सिंक',
   screen_capture_permission_denied: 'स्क्रीन रिकॉर्डिंग अनुमति आवश्यक है। सिस्टम सेटिंग्स > प्राइवेसी और सुरक्षा > स्क्रीन रिकॉर्डिंग में PlainApp को अनुमति दें और फिर से प्रयास करें।',
+  confirm_media_delete_on_iphone: 'अपने iPhone पर PlainApp खोलें और हटाने की पुष्टि करें।',
   check_phone: 'कृपया अपना फोन जांचें।',
   login_confirmation_hint: 'यह विकल्प चालू होने पर आपको नए लॉगिन की पुष्टि PlainApp में करनी होगी।',
   open_access_settings: 'एक्सेस सेटिंग्स खोलें',

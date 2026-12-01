@@ -206,6 +206,7 @@ export default {
   clipboard_direction_save_failed: "No se pudo guardar la dirección de sincronización.",
   clipboard_direction_both: 'Sincronización bidireccional',
   screen_capture_permission_denied: 'Se necesita el permiso de grabación de pantalla. Permita PlainApp en Ajustes del sistema > Privacidad y seguridad > Grabación de pantalla e inténtelo de nuevo.',
+  confirm_media_delete_on_iphone: 'Abre PlainApp en tu iPhone y confirma la eliminación.',
   check_phone: 'Por favor, comprueba tu teléfono.',
   login_confirmation_hint: 'Si activas esta opción, tendrás que aprobar los nuevos inicios de sesión en PlainApp.',
   open_access_settings: 'Abrir Configuración de acceso',

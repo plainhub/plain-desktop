@@ -203,6 +203,7 @@ export default {
   clipboard_direction_save_failed: "De synchronisatierichting kon niet worden opgeslagen.",
   clipboard_direction_both: 'Tweerichtingssynchronisatie',
   screen_capture_permission_denied: 'Toestemming voor schermopname is vereist. Sta PlainApp toe in Systeeminstellingen > Privacy en beveiliging > Schermopname en probeer het opnieuw.',
+  confirm_media_delete_on_iphone: 'Open PlainApp op je iPhone en bevestig het verwijderen.',
   check_phone: 'Controleer uw telefoon.',
   login_confirmation_hint: 'Als deze optie aanstaat, moet je nieuwe aanmeldingen in PlainApp bevestigen.',
   open_access_settings: 'Toegangsinstellingen openen',

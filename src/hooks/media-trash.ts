@@ -54,7 +54,7 @@ export function useFileTrashState(current: (() => ISource | undefined) | Ref<ISo
   const isTrashed = computed(() => source.value?.trashed ?? isTrashedMediaPath(source.value?.path))
   const isMedia = computed(() => !!type.value && [DataType.VIDEO, DataType.AUDIO, DataType.IMAGE, DataType.DOC].includes(type.value))
   const canTrash = isMedia
-  const canDelete = computed(() => !isSystemPhotoPath(source.value?.path))
+  const canDelete = computed(() => !isSystemPhotoPath(source.value?.path) || (isMedia.value && isTrashed.value))
   const canMove = computed(() => !isSystemPhotoPath(source.value?.path) && (!isMedia.value || hasMediaMove(app.value)))
 
   return { isTrashed, canTrash, canDelete, canMove }

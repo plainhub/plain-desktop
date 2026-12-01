@@ -11,14 +11,14 @@ import { decodeBase64 } from '@/lib/strutil'
 import { noDataKey } from '@/lib/list'
 import { useSearch } from '@/hooks/search'
 import { useSelectable, useDelete, selectAllQuery } from '@/hooks/list'
-import { useBuckets, useBucketsTags, useDeleteMediaItem } from '@/hooks/media'
+import { useBuckets, useBucketsTags, useDeleteMedia, useDeleteMediaItem } from '@/hooks/media'
 import { useDownload, useDownloadItems } from '@/hooks/files'
 import { useMediaPageUpload } from '@/hooks/media-page-upload'
 import { useMediaRestore, useMediaTrash } from '@/hooks/media-trash'
 import { useKeyEvents } from '@/hooks/key-events'
 import { replacePath } from '@/plugins/router'
 import emitter from '@/plugins/eventbus'
-import { type DataType } from '@/lib/data'
+import { DataType } from '@/lib/data'
 import { getDirFromPath } from '@/lib/file'
 import { generateDownloadFileName } from '@/lib/format'
 import { isSystemPhotoPath } from '@/lib/media/trash-path'
@@ -67,14 +67,16 @@ export function useMediaPage(options: MediaPageOptions) {
   })
   const { view: viewBucket } = useBuckets(dataType)
   const sel = useSelectable(items)
-  const canDeleteSelection = computed(() => !items.value.some(item =>
-    (sel.realAllChecked.value || sel.selectedIds.value.includes(item.id)) && isSystemPhotoPath(item.path),
-  ))
+  const { remove: removeMedia } = useDeleteMedia()
   const deleteItem = useDeleteMediaItem()
   const { deleteItems, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems } = useDelete(
     deleteMediaItemsGQL, sel, q, (query) => {
       emitter.emit('media_items_actioned', { type: dataType, action: 'DELETE', query })
-    }, dataType,
+    }, dataType, (query) => {
+      const mayNeedPhone = (dataType === DataType.IMAGE || dataType === DataType.VIDEO)
+        && (sel.realAllChecked.value || items.value.some(item => sel.selectedIds.value.includes(item.id) && isSystemPhotoPath(item.path)))
+      return removeMedia(dataType, query, mayNeedPhone)
+    },
   )
   const { downloadItems: downloadItemsZip } = useDownloadItems(
     urlTokenKey,
@@ -132,7 +134,7 @@ export function useMediaPage(options: MediaPageOptions) {
     : `ids:${sel.selectedIds.value.join(',')}`
   const trashInEditMode = () => {
     if (filter.trash) {
-      if (canDeleteSelection.value) deleteItems()
+      deleteItems()
     } else {
       trash(dataType, getQuery())
     }
@@ -270,7 +272,7 @@ export function useMediaPage(options: MediaPageOptions) {
     compact, mainStore, tempStore, app, urlTokenKey, noDataKey,
     filter, page, q, sorting, limit, dataType,
     ...upload,
-    tags, buckets, bucketsMap, deleteItems, canDeleteSelection, deleteItem, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, viewBucket,
+    tags, buckets, bucketsMap, deleteItems, deleteItem, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, viewBucket,
     ...sel, downloadItems, downloadItemsEach, downloadFile,
     trashLoading, trash, restoreLoading, restore,
     gotoPage, onChangePageSize, getQuery, sort, handleMouseOverMode, refreshItems,

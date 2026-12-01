@@ -1,7 +1,7 @@
 <template>
   <div class="actions" :class="{ 'is-confirming': confirming }">
     <template v-if="filter.trash">
-      <v-icon-button v-if="!isSystemPhotoPath(item.path)" :id="deleteAnchor" v-tooltip="$t('delete')" class="sm" @click.stop="confirming = true">
+      <v-icon-button :id="deleteAnchor" v-tooltip="$t('delete')" class="sm" @click.stop="confirming = true">
           <i-material-symbols:delete-forever-outline-rounded />
       </v-icon-button>
       <v-icon-button v-tooltip="$t('restore')" class="sm" :loading="restoreLoading(`ids:${item.id}`)" @click.stop="restore(dataType, `ids:${item.id}`)">
@@ -30,7 +30,6 @@ import { ref, useId } from 'vue'
 import type { IVideoItem, IFilter, ITag } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
 import { getFileName } from '@/lib/api/file'
-import { isSystemPhotoPath } from '@/lib/media/trash-path'
 import { useI18n } from 'vue-i18n'
 
 const { t: $t } = useI18n()

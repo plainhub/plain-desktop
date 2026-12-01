@@ -208,6 +208,7 @@ export default {
   clipboard_direction_both: 'Synchro bidirectionnelle',
   screen_capture_permission_denied:
     "L'autorisation d'enregistrement de l'écran est requise. Autorisez PlainApp dans Réglages système > Confidentialité et sécurité > Enregistrement de l'écran, puis réessayez.",
+  confirm_media_delete_on_iphone: 'Ouvrez PlainApp sur votre iPhone et confirmez la suppression.',
   check_phone: 'Veuillez vérifier votre téléphone.',
   login_confirmation_hint: 'Si cette option est activée, vous devrez approuver les nouvelles connexions dans PlainApp.',
   open_access_settings: "Ouvrir les paramètres d'accès",

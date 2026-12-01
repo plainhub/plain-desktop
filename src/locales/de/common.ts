@@ -207,6 +207,7 @@ export default {
   clipboard_direction_both: 'Sync in beide Richtungen',
   screen_capture_permission_denied:
     'Die Berechtigung zur Bildschirmaufnahme ist erforderlich. Erlauben Sie PlainApp unter Systemeinstellungen > Datenschutz & Sicherheit > Bildschirmaufnahme und versuchen Sie es erneut.',
+  confirm_media_delete_on_iphone: 'Öffne PlainApp auf deinem iPhone und bestätige das Löschen.',
   check_phone: 'Bitte überprüfen Sie Ihr Telefon.',
   login_confirmation_hint: 'Wenn diese Option aktiviert ist, musst du neue Anmeldungen in PlainApp bestätigen.',
   open_access_settings: 'Zugriffseinstellungen öffnen',

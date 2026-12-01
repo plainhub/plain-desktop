@@ -205,6 +205,7 @@ export default {
   clipboard_direction_save_failed: "ஒத்திசைவு திசையைச் சேமிக்க முடியவில்லை.",
   clipboard_direction_both: 'இருவழி ஒத்திசைவு',
   screen_capture_permission_denied: 'திரை பதிவு அனுமதி தேவை. கணினி அமைப்புகள் > தனியுரிமை மற்றும் பாதுகாப்பு > திரை பதிவு ஆகியவற்றில் PlainApp ஐ அனுமதித்து மீண்டும் முயற்சிக்கவும்.',
+  confirm_media_delete_on_iphone: 'iPhone-இல் PlainApp-ஐத் திறந்து நீக்குவதை உறுதிசெய்யவும்.',
   check_phone: 'உங்கள் தொலைபேசியை சரிபார்க்கவும்.',
   login_confirmation_hint: 'இந்த அமைப்பை இயக்கினால், புதிய உள்நுழைவுகளை PlainApp இல் அங்கீகரிக்க வேண்டும்.',
   open_access_settings: 'அணுகல் அமைப்புகளை திற',

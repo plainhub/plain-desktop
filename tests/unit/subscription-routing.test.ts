@@ -189,3 +189,26 @@ it('closes the active reader before a full document reload without reporting a d
   await vi.waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1))
   expect(events.dropped).not.toHaveBeenCalled()
 })
+
+it('waits for this operation to attach even when the connection is already open', async () => {
+  let transport!: Parameters<typeof openSubscriptionConnection>[0]
+  const send = vi.fn()
+  const client = new SubscriptionClient(current => {
+    transport = current
+    return { send, close: vi.fn() }
+  })
+  client.setOperations([{ field: 'actionFinished', document: 'subscription { actionFinished { confirmationId success } }', access: [] }])
+  client.start()
+  transport.opened()
+  const unsubscribe = client.subscribe('actionFinished', vi.fn())
+  const ready = vi.fn()
+  const attached = client.waitForField('actionFinished', 5000).then(ready)
+  await Promise.resolve()
+  expect(ready).not.toHaveBeenCalled()
+  const { id } = send.mock.calls[0][0]
+  transport.message({ type: 'next', id, payload: { extensions: { subscriptionReady: true } } })
+  await attached
+  expect(ready).toHaveBeenCalledWith(true)
+  unsubscribe()
+  client.stop()
+})

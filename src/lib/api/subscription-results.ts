@@ -51,6 +51,7 @@ export interface SubscriptionResults {
   messagesCreated: ChatSubscriptionItem[]
   messagesUpdated: ChatSubscriptionItem[]
   messagesDeleted: string
+  actionFinished: GqlResultType<'actionFinishedSubscription'>['actionFinished']
   mediaUpdated: GqlResultType<'mediaUpdatedSubscription'>['mediaUpdated']
   fileIndexScanProgressUpdated: IFileIndexScanProgress
   bookmarksUpdated: Bookmark[]
