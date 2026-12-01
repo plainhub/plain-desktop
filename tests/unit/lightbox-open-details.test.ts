@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { defineComponent, h, provide, ref, type FunctionalComponent } from 'vue'
 import { createPinia, defineStore, setActivePinia } from 'pinia'
+import VideosView from '@/views/videos/VideosView.vue'
+import MediaGridItem from '@/components/media/MediaGridItem.vue'
 import LightboxHeader from '@/components/lightbox/LightboxHeader.vue'
 import VIconButton from '@/components/base/VIconButton.vue'
 import Lightbox from '@/components/lightbox/lightbox.vue'
@@ -16,12 +18,29 @@ import { DataType } from '@/lib/data'
 import { gqlFetch } from '@/lib/api/gql-client'
 import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
-const fixture = vi.hoisted(() => ({ store: undefined as any, main: undefined as any, resolveFileUrlByPath: vi.fn() }))
+const fixture = vi.hoisted(() => ({ store: undefined as any, main: undefined as any, resolveFileUrlByPath: vi.fn(), respondVideos: undefined as any, playableVideoUrl: vi.fn() }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => fixture.store }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => fixture.main }))
-vi.mock('@/lib/api/file', () => ({ resolveFileUrlByPath: fixture.resolveFileUrlByPath, download: vi.fn(), getFileName: (path: string) => path.split('/').at(-1) }))
+vi.mock('@/lib/api/file', () => ({ resolveFileUrlByPath: fixture.resolveFileUrlByPath, download: vi.fn(), getFileName: (path: string) => path.split('/').at(-1), getFileId: (_: unknown, _path: string, id: string) => id, getFileUrl: (id: string) => '/fixture/files/' + id }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn(), toastWithAction: vi.fn() }))
-vi.mock('@/lib/api/query', () => ({ initLazyQuery: () => ({ fetch: vi.fn() }), fileInfoGQL: '', tagRelationsGQL: '', tagsGQL: '' }))
+vi.mock('@/lib/api/query', () => ({ initLazyQuery: ({ document, handle }: any) => {
+  if (document === 'videos') fixture.respondVideos = handle
+  return { loading: ref(false), fetch: vi.fn() }
+}, videosGQL: 'videos', fileInfoGQL: '', tagRelationsGQL: '', tagsGQL: '' }))
+vi.mock('@/lib/video-codec', () => ({ ensurePlayableVideoUrl: fixture.playableVideoUrl }))
+vi.mock('@/hooks/media-page', () => ({ useMediaPage: () => ({
+  dataType: 'VIDEO', page: ref(1), limit: ref(2), q: ref(''), filter: {}, total: ref(0), sorting: ref(false),
+  mainStore: fixture.main, app: ref({ access: [] }), urlTokenKey: ref(undefined),
+  selectedIds: ref([]), selectedIdSet: ref(new Set()), shiftEffectingIdSet: ref(new Set()),
+  checked: ref(false), shouldSelect: ref(false), fileInput: ref(null), dirFileInput: ref(null),
+  handleItemClick: (_event: unknown, _item: unknown, i: number, view: (i: number) => void) => view(i),
+  restoreLoading: () => false, trashLoading: () => false, getQuery: () => '',
+}) }))
+vi.mock('@/hooks/media', async importOriginal => ({ ...(await importOriginal<object>()), useMoveToFolder: () => ({}) }))
+vi.mock('@/hooks/media-page-actions', () => ({ useMediaPageActions: () => ({}) }))
+vi.mock('@/components/media/MediaToolbar.vue', () => ({ default: { render: () => null } }))
+vi.mock('@/components/media/MediaThumbnail.vue', () => ({ default: { render: () => null } }))
+vi.mock('@/components/NoDataPlaceholder.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: vi.fn() }))
 vi.mock('@/hooks/files', () => ({ useRename: () => ({}) }))
 vi.mock('@/hooks/media-play-history', () => ({ useMediaPlayHistory: () => ({ restoreAndPlay: vi.fn(async () => undefined) }) }))
@@ -36,6 +55,8 @@ vi.mock('@/components/lightbox/OrganizeConfirmModal.vue', () => ({ default: {} }
 vi.mock('@/components/modal', () => ({ openModal: vi.fn(), promptModal: vi.fn() }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
+clientTemplate(VideosView, 'src/views/videos/VideosView.vue')
+clientTemplate(MediaGridItem, 'src/components/media/MediaGridItem.vue')
 clientTemplate(LightboxHeader, 'src/components/lightbox/LightboxHeader.vue')
 clientTemplate(VIconButton, 'src/components/base/VIconButton.vue')
 clientTemplate(Lightbox, 'src/components/lightbox/lightbox.vue')
@@ -47,14 +68,14 @@ clientTemplate(VOutlinedButton, 'src/components/base/VOutlinedButton.vue')
 
 afterEach(() => vi.unstubAllGlobals())
 
-function mountLightbox(phone: boolean, tablet: boolean, components: Record<string, unknown> = {}) {
+function mountLightbox(phone: boolean, tablet: boolean, components: Record<string, unknown> = {}, showVideos = false) {
   setActivePinia(createPinia())
   fixture.store = defineStore('test-temp', { state: () => ({
     lightbox: { visible: false, sources: [] as ISource[], index: -1, readOnly: false },
     app: { appDir: '/fixture' },
     urlTokenKey: null,
   }) })()
-  fixture.main = defineStore('test-main', { state: () => ({ lightboxInfoVisible: true, imageViewQuality: 'fast' }) })()
+  fixture.main = defineStore('test-main', { state: () => ({ lightboxInfoVisible: true, imageViewQuality: 'fast', videoSortBy: 'NAME_ASC', videosCardView: false, videosGroupBy: '', videosScrollPaging: false }) })()
   vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() })
   const detailSources = vi.fn()
   const Details: FunctionalComponent<{ current?: ISource }> = props => {
@@ -68,12 +89,12 @@ function mountLightbox(phone: boolean, tablet: boolean, components: Record<strin
     setup() {
       provide('isPhone', phone)
       provide('isTablet', tablet)
-      return () => h(Lightbox)
+      return () => showVideos ? [h(VideosView), h(Lightbox)] : h(Lightbox)
     },
   })
   const view = renderView(Shell, {}, {
     DownloadButton: Empty, VIconButton, LightboxHeader: Empty, LightboxInfo: Details, LightboxFileDetails: Details, LightboxFileTags: Empty,
-    BottomSheet: Sheet, VCircularProgress: Empty, LightboxQualityDropdown: Empty, LightboxFileActionButtons: Empty,
+    ItemTags: Empty, BulkTagDropdown: Empty, VideoListItem: Empty, ImageVideoListSkeleton: Empty, VPagination: Empty, VCheckbox: Empty, VCheckCircle: Empty, BottomSheet: Sheet, VCircularProgress: Empty, LightboxQualityDropdown: Empty, LightboxFileActionButtons: Empty,
     ...components,
   })
   return { ...view, detailSources }
@@ -189,6 +210,32 @@ it('exposes both image qualities for a PhotoKit gallery item without a path exte
     click(quality!)
     await flush()
     expect(image()?.props.src).toBe(src)
+  } finally {
+    view.unmount()
+  }
+})
+
+
+it('plays a PhotoKit video selected in Videos even though its asset path has no file extension', async () => {
+  vi.stubGlobal('__IS_TAURI__', false)
+  fixture.playableVideoUrl.mockResolvedValueOnce({ url: '/fixture/movie-stream', transcoded: false })
+  const view = mountLightbox(false, false, {}, true)
+  const item = {
+    id: 'movie', path: 'ph://synthetic-asset/L0/001', title: 'movie.mov', size: 1000,
+    durationMs: 4000, tags: [], updatedAt: '2026-01-01T00:00:00Z',
+  }
+  try {
+    await fixture.respondVideos({ videos: [item], videoCount: 1 }, '')
+    await flush()
+    const tile = nodes(view.root).find(node => node.tag === 'section' && node.props.class === 'media-item')
+    expect(tile).toBeDefined()
+    click(tile!)
+    await flush()
+    expect(fixture.store.lightbox.visible).toBe(true)
+    expect(fixture.playableVideoUrl).toHaveBeenCalledWith('/fixture/files/movie', undefined)
+    const video = nodes(view.portal).find(node => node.tag === 'video')
+    if (video) Object.assign(video, { removeAttribute: vi.fn(), load: vi.fn() })
+    expect(video?.props.src).toBe('/fixture/movie-stream')
   } finally {
     view.unmount()
   }

@@ -111,7 +111,8 @@ import { computed, ref, watch } from 'vue'
 import { useListError } from '@/hooks/list-error'
 import { formatDurationMs, formatSeconds, formatFileSize } from '@/lib/format'
 import { videosGQL, initLazyQuery } from '@/lib/api/query'
-import { getFileId, getFileUrl, getFileName } from '@/lib/api/file'
+import { getFileId, getFileUrl } from '@/lib/api/file'
+import { mediaFileName } from '@/lib/media/file-name'
 import type { IVideo, IVideoItem } from '@/lib/interfaces'
 import type { ISource } from '@/components/lightbox/types'
 import { DataType, Capability } from '@/lib/data'
@@ -202,7 +203,7 @@ const { loading, fetch } = initLazyQuery({
 })
 
 const sources = computed<ISource[]>(() => items.value.map((it: IVideoItem) => ({
-  src: getFileUrl(it.fileId), name: getFileName(it.path), durationMs: it.durationMs, size: it.size, path: it.path, trashed: !!filter.trash, data: it, type: dataType,
+  src: getFileUrl(it.fileId), name: mediaFileName(it), durationMs: it.durationMs, size: it.size, path: it.path, trashed: !!filter.trash, data: it, type: dataType,
 })) as ISource[])
 const { open: openMedia } = useOpenMedia(sources)
 function view(index: number) { openMedia(index) }
