@@ -1,8 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { createSSRApp, h } from 'vue'
+import { createSSRApp, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { xchacha20poly1305 } from '@noble/ciphers/chacha'
 import ImageListItem from '@/views/images/ImageListItem.vue'
+import ListItemPhone from '@/components/base/ListItemPhone.vue'
 import VideoListItem from '@/views/videos/VideoListItem.vue'
 import { getFileId, getFileUrl } from '@/lib/api/file'
 
@@ -27,6 +28,18 @@ function resource(url: URL) {
     new TextEncoder().encode(['FS', 'c', owner].join('.'))).decrypt(payload.subarray(24))))
 }
 
+function renderListItem(component: Component, item: object, isPhone: boolean) {
+  const app = createSSRApp(component, {
+    item, index: 0, selectedIds: [], shiftEffectingIds: [], shouldSelect: false, isPhone, imageErrorIds: [],
+    bucketsMap: {}, filter: {}, dataType: 'IMAGE', tags: [], mainStore: {}, app: {},
+    restoreLoading: () => false, trashLoading: () => false,
+  })
+  for (const name of ['VCheckbox', 'FieldId', 'ItemTags', 'ImageActionButtons', 'VideoActionButtons']) app.component(name, () => null)
+  app.component('ListItemPhone', ListItemPhone)
+  app.directive('tooltip', {})
+  return renderToString(app)
+}
+
 it.each([
   { native: true, local: true, type: 'MEDIA' },
   { native: true, local: false, type: 'MEDIA' },
@@ -40,15 +53,7 @@ it.each([
     const item = { id: 'indexed-image', path: `/fixtures/image.${extension}`, size: 355, updatedAt: '2026-01-01T00:00:00Z', tags: [], bucketId: 'bucket', fileId: '' }
     item.fileId = getFileId(key, item.path, item.id)
     for (const isPhone of [false, true]) {
-      const app = createSSRApp(component, {
-        item, index: 0, selectedIds: [], shiftEffectingIds: [], shouldSelect: false, isPhone, imageErrorIds: [],
-        bucketsMap: {}, filter: {}, dataType: 'IMAGE', tags: [], mainStore: {}, app: {},
-        restoreLoading: () => false, trashLoading: () => false,
-      })
-      for (const name of ['VCheckbox', 'FieldId', 'ItemTags', 'ImageActionButtons', 'VideoActionButtons']) app.component(name, () => null)
-      app.component('ListItemPhone', (_, { slots }) => h('div', slots.image?.()))
-      app.directive('tooltip', {})
-      const html = await renderToString(app)
+      const html = await renderListItem(component, item, isPhone)
       const url = new URL(html.match(/<img[^>]+data-src="([^"]+)"/)![1]!.replaceAll('&amp;', '&'))
       expect(url.pathname).toBe('/fs')
       expect(url.searchParams.get('size')).toBe('SM')
@@ -58,4 +63,14 @@ it.each([
       expect(resource(new URL(getFileUrl(item.fileId)))).toEqual({ type: 'MEDIA', id: item.id })
     }
   }
+})
+
+
+it.each([false, true])('renders the backend image title rather than path basename (phone: %s)', async isPhone => {
+  vi.stubGlobal('__IS_TAURI__', false)
+  vi.stubGlobal('window', { fileIdMap: new Map() })
+  vi.stubGlobal('localStorage', { getItem: () => null })
+  const item = { id: 'synthetic', path: 'ph://synthetic-asset/L0/001', title: 'photo.jpg', size: 355, updatedAt: '2026-01-01T00:00:00Z', tags: [], bucketId: 'bucket' }
+  const html = await renderListItem(ImageListItem, { ...item, fileId: getFileId(key, item.path, item.id) }, isPhone)
+  expect(html.replace(/<!--.*?-->/g, '')).toMatch(/<div class="title"[^>]*>\s*photo[.]jpg\s*<\/div>/)
 })

@@ -12,7 +12,7 @@
       <span class="number"><field-id :id="index + 1" :raw="item" /></span>
     </div>
     <MediaThumbnail class="image" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" scale-down />
-    <div class="title">{{ getFileName(item.path) }}</div>
+    <div class="title">{{ displayTitle }}</div>
     <div class="subtitle">
       <span v-if="item.size > 0">{{ formatFileSize(item.size) }}</span>
       <a @click.stop.prevent="viewBucket(mainStore, item.bucketId)">{{ bucketsMap[item.bucketId]?.name }}</a>
@@ -54,7 +54,7 @@
       </div>
     </template>
 
-    <template #title>{{ getFileName(item.path) }}</template>
+    <template #title>{{ displayTitle }}</template>
 
     <template #subtitle>
       <div class="subtitle">
@@ -83,11 +83,13 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { IImageItem, IBucket, IFilter, ITag } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
 import { formatFileSize, formatDateTime, formatTimeAgo } from '@/lib/format'
 import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
-import { getFileUrl, getFileName } from '@/lib/api/file'
+import { getFileUrl } from '@/lib/api/file'
+import { mediaFileName } from '@/lib/media/file-name'
 
 interface Props {
   item: IImageItem
@@ -115,5 +117,6 @@ interface Props {
   trashLoading: (query: string) => boolean
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
+const displayTitle = computed(() => props.item.title || mediaFileName(props.item))
 </script>
