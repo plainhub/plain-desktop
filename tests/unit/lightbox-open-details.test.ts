@@ -10,6 +10,7 @@ import VDropdownMenu from '@/components/base/VDropdownMenu.vue'
 import VFilledButton from '@/components/base/VFilledButton.vue'
 import VOutlinedButton from '@/components/base/VOutlinedButton.vue'
 import type { ISource } from '@/components/lightbox/types'
+import { mediaFileName } from '@/lib/media/file-name'
 import { useOpenMedia } from '@/hooks/open-media'
 import { DataType } from '@/lib/data'
 import { gqlFetch } from '@/lib/api/gql-client'
@@ -18,7 +19,7 @@ import { click, clientTemplate, content, flush, nodes, renderView } from '../hel
 const fixture = vi.hoisted(() => ({ store: undefined as any, main: undefined as any, resolveFileUrlByPath: vi.fn() }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => fixture.store }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => fixture.main }))
-vi.mock('@/lib/api/file', () => ({ resolveFileUrlByPath: fixture.resolveFileUrlByPath, download: vi.fn(), getFileName: vi.fn() }))
+vi.mock('@/lib/api/file', () => ({ resolveFileUrlByPath: fixture.resolveFileUrlByPath, download: vi.fn(), getFileName: (path: string) => path.split('/').at(-1) }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn(), toastWithAction: vi.fn() }))
 vi.mock('@/lib/api/query', () => ({ initLazyQuery: () => ({ fetch: vi.fn() }), fileInfoGQL: '', tagRelationsGQL: '', tagsGQL: '' }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: vi.fn() }))
@@ -163,6 +164,31 @@ it('keeps the mounted video when minimizing and restoring, and unloads it on clo
     await flush()
     expect(video()).toBeUndefined()
     expect(player.load).toHaveBeenCalledOnce()
+  } finally {
+    view.unmount()
+  }
+})
+
+
+it('exposes both image qualities for a PhotoKit gallery item without a path extension', async () => {
+  vi.stubGlobal('Image', class { removeAttribute() {} })
+  const Quality: FunctionalComponent = (_, { emit }) => h('button', {
+    id: 'switch-quality',
+    onClick: () => emit('update:modelValue', 'original'),
+  }, 'Original')
+  const view = mountLightbox(true, false, { LightboxQualityDropdown: Quality })
+  const item = { path: 'ph://synthetic-asset/L0/001', title: 'photo.jpg' }
+  const src = '/fixture/file?action=preview'
+  const image = () => nodes(view.portal).find(node => node.tag === 'img')
+  try {
+    useOpenMedia().open(0, [{ name: mediaFileName(item), path: item.path, src, size: 0, durationMs: 0, type: DataType.IMAGE }])
+    await flush()
+    const quality = nodes(view.portal).find(node => node.props.id === 'switch-quality')
+    expect(quality).toBeDefined()
+    expect(image()?.props.src).toBe(src + '&size=LG')
+    click(quality!)
+    await flush()
+    expect(image()?.props.src).toBe(src)
   } finally {
     view.unmount()
   }

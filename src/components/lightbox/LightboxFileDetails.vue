@@ -1,8 +1,8 @@
 <template>
   <div class="file-details">
-    <LightboxFileInfoItem :label="$t('file_size')">
-      {{ formatFileSize(current?.size ?? 0) }}
-      <span v-if="fileInfo?.data?.width && fileInfo?.data?.height" class="info-resolution">{{ getResolution() }}</span>
+    <LightboxFileInfoItem v-if="hasSize || hasResolution" :label="$t(hasSize ? 'file_size' : 'resolution')">
+      <template v-if="hasSize">{{ formatFileSize(current?.size ?? 0) }}</template>
+      <span v-if="hasResolution" :class="{ 'info-resolution': hasSize }">{{ getResolution() }}</span>
     </LightboxFileInfoItem>
     
     <LightboxFileInfoItem 
@@ -28,7 +28,8 @@
 </template>
 
 <script setup lang="ts">
-import { formatFileSize, formatDurationMs, formatSeconds, formatDateTime, formatDateTimeFull } from '@/lib/format'
+import { computed } from 'vue'
+import { formatFileSize, formatDurationMs, formatDateTime, formatDateTimeFull } from '@/lib/format'
 import { isVideo, isImage } from '@/lib/file'
 import { getFinalPath } from '@/lib/api/file'
 import type { ISource } from './types'
@@ -47,6 +48,9 @@ const props = defineProps({
     default: '',
   },
 })
+
+const hasSize = computed(() => (props.current?.size ?? 0) > 0)
+const hasResolution = computed(() => !!(props.fileInfo?.data?.width && props.fileInfo?.data?.height))
 
 function getResolution() {
   const width = props.fileInfo?.data?.width ?? 0

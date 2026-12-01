@@ -61,7 +61,7 @@
             @item-click="(e) => handleItemClick(e, item, idx, view)" @item-mouse-enter="(e) => handleMouseOverMode(e, idx)"
             @toggle-select="(e) => toggleSelect(e, item, idx)" @view="view(idx)">
             <template #thumbnail><MediaThumbnail class="image-thumb image" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
-            <template #info-right>{{ formatFileSize(item.size) }}</template>
+            <template v-if="item.size > 0" #info-right>{{ formatFileSize(item.size) }}</template>
           </MediaGridItem>
           <!-- eslint-enable vue/valid-v-memo -->
         </div>
@@ -77,7 +77,7 @@
         @item-click="(e) => handleItemClick(e, item, i, view)" @item-mouse-enter="(e) => handleMouseOverMode(e, i)"
         @toggle-select="(e) => toggleSelect(e, item, i)" @view="view(i)">
         <template #thumbnail><MediaThumbnail class="image-thumb image" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
-        <template #info-right>{{ formatFileSize(item.size) }}</template>
+        <template v-if="item.size > 0" #info-right>{{ formatFileSize(item.size) }}</template>
       </MediaGridItem>
       <template v-if="loading && items.length === 0"><section v-for="i in limit" :key="i" class="skeleton-image media-item"></section></template>
     </div>
@@ -106,7 +106,8 @@ v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="com
 import { computed, ref, watch } from 'vue'
 import { useListError } from '@/hooks/list-error'
 import { imagesGQL, initLazyQuery } from '@/lib/api/query'
-import { getFileId, getFileUrl, getFileName } from '@/lib/api/file'
+import { getFileId, getFileUrl } from '@/lib/api/file'
+import { mediaFileName } from '@/lib/media/file-name'
 import { formatFileSize } from '@/lib/format'
 import type { IImage, IImageItem } from '@/lib/interfaces'
 import type { ISource } from '@/components/lightbox/types'
@@ -202,7 +203,7 @@ const { loading, fetch } = initLazyQuery({
 const { moveLoading, onMoveClick } = useMoveToFolder('move-images-picker')
 
 const sources = computed<ISource[]>(() => items.value.map((it: IImageItem) => ({
-  src: getFileUrl(it.fileId), name: getFileName(it.path), durationMs: 0, size: it.size, path: it.path, trashed: !!filter.trash, type: dataType, data: it,
+  src: getFileUrl(it.fileId), name: mediaFileName(it), durationMs: 0, size: it.size, path: it.path, trashed: !!filter.trash, type: dataType, data: it,
 })) as ISource[])
 const { open: openMedia } = useOpenMedia(sources)
 function view(index: number) { openMedia(index) }

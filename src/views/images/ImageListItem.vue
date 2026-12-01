@@ -14,7 +14,7 @@
     <MediaThumbnail class="image" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" scale-down />
     <div class="title">{{ getFileName(item.path) }}</div>
     <div class="subtitle">
-      <span>{{ formatFileSize(item.size) }}</span>
+      <span v-if="item.size > 0">{{ formatFileSize(item.size) }}</span>
       <a @click.stop.prevent="viewBucket(mainStore, item.bucketId)">{{ bucketsMap[item.bucketId]?.name }}</a>
       <item-tags :tags="item.tags" :type="dataType" :only-links="true" />
     </div>
@@ -58,7 +58,7 @@
 
     <template #subtitle>
       <div class="subtitle">
-        <span>{{ formatFileSize(item.size) }}</span>
+        <span v-if="item.size > 0">{{ formatFileSize(item.size) }}</span>
         <a @click.stop.prevent="viewBucket(mainStore, item.bucketId)">{{ bucketsMap[item.bucketId]?.name }}</a>
         <item-tags :tags="item.tags" :type="dataType" :only-links="true" />
       </div>
