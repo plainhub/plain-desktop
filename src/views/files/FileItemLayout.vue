@@ -6,13 +6,15 @@
     @click.stop="emit('click', $event)"
     @mouseenter.stop="emit('mouseenter', $event)"
   >
-    <div class="start">
+    <div v-if="showSelection" class="start">
       <v-checkbox class="checkbox" touch-target="wrapper" :label="item.name" :checked="checked" @click.stop="emit('checkboxClick', $event)" />
       <span class="number"><field-id :id="index + 1" :raw="item" /></span>
     </div>
     <slot name="image" />
     <div class="title">{{ item.name }} <OnlinePreviewIcon :name="item.name" :is-dir="item.isDir" /></div>
-    <div class="subtitle"><FileItemDetails :item="item" /></div>
+    <div class="subtitle">
+      <slot name="subtitle"><FileItemDetails v-if="'updatedAt' in item" :item="item" /></slot>
+    </div>
     <slot name="actions" />
     <FileAudioControls v-if="!item.isDir && isAudio(item.name)" :path="item.path" />
   </section>
@@ -20,6 +22,7 @@
     v-else
     :is-selected="selected"
     :is-selecting="selecting"
+    :show-checkbox="showSelection"
     :checkbox-checked="checked"
     :checkbox-label="item.name"
     @click="emit('click', $event)"
@@ -28,7 +31,9 @@
   >
     <template #image><slot name="image" /></template>
     <template #title>{{ item.name }} <OnlinePreviewIcon :name="item.name" :is-dir="item.isDir" /></template>
-    <template #subtitle><FileItemDetails :item="item" /></template>
+    <template #subtitle>
+      <slot name="subtitle"><FileItemDetails v-if="'updatedAt' in item" :item="item" /></slot>
+    </template>
     <template #actions><slot name="actions" /></template>
     <template #footer><FileAudioControls v-if="!item.isDir && isAudio(item.name)" :path="item.path" /></template>
   </ListItemPhone>
@@ -42,14 +47,15 @@ export const fileRowEstimate = (compact: boolean) => compact ? 120 : 80
 import { isAudio } from '@/lib/file'
 import FileItemDetails, { type FileRow } from './FileItemDetails.vue'
 
-defineProps<{
-  item: FileRow
+withDefaults(defineProps<{
+  item: FileRow | Pick<FileRow, 'path' | 'name' | 'isDir'>
   index: number
   isPhone: boolean
-  selected: boolean
+  showSelection?: boolean
+  selected?: boolean
   selecting?: boolean
-  checked: boolean
-}>()
+  checked?: boolean
+}>(), { showSelection: true })
 
 const emit = defineEmits<{
   click: [event: MouseEvent]

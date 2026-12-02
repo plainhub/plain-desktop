@@ -81,11 +81,11 @@
     justify-content: flex-start;
     margin-top: 4px;
     padding-inline: 0;
-    
-    .btn-icon {
-      background: var(--md-sys-color-surface-container);
-      border-radius: 8px;
-    }
+  }
+
+  &:not(:where(.main-files *)) .actions .btn-icon {
+    background: var(--md-sys-color-surface-container);
+    border-radius: 8px;
   }
   
   .phone-content {

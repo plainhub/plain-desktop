@@ -9,7 +9,10 @@
     grid-template-areas:
       'start image title actions'
       'start image subtitle actions';
-    grid-template-columns: 48px 50px minmax(0, 1fr) max-content;
+    grid-template-columns: var(--file-start-width, 48px) 50px minmax(0, 1fr) max-content;
+    &:not(:has(> .start)) {
+      --file-start-width: 16px;
+    }
     &:hover {
       cursor: pointer;
     }
@@ -42,6 +45,10 @@
     .actions {
       justify-content: end;
     }
+  }
+
+  .list-item-phone .phone-left:has(> .image:first-child) {
+    padding-block-start: 8px;
   }
 
   .card-info {

@@ -1,70 +1,77 @@
 <template>
-  <div class="share-page">
-    <div class="top-app-bar share-top-bar">
+  <LayoutPanel v-slot="{ compact }" as="main" class="share-page main-files">
+    <div class="top-app-bar">
       <div class="title">
         <v-icon-button v-if="currentPath" v-tooltip="$t('back')" @click="goUp">
           <i-material-symbols:arrow-back-rounded />
         </v-icon-button>
+        <span v-if="info?.readOnly" class="share-meta subtle">{{ $t('share_read_only') }}</span>
+        <time v-if="info?.expiresAt" class="share-meta subtle" :datetime="info.expiresAt">
+          {{ $t('share_expires_on', { date: formatDateTime(new Date(info.expiresAt).toISOString()) }) }}
+        </time>
         <VBreadcrumb :items="[{ path: '', name: shareTitle }, ...breadcrumbs]" :label="$t('current_path')" @navigate="navigateTo" />
-        <span v-if="info?.readOnly" class="status-badge">{{ $t('share_read_only') }}</span>
-      </div>
-      <div v-if="info?.expiresAt" class="actions">
-        <span class="expiry">{{ $t('share_expires_on', { date: formatDateTime(new Date(info.expiresAt).toISOString()) }) }}</span>
       </div>
     </div>
 
-    <div class="share-body">
+    <div class="scroller-wrapper">
       <div v-if="state === 'loading'" class="share-center">
-        <span class="spinner" />
+        <v-circular-progress indeterminate :size="28" />
       </div>
 
-      <div v-else-if="state === 'error'" class="share-center share-message">
+      <div v-else-if="state === 'error'" class="share-center">
         <h3>{{ errorTitle }}</h3>
-        <p>{{ errorTip }}</p>
+        <p class="subtle">{{ errorTip }}</p>
         <v-outlined-button v-if="errorCode !== 'invalid_link'" @click="load(currentPath)">
           <i-material-symbols:refresh-rounded /> {{ $t('retry') }}
         </v-outlined-button>
       </div>
 
-      <template v-else>
-        <div v-if="entries.length === 0" class="share-center share-message">
-          <h3>{{ $t('share_empty') }}</h3>
-          <p>{{ $t('share_empty_tip') }}</p>
+      <div v-else-if="entries.length === 0" class="share-center">
+        <h3>{{ $t('share_empty') }}</h3>
+        <p class="subtle">{{ $t('share_empty_tip') }}</p>
+      </div>
+
+      <div v-else class="scroller main-list">
+        <div>
+          <FileItemLayout
+            v-for="(entry, index) in entries"
+            :key="entry.relativePath"
+            :item="{ path: entry.relativePath, name: entry.name, isDir: entry.isDir }"
+            :index="index"
+            :is-phone="compact"
+            :show-selection="false"
+            @click="onItemClick(entry)"
+          >
+            <template #image>
+              <div class="image">
+                <FileThumb
+                  :is-dir="entry.isDir"
+                  :thumb-url="entry.hasThumb ? thumbSrc(entry) : ''"
+                  :extension="entryExt(entry)"
+                  :thumb-error="thumbErrorIds.includes(entry.relativePath)"
+                  :ext-error="extErrorIds.includes(entryExt(entry))"
+                  :on-thumb-error="() => onThumbError(entry.relativePath)"
+                  :on-ext-error="() => onExtError(entryExt(entry))"
+                />
+              </div>
+            </template>
+            <template #subtitle><span>{{ entry.isDir ? $t('folder') : formatFileSize(entry.size) }}</span></template>
+            <template #actions>
+              <div class="actions">
+                <DownloadButton small @download="downloadEntry(entry)" />
+              </div>
+            </template>
+          </FileItemLayout>
         </div>
-        <div v-else class="file-list">
-          <div v-for="entry in entries" :key="entry.relativePath" class="file-item" @click="onItemClick(entry)">
-            <div class="image">
-              <FileThumb
-                :is-dir="entry.isDir"
-                :thumb-url="entry.hasThumb ? thumbSrc(entry) : ''"
-                :extension="entryExt(entry)"
-                :thumb-error="thumbErrorIds.includes(entry.relativePath)"
-                :ext-error="extErrorIds.includes(entryExt(entry))"
-                :on-thumb-error="() => onThumbError(entry.relativePath)"
-                :on-ext-error="() => onExtError(entryExt(entry))"
-              />
-            </div>
-            <div class="title">
-              {{ entry.name }}
-              <OnlinePreviewIcon :name="entry.name" :is-dir="entry.isDir" />
-            </div>
-            <div class="subtitle">{{ entry.isDir ? $t('folder') : formatFileSize(entry.size) }}</div>
-            <div class="actions">
-              <DownloadButton @download="downloadEntry(entry)" />
-            </div>
-            <FileAudioControls v-if="!entry.isDir && isAudio(entry.name)" :path="entry.relativePath" />
-          </div>
-        </div>
-      </template>
+      </div>
     </div>
 
     <audio ref="audioElement" :src="player.src.value || undefined" />
     <lightbox />
-  </div>
+  </LayoutPanel>
 </template>
 
 <script setup lang="ts">
-import { isAudio } from '@/lib/file'
 import { computed, onMounted, watch } from 'vue'
 import VBreadcrumb from '@/components/base/VBreadcrumb.vue'
 import { useRoute } from 'vue-router'
@@ -90,36 +97,28 @@ watch(() => [sharedId.value, sharedToken.value], () => { player.reset(); void lo
 
 <style lang="scss" scoped>
 .share-page {
-  height: 100vh;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
-  box-sizing: border-box;
 }
 
-.share-top-bar {
+.top-app-bar {
   flex-shrink: 0;
+  padding-block: 8px;
 
   .title {
-    min-width: 0;
+    flex-wrap: wrap;
   }
-
-  .status-badge {
-    flex-shrink: 0;
-  }
-
-  .expiry {
-    font-size: 0.8rem;
-    color: var(--md-sys-color-on-surface-variant);
+  .breadcrumb {
+    flex: 1 1 96px;
   }
 }
 
-.share-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding-block-end: 24px;
+.share-meta {
+  font-size: 0.875rem;
+  font-weight: 400;
 }
 
 .share-center {
@@ -131,9 +130,6 @@ watch(() => [sharedId.value, sharedToken.value], () => { player.reset(); void lo
   gap: 8px;
   text-align: center;
   padding: 40px 16px;
-  box-sizing: border-box;
-  height: 100%;
-
   h3 {
     margin: 0;
     font-size: 1.1rem;
@@ -141,88 +137,8 @@ watch(() => [sharedId.value, sharedToken.value], () => { player.reset(); void lo
   }
 
   p {
-    margin: 0;
-    color: var(--md-sys-color-on-surface-variant);
     font-size: 0.9rem;
     max-width: 420px;
-  }
-}
-
-.spinner {
-  width: 28px;
-  height: 28px;
-  border: 3px solid color-mix(in srgb, var(--md-sys-color-primary) 25%, transparent);
-  border-top-color: var(--md-sys-color-primary);
-  border-radius: 50%;
-  animation: share-spin 0.8s linear infinite;
-}
-
-@keyframes share-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.file-list {
-  padding: 8px 0;
-}
-
-.file-item {
-  display: grid;
-  grid-template-areas:
-    'image title actions'
-    'image subtitle actions';
-  grid-template-columns: 56px 1fr auto;
-  align-items: center;
-  gap: 2px 12px;
-  margin: 0 16px 8px;
-  padding: 8px 12px;
-  border-radius: var(--pl-shape-m);
-  box-sizing: border-box;
-  background: var(--md-sys-color-surface-container-low);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--md-sys-color-surface-container-high);
-  }
-
-  .image {
-    grid-area: image;
-    width: 56px;
-    height: 56px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--pl-shape-m);
-    overflow: hidden;
-    background: var(--md-sys-color-surface-container);
-
-    :deep(.svg) {
-      width: 32px;
-      height: 32px;
-    }
-
-    :deep(.image-thumb) {
-      object-fit: cover;
-      border-radius: 0;
-    }
-  }
-
-  .title {
-    grid-area: title;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .subtitle {
-    grid-area: subtitle;
-    font-size: 0.8rem;
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .actions {
-    grid-area: actions;
   }
 }
 </style>
