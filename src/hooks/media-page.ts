@@ -73,11 +73,7 @@ export function useMediaPage(options: MediaPageOptions) {
   const { deleteItems, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems } = useDelete(
     deleteMediaItemsGQL, sel, q, (query) => {
       emitter.emit('media_items_actioned', { type: dataType, action: 'DELETE', query })
-    }, dataType, (query) => {
-      const mayNeedPhone = (dataType === DataType.IMAGE || dataType === DataType.VIDEO)
-        && (sel.realAllChecked.value || items.value.some(item => sel.selectedIds.value.includes(item.id) && isSystemPhotoPath(item.path)))
-      return removeMedia(dataType, query, mayNeedPhone)
-    },
+    }, dataType, query => removeMedia(dataType, query),
   )
   const { downloadItems: downloadItemsZip } = useDownloadItems(
     urlTokenKey,

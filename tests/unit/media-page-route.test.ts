@@ -5,6 +5,7 @@ const state = vi.hoisted(() => ({
   subscriptions: new Map<string, (value: { types: string[] }) => void>(),
   attached: new Set<() => void>(),
   gqlFetch: vi.fn(),
+  removeMedia: vi.fn(),
 }))
 vi.mock('vue-router', () => ({ useRoute: () => state.route }))
 vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }))
@@ -25,7 +26,7 @@ vi.mock('@/lib/api/subscription-client', () => ({
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: state.gqlFetch }))
 vi.mock('@/hooks/media', () => ({
   useBucketsTags: () => ({ tags: ref([]), buckets: ref([]), fetch: vi.fn() }),
-  useDeleteMedia: () => ({ remove: vi.fn() }), useDeleteMediaItem: () => vi.fn(), useBuckets: () => ({ view: vi.fn() }),
+  useDeleteMedia: () => ({ remove: state.removeMedia }), useDeleteMediaItem: () => vi.fn(), useBuckets: () => ({ view: vi.fn() }),
 }))
 vi.mock('@/hooks/files', () => ({ useDownload: () => ({ downloadFile: vi.fn() }), useDownloadItems: () => ({ downloadItems: vi.fn() }) }))
 vi.mock('@/hooks/media-page-upload', () => ({ useMediaPageUpload: () => ({}) }))
@@ -55,7 +56,7 @@ function mountMediaPage(dataType: MediaPageOptions['dataType'], routePath: strin
   const first = { id: 'first' }
   const second = { id: 'second' }
   const items = ref([first, second])
-  const pending: ((response: { data: { id: string }[] }) => void)[] = []
+  const pending: ((response: { data: { id: string; path?: string }[] }) => void)[] = []
   state.gqlFetch.mockImplementation(() => new Promise((resolve) => pending.push(resolve)))
   let page!: ReturnType<typeof useMediaPage>
   const active = ref(true)
@@ -72,7 +73,7 @@ function mountMediaPage(dataType: MediaPageOptions['dataType'], routePath: strin
     })
     const query = initLazyQuery({
       document: 'fixture',
-      handle: (data: { id: string }[], error) => { if (!error) items.value = data },
+      handle: (data: { id: string; path?: string }[], error) => { if (!error) items.value = data },
     })
     fetch = query.fetch
     return () => null
@@ -81,7 +82,7 @@ function mountMediaPage(dataType: MediaPageOptions['dataType'], routePath: strin
   app.provide('compactLayout', ref(false))
   app.mount({})
   const push = (type = dataType) => state.subscriptions.get('mediaUpdated')?.({ types: [type] })
-  const respond = async (request: number, data: { id: string }[]) => {
+  const respond = async (request: number, data: { id: string; path?: string }[]) => {
     pending[request]({ data })
     await vi.advanceTimersByTimeAsync(0)
   }
@@ -116,6 +117,22 @@ it.each(mediaRoutes)('%s keeps surviving selections while the catalog refreshes'
     expect(page.checked.value).toBe(false)
   } finally { app.unmount() }
 })
+
+it.each([[DataType.IMAGE, 'images'], [DataType.VIDEO, 'videos']] as const)(
+  '%s uses the deletion receipt for a query-wide trash selection', async (type, routePath) => {
+    const { app, page, respond } = mountMediaPage(type, routePath)
+    try {
+      await respond(0, [{ id: 'first', path: '/media/first' }, { id: 'second', path: '/media/second' }])
+      page.q.value = 'trash:true'
+      page.total.value = 75
+      page.selectAll()
+      page.selectRealAll()
+      page.deleteItems()
+      await page.doDeleteItems()
+      expect(state.removeMedia).toHaveBeenLastCalledWith(type, 'trash:true')
+    } finally { app.unmount() }
+  },
+)
 
 it('keeps explicit targets when a catalog push invalidates a query-wide selection', async () => {
   const { app, page, push } = mountMediaPage(DataType.IMAGE, 'images')

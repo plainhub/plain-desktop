@@ -383,6 +383,28 @@ export function useLightboxNavigation(
     return selected
   }
 
+  function schedulePreloads(source: ISource, adjacent: Set<ISource>) {
+    stopPreloadWatch?.()
+    stopPreloadWatch = undefined
+    const preload = () => {
+      retainSources(new Set([source, ...adjacent]))
+      for (const neighbour of adjacent) void preloadImage(neighbour)
+    }
+    if (!status.loading || !(isImage(source.name) || isVideo(source.name))) {
+      preload()
+      return
+    }
+    retainSources(new Set([source]))
+    if (adjacent.size) {
+      stopPreloadWatch = watch(() => status.loading, loading => {
+        if (loading) return
+        stopPreloadWatch?.()
+        stopPreloadWatch = undefined
+        if (!status.loadError) preload()
+      })
+    }
+  }
+
   const changeIndex = async (newIndex: number, actions?: IndexChangeActions) => {
     const sources = tempStore.lightbox.sources
     const source = sources[newIndex]
@@ -451,22 +473,7 @@ export function useLightboxNavigation(
         if (type && !tagsMap.has(type)) loadTags()
         if (!tempStore.lightbox.readOnly) { loadInfo(); loadItemTags() }
       }, 0)
-      const preload = () => {
-        if (!active()) return
-        retainSources(new Set([source, ...adjacent]))
-        for (const neighbour of adjacent) void preloadImage(neighbour)
-      }
-      if (status.loading && (image || video)) {
-        retainSources(new Set([source]))
-        if (adjacent.size) {
-          stopPreloadWatch = watch(() => status.loading, loading => {
-            if (loading) return
-            stopPreloadWatch?.()
-            stopPreloadWatch = undefined
-            if (!status.loadError) preload()
-          })
-        }
-      } else preload()
+      schedulePreloads(source, adjacent)
       if (oldIndex !== newIndex) {
         if (actions) {
           if (isArray(actions)) actions.forEach(action => emit(action, oldIndex, newIndex))
@@ -491,11 +498,14 @@ export function useLightboxNavigation(
     onCleanup(() => { active = false })
     if (source !== previous[0]) imgSrc.value = undefined
     if (!source || !isImage(source.name)) return
-    if (source === previous[0]) trimPreloads()
     try {
       const url = await resolveDisplayUrl(source)
-      if (active) {
+      if (active && tempStore.lightbox.sources[imgIndex.value] === source) {
         status.loadError = false
+        if (source === previous[0] && imgSrc.value !== url && tempStore.lightbox.visible) {
+          status.loading = !decodedUrls.has(url)
+          schedulePreloads(source, neighbours(tempStore.lightbox.sources, imgIndex.value))
+        }
         imgSrc.value = url
       }
     } catch (error) {

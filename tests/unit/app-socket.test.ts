@@ -52,6 +52,9 @@ vi.mock('@/lib/api/local-server', () => ({ readLocalServer: async () => ({ httpP
 vi.mock('@/lib/api/native-invoke', () => ({ invoke: async () => 1, Channel: class {} }))
 
 import { useAppSocket } from '../../src/hooks/app-socket'
+import { graphqlSubscriptions } from '@/lib/api/subscription-client'
+import { subscriptionOperations } from '@/lib/api/subscription-operations'
+import type { SubscriptionCallbacks } from '@/lib/api/subscription-connection'
 
 beforeEach(() => {
   mock.route.name = 'home'
@@ -99,6 +102,40 @@ it('only shows a disconnect after the current session has established a connecti
   expect(state.showDisconnectBanner.value).toBe(false)
   mock.unmounted.forEach(fn => fn())
   expect(mock.listeners.size).toBe(0)
+})
+
+it('subscribes to actionFinished on entry and keeps the same operation across media routes', async () => {
+  const { SubscriptionClient } = await vi.importActual<typeof import('@/lib/api/subscription-client')>('@/lib/api/subscription-client')
+  const send = vi.fn()
+  let socket!: SubscriptionCallbacks
+  const client = new SubscriptionClient(callbacks => {
+    socket = callbacks
+    return { send, close: vi.fn() }
+  })
+  const subscribe = vi.spyOn(graphqlSubscriptions, 'subscribe').mockImplementation(client.subscribe.bind(client))
+  try {
+    mock.route.name = 'images'
+    useAppSocket()
+    mock.mounted.forEach(fn => fn())
+    client.setOperations(subscriptionOperations.filter(op => op.field === 'actionFinished'))
+    client.start()
+    socket.opened()
+    expect(send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ type: 'subscribe',
+      payload: { query: expect.stringContaining('actionFinished') },
+    }))
+    const id = send.mock.calls[0][0].id
+    mock.route.name = 'videos'
+    await vi.advanceTimersByTimeAsync(180_000)
+    const result = { confirmationId: 'delete', success: true }
+    socket.message({ id, type: 'next', payload: { data: { actionFinished: result } } })
+    expect(mock.emit).toHaveBeenCalledWith('media_action_finished', result)
+    expect(send).toHaveBeenCalledTimes(1)
+    mock.unmounted.forEach(fn => fn())
+    expect(send).toHaveBeenLastCalledWith({ type: 'complete', id })
+  } finally {
+    client.stop()
+    subscribe.mockRestore()
+  }
 })
 
 it('projects authenticated pairing subscriptions to the existing UI handlers', () => {

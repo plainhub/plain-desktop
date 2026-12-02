@@ -16,8 +16,6 @@ export class SubscriptionClient {
   private ids = new Map<string, string>()
   private sequence = 0
   private pending = new Set<string>()
-  private readyIds = new Set<string>()
-  private fieldReady = new Map<SubscriptionField, Set<() => void>>()
   private attaching = false
   private acknowledged = false
   private active = false
@@ -43,22 +41,6 @@ export class SubscriptionClient {
       if (!consumers.size) this.consumers.delete(field)
       this.updateOperations()
     }
-  }
-  waitForField(field: SubscriptionField, timeoutMs: number): Promise<boolean> {
-    if ([...this.ids].some(([id, name]) => name === field && this.readyIds.has(id))) return Promise.resolve(true)
-    return new Promise(resolve => {
-      const callbacks = this.fieldReady.get(field) ?? new Set<() => void>()
-      this.fieldReady.set(field, callbacks)
-      const finish = (ready: boolean) => {
-        clearTimeout(timer)
-        callbacks.delete(onReady)
-        if (!callbacks.size) this.fieldReady.delete(field)
-        resolve(ready)
-      }
-      const timer = setTimeout(() => finish(false), timeoutMs)
-      const onReady = () => finish(true)
-      callbacks.add(onReady)
-    })
   }
   onAttached(next: () => void): () => void {
     const attached = () => next()
@@ -95,7 +77,6 @@ export class SubscriptionClient {
           if (field !== id) continue
           if (this.acknowledged) this.connection?.send({ id: operationId, type: 'complete' })
           this.ids.delete(operationId)
-          this.readyIds.delete(operationId)
           this.pending.delete(operationId)
         }
       }
@@ -122,7 +103,6 @@ export class SubscriptionClient {
           this.failures = 0
           this.pending.clear()
           this.ids.clear()
-          this.readyIds.clear()
           for (const operation of this.operations.values()) this.send(operation)
         },
         message: message => { if (generation === this.generation) this.receive(message) },
@@ -143,14 +123,11 @@ export class SubscriptionClient {
           this.attaching = true
           this.pending = new Set(this.ids.keys())
         }
-        this.readyIds.add(message.id)
-        for (const callback of this.fieldReady.get(operation.field) ?? []) callback()
         this.settled(message.id)
       }
       if (message.payload.errors?.length) console.error('GraphQL subscription errors', operation.field, message.payload.errors)
       if (message.payload.data && Object.hasOwn(message.payload.data, operation.field)) this.deliver(operation, message.payload.data[operation.field])
     } else if (message.type === 'error') {
-      this.readyIds.delete(message.id)
       if (!Array.isArray(message.payload)) throw new Error('Invalid subscription error')
       console.error('GraphQL subscription failed', operation.field, message.payload)
       if (message.payload.some(error => parseSubscriptionErrorCode(error.extensions?.code) === SubscriptionErrorCode.ResyncRequired)) {
@@ -163,7 +140,6 @@ export class SubscriptionClient {
       this.ids.delete(message.id)
       this.settled(message.id)
     } else if (message.type === 'complete') {
-      this.readyIds.delete(message.id)
       this.ids.delete(message.id)
       this.settled(message.id)
     } else throw new Error('Unknown subscription message')
@@ -184,7 +160,6 @@ export class SubscriptionClient {
     this.connection = undefined
     this.pending.clear()
     this.ids.clear()
-    this.readyIds.clear()
     if (this.active && this.retryConnection()) this.retry = setTimeout(() => this.connect(), Math.min(5000, ++this.failures * 1000))
   }
   stop() {
@@ -198,7 +173,6 @@ export class SubscriptionClient {
     this.connection = undefined
     this.pending.clear()
     this.ids.clear()
-    this.readyIds.clear()
   }
 }
 

@@ -209,6 +209,10 @@ it('loads the selected Web image before preloading the immediate neighbours', as
   await flush()
   expect(images).toHaveLength(2)
   expect(images.every(image => image.src === '')).toBe(true)
+  expect(status.loading).toBe(true)
+  await finishLoading()
+  expect(images.slice(2).map(image => new URL(image.src).searchParams.get('id'))).toEqual(['3', '1'])
+  expect(images.slice(2).every(image => !new URL(image.src).searchParams.has('size'))).toBe(true)
 })
 
 it('preloads adjacent images after playback starts without opening another video stream', async () => {

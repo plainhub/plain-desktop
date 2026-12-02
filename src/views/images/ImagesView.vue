@@ -55,12 +55,12 @@
           <MediaGridItem
             v-for="{ item, idx } in group.entries" :key="item.id"
             v-memo="[checked, selectedIdSet.has(item.id), shiftEffectingIdSet.has(item.id), shiftEffectingIdSet.has(item.id) && shouldSelect, item, idx]"
-            :item="item" :show-info="item.size > 0" :checked="checked"
+            :item="item" :checked="checked"
             :selected="selectedIdSet.has(item.id)" :shift-selected="shiftEffectingIdSet.has(item.id)" :should-select="shouldSelect" :data-type="dataType"
             @item-click="(e) => handleItemClick(e, item, idx, view)" @item-mouse-enter="(e) => handleMouseOverMode(e, idx)"
             @toggle-select="(e) => toggleSelect(e, item, idx)" @view="view(idx)">
             <template #thumbnail><MediaThumbnail class="image-thumb image" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
-            <template #info-right>{{ formatFileSize(item.size) }}</template>
+            <template v-if="item.size > 0" #info-right>{{ formatFileSize(item.size) }}</template>
           </MediaGridItem>
           <!-- eslint-enable vue/valid-v-memo -->
         </div>
@@ -71,12 +71,12 @@
       <MediaGridItem
         v-for="(item, i) in items" :key="item.id"
         v-memo="[checked, selectedIdSet.has(item.id), shiftEffectingIdSet.has(item.id), shiftEffectingIdSet.has(item.id) && shouldSelect, item, i]"
-        :item="item" :show-info="item.size > 0" :checked="checked"
+        :item="item" :checked="checked"
         :selected="selectedIdSet.has(item.id)" :shift-selected="shiftEffectingIdSet.has(item.id)" :should-select="shouldSelect" :data-type="dataType"
         @item-click="(e) => handleItemClick(e, item, i, view)" @item-mouse-enter="(e) => handleMouseOverMode(e, i)"
         @toggle-select="(e) => toggleSelect(e, item, i)" @view="view(i)">
         <template #thumbnail><MediaThumbnail class="image-thumb image" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
-        <template #info-right>{{ formatFileSize(item.size) }}</template>
+        <template v-if="item.size > 0" #info-right>{{ formatFileSize(item.size) }}</template>
       </MediaGridItem>
       <template v-if="loading && items.length === 0"><section v-for="i in limit" :key="i" class="skeleton-image media-item"></section></template>
     </div>

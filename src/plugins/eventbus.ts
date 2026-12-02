@@ -1,3 +1,4 @@
+import type { SubscriptionResults } from '@/lib/api/subscription-results'
 import type { IAudioItem, IItemTagsUpdatedEvent, IItemsTagsUpdatedEvent, IFileDeletedEvent, IFileRenamedEvent, IMediaItemsActionedEvent, INotesActionedEvent } from '@/lib/interfaces'
 import type { PairingRequest, PairingResult } from '@/lib/pairing-types'
 import type { IUploadItem } from '@/stores/temp'
@@ -15,6 +16,7 @@ type Events = {
   items_tags_updated: IItemsTagsUpdatedEvent
   refetch_tags: string
   media_items_actioned: IMediaItemsActionedEvent
+  media_action_finished: SubscriptionResults['actionFinished'] | null
   feed_entries_deleted: undefined
   calls_deleted: undefined
   notes_actioned: INotesActionedEvent

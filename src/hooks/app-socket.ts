@@ -70,6 +70,9 @@ export function useAppSocket() {
     stopSubscriptions.push(graphqlSubscriptions.subscribe('accessUpdated', () => {
       tapPhoneMessage.value = ''
     }))
+    stopSubscriptions.push(graphqlSubscriptions.subscribe('actionFinished', result => {
+      emitter.emit('media_action_finished', result)
+    }))
     stopSubscriptions.push(graphqlSubscriptions.subscribe('pairingCompleted', (result) => {
       pairingNotices.delete(result.deviceId)
       emitter.emit('PAIRING_COMPLETED', { ...result, error: '' })
@@ -137,6 +140,7 @@ export function useAppSocket() {
     }
     stopConnection = graphqlSubscriptions.onConnectionChange(status => {
       if (status === false && connected.value === null) return
+      if (status === null) emitter.emit('media_action_finished', null)
       connected.value = status
     })
   })

@@ -16,61 +16,48 @@ import type { IAudio, IBucket, IImageItem, ITag, IVideoItem } from '@/lib/interf
 import { ref } from 'vue'
 import { bucketsTagsGQL, initLazyQuery } from '@/lib/api/query'
 
-import { isSystemPhotoPath } from '@/lib/media/trash-path'
-import { graphqlSubscriptions } from '@/lib/api/subscription-client'
+import type { SubscriptionResults } from '@/lib/api/subscription-results'
 import tapPhone from '@/plugins/tapphone'
-
-const pendingPhotoTimeoutMs = 120_000
 
 export function useDeleteMedia() {
   const { t } = useI18n()
-  const { mutate, loading } = initMutation({ document: deleteMediaItemsGQL }, showActionError)
-  const waiting = ref(false)
+  const { mutate } = initMutation({ document: deleteMediaItemsGQL }, showActionError)
+  let busy = false
 
-  async function remove(type: string, query: string, mayNeedPhone: boolean): Promise<boolean> {
-    if (waiting.value || loading.value) return false
-    if (!mayNeedPhone) {
-      const result = await mutate({ type, query })
-      return (result?.data?.deleteMediaItems?.affectedCount ?? 0) > 0
-    }
-
-    waiting.value = true
+  async function remove(type: string, query: string): Promise<boolean> {
+    if (busy) return false
+    busy = true
     let id: string | undefined
-    let resolveResult: ((success: boolean) => void) | undefined
-    let timeout: ReturnType<typeof setTimeout> | undefined
+    let ended = false
     let shown = false
     const early = new Map<string, boolean>()
-    const unsubscribe = graphqlSubscriptions.subscribe('actionFinished', (event) => {
-      if (id) {
-        if (event.confirmationId === id) resolveResult?.(event.success)
-      } else {
+    let finish!: (success: boolean) => void
+    const completion = new Promise<boolean>(resolve => { finish = resolve })
+    const onResult = (event: SubscriptionResults['actionFinished'] | null) => {
+      if (!event) {
+        ended = true
+        finish(false)
+      } else if (!id) {
         early.set(event.confirmationId, event.success)
-        if (early.size > 16) early.delete(early.keys().next().value!)
+      } else if (event.confirmationId === id) {
+        finish(event.success)
       }
-    })
+    }
+    emitter.on('media_action_finished', onResult)
     try {
-      if (!(await graphqlSubscriptions.waitForField('actionFinished', 5_000))) {
-        toast(t('offline'), 'error')
-        return false
-      }
       const result = await mutate({ type, query })
       const receipt = result?.data?.deleteMediaItems
-      if (!receipt) return false
-      id = receipt.confirmationId ?? undefined
+      if (!receipt || ended) return false
+      id = receipt.confirmationId
       if (!id) return receipt.affectedCount > 0
       if (early.has(id)) return early.get(id)!
-      const completion = new Promise<boolean>(resolve => {
-        resolveResult = resolve
-        timeout = setTimeout(() => resolve(false), pendingPhotoTimeoutMs)
-      })
-      tapPhone(t('confirm_media_delete_on_iphone'))
       shown = true
+      tapPhone(t('confirm_media_delete_on_iphone'))
       return await completion
     } finally {
-      clearTimeout(timeout)
-      unsubscribe()
+      emitter.off('media_action_finished', onResult)
       if (shown) tapPhone('')
-      waiting.value = false
+      busy = false
     }
   }
   return { remove }
@@ -80,7 +67,7 @@ export function useDeleteMediaItem() {
   const { remove } = useDeleteMedia()
   return async (type: string, item: IImageItem | IVideoItem | IAudio) => {
     const query = `ids:${item.id}`
-    if (!(await remove(type, query, isSystemPhotoPath(item.path)))) return false
+    if (!(await remove(type, query))) return false
     emitter.emit('media_items_actioned', { type, action: 'DELETE', id: item.id, query })
     return true
   }
