@@ -4,12 +4,11 @@ const DESKTOP: &[Capability] = &[
     Capability::MediaScan,
     Capability::Clipboard,
     Capability::AppUpdates,
+    Capability::Ble,
 ];
 
 pub fn desktop_capabilities() -> Vec<Capability> {
     let mut capabilities = DESKTOP.to_vec();
-    #[cfg(target_os = "macos")]
-    capabilities.push(Capability::Ble);
     capabilities.extend(plain_rs::features::services::files::media_action_io::capabilities());
     capabilities
 }

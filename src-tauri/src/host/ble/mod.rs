@@ -1,142 +1,206 @@
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "macos")]
+mod macos;
+mod server;
+#[cfg(target_os = "windows")]
+mod windows;
+
+#[cfg(target_os = "linux")]
+use linux as platform;
+#[cfg(target_os = "macos")]
+use macos as platform;
 use plain_libs::serde_json::{Value, json};
 use plain_libs::utils::base64::{base64_decode_checked, base64_encode};
 use plain_libs::utils::uuid::Uuid;
 use plain_rs::features::discovery::advertisement::decode_ble;
 use plain_rs::infrastructure::protocols::ble;
-use plain_server::host::events::HostEvents;
+use plain_server::{host::events::HostEvents, native::management::NativeManagement};
 use std::{
     collections::HashMap,
-    ffi::{CStr, CString, c_char},
-    sync::{
-        Arc, Mutex, OnceLock,
-        atomic::{AtomicU64, Ordering},
-    },
-    time::Duration,
+    sync::{Arc, Mutex, OnceLock},
+    time::{Duration, Instant},
 };
 use tauri::{AppHandle, WebviewWindow, ipc::Channel};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{Notify, mpsc, oneshot, watch};
+#[cfg(target_os = "windows")]
+use windows as platform;
 
-unsafe extern "C" {
-    fn plain_macos_ble_start(
-        state: extern "C" fn(isize),
-        advertisement: extern "C" fn(*const c_char, *const c_char) -> bool,
-        frame: extern "C" fn(*const u8, usize),
-        completion: extern "C" fn(u64, bool),
-    );
-    fn plain_macos_ble_stop();
-    fn plain_macos_ble_connect(
-        operation: u64,
-        identifier: *const c_char,
-        service: *const c_char,
-        characteristic: *const c_char,
-    );
-    fn plain_macos_ble_write(operation: u64, bytes: *const u8, size: usize);
-    fn plain_macos_ble_disconnect();
-}
+const SIGHTING_LIFETIME: Duration = Duration::from_secs(15);
 
 static RADIO: OnceLock<Radio> = OnceLock::new();
 
 struct Scan {
     owner: String,
     states: Channel<&'static str>,
-    advertisements: mpsc::Sender<(String, String)>,
+    advertisements: mpsc::Sender<String>,
     canceled: oneshot::Sender<()>,
 }
 
 #[derive(Default)]
 struct State {
     scan: Option<Scan>,
+    target: Option<String>,
     available: bool,
-    peers: HashMap<String, String>,
-    operations: HashMap<u64, oneshot::Sender<bool>>,
-    frames: Option<mpsc::Sender<Vec<u8>>>,
+    peers: HashMap<String, (String, Instant)>,
 }
 
 struct Radio {
     app: AppHandle,
     host: Arc<HostEvents>,
+    platform: platform::Radio,
+    server: server::Server,
     state: Mutex<State>,
     link: tokio::sync::Mutex<()>,
+    sightings: Notify,
     pairing: tokio::sync::Mutex<Option<(String, Link)>>,
-    operation: AtomicU64,
+    advertising: watch::Sender<(Uuid, bool)>,
+    advertising_revision: tokio::sync::Mutex<u64>,
 }
 
-pub fn initialize(app: AppHandle, host: Arc<HostEvents>) -> Result<(), String> {
+pub fn initialize(
+    app: AppHandle,
+    host: Arc<HostEvents>,
+    core: NativeManagement,
+) -> Result<(), String> {
+    let (advertising, mut availability) = watch::channel((Uuid::new_v4(), false));
     RADIO
         .set(Radio {
             app,
-            host,
+            host: host.clone(),
+            platform: platform::Radio::default(),
+            server: server::Server::new(core),
             state: Mutex::default(),
             link: tokio::sync::Mutex::default(),
+            sightings: Notify::new(),
             pairing: tokio::sync::Mutex::default(),
-            operation: AtomicU64::new(1),
+            advertising,
+            advertising_revision: tokio::sync::Mutex::default(),
         })
-        .map_err(|_| "Bluetooth host already initialized".into())
+        .map_err(|_| "Bluetooth host already initialized".to_string())?;
+    tokio::spawn(async move {
+        let report = async {
+            while availability.changed().await.is_ok() {
+                let (lease, available) = *availability.borrow_and_update();
+                let facts = json!({"lease": lease, "available": available}).to_string();
+                if let Err(error) = host.report_ble_advertising_facts(facts).await {
+                    log::warn!("Applying Bluetooth availability failed: {error}");
+                }
+            }
+        };
+        tokio::select! {
+            _ = host.wait_disconnected() => {},
+            _ = report => {},
+        }
+        radio().server.clear();
+        radio().platform.shutdown();
+    });
+    Ok(())
 }
 
 fn radio() -> &'static Radio {
     RADIO.get().expect("Bluetooth host initialized at startup")
 }
 
-extern "C" fn state_changed(value: isize) {
-    let (channel, status) = {
+fn scan_active() -> bool {
+    let state = radio().state.lock().unwrap();
+    state.scan.is_some() || state.target.is_some()
+}
+
+fn scan_status(status: &'static str) {
+    let channel = {
         let mut state = radio().state.lock().unwrap();
-        state.available = value == 5;
+        state.available = status == "scanning";
         if !state.available {
             state.peers.clear();
-            state.frames.take();
         }
-        let status = match value {
-            5 => "scanning",
-            4 => "off",
-            3 => "denied",
-            2 => "unsupported",
-            _ => "starting",
-        };
-        (state.scan.as_ref().map(|scan| scan.states.clone()), status)
+        state.scan.as_ref().map(|scan| scan.states.clone())
     };
     if let Some(channel) = channel {
         let _ = channel.send(status);
     }
+    radio().sightings.notify_one();
 }
 
-extern "C" fn advertised(peripheral: *const c_char, service: *const c_char) -> bool {
-    let (peripheral, service) = unsafe { (CStr::from_ptr(peripheral), CStr::from_ptr(service)) };
-    let (Ok(peripheral), Ok(service)) = (peripheral.to_str(), service.to_str()) else {
-        return false;
-    };
+fn advertising_available(available: bool) {
+    let radio = radio();
+    if !available && radio.advertising.borrow().1 {
+        radio.server.clear();
+    }
+    radio.advertising.send_modify(|reported| {
+        if reported.1 != available {
+            *reported = (Uuid::new_v4(), available);
+        }
+    });
+}
+
+fn advertised(peripheral: String, service: &str) -> bool {
     let Some(identity) = decode_ble(&[service.to_owned()]) else {
         return false;
     };
     let radio = radio();
-    let state = radio.state.lock().unwrap();
-    state.scan.as_ref().is_some_and(|scan| {
-        scan.advertisements
-            .try_send((identity, peripheral.to_owned()))
-            .is_ok()
-    })
-}
-
-extern "C" fn received(bytes: *const u8, size: usize) {
-    let mut state = radio().state.lock().unwrap();
-    if size == 0 {
-        state.frames.take();
-    } else if size <= 512 {
-        let bytes = unsafe { std::slice::from_raw_parts(bytes, size) };
-        if state
-            .frames
-            .as_ref()
-            .is_some_and(|sender| sender.try_send(bytes.to_vec()).is_err())
-        {
-            state.frames.take();
+    let mut state = radio.state.lock().unwrap();
+    if !state.available || state.scan.is_none() && state.target.as_ref() != Some(&identity) {
+        return false;
+    }
+    if state.peers.len() >= 512 && !state.peers.contains_key(&identity) {
+        state
+            .peers
+            .retain(|_, (_, seen)| seen.elapsed() <= SIGHTING_LIFETIME);
+        if state.peers.len() >= 512 {
+            return false;
         }
     }
+    state
+        .peers
+        .insert(identity.clone(), (peripheral, Instant::now()));
+    radio.sightings.notify_one();
+    if let Some(scan) = state.scan.as_ref() {
+        let _ = scan.advertisements.try_send(identity);
+    }
+    true
 }
 
-extern "C" fn completed(operation: u64, success: bool) {
-    if let Some(reply) = radio().state.lock().unwrap().operations.remove(&operation) {
-        let _ = reply.send(success);
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Advertising {
+    service_uuid: Option<String>,
+    revision: u64,
+    lease: Uuid,
+}
+
+pub async fn advertise(params: Value) -> Result<Value, String> {
+    let request: Advertising =
+        plain_libs::serde_json::from_value(params).map_err(|error| error.to_string())?;
+    let radio = radio();
+    let mut revision = radio.advertising_revision.lock().await;
+    if request.lease != radio.advertising.borrow().0 {
+        return Err("Bluetooth advertising connection replaced".into());
     }
+    if request.revision <= *revision {
+        return Ok(Value::Bool(false));
+    }
+    if request.service_uuid.is_none() {
+        radio.server.clear();
+    }
+    radio.platform.advertise(&request).await?;
+    *revision = request.revision;
+    Ok(Value::Bool(true))
+}
+
+pub fn pairing_notification(params: Value) -> Result<Value, String> {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Notification {
+        address: String,
+        body: String,
+    }
+    let request: Notification =
+        plain_libs::serde_json::from_value(params).map_err(|error| error.to_string())?;
+    radio()
+        .server
+        .pairing_notification(&request.address, &request.body)
+        .map(Value::Bool)
 }
 
 #[tauri::command]
@@ -171,44 +235,29 @@ pub async fn nearby_bluetooth_enable(
             stop(&owner, Some(scope));
             return;
         }
-        if let Err(error) = radio.app.run_on_main_thread(move || {
-            if radio
-                .state
-                .lock()
-                .unwrap()
-                .scan
-                .as_ref()
-                .is_some_and(|scan| scan.states.id() == scope)
-            {
-                unsafe { plain_macos_ble_start(state_changed, advertised, received, completed) };
-            }
-        }) {
+        if radio
+            .state
+            .lock()
+            .unwrap()
+            .scan
+            .as_ref()
+            .is_none_or(|scan| scan.states.id() != scope)
+        {
+            let _ = radio.host.report_ble_scan_state(report(false)).await;
+            return;
+        }
+        if let Err(error) = radio.platform.start_scan() {
             log::warn!("Starting Bluetooth radio failed: {error}");
             let _ = status.send("unsupported");
             stop(&owner, Some(scope));
         }
         tokio::pin!(cancel);
         loop {
-            let (client_id, peripheral) = tokio::select! {
+            let client_id = tokio::select! {
                 biased;
                 _ = &mut cancel => break,
                 sighting = sightings.recv() => match sighting { Some(value) => value, None => break },
             };
-            {
-                let mut state = radio.state.lock().unwrap();
-                if !state.available
-                    || !state
-                        .scan
-                        .as_ref()
-                        .is_some_and(|scan| scan.states.id() == scope)
-                {
-                    continue;
-                }
-                if state.peers.len() >= 512 && !state.peers.contains_key(&client_id) {
-                    continue;
-                }
-                state.peers.insert(client_id.clone(), peripheral);
-            }
             let payload = json!({"scanId": scan_id, "clientId": client_id}).to_string();
             if let Err(error) = radio.host.report_ble_advertisement(payload).await {
                 log::debug!("Bluetooth advertisement not accepted: {error}");
@@ -228,14 +277,7 @@ pub fn nearby_bluetooth_stop(window: WebviewWindow, scope: u32) {
 
 #[tauri::command]
 pub fn nearby_bluetooth_open_settings(window: WebviewWindow) -> Result<(), String> {
-    use tauri_plugin_opener::OpenerExt;
-    window
-        .opener()
-        .open_url(
-            "x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth",
-            None::<&str>,
-        )
-        .map_err(|error| error.to_string())
+    platform::open_settings(&window)
 }
 
 pub fn stop(owner: &str, scope: Option<u32>) {
@@ -247,77 +289,94 @@ pub fn stop(owner: &str, scope: Option<u32>) {
         return;
     }
     let scan = state.scan.take().unwrap();
-    state.available = false;
-    state.peers.clear();
-    state.frames.take();
     let _ = scan.canceled.send(());
     drop(state);
-    let _ = radio
-        .app
-        .run_on_main_thread(|| unsafe { plain_macos_ble_stop() });
+    radio.platform.stop_scan();
 }
 
 pub fn scan_facts() -> Value {
-    json!({"paused": !radio().state.lock().unwrap().available})
+    let state = radio().state.lock().unwrap();
+    json!({"paused": !state.available || state.scan.is_none()})
+}
+
+struct TargetScan<'a>(&'a Radio);
+
+impl Drop for TargetScan<'_> {
+    fn drop(&mut self) {
+        let mut state = self.0.state.lock().unwrap();
+        state.target.take();
+        let idle = state.scan.is_none();
+        drop(state);
+        if idle {
+            self.0.platform.stop_scan();
+        }
+    }
 }
 
 impl Radio {
-    async fn perform(&self, action: impl FnOnce(u64) + Send + 'static) -> Result<(), String> {
-        let id = self.operation.fetch_add(1, Ordering::Relaxed);
-        let (reply, result) = oneshot::channel();
-        self.state.lock().unwrap().operations.insert(id, reply);
-        let result = match self.app.run_on_main_thread(move || action(id)) {
-            Ok(()) => tokio::time::timeout(Duration::from_secs(6), result)
-                .await
-                .ok()
-                .and_then(Result::ok),
-            Err(_) => None,
-        };
-        self.state.lock().unwrap().operations.remove(&id);
-        if result == Some(true) {
-            Ok(())
-        } else {
-            Err("Bluetooth operation failed or timed out".into())
+    async fn locate(&self, client: &str, timeout: Duration) -> Result<Option<String>, String> {
+        {
+            let mut state = self.state.lock().unwrap();
+            if !state.available {
+                return Ok(None);
+            }
+            if let Some((peer, seen)) = state.peers.get(client) {
+                if seen.elapsed() <= SIGHTING_LIFETIME {
+                    return Ok(Some(peer.clone()));
+                }
+            }
+            state.target = Some(client.to_owned());
         }
+        let _scan = TargetScan(self);
+        self.platform.start_scan()?;
+        let sightings = async {
+            loop {
+                {
+                    let state = self.state.lock().unwrap();
+                    if !state.available {
+                        return None;
+                    }
+                    if let Some((peer, seen)) = state.peers.get(client) {
+                        if seen.elapsed() <= SIGHTING_LIFETIME {
+                            return Some(peer.clone());
+                        }
+                    }
+                }
+                self.sightings.notified().await;
+            }
+        };
+        Ok(tokio::time::timeout(timeout, sightings)
+            .await
+            .ok()
+            .flatten())
     }
 
-    async fn connect(&'static self, client: &str, characteristic: &str) -> Result<Link, String> {
+    async fn connect(
+        &'static self,
+        client: &str,
+        characteristic: &'static str,
+    ) -> Result<Link, String> {
         let guard = self.link.lock().await;
+        let peer = self
+            .locate(client, SIGHTING_LIFETIME)
+            .await?
+            .ok_or("Bluetooth device is no longer nearby")?;
         let (sender, frames) = mpsc::channel(128);
-        let peer = {
-            let mut state = self.state.lock().unwrap();
-            let peer = state
-                .peers
-                .get(client)
-                .cloned()
-                .ok_or("Bluetooth device is no longer nearby")?;
-            state.frames = Some(sender);
-            peer
-        };
-        let link = Link {
-            radio: self,
+        let connection = self
+            .platform
+            .connect(peer, client.to_owned(), characteristic, sender)
+            .await?;
+        Ok(Link {
+            connection,
             _guard: guard,
             frames,
             assembly: ble::Assembler::default(),
-        };
-        let service = CString::new(client).map_err(|error| error.to_string())?;
-        let peer = CString::new(peer).map_err(|error| error.to_string())?;
-        let characteristic = CString::new(characteristic).map_err(|error| error.to_string())?;
-        self.perform(move |operation| unsafe {
-            plain_macos_ble_connect(
-                operation,
-                peer.as_ptr(),
-                service.as_ptr(),
-                characteristic.as_ptr(),
-            );
         })
-        .await?;
-        Ok(link)
     }
 }
 
 struct Link {
-    radio: &'static Radio,
+    connection: platform::Connection,
     _guard: tokio::sync::MutexGuard<'static, ()>,
     frames: mpsc::Receiver<Vec<u8>>,
     assembly: ble::Assembler,
@@ -327,15 +386,12 @@ impl Link {
     async fn send(&self, request: &[u8]) -> Result<(), String> {
         for sequence in 0.. {
             let Some(frame) =
-                ble::frame(request, 1, false, sequence, 20).map_err(|error| error.to_string())?
+                ble::frame(request, 1, false, sequence, self.connection.write_limit())
+                    .map_err(|error| error.to_string())?
             else {
                 break;
             };
-            self.radio
-                .perform(move |operation| unsafe {
-                    plain_macos_ble_write(operation, frame.as_ptr(), frame.len());
-                })
-                .await?;
+            self.connection.write(frame).await?;
         }
         Ok(())
     }
@@ -364,19 +420,6 @@ impl Link {
     }
 }
 
-impl Drop for Link {
-    fn drop(&mut self) {
-        self.radio.state.lock().unwrap().frames.take();
-        if let Err(error) = self
-            .radio
-            .app
-            .run_on_main_thread(|| unsafe { plain_macos_ble_disconnect() })
-        {
-            log::warn!("Closing Bluetooth connection failed: {error}");
-        }
-    }
-}
-
 fn nearby_message(message: Vec<u8>) -> Result<String, String> {
     let payload = ble::nearby_body(&message).map_err(|error| error.to_string())?;
     String::from_utf8(payload.to_vec()).map_err(|error| error.to_string())
@@ -384,6 +427,26 @@ fn nearby_message(message: Vec<u8>) -> Result<String, String> {
 
 pub fn transport_available() -> bool {
     radio().state.lock().unwrap().available
+}
+
+pub async fn prewarm_scan(params: Value) -> Result<Value, String> {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Request {
+        client_id: String,
+        timeout_ms: u64,
+    }
+    let request: Request =
+        plain_libs::serde_json::from_value(params).map_err(|error| error.to_string())?;
+    let radio = radio();
+    let _guard = radio.link.lock().await;
+    let found = radio
+        .locate(
+            &request.client_id,
+            Duration::from_millis(request.timeout_ms),
+        )
+        .await?;
+    Ok(json!(found.map(|_| request.client_id)))
 }
 
 pub async fn exchange(params: Value, nearby: bool) -> Result<Value, String> {

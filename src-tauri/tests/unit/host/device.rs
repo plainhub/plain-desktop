@@ -33,6 +33,11 @@ fn text_clipboard_is_available_through_the_native_platform_adapter() {
 }
 
 #[test]
+fn desktop_exposes_the_existing_ble_capability_on_every_supported_platform() {
+    assert!(desktop_capabilities().contains(&Capability::Ble));
+}
+
+#[test]
 fn native_media_catalog_scanning_is_available_to_the_main_schema() {
     assert!(desktop_capabilities().contains(&Capability::MediaScan));
 }
