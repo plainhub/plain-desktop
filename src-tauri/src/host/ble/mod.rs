@@ -386,7 +386,7 @@ impl Link {
     async fn send(&self, request: &[u8]) -> Result<(), String> {
         for sequence in 0.. {
             let Some(frame) =
-                ble::frame(request, 1, false, sequence, self.connection.write_limit())
+                ble::frame(request, 1, sequence, self.connection.write_limit())
                     .map_err(|error| error.to_string())?
             else {
                 break;
@@ -403,7 +403,7 @@ impl Link {
                     .assembly
                     .push(&frame)
                     .map_err(|error| error.to_string())?;
-                if self.assembly.info() != (1 | (1 << 32)) {
+                if self.assembly.info() != 1 {
                     return Err("Unexpected Bluetooth response".into());
                 }
                 if message.is_some() {

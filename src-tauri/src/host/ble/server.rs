@@ -72,7 +72,7 @@ impl Server {
         F: Future<Output = Result<(), String>> + Send,
     {
         let limit = limit.min(512);
-        if limit <= ble::HEADER {
+        if limit < ble::MIN_FRAME_LIMIT {
             return false;
         }
         let mut subscribers = self.subscribers.lock().unwrap();
@@ -101,7 +101,7 @@ impl Server {
                     Message::Notification(id, message) => (id, message),
                 };
                 for sequence in 0.. {
-                    let frame = match ble::frame(&bytes, id, true, sequence, limit) {
+                    let frame = match ble::frame(&bytes, id, sequence, limit) {
                         Ok(Some(frame)) => frame,
                         Ok(None) => break,
                         Err(error) => {
@@ -143,10 +143,6 @@ impl Server {
         let Ok(message) = message else {
             return false;
         };
-        if info >> 32 != 0 {
-            subscriber.assembly = ble::Assembler::default();
-            return false;
-        }
         if let Some(message) = message {
             let id = info as u32;
             if subscriber

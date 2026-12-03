@@ -5,7 +5,7 @@ use std::time::Duration;
 
 fn write_message(server: &Server, address: &str, id: u32, bytes: &[u8]) {
     for sequence in 0.. {
-        let Some(frame) = ble::frame(bytes, id, false, sequence, 20).unwrap() else {
+        let Some(frame) = ble::frame(bytes, id, sequence, 20).unwrap() else {
             break;
         };
         assert!(server.write(address, Characteristic::Nearby, &frame));
@@ -21,7 +21,7 @@ async fn read_message(frames: &mut mpsc::UnboundedReceiver<Vec<u8>>, id: u32) ->
             .unwrap();
         assert!(frame.len() <= 20);
         let message = assembly.push(&frame).unwrap();
-        assert_eq!(assembly.info(), u64::from(id) | (1 << 32));
+        assert_eq!(assembly.info(), u64::from(id));
         if let Some(message) = message {
             return message;
         }
@@ -55,10 +55,11 @@ async fn nearby_write_returns_the_real_discovery_reply_only_to_the_writing_centr
     );
     assert!(!server.pairing_notification("first", "pairing").unwrap());
     let request = ble::message(&[], DISCOVER_REQUEST.as_bytes()).unwrap();
-    let frame = ble::frame(&request, 71, false, 0, 20).unwrap().unwrap();
+    let frame = ble::frame(&request, 71, 0, 20).unwrap().unwrap();
     assert!(!server.write("unsubscribed", Characteristic::Nearby, &frame));
-    let wrong_direction = ble::frame(&request, 71, true, 0, 20).unwrap().unwrap();
-    assert!(!server.write("first", Characteristic::Nearby, &wrong_direction));
+    let mut reserved_bit = frame.clone();
+    reserved_bit[0] |= 4;
+    assert!(!server.write("first", Characteristic::Nearby, &reserved_bit));
     write_message(&server, "first", 71, &request);
     let message = read_message(&mut frames, 71).await;
     let reply: DiscoverReply =
