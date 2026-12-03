@@ -17,7 +17,7 @@ export function getStorageVolumeTitle(v: IStorageMount, t: TranslateFn): string 
   const size = Number(v?.totalBytes ?? 0)
   if (fs === 'vfat' && size > 0 && size < 2 * 1000 * 1000 * 1000) return t('efi_partition')
 
-  const model = String(v.diskModel ?? '').trim()
+  const model = v.disk?.model?.trim()
   if (model) return model
   if (name) return name
   if (v.driveType === DriveType.SDCARD) return t('sdcard')

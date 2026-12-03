@@ -70,7 +70,7 @@ it('queries configuration on mount changes, reconnect and returning Home without
   mounts.value = [{ mountPoint: '/' }]
   await flush()
   expect(state.fetch).toHaveBeenCalledTimes(2)
-  mounts.value = [{ mountPoint: '/', freeBytes: 20 }]
+  mounts.value = [{ mountPoint: '/', usedBytes: 20 }]
   await flush()
   expect(state.fetch).toHaveBeenCalledTimes(2)
   for (const listener of state.attached) listener()

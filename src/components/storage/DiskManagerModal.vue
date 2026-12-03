@@ -85,7 +85,6 @@ v-for="v in diskVolumes(disk)" :key="v.id" :data="v"
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { initQuery, disksGQL } from '@/lib/api/query'
 import { useMounts } from '@/hooks/files'
 import type { IDisk, IStorageMount } from '@/lib/interfaces'
 import { formatFileSize, formatUsedTotalBytes } from '@/lib/format'
@@ -96,30 +95,12 @@ import FormatDiskConfirm from '@/components/storage/FormatDiskConfirm.vue'
 
 const { t, locale } = useI18n()
 
-const disks = ref<IDisk[]>([])
-const { mounts, loading: loadingMounts, refresh: refreshMounts } = useMounts()
-const errorText = ref('')
+const { mounts, disks, disksLoading, disksError, loading: loadingMounts, refresh: refetch, refreshDisks } = useMounts()
+refreshDisks()
+const errorText = computed(() => disksError.value ? t(disksError.value) : '')
 const helpOpenId = ref('')
 
-const disksQuery = initQuery<{ disks: IDisk[] }>({
-  document: disksGQL,
-  handle: (data, error) => {
-    if (error) {
-      errorText.value = t(error)
-      disks.value = []
-      return
-    }
-    errorText.value = ''
-    disks.value = (data?.disks ?? []) as IDisk[]
-  },
-})
-
-const loading = computed(() => disksQuery.loading.value || loadingMounts.value)
-
-function refetch() {
-  void disksQuery.refetch()
-  refreshMounts()
-}
+const loading = computed(() => disksLoading.value || loadingMounts.value)
 
 const diskTitleCollator = computed(() => new Intl.Collator(locale.value, { numeric: true, sensitivity: 'base' }))
 
@@ -215,7 +196,7 @@ function formatDisk(d: IDisk) {
   pushModal(FormatDiskConfirm, {
     path: d.path,
     label: diskTitle(d),
-    onDone: () => disksQuery.refetch(),
+    onDone: refreshDisks,
   })
 }
 </script>

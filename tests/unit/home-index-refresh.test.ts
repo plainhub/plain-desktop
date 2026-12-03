@@ -53,7 +53,7 @@ beforeEach(() => {
 afterEach(() => unmount())
 
 it('applies pushed storage independently of the scan-triggered counts refresh', async () => {
-  const mounts = [{ mountPoint: '/', totalBytes: 1000, freeBytes: 400 }]
+  const mounts = [{ mountPoint: '/', totalBytes: 1000, usedBytes: 600 }]
   expect(state.mountsChanged).toBeTypeOf('function')
   state.mountsChanged(mounts)
   expect(state.refetch).not.toHaveBeenCalled()
@@ -69,7 +69,7 @@ it('applies pushed storage independently of the scan-triggered counts refresh', 
 })
 
 it('keeps the last home snapshot silently when a background refresh fails', async () => {
-  const mounts = [{ mountPoint: '/', totalBytes: 1000, freeBytes: 400 }]
+  const mounts = [{ mountPoint: '/', totalBytes: 1000, usedBytes: 600 }]
   state.mountsChanged(mounts)
   state.query.handle({ imageCount: 12 }, '')
   state.refetch.mockImplementationOnce(() => state.query.handle(null, 'Permission denied'))

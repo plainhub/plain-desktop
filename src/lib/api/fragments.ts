@@ -7,14 +7,12 @@ export const mountFragment = `
     fsType
     totalBytes
     usedBytes
-    freeBytes
     remote
     alias
     displayName
     driveType
     diskId
     label
-    diskModel
   }
 `
 

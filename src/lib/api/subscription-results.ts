@@ -1,4 +1,5 @@
-import type { IChatItem, INotification, IFileIndexScanProgress, IImageSearchStatus, IStorageMount } from '@/lib/interfaces'
+import type { IChatItem, INotification, IFileIndexScanProgress, IImageSearchStatus } from '@/lib/interfaces'
+import type { Fragment_MountFragment } from './graphql/operations'
 import type { GqlResultType } from './graphql/operations'
 import type { Bookmark } from '@/stores/bookmarks'
 
@@ -41,7 +42,7 @@ export interface SubscriptionResults {
   deviceNameUpdated: string
   accessUpdated: boolean
   contentChanged: boolean
-  mountsChanged: IStorageMount[]
+  mountsChanged: Fragment_MountFragment[]
   screenMirrorState: { running: boolean }
   screenMirrorVideoCodec: { annexB: string } | null
   screenMirrorAudioGranted: boolean

@@ -23,17 +23,20 @@ export function sortMounts(mounts: IStorageMount[]): IStorageMount[] {
   })
 }
 
-export function storageUsedPercent(freeBytes: number, totalBytes: number): number {
+export function storageFreeBytes({ totalBytes, usedBytes }: Pick<IStorageMount, 'totalBytes' | 'usedBytes'>): number {
+  return Math.max(0, totalBytes - usedBytes)
+}
+
+export function storageUsedPercent(usedBytes: number, totalBytes: number): number {
   if (totalBytes <= 0) return 0
-  const usedBytes = Math.max(0, totalBytes - freeBytes)
   const pct = (usedBytes / totalBytes) * 100
   return Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0
 }
 
-export function storageCountText(freeBytes: number, totalBytes: number, t: ComposerTranslation): string {
-  if (totalBytes <= 0) return ''
+export function storageCountText(mount: Pick<IStorageMount, 'totalBytes' | 'usedBytes'>, t: ComposerTranslation): string {
+  if (mount.totalBytes <= 0) return ''
   return t('storage_free_total', {
-    free: formatFileSize(freeBytes),
-    total: formatFileSize(totalBytes),
+    free: formatFileSize(storageFreeBytes(mount)),
+    total: formatFileSize(mount.totalBytes),
   })
 }

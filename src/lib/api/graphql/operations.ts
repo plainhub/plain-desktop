@@ -387,14 +387,12 @@ export interface Fragment_MountFragment {
   fsType: string
   totalBytes: number
   usedBytes: number
-  freeBytes: number
   remote: boolean
   alias: string
   displayName: string
   driveType: 'INTERNAL_STORAGE' | 'SDCARD' | 'USB_STORAGE' | 'APP'
   diskId: string
   label: string
-  diskModel: string
 }
 
 export interface Fragment_NoteFragment {

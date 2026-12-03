@@ -464,7 +464,7 @@ export interface IScreenMirrorQualityOption {
   data?: IScreenMirrorQuality
 }
 
-export type IStorageMount = Fragment_MountFragment
+export type IStorageMount = Fragment_MountFragment & { disk?: Pick<IDisk, 'model'> }
 
 export interface IDisk {
   id: string

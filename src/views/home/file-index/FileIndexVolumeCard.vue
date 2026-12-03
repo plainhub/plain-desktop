@@ -11,7 +11,7 @@
       </v-icon-button>
     </header>
     <p v-if="mount && mount.totalBytes > 0" class="capacity">
-      {{ $t('storage_free_total', { free: formatFileSize(mount.freeBytes), total: formatFileSize(mount.totalBytes) }) }}
+      {{ $t('storage_free_total', { free: formatFileSize(storageFreeBytes(mount)), total: formatFileSize(mount.totalBytes) }) }}
     </p>
     <footer>
       <div class="scan-summary" aria-live="polite">
@@ -60,6 +60,7 @@
 import { computed, onDeactivated, ref } from 'vue'
 import VDropdown from '@/components/base/VDropdown.vue'
 import { formatFileSize } from '@/lib/format'
+import { storageFreeBytes } from '@/lib/storage'
 import { canScanVolume, type FileIndexVolume } from '@/lib/api/file-index'
 import type { IFileIndexScanProgress, IStorageMount } from '@/lib/interfaces'
 

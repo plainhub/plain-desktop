@@ -4,7 +4,7 @@ import { getStorageVolumeTitle } from '@/lib/volumes'
 import type { IStorageMount } from '@/lib/interfaces'
 
 const t = (key: string) => key
-const volume = { mountPoint: '/mnt/usb2', name: 'usb2', driveType: 'USB_STORAGE', totalBytes: 314e9, diskModel: 'Example Drive' } as IStorageMount
+const volume = { mountPoint: '/mnt/usb2', name: 'usb2', driveType: 'USB_STORAGE', totalBytes: 314e9, disk: { model: 'Example Drive' } } as IStorageMount
 
 it('uses the disk model when there is no volume label', () => {
   expect(getStorageVolumeTitle(volume, t)).toBe('Example Drive')
@@ -14,7 +14,7 @@ it('prefers the display name from Core and uses the volume label as a fallback',
   expect(getStorageVolumeTitle({ ...volume, label: 'Photos', displayName: 'Archive' }, t)).toBe('Archive')
 })
 it('preserves platform volume names and the unnamed root title', () => {
-  expect(getStorageVolumeTitle({ ...volume, diskModel: '', name: 'External Media' }, t)).toBe('External Media')
+  expect(getStorageVolumeTitle({ ...volume, disk: undefined, name: 'External Media' }, t)).toBe('External Media')
   expect(getStorageVolumeTitle({ ...volume, mountPoint: '/', name: '/' }, t)).toBe('internal_storage')
 })
 it('does not append an empty capacity to the model', () => {

@@ -1,6 +1,7 @@
 import { computed, type Ref } from 'vue'
 import { getStorageVolumeTitle } from '@/lib/volumes'
 import { formatFileSize } from '@/lib/format'
+import { storageFreeBytes } from '@/lib/storage'
 import { getFileName } from '@/lib/api/file'
 import { isZipPath, getZipFilePath, getZipInternalPath, ZIP_SEPARATOR, getDirectoryBreadcrumbs } from '@/lib/file'
 import type { IFileFilter, IStorageMount } from '@/lib/interfaces'
@@ -21,7 +22,7 @@ export function useFilesBreadcrumb(
     const v = mounts.value.find((m: IStorageMount) => m.mountPoint === filter.rootPath)
     if (!v) return ''
     return t('storage_free_total', {
-      free: formatFileSize(v.freeBytes ?? 0),
+      free: formatFileSize(storageFreeBytes(v)),
       total: formatFileSize(v.totalBytes ?? 0),
     })
   }

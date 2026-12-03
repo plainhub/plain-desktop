@@ -97,6 +97,7 @@ import { getDirectoryBreadcrumbs, type IFile } from '@/lib/file'
 import VBreadcrumb from '@/components/base/VBreadcrumb.vue'
 import { getStorageVolumeTitle } from '@/lib/volumes'
 import { formatFileSize } from '@/lib/format'
+import { storageFreeBytes } from '@/lib/storage'
 import { directoryPathKey, directoryWithinRoot, findDirectoryVolume, normalizeDirectoryPath } from '@/lib/directory-picker-path'
 import type { DirectoryPickerVolume } from '@/hooks/directory-picker'
 
@@ -165,7 +166,7 @@ function mountCount(m: IStorageMount): string {
   const total = Number(m.totalBytes || 0)
   if (total <= 0) return ''
   const size = (bytes: number) => formatFileSize(bytes, true, bytes >= 100e9 && bytes < 1e12 ? 0 : 1)
-  return t('storage_free_compact', { free: size(Number(m.freeBytes || 0)), total: size(total) })
+  return t('storage_free_compact', { free: size(storageFreeBytes(m)), total: size(total) })
 }
 </script>
 

@@ -134,13 +134,12 @@ export function useFilesSidebar() {
     sortMounts(mounts.value).forEach((m) => {
       const mp = m.mountPoint
       const total = Number(m.totalBytes || 0)
-      const free = Number(m.freeBytes || 0)
       result.push({
         rootPath: mp, fullPath: mp, type: m.driveType || '',
         title: getStorageVolumeTitle(m, t),
         isChecked: longestMatchPath === mp, isFavoriteFolder: false,
-        count: storageCountText(free, total, t),
-        usedPercent: storageUsedPercent(free, total),
+        count: storageCountText(m, t),
+        usedPercent: storageUsedPercent(m.usedBytes, total),
         showProgress: total > 0,
       })
     })

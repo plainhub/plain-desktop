@@ -148,8 +148,8 @@ it('explains that a folder without children can still be selected', async () => 
 
 it('shows drive letters and complete paths for identical Windows folder names', async () => {
   mock.picker.volumes.value = [
-    { id: 'D', name: 'Data', mountPoint: 'D:\\', totalBytes: 501e9, freeBytes: 413e9 },
-    { id: 'E', name: 'Backup', mountPoint: 'E:\\', totalBytes: 931e9, freeBytes: 233e9 },
+    { id: 'D', name: 'Data', mountPoint: 'D:\\', totalBytes: 501e9, usedBytes: 88e9 },
+    { id: 'E', name: 'Backup', mountPoint: 'E:\\', totalBytes: 931e9, usedBytes: 698e9 },
   ]
   mock.picker.rootPath.value = 'D:/'
   mock.picker.currentDir.value = 'D:/Projects/Photos'
