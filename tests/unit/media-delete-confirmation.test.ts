@@ -20,6 +20,7 @@ const receipt = { data: { deleteMediaItems: { affectedCount: 0, confirmationId: 
 beforeEach(() => {
   vi.clearAllMocks()
   vi.spyOn(emitter, 'emit')
+  vi.spyOn(graphqlSubscriptions, 'canReceive').mockReturnValue(true)
   fixture.send.mockResolvedValue(receipt)
 })
 

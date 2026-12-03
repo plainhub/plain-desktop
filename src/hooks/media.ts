@@ -17,6 +17,7 @@ import { ref } from 'vue'
 import { bucketsTagsGQL, initLazyQuery } from '@/lib/api/query'
 
 import type { SubscriptionResults } from '@/lib/api/subscription-results'
+import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import tapPhone from '@/plugins/tapphone'
 
 export function useDeleteMedia() {
@@ -47,10 +48,11 @@ export function useDeleteMedia() {
     try {
       const result = await mutate({ type, query })
       const receipt = result?.data?.deleteMediaItems
-      if (!receipt || ended) return false
+      if (!receipt) return false
       id = receipt.confirmationId
       if (!id) return receipt.affectedCount > 0
       if (early.has(id)) return early.get(id)!
+      if (ended || !graphqlSubscriptions.canReceive('actionFinished')) return false
       shown = true
       tapPhone(t('confirm_media_delete_on_iphone'))
       return await completion

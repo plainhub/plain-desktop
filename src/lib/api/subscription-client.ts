@@ -9,6 +9,12 @@ interface Message {
   id: string
   payload?: { data?: Record<string, unknown>; errors?: { message: string; extensions?: { code?: string } }[]; extensions?: { subscriptionReady?: boolean } } | { message: string; extensions?: { code?: string } }[]
 }
+
+interface SubscriptionConsumer {
+  next: (data: unknown) => void | Promise<unknown>
+  onEnd?: () => void
+}
+
 export class SubscriptionClient {
   constructor(private readonly openConnection: (callbacks: SubscriptionCallbacks) => SubscriptionConnection = openSubscriptionConnection, private readonly retryConnection = () => !isLocalMode()) {}
   private connection: SubscriptionConnection | undefined
@@ -22,7 +28,7 @@ export class SubscriptionClient {
   private retry: ReturnType<typeof setTimeout> | undefined
   private failures = 0
   private generation = 0
-  private consumers = new Map<SubscriptionField, Set<(data: unknown) => void | Promise<unknown>>>()
+  private consumers = new Map<SubscriptionField, Set<SubscriptionConsumer>>()
   private available: readonly SubscriptionOperation[] = []
   private attachments = new Set<() => void>()
   private connectionListeners = new Set<(connected: boolean | null) => void>()
@@ -30,10 +36,10 @@ export class SubscriptionClient {
     this.connectionListeners.add(listener)
     return () => { this.connectionListeners.delete(listener) }
   }
-  subscribe<K extends SubscriptionField>(field: K, next: (data: SubscriptionResults[K]) => void | Promise<unknown>): () => void {
-    const consumers = this.consumers.get(field) ?? new Set<(data: unknown) => void | Promise<unknown>>()
+  subscribe<K extends SubscriptionField>(field: K, next: (data: SubscriptionResults[K]) => void | Promise<unknown>, onEnd?: () => void): () => void {
+    const consumers = this.consumers.get(field) ?? new Set<SubscriptionConsumer>()
     this.consumers.set(field, consumers)
-    const consume = (data: unknown) => next(data as SubscriptionResults[K])
+    const consume = { next: (data: unknown) => next(data as SubscriptionResults[K]), onEnd }
     consumers.add(consume)
     this.updateOperations()
     return () => {
@@ -41,6 +47,11 @@ export class SubscriptionClient {
       if (!consumers.size) this.consumers.delete(field)
       this.updateOperations()
     }
+  }
+  canReceive(field: SubscriptionField): boolean {
+    if (!this.active || !this.operations.has(field)) return false
+    if (this.acknowledged) return [...this.ids.values()].includes(field)
+    return this.connection !== undefined || this.retry !== undefined
   }
   onAttached(next: () => void): () => void {
     const attached = () => next()
@@ -56,10 +67,10 @@ export class SubscriptionClient {
   private deliver(operation: SubscriptionOperation, data: unknown) {
     const consumers = this.consumers.get(operation.field)
     if (!consumers) return
-    for (const next of [...consumers]) {
-      if (!consumers.has(next)) continue
+    for (const consumer of [...consumers]) {
+      if (!consumers.has(consumer)) continue
       try {
-        const result = next(data)
+        const result = consumer.next(data)
         if (result) void result.catch(error => console.error('GraphQL subscription consumer failed', operation.field, error))
       } catch (error) { console.error('GraphQL subscription consumer failed', operation.field, error) }
     }
@@ -92,6 +103,7 @@ export class SubscriptionClient {
   }
   private connect() {
     if (!this.active) return
+    this.retry = undefined
     this.attaching = true
     const generation = ++this.generation
     try {
@@ -127,7 +139,9 @@ export class SubscriptionClient {
       }
       if (message.payload.errors?.length) console.error('GraphQL subscription errors', operation.field, message.payload.errors)
       if (message.payload.data && Object.hasOwn(message.payload.data, operation.field)) this.deliver(operation, message.payload.data[operation.field])
-    } else if (message.type === 'error') {
+      return
+    }
+    if (message.type === 'error') {
       if (!Array.isArray(message.payload)) throw new Error('Invalid subscription error')
       console.error('GraphQL subscription failed', operation.field, message.payload)
       if (message.payload.some(error => parseSubscriptionErrorCode(error.extensions?.code) === SubscriptionErrorCode.ResyncRequired)) {
@@ -137,12 +151,10 @@ export class SubscriptionClient {
         this.send(operation)
         return
       }
-      this.ids.delete(message.id)
-      this.settled(message.id)
-    } else if (message.type === 'complete') {
-      this.ids.delete(message.id)
-      this.settled(message.id)
-    } else throw new Error('Unknown subscription message')
+    } else if (message.type !== 'complete') throw new Error('Unknown subscription message')
+    this.ids.delete(message.id)
+    this.settled(message.id)
+    for (const consumer of this.consumers.get(operation.field) ?? []) consumer.onEnd?.()
   }
   private settled(id: string) {
     const waiting = this.pending.delete(id)
@@ -168,6 +180,7 @@ export class SubscriptionClient {
     for (const listener of this.connectionListeners) listener(null)
     this.generation++
     clearTimeout(this.retry)
+    this.retry = undefined
     this.acknowledged = false
     this.connection?.close()
     this.connection = undefined
