@@ -213,6 +213,7 @@ export default {
   show_less: 'कम देखें',
   load_more: 'और लोड करें',
   no_more_data: 'कोई और डेटा नहीं',
+  calculating: 'गणना जारी है…',
   loading: 'लोडिंग...',
   duration: 'डूरेशन',
   started_at: 'स्टार्टेड ऍट',

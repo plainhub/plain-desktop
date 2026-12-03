@@ -213,6 +213,7 @@ export default {
   show_less: '閉じる',
   load_more: 'もっと読み込む',
   no_more_data: 'これ以上データはありません',
+  calculating: '計算中…',
   loading: '読み込み中...',
   duration: '時間',
   started_at: '開始時刻',

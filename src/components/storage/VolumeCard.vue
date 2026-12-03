@@ -24,11 +24,11 @@
           <div class="bar" :style="{ width: usedPercentClamped + '%' }" />
         </div>
 
-        <div v-if="showProgress" class="stats-row">
+        <div v-if="showProgress || count" class="stats-row">
           <span class="muted">
             <slot name="count">{{ count }}</slot>
           </span>
-          <span class="percent" :class="percentClass">
+          <span v-if="showProgress" class="percent" :class="percentClass">
             <slot name="percent">{{ Math.round(usedPercentClamped) }}%</slot>
           </span>
         </div>

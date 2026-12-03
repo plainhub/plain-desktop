@@ -214,6 +214,7 @@ export default {
   show_less: 'சுருக்கு',
   load_more: 'மேலும் ஏற்றவும்',
   no_more_data: 'இனி தரவு இல்லை',
+  calculating: 'கணக்கிடுகிறது…',
   loading: 'ஏற்றுகிறது...',
   duration: 'கீழ்',
   started_at: 'ஆரம்பம்',

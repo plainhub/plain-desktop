@@ -212,6 +212,7 @@ export default {
   show_less: 'Minder weergeven',
   load_more: 'Meer laden',
   no_more_data: 'Geen verdere gegevens',
+  calculating: 'Berekenen…',
   loading: 'Laden...',
   duration: 'Duur',
   started_at: 'Gestart op',

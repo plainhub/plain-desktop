@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { createSSRApp, defineComponent, h, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
-const state = vi.hoisted(() => ({ data: undefined as any, events: undefined as any }))
+const state = vi.hoisted(() => ({ data: undefined as any, events: undefined as any, refresh: vi.fn(), actions: undefined as any }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('pinia', () => ({ storeToRefs: (value: unknown) => value }))
 vi.mock('@/stores/main', async () => {
@@ -46,7 +46,8 @@ vi.mock('@/components/KeyboardShortcutsModal.vue', () => ({ default: {} }))
 vi.mock('@/components/NoDataPlaceholder.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/lib/api/mutation', async () => {
   const { ref } = await import('vue')
-  return { initMutation: () => ({ loading: ref(false), mutate: vi.fn(), onDone: vi.fn() }),
+  return { refreshMountSizesGQL: 'refreshMountSizes',
+    initMutation: ({ document }: { document: string }) => ({ loading: ref(false), mutate: document === 'refreshMountSizes' ? state.refresh : vi.fn(), onDone: vi.fn() }),
     setTempValueGQL: '', addFavoriteFolderGQL: '', trashFilesGQL: '' }
 })
 vi.mock('@/views/files/hooks/useFilesTrash', async () => {
@@ -94,11 +95,24 @@ async function render(compact = false) {
   app.provide('compactLayout', ref(compact))
   app.config.globalProperties.$t = (key: string, value?: any) => key === 'x_selected' ? `${value.count} selected` : key
   app.directive('tooltip', {})
-  for (const name of ['FilesActionButtons', 'BulkDeleteButton', 'DownloadButton', 'VIconButton', 'FileSkeletonItem']) app.component(name, { render: () => null })
+  app.component('FilesActionButtons', { setup(_, { attrs }) { state.actions = attrs; return () => null } })
+  for (const name of ['BulkDeleteButton', 'DownloadButton', 'VIconButton', 'FileSkeletonItem']) app.component(name, { render: () => null })
   app.component('VCheckbox', defineComponent({ props: ['checked'], emits: ['change'], setup: props => () => h('input', { type: 'checkbox', checked: props.checked }) }))
   app.component('FileListItem', defineComponent({ props: ['item'], setup: props => () => h('span', { file: props.item.id }, props.item.name) }))
   return renderToString(app)
 }
+
+it('requests fresh folder sizes only on manual refresh and keeps stop-search separate', async () => {
+  await render()
+  expect(state.refresh).not.toHaveBeenCalled()
+  state.actions.onRefreshCurrentDir()
+  expect(state.data.fetch).toHaveBeenCalledOnce()
+  expect(state.refresh).toHaveBeenCalledOnce()
+  state.data.searchStatus.value = 'running'
+  state.actions.onRefreshCurrentDir()
+  expect(state.data.cancel).toHaveBeenCalledOnce()
+  expect(state.refresh).toHaveBeenCalledOnce()
+})
 
 it('keeps the ordinary count correct after deleting ordinary and system entries', async () => {
   expect((await render()).replace(/<[^>]*>/g, '')).toContain('Storage (2)')

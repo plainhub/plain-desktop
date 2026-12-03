@@ -215,6 +215,7 @@ export default {
   show_less: '收起',
   load_more: '載入更多',
   no_more_data: '沒有更多資料',
+  calculating: '計算中…',
   loading: '載入中...',
   duration: '時長',
   started_at: '開始時間',

@@ -1,5 +1,7 @@
 import { expect, it, vi } from 'vitest'
-import { effectScope, ref } from 'vue'
+import { createSSRApp, effectScope, ref } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import VolumeCard from '@/components/storage/VolumeCard.vue'
 import type { IStorageMount } from '@/lib/interfaces'
 const state = vi.hoisted(() => ({ mounts: null as any, favorites: null as any }))
 vi.mock('@/lib/prefs/appearance', () => ({ get: (_key: string, fallback: unknown) => fallback }))
@@ -47,7 +49,20 @@ it('shows the filesystem space reported for mounted volumes, including genuinely
     expect(links[0].count).toBe('56.1 GB / 62.2 GB')
     expect(links[1].usedPercent).toBe(100)
     expect(links[1].count).toBe('0 B / 100 B')
-    expect(links[2]).toMatchObject({ count: '', showProgress: false })
+    expect(links[2]).toMatchObject({ count: 'calculating', showProgress: false })
     expect(links[2].usedPercent).toBeUndefined()
+    state.mounts.value[2].usedBytes = 0
+    expect(sidebar.volumeLinks.value[2]).toMatchObject({ count: '0 B', showProgress: false })
+    state.mounts.value[2].usedBytes = 1500000
+    expect(sidebar.volumeLinks.value[2]).toMatchObject({ count: '1.5 MB', showProgress: false })
   } finally { scope.stop() }
+})
+
+it('renders the directory size without a percentage or capacity bar', async () => {
+  const app = createSSRApp(VolumeCard, { title: 'Documents', showProgress: false, count: '0 B' })
+  app.component('VDropdown', { render: () => null })
+  const html = await renderToString(app)
+  expect(html).toContain('0 B')
+  expect(html).not.toContain('class="progress"')
+  expect(html).not.toContain('class="percent"')
 })

@@ -217,6 +217,7 @@ export default {
   show_less: 'Afficher moins',
   load_more: 'Charger plus',
   no_more_data: 'Plus de données',
+  calculating: 'Calcul en cours…',
   loading: 'Chargement en cours...',
   duration: 'Durée',
   started_at: 'Commencé le',

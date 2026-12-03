@@ -293,6 +293,7 @@ export default {
   show_less: 'Show less',
   load_more: 'Load more',
   no_more_data: 'No more data',
+  calculating: 'Calculating…',
   loading: 'Loading...',
   duration: 'Duration',
   start_time: 'Started at',

@@ -2558,6 +2558,12 @@ export interface GqlOperations {
       positionMs: number
     }
   }
+  refreshMountSizesGQL: {
+    result: {
+      refreshMountSizes: boolean
+    }
+    variables: undefined
+  }
   relaunchAppGQL: {
     result: {
       relaunchApp: boolean

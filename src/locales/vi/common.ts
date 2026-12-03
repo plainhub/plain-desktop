@@ -212,6 +212,7 @@ export default {
   show_less: 'Thu gọn',
   load_more: 'Tải thêm',
   no_more_data: 'Không còn dữ liệu',
+  calculating: 'Đang tính…',
   loading: 'Đang tải...',
   duration: 'Thời lượng',
   started_at: 'Bắt đầu lúc',

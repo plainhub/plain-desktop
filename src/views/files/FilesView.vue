@@ -73,6 +73,8 @@ import { useFilesStore } from '@/stores/files'
 import { useMainStore } from '@/stores/main'
 import { getSortItems, isZipPath } from '@/lib/file'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
+import { refreshMountSizesGQL, initMutation } from '@/lib/api/mutation'
+import { showActionError } from '@/hooks/show-action-error'
 import { useCreateDir, useRename, useMounts, useDownload, useView, useCopyPaste } from '@/hooks/files'
 import { useDragDropUpload, useFileUpload } from '@/hooks/upload'
 import { useSelectable } from '@/hooks/list'
@@ -189,9 +191,11 @@ useFilesEvents({
 
 // --- Toolbar helpers ---
 function sort(value: string) { if (fileSortBy.value !== value) { sorting.value = true; fileSortBy.value = value } }
+const refreshMountSizes = initMutation({ document: refreshMountSizesGQL }, showActionError)
 function refreshCurrentDir() {
   if (searchStatus.value === 'running') { cancel(); return }
   refreshing.value = true; fetch()
+  void refreshMountSizes.mutate({})
 }
 function openKeyboardShortcuts() { openModal(KeyboardShortcutsModal, { title: t('keyboard_shortcuts'), shortcuts: filesKeyboardShortcuts }) }
 function uploadFilesClick(dir: string) { uploadFiles(dir) }

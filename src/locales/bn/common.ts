@@ -216,6 +216,7 @@ export default {
   show_less: 'কম দেখুন',
   load_more: 'আরো লোড করুন',
   no_more_data: 'আর কোনো ডেটা নেই',
+  calculating: 'গণনা চলছে…',
   loading: 'লোড হচ্ছে...',
   duration: 'সময়কাল',
   started_at: 'শুরু হয়েছে',

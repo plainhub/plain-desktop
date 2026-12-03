@@ -283,6 +283,7 @@ export default {
   show_less: '收起',
   load_more: '加载更多',
   no_more_data: '没有更多数据',
+  calculating: '计算中…',
   loading: '加载中...',
   duration: '时长',
   start_time: '开始时间',

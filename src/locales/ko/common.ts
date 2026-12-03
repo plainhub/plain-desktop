@@ -213,6 +213,7 @@ export default {
   show_less: '접기',
   load_more: '더 불러오기',
   no_more_data: '더 이상 데이터 없음',
+  calculating: '계산 중…',
   loading: '로딩 중...',
   duration: '기간',
   started_at: '시작일',

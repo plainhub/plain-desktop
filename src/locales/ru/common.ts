@@ -213,6 +213,7 @@ export default {
   show_less: 'Свернуть',
   load_more: 'Загрузить ещё',
   no_more_data: 'Больше данных нет',
+  calculating: 'Подсчёт…',
   loading: 'Загрузка...',
   duration: 'Длительность',
   started_at: 'Начало',

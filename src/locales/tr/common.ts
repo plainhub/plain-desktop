@@ -212,6 +212,7 @@ export default {
   show_less: 'Daha az göster',
   load_more: 'Daha fazla yükle',
   no_more_data: 'Daha fazla veri yok',
+  calculating: 'Hesaplanıyor…',
   loading: 'Yükleniyor...',
   duration: 'Süre',
   started_at: 'Başlama zamanı',

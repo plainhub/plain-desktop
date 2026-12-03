@@ -415,6 +415,12 @@ export const removeFavoriteFolderGQL = `
   }
 `
 
+export const refreshMountSizesGQL = `
+  mutation refreshMountSizes {
+    refreshMountSizes
+  }
+`
+
 export const setMountAliasGQL = `
   mutation setMountAlias($id: ID!, $alias: String!) {
     setMountAlias(id: $id, alias: $alias)
