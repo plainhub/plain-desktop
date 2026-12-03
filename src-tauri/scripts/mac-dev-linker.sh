@@ -7,6 +7,10 @@
 # the stock ad-hoc behavior.
 set -u
 
+if [ "${PLAINAPP_DEV_SIGNING:-0}" != 1 ] || [ "${CARGO_BIN_NAME:-}" != plainapp-desktop ]; then
+  exec cc "$@"
+fi
+
 out=""
 prev=""
 for arg in "$@"; do
@@ -16,36 +20,24 @@ for arg in "$@"; do
   prev="$arg"
 done
 
-is_app_bin=false
-case "$out" in
-  */target/debug/deps/plainapp_desktop-*) is_app_bin=true ;;
-esac
-
-if [ "$is_app_bin" = true ]; then
-  # Reserve signature space so codesign can replace the linker's ad-hoc
-  # signature with the certificate CMS blob without relinking.
-  cc "$@" -Wl,-headerpad,0x8000
-else
-  cc "$@"
-fi
+# Reserve signature space so codesign can replace the ad-hoc signature without relinking.
+cc "$@" -Wl,-headerpad,0x8000
 status=$?
 [ $status -ne 0 ] && exit $status
 
-if [ "$is_app_bin" = true ]; then
-  identity=$(security find-identity -v -p codesigning 2>/dev/null \
-    | awk 'match($0, /".*"/) { print substr($0, RSTART + 1, RLENGTH - 2); exit }')
-  if [ -z "$identity" ]; then
-    exit 0
-  fi
-  signing_output=$(codesign --force --sign "$identity" \
-      --identifier com.ismartcoding.plain.desktop.dev "$out" 2>&1)
-  status=$?
-  if [ "$status" -ne 0 ]; then
-    printf '%s\n' "$signing_output" >&2
-    exit "$status"
-  fi
-  if [ -n "$signing_output" ] && [ "$signing_output" != "$out: replacing existing signature" ]; then
-    printf '%s\n' "$signing_output" >&2
-  fi
+identity=$(security find-identity -v -p codesigning 2>/dev/null \
+  | awk 'match($0, /".*"/) { print substr($0, RSTART + 1, RLENGTH - 2); exit }')
+if [ -z "$identity" ]; then
+  exit 0
+fi
+signing_output=$(codesign --force --sign "$identity" \
+    --identifier com.ismartcoding.plain.desktop.dev "$out" 2>&1)
+status=$?
+if [ "$status" -ne 0 ]; then
+  printf '%s\n' "$signing_output" >&2
+  exit "$status"
+fi
+if [ -n "$signing_output" ] && [ "$signing_output" != "$out: replacing existing signature" ]; then
+  printf '%s\n' "$signing_output" >&2
 fi
 exit 0

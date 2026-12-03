@@ -19,7 +19,7 @@ fi
 exit "$SIGNING_STATUS"`,
 }
 
-function runLinker(t, { identity = true, linkerStatus = 0, signingStatus = 0, app = true, signingWarning = false } = {}) {
+function runLinker(t, { identity = true, linkerStatus = 0, signingStatus = 0, app = true, dev = true, signingWarning = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'plain-mac-linker-'))
   t.after(() => rmSync(root, { recursive: true }))
   for (const [name, script] of Object.entries(scripts)) {
@@ -27,12 +27,15 @@ function runLinker(t, { identity = true, linkerStatus = 0, signingStatus = 0, ap
   }
   const linkerArgs = join(root, 'linker-args')
   const signingArgs = join(root, 'signing-args')
-  const output = join(root, app ? 'target/debug/deps/plainapp_desktop-test' : 'other')
+  const profile = dev ? 'debug' : 'release'
+  const output = join(root, 'target', profile, 'build/PlainApp/test/out', app ? 'plainapp_desktop' : 'other')
   const result = spawnSync('/bin/bash', [linker, '-o', output], {
     encoding: 'utf8',
     env: {
       ...process.env,
       PATH: root + delimiter + process.env.PATH,
+      CARGO_BIN_NAME: app ? 'plainapp-desktop' : 'other',
+      PLAINAPP_DEV_SIGNING: dev ? '1' : '0',
       LINKER_ARGS: linkerArgs,
       SIGNING_ARGS: signingArgs,
       LINKER_STATUS: String(linkerStatus),
@@ -77,11 +80,11 @@ test('unexpected successful signing diagnostics are preserved', t => {
   assert.match(stderr, /signing warning/)
 })
 
-for (const [name, options] of [['no identity', { identity: false }], ['other binaries', { app: false }]]) {
+for (const [name, options] of [['no identity', { identity: false }], ['other binaries', { app: false }], ['the release app', { dev: false }]]) {
   test(`${name} leaves the default signature alone`, t => {
     const { status, stdout, stderr, args, signed } = runLinker(t, options)
     assert.deepEqual([status, stdout, stderr], [0, '', ''])
-    assert.equal(args.includes('-Wl,-headerpad,0x8000'), options.app !== false)
+    assert.equal(args.includes('-Wl,-headerpad,0x8000'), options.app !== false && options.dev !== false)
     assert.equal(signed, null)
   })
 }

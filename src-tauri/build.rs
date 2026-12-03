@@ -1,6 +1,8 @@
 fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         use std::{path::PathBuf, process::Command};
+        let dev_signing = u8::from(std::env::var("PROFILE").as_deref() == Ok("debug"));
+        println!("cargo:rustc-env=PLAINAPP_DEV_SIGNING={dev_signing}");
         let source = "src/host/macos_ble.m";
         let out = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
         let object = out.join("macos_ble.o");

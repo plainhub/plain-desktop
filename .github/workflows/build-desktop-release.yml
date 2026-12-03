@@ -74,7 +74,7 @@ jobs:
         run: yarn typecheck
 
       - name: Setup Rust
-        run: rustup toolchain install 1.99.0 --profile minimal && rustup default 1.99.0
+        run: rustup toolchain install --no-self-update
 
       - name: Select Xcode with macOS 15 SDK
         if: matrix.platform == 'macos'

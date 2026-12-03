@@ -4,7 +4,7 @@ version = "4.0.1"
 description = "PlainApp Desktop"
 authors = ["iSmartCoding"]
 edition = "2024"
-rust-version = "1.96"
+rust-version = "1.100.1"
 default-run = "plainapp-desktop"
 
 [[bin]]

@@ -5,14 +5,13 @@ members = ["src-tauri"]
 [profile.dev]
 debug = "line-tables-only"
 opt-level = 0
-incremental = true
+incremental = false
 
 [profile.dev.package."*"]
 debug = false
 opt-level = 3
 
 [profile.dev.package.plain-libs]
-incremental = false
 debug = "line-tables-only"
 opt-level = 3
 
