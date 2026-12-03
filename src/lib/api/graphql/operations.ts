@@ -385,8 +385,8 @@ export interface Fragment_MountFragment {
   path: string
   mountPoint: string
   fsType: string
-  totalBytes: number
-  usedBytes: number
+  totalBytes?: number
+  usedBytes?: number
   remote: boolean
   driveType: 'INTERNAL_STORAGE' | 'SDCARD' | 'USB_STORAGE' | 'APP'
   diskId: string

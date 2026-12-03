@@ -35,7 +35,7 @@
                     <dl class="meta">
                       <dt>{{ $t('unavailable_space') }}</dt>
                       <dd>
-                        {{ formatFileSize(unavailableBytes(disk)) }}
+                        {{ unavailableSpace(disk) }}
                       </dd>
                       <template v-if="disk.model">
                         <dt>{{ $t('device_model') }}</dt>
@@ -62,7 +62,8 @@ v-if="canFormatDisk(disk)" class="sm dm-format" :disabled="loading"
                     <VolumeCard
 v-for="v in diskVolumes(disk)" :key="v.id" :data="v"
                       :title="getStorageVolumeTitle(v, t)" :drive-type="String(v.driveType || '').trim()"
-                      :used-percent="volumeUsedPercent(v)" :count="volumeCount(v)" :show-progress="true" />
+                      :used-percent="hasStorageCapacity(v) ? storageUsedPercent(v.usedBytes, v.totalBytes) : undefined"
+                      :count="volumeCount(v)" :show-progress="hasStorageCapacity(v)" />
                   </div>
                 </div>
               </template>
@@ -89,6 +90,7 @@ import { useMounts } from '@/hooks/files'
 import { disksGQL, initQuery } from '@/lib/api/query'
 import type { IDisk, IStorageMount } from '@/lib/interfaces'
 import { formatFileSize, formatUsedTotalBytes } from '@/lib/format'
+import { hasStorageCapacity, storageUsedPercent } from '@/lib/storage'
 import VolumeCard from '@/components/storage/VolumeCard.vue'
 import { getStorageVolumeTitle } from '@/lib/volumes'
 import { popModal, pushModal } from '@/components/modal'
@@ -128,20 +130,8 @@ const sortedDisks = computed(() => {
   })
 })
 
-function volumeUsedPercent(v: IStorageMount) {
-  const total = Number(v.totalBytes || 0)
-  const used = Number(v.usedBytes || 0)
-  if (!total) return 0
-  const pct = (used / total) * 100
-  if (!Number.isFinite(pct)) return 0
-  return Math.max(0, Math.min(100, pct))
-}
-
 function volumeCount(v: IStorageMount) {
-  const total = Number(v.totalBytes || 0)
-  const used = Number(v.usedBytes || 0)
-  if (!total) return ''
-  return formatUsedTotalBytes(used, total)
+  return hasStorageCapacity(v) ? formatUsedTotalBytes(v.usedBytes, v.totalBytes) : ''
 }
 
 function diskVolumes(d: IDisk): IStorageMount[] {
@@ -156,22 +146,13 @@ function diskSummaryText(d: IDisk) {
   return t('no_mounted_volumes')
 }
 
-function unavailableBytes(d: IDisk) {
-  const diskSize = Number(d?.sizeBytes || 0)
-  if (!diskSize) return 0
-
-  const vols = diskVolumes(d)
-
-  // With the simplified UI we only consider mounted user-visible volumes.
-  // The remaining space is metadata, reserved space, or unmounted/unallocated.
+function unavailableSpace(d: IDisk) {
   let usable = 0
-  for (const v of vols) {
-    usable += Number(v.totalBytes || 0)
+  for (const v of diskVolumes(d)) {
+    if (v.totalBytes == null) return '—'
+    usable += v.totalBytes
   }
-
-  const gap = diskSize - usable
-  if (!Number.isFinite(gap) || gap <= 0) return 0
-  return gap
+  return formatFileSize(Math.max(0, d.sizeBytes - usable))
 }
 
 function unavailableReasonText(d: IDisk) {

@@ -1,7 +1,6 @@
 import { computed, type Ref } from 'vue'
 import { getStorageVolumeTitle } from '@/lib/volumes'
-import { formatFileSize } from '@/lib/format'
-import { storageFreeBytes } from '@/lib/storage'
+import { storageCountText } from '@/lib/storage'
 import { getFileName } from '@/lib/api/file'
 import { isZipPath, getZipFilePath, getZipInternalPath, ZIP_SEPARATOR, getDirectoryBreadcrumbs } from '@/lib/file'
 import type { IFileFilter, IStorageMount } from '@/lib/interfaces'
@@ -19,12 +18,8 @@ export function useFilesBreadcrumb(
 
   function getPageStats() {
     if (filter.type === 'APP') return t('app_data')
-    const v = mounts.value.find((m: IStorageMount) => m.mountPoint === filter.rootPath)
-    if (!v) return ''
-    return t('storage_free_total', {
-      free: formatFileSize(storageFreeBytes(v)),
-      total: formatFileSize(v.totalBytes ?? 0),
-    })
+    const mount = mounts.value.find((m) => m.mountPoint === filter.rootPath)
+    return storageCountText(mount, t)
   }
 
   const breadcrumbPaths = computed(() => {

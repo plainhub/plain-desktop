@@ -65,7 +65,17 @@ it('applies pushed storage independently of the scan-triggered counts refresh', 
   expect(home.mounts.value).toEqual(mounts)
   state.mountsChanged([])
   expect(home.mounts.value).toEqual([])
-  expect(home.storage.value).toEqual({ total: 0, free: 0 })
+  expect(home.storage.value).toBeUndefined()
+})
+
+it('omits unknown capacity from storage totals without treating zero usage as missing', () => {
+  const known = { mountPoint: '/known', totalBytes: 1000, usedBytes: 0 }
+  const partial = { mountPoint: '/partial', totalBytes: 2000, usedBytes: null }
+  const unknown = { mountPoint: '/app', totalBytes: null, usedBytes: null }
+  state.mountsChanged([unknown, partial])
+  expect(home.storage.value).toBeUndefined()
+  state.mountsChanged([unknown, partial, known])
+  expect(home.storage.value).toEqual({ total: 1000, free: 1000 })
 })
 
 it('keeps the last home snapshot silently when a background refresh fails', async () => {

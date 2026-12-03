@@ -35,7 +35,7 @@ it('shows the filesystem space reported for mounted volumes, including genuinely
   state.mounts = ref([
     { id: 'fsuuid:root-id', mountPoint: '/', name: 'armbi_root', driveType: 'SDCARD', totalBytes: 62_230_941_696, usedBytes: 6_115_274_752 },
     { id: 'fsuuid:usb-id', mountPoint: '/mnt/usb1', name: 'USB', driveType: 'USB_STORAGE', totalBytes: 100, usedBytes: 100 },
-    { id: 'app', mountPoint: 'app://', driveType: 'APP', totalBytes: 0 },
+    { id: 'app', mountPoint: 'app://', driveType: 'APP', totalBytes: null, usedBytes: null },
   ] as IStorageMount[])
   state.favorites = ref([])
   const scope = effectScope()
@@ -47,5 +47,7 @@ it('shows the filesystem space reported for mounted volumes, including genuinely
     expect(links[0].count).toBe('56.1 GB / 62.2 GB')
     expect(links[1].usedPercent).toBe(100)
     expect(links[1].count).toBe('0 B / 100 B')
+    expect(links[2]).toMatchObject({ count: '', showProgress: false })
+    expect(links[2].usedPercent).toBeUndefined()
   } finally { scope.stop() }
 })

@@ -13,7 +13,7 @@ import emitter from '@/plugins/eventbus'
 import { useMounts, useFavoriteFolders } from '@/hooks/files'
 import { DriveType } from '@/lib/status'
 import { getStorageVolumeTitle } from '@/lib/volumes'
-import { sortMounts, storageUsedPercent, storageCountText } from '@/lib/storage'
+import { hasStorageCapacity, sortMounts, storageUsedPercent, storageCountText } from '@/lib/storage'
 import { openModal } from '@/components/modal'
 import EditValueModal from '@/components/EditValueModal.vue'
 
@@ -133,14 +133,14 @@ export function useFilesSidebar() {
 
     sortMounts(mounts.value).forEach((m) => {
       const mp = m.mountPoint
-      const total = Number(m.totalBytes || 0)
+      const showProgress = hasStorageCapacity(m)
       result.push({
         rootPath: mp, fullPath: mp, type: m.driveType || '',
         title: getStorageVolumeTitle(m, t),
         isChecked: longestMatchPath === mp, isFavoriteFolder: false,
         count: storageCountText(m, t),
-        usedPercent: storageUsedPercent(m.usedBytes, total),
-        showProgress: total > 0,
+        usedPercent: showProgress ? storageUsedPercent(m.usedBytes, m.totalBytes) : undefined,
+        showProgress,
       })
     })
 

@@ -12,7 +12,7 @@ import { homeStatsGQL, simsGQL, initQuery, fileIndexScanProgressGQL, type HomeSt
 import { Capability } from '@/lib/data'
 import type { IHomeStats, IContact, ISim, IFileIndexScanProgress } from '@/lib/interfaces'
 import { useContactPicker } from '@/hooks/contact-picker'
-import { storageFreeBytes } from '@/lib/storage'
+import { hasStorageCapacity, storageFreeBytes } from '@/lib/storage'
 
 // Stat keys whose domain needs a declared capability; the rest are media
 // counts every server serves.
@@ -33,11 +33,11 @@ export function useHomeData() {
     let total = 0
     let free = 0
     for (const mount of mounts.value) {
-      if ((mount.totalBytes ?? 0) <= 0) continue
+      if (!hasStorageCapacity(mount)) continue
       total += mount.totalBytes
       free += storageFreeBytes(mount)
     }
-    return { total, free }
+    return total > 0 ? { total, free } : undefined
   })
 
   const { refetch } = initQuery({
