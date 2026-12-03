@@ -24,17 +24,17 @@ it('uses current mount metadata when the route still contains an outdated drive 
   const mounts = ref([
     { mountPoint: '/', driveType: 'INTERNAL_STORAGE' },
     { mountPoint: '/mnt/usb1', driveType: 'USB_STORAGE' },
-    { mountPoint: '/mnt/usb2', driveType: 'USB_STORAGE', disk: { model: 'Example Drive' }, totalBytes: 314e9 },
+    { mountPoint: '/mnt/usb2', driveType: 'USB_STORAGE', name: 'Example Drive', totalBytes: 314e9 },
   ] as IStorageMount[])
   const { breadcrumbPaths } = useFilesBreadcrumb(filter, ref('/mnt/usb2'), mounts, (key) => key)
   expect(breadcrumbPaths.value).toEqual([{ path: '/mnt/usb2', name: 'Example Drive' }])
-  mounts.value[2].displayName = 'Archive'
+  mounts.value[2].name = 'Archive'
   expect(breadcrumbPaths.value[0].name).toBe('Archive')
 })
 
 it('preserves archive boundaries and complete internal paths in shared breadcrumbs', () => {
   const filter = { type: 'INTERNAL_STORAGE', rootPath: '/archive', parent: '/archive/Backups/photos.zip!zip!/Trips/2026/' } as IFileFilter
-  const mounts = ref([{ mountPoint: '/archive', label: 'Archive' }] as IStorageMount[])
+  const mounts = ref([{ mountPoint: '/archive', name: 'Archive' }] as IStorageMount[])
   const { breadcrumbPaths } = useFilesBreadcrumb(filter, ref('/archive'), mounts, (key) => key)
   expect(breadcrumbPaths.value).toEqual([
     { path: '/archive', name: 'Archive' },

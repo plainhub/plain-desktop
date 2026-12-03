@@ -18,16 +18,14 @@ vi.mock('@/components/EditValueModal.vue', () => ({ default: {} }))
 import { useFilesSidebar } from '@/hooks/files-sidebar'
 
 it('uses live volume names in sidebar links and favorite paths instead of USB numbering', () => {
-  state.mounts = ref([{ mountPoint: '/media/photos', name: 'usb1', driveType: 'USB_STORAGE', disk: { model: 'Example Drive' }, totalBytes: 314e9 }] as IStorageMount[])
+  state.mounts = ref([{ mountPoint: '/media/photos', name: 'Photos', driveType: 'USB_STORAGE', totalBytes: 314e9 }] as IStorageMount[])
   state.favorites = ref([{ rootPath: '/media/photos', fullPath: '/media/photos/Trips', alias: '' }])
   const scope = effectScope()
   const sidebar = scope.run(() => useFilesSidebar())!
   try {
-    expect(sidebar.volumeLinks.value[0].title).toBe('Example Drive')
-    expect(sidebar.favoriteLinks.value[0].title).toBe('Example Drive/Trips')
-    state.mounts.value[0].label = 'Photos'
     expect(sidebar.volumeLinks.value[0].title).toBe('Photos')
-    state.mounts.value[0].displayName = 'Archive'
+    expect(sidebar.favoriteLinks.value[0].title).toBe('Photos/Trips')
+    state.mounts.value[0].name = 'Archive'
     expect(sidebar.volumeLinks.value[0].title).toBe('Archive')
     expect(sidebar.favoriteLinks.value[0].title).toBe('Archive/Trips')
   } finally { scope.stop() }
@@ -35,8 +33,8 @@ it('uses live volume names in sidebar links and favorite paths instead of USB nu
 
 it('shows the filesystem space reported for mounted volumes, including genuinely full ones', () => {
   state.mounts = ref([
-    { id: 'fsuuid:root-id', mountPoint: '/', label: 'armbi_root', driveType: 'SDCARD', totalBytes: 62_230_941_696, usedBytes: 6_115_274_752 },
-    { id: 'fsuuid:usb-id', mountPoint: '/mnt/usb1', label: 'USB', driveType: 'USB_STORAGE', totalBytes: 100, usedBytes: 100 },
+    { id: 'fsuuid:root-id', mountPoint: '/', name: 'armbi_root', driveType: 'SDCARD', totalBytes: 62_230_941_696, usedBytes: 6_115_274_752 },
+    { id: 'fsuuid:usb-id', mountPoint: '/mnt/usb1', name: 'USB', driveType: 'USB_STORAGE', totalBytes: 100, usedBytes: 100 },
     { id: 'app', mountPoint: 'app://', driveType: 'APP', totalBytes: 0 },
   ] as IStorageMount[])
   state.favorites = ref([])

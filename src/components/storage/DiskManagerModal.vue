@@ -86,6 +86,7 @@ v-for="v in diskVolumes(disk)" :key="v.id" :data="v"
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMounts } from '@/hooks/files'
+import { disksGQL, initQuery } from '@/lib/api/query'
 import type { IDisk, IStorageMount } from '@/lib/interfaces'
 import { formatFileSize, formatUsedTotalBytes } from '@/lib/format'
 import VolumeCard from '@/components/storage/VolumeCard.vue'
@@ -95,18 +96,30 @@ import FormatDiskConfirm from '@/components/storage/FormatDiskConfirm.vue'
 
 const { t, locale } = useI18n()
 
-const { mounts, disks, disksLoading, disksError, loading: loadingMounts, refresh: refetch, refreshDisks } = useMounts()
-refreshDisks()
-const errorText = computed(() => disksError.value ? t(disksError.value) : '')
+const { mounts, loading: loadingMounts, refresh: refreshMounts } = useMounts()
+const disks = ref<IDisk[]>([])
+const errorText = ref('')
 const helpOpenId = ref('')
 
-const loading = computed(() => disksLoading.value || loadingMounts.value)
+const disksQuery = initQuery<{ disks: IDisk[] }>({
+  document: disksGQL,
+  handle: (data, error) => {
+    errorText.value = error ? t(error) : ''
+    disks.value = error ? [] : data?.disks ?? []
+  },
+})
+const loading = computed(() => disksQuery.loading.value || loadingMounts.value)
+
+function refetch() {
+  void disksQuery.refetch()
+  refreshMounts()
+}
 
 const diskTitleCollator = computed(() => new Intl.Collator(locale.value, { numeric: true, sensitivity: 'base' }))
 
 const sortedDisks = computed(() => {
   const collator = diskTitleCollator.value
-  return [...(disks.value || [])].sort((a, b) => {
+  return [...disks.value].sort((a, b) => {
     const aTitle = diskTitle(a).trim()
     const bTitle = diskTitle(b).trim()
     const cmp = collator.compare(aTitle, bTitle)
@@ -196,7 +209,7 @@ function formatDisk(d: IDisk) {
   pushModal(FormatDiskConfirm, {
     path: d.path,
     label: diskTitle(d),
-    onDone: refreshDisks,
+    onDone: () => disksQuery.refetch(),
   })
 }
 </script>

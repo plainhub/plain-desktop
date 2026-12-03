@@ -44,8 +44,8 @@ function selectMount(query: string, mount: IStorageMount): IStorageMount {
 }
 
 const base = {
-  id: 'external', name: 'usb1', alias: '', displayName: '', label: '', path: '/media/archive', mountPoint: '/media/archive',
-  driveType: 'USB_STORAGE', fsType: 'ext4', diskId: 'disk-a', disk: { model: 'Example Drive' },
+  id: 'external', name: 'USB volume', path: '/media/archive', mountPoint: '/media/archive',
+  driveType: 'USB_STORAGE', fsType: 'ext4', diskId: 'disk-a',
   totalBytes: 4000e9, usedBytes: 500e9, remote: false,
 } as IStorageMount
 
@@ -60,21 +60,20 @@ async function render(mounts: IStorageMount[]) {
 }
 
 it.each([
-  ['unlabelled USB', {}, 'Example Drive'],
-  ['volume label', { label: 'Photos' }, 'Photos'],
-  ['user alias', { label: 'Photos', alias: 'Archive', displayName: 'Archive' }, 'Archive'],
-  ['folder grant', { name: 'Documents', displayName: 'Documents' }, 'Documents'],
+  ['system name', {}, 'USB volume'],
+  ['name from volume label', { name: 'Photos' }, 'Photos'],
+  ['name from user alias', { name: 'Archive' }, 'Archive'],
+  ['folder grant', { name: 'Documents' }, 'Documents'],
   ['named system volume', { mountPoint: '/', name: 'System Drive', driveType: 'INTERNAL_STORAGE' }, 'System Drive'],
-  ['unnamed system volume', { mountPoint: '/', name: '/', driveType: 'INTERNAL_STORAGE' }, 'internal_storage'],
-  ['platform volume name', { disk: undefined, name: 'External Media' }, 'External Media'],
-  ['zero-capacity drive', { totalBytes: 0 }, 'Example Drive'],
-  ['EFI partition', { fsType: 'vfat', totalBytes: 500e6 }, 'efi_partition'],
-  ['SD card', { name: '', disk: undefined, driveType: 'SDCARD' }, 'sdcard'],
-  ['app storage', { name: '', disk: undefined, driveType: 'APP' }, 'app_data'],
+  ['unnamed system volume', { mountPoint: '/', name: '', driveType: 'INTERNAL_STORAGE' }, 'internal_storage'],
+  ['zero-capacity drive', { totalBytes: 0 }, 'USB volume'],
+  ['EFI partition', { name: '', fsType: 'vfat', totalBytes: 500e6 }, 'efi_partition'],
+  ['SD card', { name: '', driveType: 'SDCARD' }, 'sdcard'],
+  ['app storage', { name: '', driveType: 'APP' }, 'app_data'],
 ] as const)('renders the same %s title from Home and Files data', async (_name, overrides, expected) => {
   const mount = { ...base, ...overrides } as IStorageMount
   state.volumes = [{ id: mount.id, path: mount.mountPoint, isAvailable: true, indexMode: 'UNCONFIGURED', includedDirs: [], excludedDirs: [], lastScanAt: null, lastScanStatus: null, lastScanCount: null, lastScanTotal: null }]
-  const snapshotMount = { ...selectMount(mountsSubscription, mount), disk: mount.disk }
+  const snapshotMount = selectMount(mountsSubscription, mount)
   expect(getStorageVolumeTitle(snapshotMount, t)).toBe(expected)
   const html = await render([snapshotMount])
   expect(html).toContain(`>${expected}</h3>`)

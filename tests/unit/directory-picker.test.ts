@@ -109,10 +109,10 @@ it('preserves the user-selected directory when volume names refresh instead of r
   const picker = create('/media/archive/Reports')
   await loadMounts()
   picker.selectDirectory('/media/archive/photos/Trips')
-  mountSnapshot.value = mounts.map(volume => ({ ...volume, displayName: 'Updated display name' }))
+  mountSnapshot.value = mounts.map(volume => ({ ...volume, name: 'Renamed volume' }))
   expect(picker.rootPath.value).toBe('/media/archive/photos')
   expect(picker.currentDir.value).toBe('/media/archive/photos/Trips')
-  expect(picker.volumes.value.every(volume => volume.displayName === 'Updated display name')).toBe(true)
+  expect(picker.volumes.value.every(volume => volume.name === 'Renamed volume')).toBe(true)
 })
 
 it('switches away from a removed root and clears the selection when all mounts are removed', async () => {

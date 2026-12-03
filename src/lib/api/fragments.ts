@@ -8,11 +8,8 @@ export const mountFragment = `
     totalBytes
     usedBytes
     remote
-    alias
-    displayName
     driveType
     diskId
-    label
   }
 `
 

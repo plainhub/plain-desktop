@@ -3,15 +3,14 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { SubscriptionCallbacks } from '@/lib/api/subscription-connection'
 import { clientTemplate, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
-const io = vi.hoisted(() => ({ fetch: vi.fn(), fetchDisks: vi.fn(), open: vi.fn() }))
-const app = ref<{ capabilities: string[] }>({ capabilities: [] })
+const io = vi.hoisted(() => ({ fetch: vi.fn(), open: vi.fn() }))
 vi.mock('@/lib/api/subscription-connection', () => ({ openSubscriptionConnection: io.open }))
-vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: io.fetchDisks }))
+vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: io.fetch }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => false }))
-vi.mock('@/lib/api/query', () => ({ initQuery: io.fetch, favoriteFoldersGQL: '', disksGQL: 'query { disks { id model } }' }))
+vi.mock('@/lib/api/query', () => ({ initQuery: io.fetch, disksGQL: 'query { disks { id model } }', favoriteFoldersGQL: '' }))
 vi.mock('@/plugins/router', () => ({ default: { currentRoute: ref({ path: '/files', fullPath: '/files', query: {} }) }, replacePath: vi.fn() }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({}) }))
-vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app }) }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ capabilities: ['DISK_MANAGER'] }) }) }))
 vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/hooks/files', async (importOriginal) => ({
@@ -49,12 +48,7 @@ it('renders Core snapshots in Files and shares one operation while the page is a
   graphqlSubscriptions.start()
   const active = ref(true)
   const showDetails = ref(false)
-  let refreshDisks: (() => void) | undefined
-  const Detail = { setup() {
-    const { mounts, refreshDisks: refresh } = useMounts()
-    refreshDisks = refresh
-    return () => h('div', { 'data-mount-count': mounts.value.length })
-  } }
+  const Detail = { setup() { const { mounts } = useMounts(); return () => h('div', { 'data-mount-count': mounts.value.length }) } }
   const Files = { setup: () => () => h('main', [h(FilesSidebar), showDetails.value ? h(Detail) : null]) }
   const view = renderView({ setup: () => () => h(KeepAlive, null, { default: () => active.value ? h(Files) : h('div') }) }, {}, {
     LeftSidebar: { setup(_: unknown, { slots }: any) { return () => h('aside', slots.body?.()) } },
@@ -63,7 +57,7 @@ it('renders Core snapshots in Files and shares one operation while the page is a
     VDropdownMenu: { render: () => null },
   })
   const first = connections[0]
-  const volume = { id: 'bookmark:folder', mountPoint: '/grants/documents', name: 'Documents', displayName: 'Archive', driveType: 'INTERNAL_STORAGE', totalBytes: 0 }
+  const volume = { id: 'bookmark:folder', mountPoint: '/grants/documents', name: 'Archive', driveType: 'INTERNAL_STORAGE', totalBytes: 0 }
   const title = () => nodes(view.root).find(node => node.props.id === 'volume-/grants/documents')?.props['aria-label']
   const subscriptions = (connection: typeof first) => connection.send.mock.calls.map(([message]) => message).filter(message => message.type === 'subscribe')
   const push = (connection: typeof first, id: string, mounts: unknown[]) => connection.callbacks.message({ id, type: 'next', payload: { data: { mountsChanged: mounts } } })
@@ -72,7 +66,8 @@ it('renders Core snapshots in Files and shares one operation while the page is a
     expect(subscriptions(first)).toHaveLength(1)
     const initial = subscriptions(first)[0]
     expect(initial.payload.query).toContain('mountsChanged')
-    expect(initial.payload.query).toContain('displayName')
+    expect(initial.payload.query).toContain('name')
+    expect(initial.payload.query).not.toMatch(/\b(displayName|alias|label)\b/)
     push(first, initial.id, [volume])
     await flush()
     expect(title()).toBe('actions: Archive')
@@ -83,7 +78,7 @@ it('renders Core snapshots in Files and shares one operation while the page is a
     await vi.advanceTimersByTimeAsync(10_000)
     expect(io.fetch).not.toHaveBeenCalled()
 
-    push(first, initial.id, [{ ...volume, displayName: 'Renamed' }])
+    push(first, initial.id, [{ ...volume, name: 'Renamed' }])
     await flush()
     expect(title()).toBe('actions: Renamed')
     active.value = false
@@ -96,7 +91,7 @@ it('renders Core snapshots in Files and shares one operation while the page is a
     push(first, initial.id, [volume])
     await flush()
     expect(title()).toBeUndefined()
-    push(first, returning.id, [{ ...volume, displayName: 'Returned' }])
+    push(first, returning.id, [{ ...volume, name: 'Returned' }])
     await flush()
     expect(title()).toBe('actions: Returned')
 
@@ -124,43 +119,8 @@ it('renders Core snapshots in Files and shares one operation while the page is a
     push(reconnected, connectedId, [volume])
     await flush()
     expect(title()).toBeUndefined()
-    push(switched, subscriptions(switched)[0].id, [{ ...volume, displayName: 'Other device' }])
+    push(switched, subscriptions(switched)[0].id, [{ ...volume, name: 'Other device' }])
     await flush()
     expect(title()).toBe('actions: Other device')
-    expect(io.fetchDisks).not.toHaveBeenCalled()
-
-    const storage = { ...volume, displayName: '', diskId: 'disk:usb', name: 'usb', driveType: 'USB_STORAGE' }
-    io.fetchDisks.mockResolvedValue({ data: { disks: [{ id: 'disk:usb', model: 'Example USB' }] } })
-    app.value.capabilities = ['DISK_MANAGER']
-    push(switched, subscriptions(switched)[0].id, [storage])
-    await flush()
-    expect(title()).toBe('actions: Example USB')
-    expect(io.fetchDisks).toHaveBeenCalledTimes(1)
-    expect(initial.payload.query).not.toContain('diskModel')
-    push(switched, subscriptions(switched)[0].id, [{ ...storage, displayName: 'User name' }])
-    await flush()
-    expect(title()).toBe('actions: User name')
-    await vi.advanceTimersByTimeAsync(10_000)
-    expect(io.fetchDisks).toHaveBeenCalledTimes(1)
-    refreshDisks!()
-    await flush()
-    expect(io.fetchDisks).toHaveBeenCalledTimes(2)
-    expect(subscriptions(switched)).toHaveLength(1)
-
-    let reply!: (result: unknown) => void
-    io.fetchDisks.mockImplementationOnce(() => new Promise(resolve => { reply = resolve }))
-    push(switched, subscriptions(switched)[0].id, [{ ...storage, diskId: 'disk:late' }])
-    await flush()
-    expect(io.fetchDisks).toHaveBeenCalledTimes(3)
-    active.value = false
-    await flush()
-    reply({ data: { disks: [{ id: 'disk:late', model: 'Late reply' }] } })
-    await flush()
-    active.value = true
-    await flush()
-    push(switched, subscriptions(switched).at(-1)!.id, [storage])
-    await flush()
-    expect(io.fetchDisks).toHaveBeenCalledTimes(4)
-    expect(title()).toBe('actions: Example USB')
   } finally { view.unmount() }
 })

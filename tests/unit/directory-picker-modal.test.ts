@@ -25,7 +25,7 @@ beforeEach(() => {
   mock.picker = {
     volumes: ref([
       { id: 'root', name: 'System disk', mountPoint: '/', totalBytes: 0 },
-      { id: 'archive', label: 'Archive', mountPoint: '/media/archive', totalBytes: 0 },
+      { id: 'archive', name: 'Archive', mountPoint: '/media/archive', totalBytes: 0 },
     ]),
     loadingMounts: ref(false), rootPath: ref('/media/archive'), currentDir: ref('/media/archive/Reports'),
     listing: ref(false), listingError: ref(''),
@@ -179,8 +179,8 @@ it.each([
   expect(renderedSubtitle?.[2].replace(/<!--.*?-->/g, '')).toBe(subtitle)
 })
 
-it('uses the longest containing volume and its alias without matching sibling prefixes', async () => {
-  mock.picker.volumes.value.push({ id: 'nested', displayName: 'Camera', mountPoint: '/media/archive/photos', totalBytes: 0 })
+it('uses the longest containing volume and its name without matching sibling prefixes', async () => {
+  mock.picker.volumes.value.push({ id: 'nested', name: 'Camera', mountPoint: '/media/archive/photos', totalBytes: 0 })
   const { html } = await view(['/media/archive/photos/Trips', '/media/archive/photos-old/Trips'])
   expect(html).toContain('Camera/Trips')
   expect(html).toContain('Archive/photos-old/Trips')

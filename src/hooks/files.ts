@@ -6,17 +6,11 @@ import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { getRemoteClientId } from '@/lib/device/client-id'
 import { isLocalMode } from '@/lib/device/local-mode'
 import type { NativeTarget } from '@/lib/api/native-client'
-import { computed, effectScope, onUnmounted, ref, shallowRef, watch, type Ref } from 'vue'
-import { storeToRefs } from 'pinia'
+import { onUnmounted, ref, shallowRef, type Ref } from 'vue'
 import { createFileTaskGQL, createDirGQL, initMutation, renameFileGQL } from '@/lib/api/mutation'
-import type { Fragment_MountFragment, GqlResultType, GqlVariablesType } from '@/lib/api/graphql/operations'
+import type { GqlResultType, GqlVariablesType } from '@/lib/api/graphql/operations'
 import { canView, enrichFile, isAudio, isImage, isVideo, type IFile } from '@/lib/file'
-import { disksGQL, initQuery, favoriteFoldersGQL } from '@/lib/api/query'
-import { gqlFetch } from '@/lib/api/gql-client'
-import { GqlError } from '@/lib/api/gql-error'
-import { Capability } from '@/lib/data'
-import { hasFeature } from '@/lib/feature'
-import { useTempStore } from '@/stores/temp'
+import { initQuery, favoriteFoldersGQL } from '@/lib/api/query'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
 import { download, downloadAs, encryptUrlParams, getFileId, getFileName, getFileUrl } from '@/lib/api/file'
@@ -25,7 +19,7 @@ import { encodeBase64 } from '@/lib/strutil'
 import { buildQuery, parseQuery, type IFilterField } from '@/lib/search'
 import { arrayRemove } from '@/lib/array'
 import { getProxyUrl } from '@/lib/api/api'
-import type { IApp, IDisk, IFileFilter, IFavoriteFolder, IStorageMount } from '@/lib/interfaces'
+import type { IApp, IFileFilter, IFavoriteFolder, IStorageMount } from '@/lib/interfaces'
 import emitter from '@/plugins/eventbus'
 
 export const useCreateDir = (urlTokenKey: Ref<Uint8Array | null>, items: Ref<IFile[]>) => {
@@ -77,117 +71,54 @@ export const useRename = <T extends Pick<IFile, 'path'> = IFile>(fetch: () => vo
   }
 }
 
-const mountSnapshot = shallowRef<Fragment_MountFragment[]>([])
-const disks = shallowRef<IDisk[]>([])
-const disksLoading = ref(false)
-const disksError = ref('')
-const storageMounts = computed<IStorageMount[]>(() => {
-  const byId = new Map(disks.value.map(disk => [disk.id, disk]))
-  return mountSnapshot.value.map(mount => ({ ...mount, disk: byId.get(mount.diskId) }))
-})
+const storageMounts = shallowRef<IStorageMount[]>([])
 const mountsLoading = ref(true)
 const mountsError = ref('')
 let mountsUsers = 0
-let mountSubscription: ReturnType<typeof subscribeMounts> | undefined
+let stopMounts: (() => void) | undefined
 
-function subscribeMounts(app: Ref<IApp>) {
+function subscribeMounts() {
   mountsLoading.value = true
   mountsError.value = ''
-  const receivedSnapshot = ref(false)
-  const diskRefresh = ref(0)
-  const diskScope = effectScope(true)
-  diskScope.run(() => watch(
-    [
-      () => {
-        if (!receivedSnapshot.value || !hasFeature(Capability.DISK_MANAGER, app.value?.capabilities)) return null
-        return JSON.stringify([...new Set(mountSnapshot.value.map(mount => mount.diskId).filter(Boolean))].sort())
-      },
-      diskRefresh,
-    ],
-    async ([diskIds], _previous, onCleanup) => {
-      if (diskIds === null) {
-        disks.value = []
-        disksError.value = ''
-        disksLoading.value = false
-        return
-      }
-      let active = true
-      onCleanup(() => { active = false })
-      disksLoading.value = true
-      try {
-        const result = await gqlFetch<{ disks: IDisk[] }>(disksGQL, undefined, { fresh: true })
-        if (!active) return
-        disksError.value = result.errors?.[0]?.message ?? ''
-        disks.value = result.data?.disks ?? []
-      } catch (error) {
-        if (!active) return
-        disksError.value = error instanceof GqlError ? error.message : HttpErrorCode.NetworkError
-        disks.value = []
-      } finally {
-        if (active) disksLoading.value = false
-      }
-    },
-    { immediate: true },
-  ))
   function failed() {
     mountsLoading.value = false
     mountsError.value = HttpErrorCode.NetworkError
   }
   const unsubscribe = graphqlSubscriptions.subscribe('mountsChanged', (mounts) => {
-    mountSnapshot.value = mounts
-    receivedSnapshot.value = true
+    storageMounts.value = mounts
     mountsError.value = ''
     mountsLoading.value = false
   }, failed)
   const stopConnection = graphqlSubscriptions.onConnectionChange((connected) => {
-    if (connected === false) {
-      receivedSnapshot.value = false
-      failed()
-    }
+    if (connected === false) failed()
     if (connected === null) {
-      receivedSnapshot.value = false
-      mountSnapshot.value = []
+      storageMounts.value = []
       mountsError.value = ''
       mountsLoading.value = true
     }
   })
-  return {
-    stop() {
-      unsubscribe()
-      stopConnection()
-      diskScope.stop()
-    },
-    refreshDisks() { diskRefresh.value++ },
-  }
+  return () => { unsubscribe(); stopConnection() }
 }
 
 export function useMounts(enabled = true) {
-  const { app } = storeToRefs(useTempStore())
   usePageScope(scope => {
     if (!enabled) return
-    if (mountsUsers++ === 0) mountSubscription = subscribeMounts(app)
+    if (mountsUsers++ === 0) stopMounts = subscribeMounts()
     scope.onDispose(() => {
       if (--mountsUsers > 0) return
-      mountSubscription?.stop()
-      mountSubscription = undefined
-      mountSnapshot.value = []
-      disks.value = []
-      disksError.value = ''
-      disksLoading.value = false
+      stopMounts?.()
+      stopMounts = undefined
+      storageMounts.value = []
     })
   })
   return {
     mounts: storageMounts,
-    disks,
-    disksLoading,
-    disksError,
     loading: mountsLoading,
     error: mountsError,
-    refreshDisks() { mountSubscription?.refreshDisks() },
     refresh() {
-      if (!mountSubscription) return
-      mountSubscription.stop()
-      mountSubscription = subscribeMounts(app)
+      if (!stopMounts) return
+      stopMounts()
+      stopMounts = subscribeMounts()
     },
   }
 }

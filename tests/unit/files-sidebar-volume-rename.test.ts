@@ -24,7 +24,7 @@ afterEach(() => { unmount?.(); vi.clearAllMocks(); vi.unstubAllGlobals() })
 
 it('opens volume rename from its menu and sends the stable volume id', async () => {
   state.mounts = ref([
-    { id: 'volume-fixture', mountPoint: '/media/photos', name: 'Photos', alias: 'Archive', displayName: 'Archive', driveType: 'USB_STORAGE', totalBytes: 0 },
+    { id: 'volume-fixture', mountPoint: '/media/photos', name: 'Archive', driveType: 'USB_STORAGE', totalBytes: 0 },
     { id: 'app-data', mountPoint: '/app/data', driveType: 'APP', totalBytes: 0 },
   ])
   vi.stubGlobal('document', { getElementById: vi.fn(), dispatchEvent: vi.fn() })

@@ -98,7 +98,7 @@ export function useFilesSidebar() {
     if (!mount || mount.driveType === DriveType.APP) return
     openModal(EditValueModal, {
       title: t('name'), placeholder: item.title,
-      value: mount.alias || '', allowEmpty: true, borderless: true,
+      value: mount.name, allowEmpty: true, borderless: true,
       mutation: () => initMutation({ document: setMountAliasGQL }, showActionError),
       getVariables: (value: string) => ({ id: mount.id, alias: value.trim() }),
     })
