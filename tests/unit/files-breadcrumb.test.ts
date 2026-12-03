@@ -28,7 +28,7 @@ it('uses current mount metadata when the route still contains an outdated drive 
   ] as IStorageMount[])
   const { breadcrumbPaths } = useFilesBreadcrumb(filter, ref('/mnt/usb2'), mounts, (key) => key)
   expect(breadcrumbPaths.value).toEqual([{ path: '/mnt/usb2', name: 'Example Drive' }])
-  mounts.value[2].alias = 'Archive'
+  mounts.value[2].displayName = 'Archive'
   expect(breadcrumbPaths.value[0].name).toBe('Archive')
 })
 

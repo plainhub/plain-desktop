@@ -1,16 +1,24 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { effectScope, nextTick } from 'vue'
+import { effectScope, nextTick, ref } from 'vue'
 import type { IStorageMount } from '@/lib/interfaces'
 
-const query = vi.hoisted(() => ({ mounts: null as any, files: null as any, loading: null as any, fetch: vi.fn(), refetch: vi.fn() }))
+const query = vi.hoisted(() => ({ files: null as any, loading: null as any, fetch: vi.fn() }))
+const subscribe = vi.fn()
+const retry = vi.fn()
+const mountSnapshot = ref<IStorageMount[]>([])
+const mountsLoading = ref(true)
+const mountsError = ref('')
+vi.mock('@/hooks/files', () => ({ useMounts: (enabled: boolean) => {
+  subscribe(enabled)
+  return { mounts: mountSnapshot, loading: mountsLoading, error: mountsError, refresh: retry }
+} }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/lib/api/file', () => ({ getFileName: (path: string) => path.split('/').pop() }))
 vi.mock('@/lib/api/query', async () => {
   const { ref } = await import('vue')
   return {
-    mountsGQL: 'mounts', directoryEntriesGQL: 'directoryEntries',
-    initQuery: (options: unknown) => { query.mounts = options; return { refetch: query.refetch } },
+    directoryEntriesGQL: 'directoryEntries',
     initLazyQuery: (options: unknown) => {
       query.files = options
       query.loading = ref(false)
@@ -28,16 +36,19 @@ const mounts = [
 let scope: ReturnType<typeof effectScope>
 beforeEach(() => {
   vi.clearAllMocks()
+  mountSnapshot.value = []
+  mountsLoading.value = true
+  mountsError.value = ''
   scope = effectScope()
   query.fetch.mockImplementation(async () => { query.loading.value = true })
 })
 afterEach(() => scope.stop())
 function create(initialPath = '', volume?: DirectoryPickerVolume) { return scope.run(() => useDirectoryPicker(initialPath, volume))! }
-async function loadMounts() { query.mounts.handle({ mounts }, ''); await nextTick() }
+async function loadMounts(snapshot = mounts) { mountSnapshot.value = snapshot; mountsLoading.value = false; await nextTick() }
 
 it('opens a specified volume directly without loading the volume list and stays inside its root', async () => {
   const picker = create('/media/archive/Reports', { mountPoint: '/media/archive', name: 'Archive' })
-  expect(query.mounts.enabled()).toBe(false)
+  expect(subscribe).toHaveBeenCalledExactlyOnceWith(false)
   expect(picker.loadingMounts.value).toBe(false)
   expect(picker.rootPath.value).toBe('/media/archive')
   expect(picker.currentDir.value).toBe('/media/archive/Reports')
@@ -46,7 +57,7 @@ it('opens a specified volume directly without loading the volume list and stays 
   expect(picker.currentDir.value).toBe('/media/archive')
   picker.selectDirectory('/media/archive-old/Reports')
   expect(picker.currentDir.value).toBe('/media/archive')
-  expect(query.refetch).not.toHaveBeenCalled()
+  expect(retry).not.toHaveBeenCalled()
 })
 
 it('loads the root directory after initial mount selection even though the displayed path was already root', async () => {
@@ -98,10 +109,22 @@ it('preserves the user-selected directory when volume names refresh instead of r
   const picker = create('/media/archive/Reports')
   await loadMounts()
   picker.selectDirectory('/media/archive/photos/Trips')
-  query.mounts.handle({ mounts: mounts.map(volume => ({ ...volume, label: 'Updated disk label' })) }, '')
+  mountSnapshot.value = mounts.map(volume => ({ ...volume, displayName: 'Updated display name' }))
   expect(picker.rootPath.value).toBe('/media/archive/photos')
   expect(picker.currentDir.value).toBe('/media/archive/photos/Trips')
-  expect(picker.volumes.value.every(volume => volume.label === 'Updated disk label')).toBe(true)
+  expect(picker.volumes.value.every(volume => volume.displayName === 'Updated display name')).toBe(true)
+})
+
+it('switches away from a removed root and clears the selection when all mounts are removed', async () => {
+  const picker = create('/media/archive/Reports')
+  await loadMounts()
+  expect(picker.currentDir.value).toBe('/media/archive/Reports')
+  await loadMounts([mounts[0]])
+  expect(picker.currentDir.value).toBe('/')
+  query.files.handle({ files: [{ path: '/Users', isDir: true }] }, '')
+  await loadMounts([])
+  expect(picker.rootPath.value).toBe('')
+  expect(picker.dirItems.value).toEqual([])
 })
 
 it('keeps failed listings distinct from selectable empty folders and retries the same directory', async () => {
@@ -121,24 +144,25 @@ it('keeps failed listings distinct from selectable empty folders and retries the
 
 it('retries mount loading before requesting directories after a mount failure', async () => {
   const picker = create()
-  query.mounts.handle(undefined, 'NETWORK_ERROR')
+  mountsLoading.value = false
+  mountsError.value = 'NETWORK_ERROR'
+  retry.mockImplementationOnce(() => { mountsLoading.value = true })
   expect(picker.loadingMounts.value).toBe(false)
   expect(picker.listingError.value).toBe('NETWORK_ERROR')
   await picker.reload()
   expect(picker.loadingMounts.value).toBe(true)
-  expect(query.refetch).toHaveBeenCalledOnce()
+  expect(retry).toHaveBeenCalledOnce()
   expect(query.fetch).not.toHaveBeenCalled()
 })
 
 it('opens the correct Windows volume in drive-letter paths from native mounts and listings', async () => {
   const picker = create('d:\\Projects\\Photos')
-  query.mounts.handle({ mounts: [
+  await loadMounts([
     { id: 'system', mountPoint: 'C:\\', name: 'System' },
     { id: 'data', mountPoint: 'D:\\', name: 'Data' },
     { id: 'archive', mountPoint: 'E:\\', name: 'Archive' },
     { id: 'nested', mountPoint: 'D:\\Projects\\', name: 'Projects' },
-  ] }, '')
-  await nextTick()
+  ] as IStorageMount[])
   expect(picker.rootPath.value).toBe('D:/Projects')
   expect(query.files.variables().root).toBe('D:/Projects/Photos')
   query.files.handle({ files: [{ path: 'd:\\Projects\\Photos\\Album', isDir: true }] }, '')
@@ -163,12 +187,11 @@ it('keeps the current folder when a constrained Windows picker receives another 
 
 it('uses the same mounted volume order for selection as the other storage views', async () => {
   const picker = create()
-  query.mounts.handle({ mounts: [
+  await loadMounts([
     { id: 'usb', mountPoint: '/aaa', name: 'USB', driveType: 'USB_STORAGE' },
     { id: 'root', mountPoint: '/', name: 'System disk', driveType: 'SDCARD' },
     { id: 'internal', mountPoint: '/zzz', name: 'Internal', driveType: 'INTERNAL_STORAGE' },
-  ] }, '')
-  await nextTick()
+  ] as IStorageMount[])
   expect(picker.volumes.value.map((mount) => mount.id)).toEqual(['root', 'internal', 'usb'])
   expect(picker.rootPath.value).toBe('/')
 })

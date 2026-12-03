@@ -1,5 +1,3 @@
-import { mountFragment } from './fragments.ts'
-
 export type HomeStatKey =
   | 'audios'
   | 'images'
@@ -25,16 +23,12 @@ export const HOME_STATS_COUNT_FIELDS: Record<HomeStatKey, string> = {
   contacts: 'contactCount(query: "")',
 }
 
-export function homeStatsGQL(countKeys: readonly HomeStatKey[] = []): string {
+export function homeStatsGQL(countKeys: readonly HomeStatKey[]): string {
   const fields = countKeys.map((key) => HOME_STATS_COUNT_FIELDS[key]).join('\n    ')
   const variables = fields.includes('$mediaQuery') ? '($mediaQuery: String!)' : ''
   return `
   query homeStats${variables} {
     ${fields}
-    mounts {
-      ...MountFragment
-    }
   }
-  ${mountFragment}
 `
 }

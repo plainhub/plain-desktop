@@ -1,24 +1,27 @@
 import { computed, ref, watch } from 'vue'
 import toast from '@/components/toaster'
 import { useI18n } from 'vue-i18n'
-import { directoryEntriesGQL, initLazyQuery, initQuery, mountsGQL } from '@/lib/api/query'
+import { directoryEntriesGQL, initLazyQuery } from '@/lib/api/query'
 import type { IStorageMount } from '@/lib/interfaces'
 import type { IFile } from '@/lib/file'
 import { getFileName } from '@/lib/api/file'
 import { sortMounts } from '@/lib/storage'
-import { directoryWithinRoot, findDirectoryVolume, normalizeDirectoryPath } from '@/lib/directory-picker-path'
+import { directoryPathKey, directoryWithinRoot, findDirectoryVolume, normalizeDirectoryPath } from '@/lib/directory-picker-path'
+import { useMounts } from '@/hooks/files'
 
 export type DirectoryPickerVolume = Pick<IStorageMount, 'mountPoint' | 'name'>
 
 export function useDirectoryPicker(initialPath: string, volume?: DirectoryPickerVolume) {
   const { t } = useI18n()
 
-  const volumes = ref<IStorageMount[]>([])
-  const loadingMounts = ref(!volume)
+  const { mounts, loading, error: mountsError, refresh: refreshMounts } = useMounts(!volume)
+  const volumes = computed(() => volume ? [] : sortMounts(mounts.value))
+  const loadingMounts = computed(() => !volume && loading.value)
   const rootPath = ref(normalizeDirectoryPath(volume?.mountPoint ?? ''))
   const selectedPath = ref('')
   const dirItems = ref<Pick<IFile, 'path' | 'isDir' | 'isSystem'>[]>([])
-  const listingError = ref('')
+  const directoryError = ref('')
+  const listingError = computed(() => directoryError.value || (!volume && mountsError.value) || '')
 
   const firstPath = normalizeDirectoryPath(initialPath)
   const currentDir = computed(() => selectedPath.value || rootPath.value || '/')
@@ -46,26 +49,27 @@ export function useDirectoryPicker(initialPath: string, volume?: DirectoryPicker
 
   function dirName(path: string) { return getFileName(path) || path }
 
-  const { refetch: fetchMounts } = initQuery<{ mounts: IStorageMount[] }>({
-    document: mountsGQL,
-    enabled: () => !volume,
-    handle: (data, error) => {
-      loadingMounts.value = false
-      listingError.value = error
-      if (error) return
-      volumes.value = sortMounts(data?.mounts ?? [])
-      if (!rootPath.value) {
-        selectRoot(volumes.value[0]?.mountPoint || '/')
-        if (firstPath) selectDirectory(firstPath)
-      }
-    },
-  })
+  watch([volumes, loadingMounts, mountsError], ([current, pending, error]) => {
+    if (volume || pending || error) return
+    const previousRoot = rootPath.value
+    if (current.some(mount => directoryPathKey(mount.mountPoint) === directoryPathKey(previousRoot))) return
+    if (current.length) {
+      selectRoot(current[0].mountPoint)
+      if (!previousRoot && firstPath) selectDirectory(firstPath)
+    } else {
+      rootPath.value = ''
+      selectedPath.value = ''
+      dirItems.value = []
+      directoryError.value = ''
+    }
+  }, { immediate: true })
 
   const { loading: listing, fetch: fetchDirs } = initLazyQuery<{ files: Pick<IFile, 'path' | 'isDir' | 'isSystem'>[] }>({
     document: directoryEntriesGQL,
     variables: () => ({ root: currentDir.value, offset: 0, limit: 10000, query: '', sortBy: 'NAME_ASC' }),
     handle: (data, error) => {
-      listingError.value = error
+      if (!rootPath.value) return
+      directoryError.value = error
       if (error) { dirItems.value = []; return }
       dirItems.value = (data?.files ?? []).filter((f) => f.isDir).map((f) => ({ ...f, path: normalizeDirectoryPath(f.path) }))
     },
@@ -73,10 +77,9 @@ export function useDirectoryPicker(initialPath: string, volume?: DirectoryPicker
 
   function reload() {
     dirItems.value = []
-    listingError.value = ''
+    directoryError.value = ''
+    if (!volume && mountsError.value) refreshMounts()
     if (rootPath.value) return fetchDirs(undefined, { latest: true })
-    loadingMounts.value = true
-    return fetchMounts()
   }
 
   if (volume && firstPath) selectDirectory(firstPath)

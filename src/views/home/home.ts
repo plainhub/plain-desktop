@@ -1,14 +1,16 @@
 import { showActionError } from '@/hooks/show-action-error'
+import { useMounts } from '@/hooks/files'
+import { usePageScope } from '@/hooks/page-scope'
 import { rebuildFileIndexGQL } from '@/lib/api/file-index'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
-import { ref, computed, watch, onActivated, onDeactivated, onUnmounted } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { useTempStore } from '@/stores/temp'
 import { storeToRefs } from 'pinia'
 import { useMainStore } from '@/stores/main'
 import { callGQL, initMutation, pauseFileIndexGQL, resumeFileIndexGQL, stopFileIndexGQL } from '@/lib/api/mutation'
 import { homeStatsGQL, simsGQL, initQuery, fileIndexScanProgressGQL, type HomeStatKey } from '@/lib/api/query'
 import { Capability } from '@/lib/data'
-import type { IHomeStats, IStorageMount, IContact, ISim, IFileIndexScanProgress } from '@/lib/interfaces'
+import type { IHomeStats, IContact, ISim, IFileIndexScanProgress } from '@/lib/interfaces'
 import { useContactPicker } from '@/hooks/contact-picker'
 
 // Stat keys whose domain needs a declared capability; the rest are media
@@ -24,12 +26,22 @@ const ALL_HOME_STAT_KEYS: HomeStatKey[] = ['audios', 'images', 'videos', 'docs',
 export function useHomeData() {
   const tempStore = useTempStore()
   const { counter, app: appState } = storeToRefs(tempStore)
-  const mounts = ref<IStorageMount[]>([])
+  const { mounts, loading: mountsLoading, error: mountsError } = useMounts()
+  const storage = computed(() => {
+    if (mountsLoading.value || (mountsError.value && !mounts.value.length)) return
+    let total = 0
+    let free = 0
+    for (const mount of mounts.value) {
+      if ((mount.totalBytes ?? 0) <= 0) continue
+      total += mount.totalBytes
+      free += mount.freeBytes ?? 0
+    }
+    return { total, free }
+  })
 
   const { refetch } = initQuery({
     handle: (data: IHomeStats, error: string) => {
       if (!error && data) {
-        mounts.value = data.mounts ?? []
         if (data.smsCount !== undefined) counter.value.messages = data.smsCount
         if (data.contactCount !== undefined) counter.value.contacts = data.contactCount
         if (data.callCount !== undefined) counter.value.calls = data.callCount
@@ -40,38 +52,29 @@ export function useHomeData() {
         if (data.noteCount !== undefined) counter.value.notes = data.noteCount
         if (data.docCount !== undefined) counter.value.docs = data.docCount
         if (data.feedEntryCount !== undefined) counter.value.feedEntries = data.feedEntryCount
-        const vols = (data.mounts ?? []).filter((m) => (m.totalBytes ?? 0) > 0)
-        counter.value.total = vols.reduce((sum, it) => sum + (it.totalBytes ?? 0), 0)
-        counter.value.free = vols.reduce((sum, it) => sum + (it.freeBytes ?? 0), 0)
       }
     },
     document: () => {
       const capabilities = appState.value?.capabilities
-      // mounts-only probe until the app query resolves the feature list
-      const keys = capabilities
-        ? ALL_HOME_STAT_KEYS.filter((k) => {
-            const capability = STAT_CAPABILITY[k]
-            return !capability || capabilities.includes(capability)
-          })
-        : []
+      const keys = ALL_HOME_STAT_KEYS.filter((key) => {
+        const capability = STAT_CAPABILITY[key]
+        return !capability || capabilities?.includes(capability)
+      })
       return homeStatsGQL(keys)
     },
-    variables: () => ({ mediaQuery: '' }),
+    variables: { mediaQuery: '' },
   })
 
-  let active = true
-  onDeactivated(() => { active = false })
-  onActivated(() => {
-    if (active) return
-    active = true
-    void refetch(undefined, true)
+  let initialized = false
+  usePageScope(scope => {
+    scope.onDispose(graphqlSubscriptions.subscribe('fileIndexScanProgressUpdated', (progress) => {
+      if (scope.active && progress.state === 'IDLE') return refetch(undefined, true)
+    }))
+    if (initialized) void refetch(undefined, true)
+    initialized = true
   })
-  const stopScanProgress = graphqlSubscriptions.subscribe('fileIndexScanProgressUpdated', (progress) => {
-    if (active && progress.state === 'IDLE') return refetch(undefined, true)
-  })
-  onUnmounted(stopScanProgress)
 
-  return { mounts }
+  return { mounts, storage }
 }
 
 export function usePhoneAction() {

@@ -22,7 +22,6 @@ interface UseFilesActionsOptions {
   urlTokenKey: Ref<Uint8Array | null>
   t: (key: string, args?: any) => string
   fetch: () => void
-  refetchMounts: () => void
   copy: (ids: string[]) => void
   cut: (ids: string[]) => void
   paste: (dir: string) => void
@@ -41,7 +40,7 @@ interface UseFilesActionsOptions {
 export function useFilesActions(opts: UseFilesActionsOptions) {
   const {
     items, total, selectedIds, clearSelection, filter, rootDir, urlTokenKey,
-    t, fetch, refetchMounts, copy, cut, paste,
+    t, fetch, copy, cut, paste,
     downloadFile, downloadDir, downloadFiles,
     createPath, createVariables, createMutation,
     renameItem, renameMutation, renameVariables, renameDone,
@@ -63,7 +62,6 @@ export function useFilesActions(opts: UseFilesActionsOptions) {
       items.value = remaining
       total.value -= removed
     }
-    refetchMounts()
   }
 
   const getSelectedItems = () => {
@@ -96,7 +94,7 @@ export function useFilesActions(opts: UseFilesActionsOptions) {
   }
 
   const { mutate: trashFiles } = initMutation({ document: trashFilesGQL }, showActionError)
-  const { trashingIds, collapsingIds, bulkTrashing, isTrashing, startTrash } = useFilesTrash({ t, mutate: trashFiles, onDeleted, refresh: () => { fetch(); refetchMounts() } })
+  const { trashingIds, collapsingIds, bulkTrashing, isTrashing, startTrash } = useFilesTrash({ t, mutate: trashFiles, onDeleted, refresh: fetch })
 
   const trashItems = () => {
     if (bulkTrashing.value || isZipPath(filter.parent)) return

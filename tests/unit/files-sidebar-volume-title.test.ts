@@ -24,7 +24,7 @@ it('uses live volume names in sidebar links and favorite paths instead of USB nu
     expect(sidebar.favoriteLinks.value[0].title).toBe('Example Drive/Trips')
     state.mounts.value[0].label = 'Photos'
     expect(sidebar.volumeLinks.value[0].title).toBe('Photos')
-    state.mounts.value[0].alias = 'Archive'
+    state.mounts.value[0].displayName = 'Archive'
     expect(sidebar.volumeLinks.value[0].title).toBe('Archive')
     expect(sidebar.favoriteLinks.value[0].title).toBe('Archive/Trips')
   } finally { scope.stop() }

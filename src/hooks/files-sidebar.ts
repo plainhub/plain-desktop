@@ -32,7 +32,7 @@ export interface LinkItem {
 export function useFilesSidebar() {
   const mainStore = useMainStore()
   const { t } = useI18n()
-  const { mounts, refetch: refetchMounts } = useMounts()
+  const { mounts } = useMounts()
   const { favoriteFolders } = useFavoriteFolders()
   const { parseQ } = useSearch()
 
@@ -99,11 +99,7 @@ export function useFilesSidebar() {
     openModal(EditValueModal, {
       title: t('name'), placeholder: item.title,
       value: mount.alias || '', allowEmpty: true, borderless: true,
-      mutation: () => {
-        const mutation = initMutation({ document: setMountAliasGQL }, showActionError)
-        mutation.onDone(() => refetchMounts())
-        return mutation
-      },
+      mutation: () => initMutation({ document: setMountAliasGQL }, showActionError),
       getVariables: (value: string) => ({ id: mount.id, alias: value.trim() }),
     })
   }

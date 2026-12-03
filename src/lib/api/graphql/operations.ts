@@ -390,6 +390,7 @@ export interface Fragment_MountFragment {
   freeBytes: number
   remote: boolean
   alias: string
+  displayName: string
   driveType: 'INTERNAL_STORAGE' | 'SDCARD' | 'USB_STORAGE' | 'APP'
   diskId: string
   label: string
@@ -1763,7 +1764,6 @@ export interface GqlOperations {
       smsCount: number
       callCount: number
       contactCount: number
-      mounts: Array<Fragment_MountFragment>
     }
     variables: {
       mediaQuery: string
@@ -2164,9 +2164,9 @@ export interface GqlOperations {
     }
     variables: undefined
   }
-  mountsGQL: {
+  mountsChangedSubscription: {
     result: {
-      mounts: Array<Fragment_MountFragment>
+      mountsChanged: Array<Fragment_MountFragment>
     }
     variables: undefined
   }

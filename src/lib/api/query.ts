@@ -31,7 +31,6 @@ import {
   bookmarkFragment,
   bookmarkGroupFragment,
   docFragment,
-  mountFragment,
 } from './fragments'
 
 // --- Query Wrappers ---
@@ -480,15 +479,6 @@ export const recentFilesGQL = `
     }
   }
   ${fileFragment}
-`
-
-export const mountsGQL = `
-  query {
-    mounts {
-      ...MountFragment
-    }
-  }
-  ${mountFragment}
 `
 
 export const disksGQL = `

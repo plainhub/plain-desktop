@@ -180,7 +180,7 @@ it.each([
 })
 
 it('uses the longest containing volume and its alias without matching sibling prefixes', async () => {
-  mock.picker.volumes.value.push({ id: 'nested', alias: 'Camera', mountPoint: '/media/archive/photos', totalBytes: 0 })
+  mock.picker.volumes.value.push({ id: 'nested', displayName: 'Camera', mountPoint: '/media/archive/photos', totalBytes: 0 })
   const { html } = await view(['/media/archive/photos/Trips', '/media/archive/photos-old/Trips'])
   expect(html).toContain('Camera/Trips')
   expect(html).toContain('Archive/photos-old/Trips')

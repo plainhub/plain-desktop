@@ -10,6 +10,7 @@ export const mountFragment = `
     freeBytes
     remote
     alias
+    displayName
     driveType
     diskId
     label

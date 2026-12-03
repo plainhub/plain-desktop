@@ -5,20 +5,24 @@ import { renderView } from '../helpers/vue-node-renderer'
 const state = vi.hoisted(() => ({
   query: undefined as any,
   progress: undefined as any,
+  mountsChanged: undefined as any,
   refetch: vi.fn(),
   stop: vi.fn(),
   store: undefined as any,
 }))
-vi.mock('@/lib/api/query', () => ({
-  homeStatsGQL: vi.fn(), simsGQL: '', fileIndexScanProgressGQL: '',
+vi.mock('@/lib/api/query', async () => ({
+  homeStatsGQL: (await import('@/lib/api/home-stats')).homeStatsGQL,
+  simsGQL: '', fileIndexScanProgressGQL: '',
   initQuery: (query: unknown) => { state.query = query; return { refetch: state.refetch } },
 }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {
   subscribe: (field: string, callback: unknown) => {
+    if (field === 'mountsChanged') { state.mountsChanged = callback; return vi.fn() }
     expect(field).toBe('fileIndexScanProgressUpdated')
     state.progress = callback
     return state.stop
   },
+  onConnectionChange: () => vi.fn(),
 } }))
 vi.mock('@/lib/api/file-index', () => ({ rebuildFileIndexGQL: '' }))
 vi.mock('@/lib/api/mutation', () => ({
@@ -36,7 +40,8 @@ let unmount: () => void
 let home: ReturnType<typeof useHomeData>
 beforeEach(() => {
   vi.clearAllMocks()
-  state.store = reactive({ counter: { images: 0, docs: 0, total: 0, free: 0 }, app: { capabilities: ['MEDIA_SCAN'] } })
+  state.mountsChanged = undefined
+  state.store = reactive({ counter: { images: 0, docs: 0 }, app: { capabilities: ['MEDIA_SCAN'] } })
   const renderer = createRenderer<any, any>({
     insert: vi.fn(), remove: vi.fn(), createElement: () => ({}), createText: () => ({}), createComment: () => ({}),
     setText: vi.fn(), setElementText: vi.fn(), parentNode: () => null, nextSibling: () => null, patchProp: vi.fn(),
@@ -47,23 +52,41 @@ beforeEach(() => {
 })
 afterEach(() => unmount())
 
-it('refreshes Home counts and storage from a fresh read when indexing completes', async () => {
+it('applies pushed storage independently of the scan-triggered counts refresh', async () => {
   const mounts = [{ mountPoint: '/', totalBytes: 1000, freeBytes: 400 }]
-  state.refetch.mockImplementationOnce(() => state.query.handle({ imageCount: 12, docCount: 3, mounts }, ''))
+  expect(state.mountsChanged).toBeTypeOf('function')
+  state.mountsChanged(mounts)
+  expect(state.refetch).not.toHaveBeenCalled()
+  expect(home.storage.value).toEqual({ total: 1000, free: 400 })
+  state.refetch.mockImplementationOnce(() => state.query.handle({ imageCount: 12, docCount: 3 }, ''))
   await state.progress({ state: 'IDLE', indexed: 15, total: 15 })
   expect(state.refetch).toHaveBeenCalledExactlyOnceWith(undefined, true)
-  expect(state.store.counter).toMatchObject({ images: 12, docs: 3, total: 1000, free: 400 })
+  expect(state.store.counter).toMatchObject({ images: 12, docs: 3 })
   expect(home.mounts.value).toEqual(mounts)
+  state.mountsChanged([])
+  expect(home.mounts.value).toEqual([])
+  expect(home.storage.value).toEqual({ total: 0, free: 0 })
 })
 
 it('keeps the last home snapshot silently when a background refresh fails', async () => {
   const mounts = [{ mountPoint: '/', totalBytes: 1000, freeBytes: 400 }]
-  state.query.handle({ imageCount: 12, mounts }, '')
+  state.mountsChanged(mounts)
+  state.query.handle({ imageCount: 12 }, '')
   state.refetch.mockImplementationOnce(() => state.query.handle(null, 'Permission denied'))
   await state.progress({ state: 'IDLE' })
   expect(home.mounts.value).toEqual(mounts)
   expect(state.store.counter.images).toBe(12)
   expect((await import('@/components/toaster')).default).not.toHaveBeenCalled()
+})
+
+it('keeps optional counts gated by capabilities when the device is still loading', () => {
+  state.store.app.capabilities = undefined
+  const initial = state.query.document()
+  expect(initial).toContain('imageCount')
+  expect(initial).not.toMatch(/mounts|packageCount|smsCount|callCount|contactCount/)
+  state.store.app.capabilities = ['PACKAGES', 'TELEPHONY']
+  expect(state.query.document()).toMatch(/packageCount/)
+  expect(state.query.document()).toMatch(/smsCount/)
 })
 
 it.each(['RUNNING', 'PAUSED', 'STOPPED', 'FAILED'])('does not refresh on %s progress', async (scanState) => {

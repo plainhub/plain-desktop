@@ -5,8 +5,8 @@
         <template #icon>
           <component :is="item.icon" />
         </template>
-        <div v-if="item.showStorageInfo && counter.total >= 0" class="storage-info">
-          {{ $t('storage_free_total', { free: formatFileSize(counter.free), total: formatFileSize(counter.total) }) }}
+        <div v-if="item.showStorageInfo && storage" class="storage-info">
+          {{ $t('storage_free_total', { free: formatFileSize(storage.free), total: formatFileSize(storage.total) }) }}
         </div>
       </FeatureCard>
 
@@ -35,10 +35,10 @@ import { isLocalMode } from '@/lib/device/local-mode'
 import { Capability } from '@/lib/data'
 import { hasFeature } from '@/lib/feature'
 
-const { app, counter } = storeToRefs(useTempStore())
+const { app } = storeToRefs(useTempStore())
 const showHttpServer = computed(() => isLocalMode() || hasFeature(Capability.HTTP_SERVER, app.value.capabilities))
 
-const { mounts } = useHomeData()
+const { mounts, storage } = useHomeData()
 
 const filesPath = computed(() => {
   const internalRoot = mounts.value.find((m) => m.driveType === DriveType.INTERNAL_STORAGE)?.mountPoint || ''

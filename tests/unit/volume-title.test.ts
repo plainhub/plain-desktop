@@ -9,9 +9,9 @@ const volume = { mountPoint: '/mnt/usb2', name: 'usb2', driveType: 'USB_STORAGE'
 it('uses the disk model when there is no volume label', () => {
   expect(getStorageVolumeTitle(volume, t)).toBe('Example Drive')
 })
-it('prefers the volume label and then the user alias', () => {
+it('prefers the display name from Core and uses the volume label as a fallback', () => {
   expect(getStorageVolumeTitle({ ...volume, label: ' Photos ' }, t)).toBe('Photos')
-  expect(getStorageVolumeTitle({ ...volume, label: 'Photos', alias: ' Archive ' }, t)).toBe('Archive')
+  expect(getStorageVolumeTitle({ ...volume, label: 'Photos', displayName: 'Archive' }, t)).toBe('Archive')
 })
 it('preserves platform volume names and the unnamed root title', () => {
   expect(getStorageVolumeTitle({ ...volume, diskModel: '', name: 'External Media' }, t)).toBe('External Media')
@@ -29,5 +29,5 @@ it('uses the system volume name for the root drive', () => {
 })
 
 it('keeps App Data localized even when its disk has a custom label or alias', () => {
-  expect(getStorageVolumeTitle({ ...volume, driveType: 'APP', label: 'Disk label', alias: 'Archive' }, t)).toBe('app_data')
+  expect(getStorageVolumeTitle({ ...volume, driveType: 'APP', label: 'Disk label', displayName: 'Archive' }, t)).toBe('app_data')
 })

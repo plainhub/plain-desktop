@@ -19,7 +19,7 @@ it('fetches changed file routes only when their keyed page activates', async () 
     setup() {
       useFilesEvents({
         isActive: ref(false), fileSortBy: sort, routeFullPath: () => route.value, applyRouteQuery, fetch,
-        refetchMounts: vi.fn(), refreshing: ref(false), sorting: ref(false), onDeleted: vi.fn(),
+        refreshing: ref(false), sorting: ref(false), onDeleted: vi.fn(),
         pageKeyDown: vi.fn(), pageKeyUp: vi.fn(), parentDir: () => '/owned',
       })
       return () => null

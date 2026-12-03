@@ -5,8 +5,7 @@ export type TranslateFn = (key: string, params?: Record<string, any>) => string
 
 export function getStorageVolumeTitle(v: IStorageMount, t: TranslateFn): string {
   if (v.driveType === DriveType.APP) return t('app_data')
-  const alias = String(v.alias ?? '').trim()
-  if (alias) return alias
+  if (v.displayName) return v.displayName
   const mountPoint = String(v?.mountPoint ?? '').trim()
   const path = String(v?.path ?? '').trim()
   const label = String(v?.label ?? '').trim()

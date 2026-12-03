@@ -24,7 +24,7 @@ vi.mock('@/hooks/files', async () => {
   return {
     useCreateDir: () => ({ createPath: ref(''), createVariables: fn(), createMutation: fn() }),
     useRename: () => ({ renameItem: ref(), renameDone: fn(), renameMutation: fn(), renameVariables: fn() }),
-    useMounts: () => ({ mounts: ref([]), refetch: fn() }),
+    useMounts: () => ({ mounts: ref([]) }),
     useDownload: () => ({ downloadFile: fn(), downloadFileAs: fn(), downloadDir: fn(), downloadFiles: fn() }),
     useView: () => ({ view: fn() }),
     useCopyPaste: () => ({ loading: ref(false), canPaste: () => false, copy: fn(), cut: fn(), paste: fn() }),

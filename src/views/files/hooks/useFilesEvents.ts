@@ -12,7 +12,6 @@ interface UseFilesEventsOptions {
   routeFullPath: () => string | null
   applyRouteQuery: () => void
   fetch: (vars?: Record<string, any>, options?: { latest?: boolean }) => void
-  refetchMounts: () => void
   refreshing: Ref<boolean>
   sorting: Ref<boolean>
   onDeleted: (files: IFile[]) => void
@@ -29,7 +28,7 @@ function isUnderDir(path: string, parent: string) {
 
 export function useFilesEvents(opts: UseFilesEventsOptions) {
   const {
-    isActive, fileSortBy, routeFullPath, applyRouteQuery, fetch, refetchMounts,
+    isActive, fileSortBy, routeFullPath, applyRouteQuery, fetch,
     refreshing, sorting, onDeleted, pageKeyDown, pageKeyUp, parentDir,
   } = opts
 
@@ -37,7 +36,6 @@ export function useFilesEvents(opts: UseFilesEventsOptions) {
   // uploads — coalesce into a rare refresh and drop stale responses.
   const uploadRefresh = createRefreshScheduler(() => {
     fetch(undefined, { latest: true })
-    refetchMounts()
   })
   const uploadTaskDoneHandler = (r: IUploadItem) => {
     if (r.status === 'done' && isUnderDir(r.dir, parentDir())) uploadRefresh.schedule()

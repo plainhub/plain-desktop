@@ -124,7 +124,7 @@ watch(systemExpanded, clearSelection)
 const { dropping, fileDragEnter, fileDragLeave, dropFiles } = useDragDropUpload(uploads)
 const { createPath, createVariables, createMutation } = useCreateDir(urlTokenKey, items)
 const { renameItem, renameDone, renameMutation, renameVariables } = useRename(() => { fetch() })
-const { mounts, refetch: refetchMounts } = useMounts()
+const { mounts } = useMounts()
 const { downloadFile, downloadFileAs, downloadDir, downloadFiles } = useDownload(urlTokenKey)
 const { open: openMedia } = useOpenMedia()
 const { view } = useView(sources, (s: ISource[], index: number) => {
@@ -132,7 +132,7 @@ const { view } = useView(sources, (s: ISource[], index: number) => {
   if (!target) return
   openMedia(index, s)
 })
-const { loading: pasting, canPaste, copy, cut, paste } = useCopyPaste(items, isCut, selectedFiles, fetch, refetchMounts)
+const { loading: pasting, canPaste, copy, cut, paste } = useCopyPaste(items, isCut, selectedFiles, fetch)
 const { input: fileInput, upload: uploadFiles, uploadChanged } = useFileUpload(uploads)
 const { input: dirFileInput, upload: uploadDir, uploadChanged: dirUploadChanged } = useFileUpload(uploads)
 
@@ -174,7 +174,7 @@ const {
   addToFavoritesClick, onDeleted,
 } = useFilesActions({
   items, total: totalRef, selectedIds, clearSelection, filter, rootDir, urlTokenKey, t,
-  fetch, refetchMounts, copy, cut, paste, downloadFile, downloadDir, downloadFiles,
+  fetch, copy, cut, paste, downloadFile, downloadDir, downloadFiles,
   createPath, createVariables, createMutation, renameItem, renameMutation, renameVariables, renameDone,
 })
 
@@ -183,7 +183,7 @@ const { keyDown: pageKeyDown, keyUp: pageKeyUp } = useFilesKeyEvents(selectAll, 
 
 // --- Events & lifecycle ---
 useFilesEvents({
-  isActive, fileSortBy, routeFullPath: () => route.path === '/files' ? route.fullPath : null, applyRouteQuery, fetch, refetchMounts,
+  isActive, fileSortBy, routeFullPath: () => route.path === '/files' ? route.fullPath : null, applyRouteQuery, fetch,
   refreshing, sorting, onDeleted, pageKeyDown, pageKeyUp, parentDir: () => filter.parent,
 })
 

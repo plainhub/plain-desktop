@@ -55,8 +55,6 @@ export interface IDataCounter {
   docExtGroups: IDocExtGroup[]
   feedEntries: number
   feedEntriesToday: number
-  total: number
-  free: number
 }
 
 // data will be lost when page refreshed, or the data use different way to store data
@@ -101,8 +99,6 @@ export const useTempStore = defineCrossWindowStore<'temp', TempState>('temp', {
         docExtGroups: [],
         feedEntries: -1,
         feedEntriesToday: -1,
-        total: -1,
-        free: -1,
       },
       feedsSyncing: false,
     }) as TempState,

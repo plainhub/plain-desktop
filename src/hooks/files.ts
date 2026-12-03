@@ -1,5 +1,8 @@
 import { showActionError } from '@/hooks/show-action-error'
+import { usePageScope } from '@/hooks/page-scope'
 import { FileAction } from '@/lib/api/file-action'
+import { HttpErrorCode } from '@/lib/api/http-error-code'
+import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { getRemoteClientId } from '@/lib/device/client-id'
 import { isLocalMode } from '@/lib/device/local-mode'
 import type { NativeTarget } from '@/lib/api/native-client'
@@ -7,7 +10,7 @@ import { onUnmounted, ref, shallowRef, type Ref } from 'vue'
 import { createFileTaskGQL, createDirGQL, initMutation, renameFileGQL } from '@/lib/api/mutation'
 import type { GqlResultType, GqlVariablesType } from '@/lib/api/graphql/operations'
 import { canView, enrichFile, isAudio, isImage, isVideo, type IFile } from '@/lib/file'
-import { initQuery, favoriteFoldersGQL, mountsGQL } from '@/lib/api/query'
+import { initQuery, favoriteFoldersGQL } from '@/lib/api/query'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
 import { download, downloadAs, encryptUrlParams, getFileId, getFileName, getFileUrl } from '@/lib/api/file'
@@ -68,25 +71,56 @@ export const useRename = <T extends Pick<IFile, 'path'> = IFile>(fetch: () => vo
   }
 }
 
-// Module singleton: every surface (files view, sidebar, media upload
-// defaults) shares one `mounts` query and one reactive list.
-const storageMounts = ref<IStorageMount[]>([])
-let mountsRefetch: (() => void) | undefined
+const storageMounts = shallowRef<IStorageMount[]>([])
+const mountsLoading = ref(true)
+const mountsError = ref('')
+let mountsUsers = 0
+let stopMounts: (() => void) | undefined
 
-export const useMounts = () => {
-  if (!mountsRefetch) {
-    const { refetch } = initQuery({
-      handle: (data: { mounts: IStorageMount[] }, error: string) => {
-        if (!error) {
-          storageMounts.value = data?.mounts ?? []
-        }
-      },
-      document: mountsGQL,
-    })
-    mountsRefetch = refetch
+function subscribeMounts() {
+  mountsLoading.value = true
+  mountsError.value = ''
+  function failed() {
+    mountsLoading.value = false
+    mountsError.value = HttpErrorCode.NetworkError
   }
+  const unsubscribe = graphqlSubscriptions.subscribe('mountsChanged', (mounts) => {
+    storageMounts.value = mounts
+    mountsError.value = ''
+    mountsLoading.value = false
+  }, failed)
+  const stopConnection = graphqlSubscriptions.onConnectionChange((connected) => {
+    if (connected === false) failed()
+    if (connected === null) {
+      storageMounts.value = []
+      mountsError.value = ''
+      mountsLoading.value = true
+    }
+  })
+  return () => { unsubscribe(); stopConnection() }
+}
 
-  return { mounts: storageMounts, refetch: mountsRefetch }
+export function useMounts(enabled = true) {
+  usePageScope(scope => {
+    if (!enabled) return
+    if (mountsUsers++ === 0) stopMounts = subscribeMounts()
+    scope.onDispose(() => {
+      if (--mountsUsers > 0) return
+      stopMounts?.()
+      stopMounts = undefined
+      storageMounts.value = []
+    })
+  })
+  return {
+    mounts: storageMounts,
+    loading: mountsLoading,
+    error: mountsError,
+    refresh() {
+      if (!stopMounts) return
+      stopMounts()
+      stopMounts = subscribeMounts()
+    },
+  }
 }
 
 export const useFavoriteFolders = () => {
@@ -165,7 +199,7 @@ export const useView = (sources: Ref<ISource[]>, ivView: (sources: ISource[], i:
   }
 }
 
-export const useCopyPaste = (items: Ref<IFile[]>, isCut: Ref<boolean>, selectedFiles: Ref<IFile[]>, refetchFiles: () => void, refetchStats: () => void) => {
+export const useCopyPaste = (items: Ref<IFile[]>, isCut: Ref<boolean>, selectedFiles: Ref<IFile[]>, refetchFiles: () => void) => {
   const { mutate, loading } = initMutation({ document: createFileTaskGQL }, showActionError)
   const { t } = useI18n()
 
@@ -197,7 +231,6 @@ export const useCopyPaste = (items: Ref<IFile[]>, isCut: Ref<boolean>, selectedF
         selectedFiles.value = []
       }
       refetchFiles()
-      refetchStats()
     },
   }
 }

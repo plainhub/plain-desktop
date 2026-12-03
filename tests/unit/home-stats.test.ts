@@ -9,14 +9,14 @@ const schema = parseSchema(readApiSchema())
 describe('capability-selected home counts', () => {
   it('requests exactly the selected fields and declares the media filter only when used', () => {
     const keys = Object.keys(HOME_STATS_COUNT_FIELDS) as HomeStatKey[]
-    for (let mask = 0; mask < 1 << keys.length; mask++) {
+    for (let mask = 1; mask < 1 << keys.length; mask++) {
       const selected = keys.filter((_, index) => mask & (1 << index))
       const query = homeStatsGQL(selected)
       const document = parseDocument(query)
       expect(validateDocument(document, schema, 'homeStats')).toEqual([])
       const operation = document.operations[0]
       const fields = operation.selections.filter((item) => item.kind === 'field').map((item) => item.name)
-      expect(fields).toEqual([...selected.map((key) => HOME_STATS_COUNT_FIELDS[key].split('(')[0]), 'mounts'])
+      expect(fields).toEqual(selected.map((key) => HOME_STATS_COUNT_FIELDS[key].split('(')[0]))
       expect(operation.variables.map((item) => item.name)).toEqual(selected.some((key) => ['audios', 'images', 'videos'].includes(key)) ? ['mediaQuery'] : [])
     }
   })

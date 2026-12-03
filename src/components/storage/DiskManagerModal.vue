@@ -85,7 +85,8 @@ v-for="v in diskVolumes(disk)" :key="v.id" :data="v"
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { initQuery, disksGQL, mountsGQL } from '@/lib/api/query'
+import { initQuery, disksGQL } from '@/lib/api/query'
+import { useMounts } from '@/hooks/files'
 import type { IDisk, IStorageMount } from '@/lib/interfaces'
 import { formatFileSize, formatUsedTotalBytes } from '@/lib/format'
 import VolumeCard from '@/components/storage/VolumeCard.vue'
@@ -96,7 +97,7 @@ import FormatDiskConfirm from '@/components/storage/FormatDiskConfirm.vue'
 const { t, locale } = useI18n()
 
 const disks = ref<IDisk[]>([])
-const mounts = ref<IStorageMount[]>([])
+const { mounts, loading: loadingMounts, refresh: refreshMounts } = useMounts()
 const errorText = ref('')
 const helpOpenId = ref('')
 
@@ -113,18 +114,12 @@ const disksQuery = initQuery<{ disks: IDisk[] }>({
   },
 })
 
-const mountsQuery = initQuery<{ mounts: IStorageMount[] }>({
-  document: mountsGQL,
-  handle: (data, error) => {
-    if (error) {
-      // Keep disks visible even if volumes fail.
-      return
-    }
-    mounts.value = (data?.mounts ?? []) as IStorageMount[]
-  },
-})
+const loading = computed(() => disksQuery.loading.value || loadingMounts.value)
 
-const loading = computed(() => !!disksQuery.loading.value || !!mountsQuery.loading.value)
+function refetch() {
+  void disksQuery.refetch()
+  refreshMounts()
+}
 
 const diskTitleCollator = computed(() => new Intl.Collator(locale.value, { numeric: true, sensitivity: 'base' }))
 
@@ -138,11 +133,6 @@ const sortedDisks = computed(() => {
     return String(a.path || a.name || '').localeCompare(String(b.path || b.name || ''))
   })
 })
-
-function refetch() {
-  disksQuery.refetch()
-  mountsQuery.refetch()
-}
 
 function volumeUsedPercent(v: IStorageMount) {
   const total = Number(v.totalBytes || 0)
@@ -225,7 +215,7 @@ function formatDisk(d: IDisk) {
   pushModal(FormatDiskConfirm, {
     path: d.path,
     label: diskTitle(d),
-    onDone: () => refetch(),
+    onDone: () => disksQuery.refetch(),
   })
 }
 </script>

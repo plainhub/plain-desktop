@@ -4,7 +4,7 @@ import type { IFile } from '@/lib/file'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
-vi.mock('@/lib/api/query', () => ({ initQuery: vi.fn(), favoriteFoldersGQL: '', mountsGQL: '' }))
+vi.mock('@/lib/api/query', () => ({ initQuery: vi.fn(), favoriteFoldersGQL: '' }))
 vi.mock('@/lib/api/file', () => ({ getFileName: (path: string) => path.split('/').at(-1) }))
 vi.mock('@/lib/api/api', () => ({ getApiBaseUrl: vi.fn() }))
 vi.mock('@/plugins/eventbus', () => ({ default: { emit: vi.fn() } }))
@@ -19,12 +19,11 @@ function fixture(move = false) {
   const items = ref([...sources])
   const selection = ref<IFile[]>([])
   const refreshFiles = vi.fn()
-  const refreshStats = vi.fn()
-  const view = useCopyPaste(items, ref(false), selection, refreshFiles, refreshStats)
+  const view = useCopyPaste(items, ref(false), selection, refreshFiles)
   if (move) view.cut(sources.map(file => file.id))
   else view.copy(sources.map(file => file.id))
   items.value = [{ id: 'neighbor', path: '/destination/neighbor', name: 'neighbor' } as IFile]
-  return { view, items, selection, refreshFiles, refreshStats }
+  return { view, items, selection, refreshFiles }
 }
 beforeEach(() => { vi.mocked(gqlFetch).mockReset(); vi.mocked(toast).mockReset() })
 
@@ -47,7 +46,6 @@ it.each([false, true])('submits the whole selection once and waits for %s comple
   expect(f.items.value.map(file => file.id)).toEqual(['neighbor'])
   expect(f.view.loading.value).toBe(false)
   expect(f.refreshFiles).toHaveBeenCalledTimes(1)
-  expect(f.refreshStats).toHaveBeenCalledTimes(1)
 })
 
 it.each(['task', 'graphql', 'transport'])('retains the selection and refreshes actual state on %s failure', async mode => {
@@ -58,7 +56,6 @@ it.each(['task', 'graphql', 'transport'])('retains the selection and refreshes a
   expect(f.selection.value.map(file => file.id)).toEqual(['one', 'two'])
   expect(f.items.value.map(file => file.id)).toEqual(['neighbor'])
   expect(f.refreshFiles).toHaveBeenCalledTimes(1)
-  expect(f.refreshStats).toHaveBeenCalledTimes(1)
   if (mode === 'task') expect(toast).toHaveBeenCalledExactlyOnceWith('write refused')
 })
 

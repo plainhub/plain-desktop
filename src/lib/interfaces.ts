@@ -1,8 +1,8 @@
-import type { Fragment_AppFragment } from './api/graphql/operations'
+import type { Fragment_AppFragment, Fragment_MountFragment } from './api/graphql/operations'
 export type AccessFeature = Fragment_AppFragment['access'][number]
 import type { Capability } from './data'
 import type { IFile } from './file'
-import { ChannelStatus, DeviceType, DriveType, ImageSearchStatusType, MemberStatus, PackageType, PeerStatus, ScreenMirrorMode } from './status'
+import { ChannelStatus, DeviceType, ImageSearchStatusType, MemberStatus, PackageType, PeerStatus, ScreenMirrorMode } from './status'
 
 export interface IData {
   id: string
@@ -464,23 +464,7 @@ export interface IScreenMirrorQualityOption {
   data?: IScreenMirrorQuality
 }
 
-export interface IStorageMount {
-  id: string
-  name: string
-  path: string
-  mountPoint: string
-  fsType: string
-  totalBytes: number
-  usedBytes: number
-  freeBytes: number
-  remote: boolean
-  alias: string
-  driveType: DriveType
-  diskId: string
-  diskModel: string
-  label?: string | null
-  uuid?: string | null
-}
+export type IStorageMount = Fragment_MountFragment
 
 export interface IDisk {
   id: string
@@ -503,7 +487,6 @@ export interface IHomeStats {
   audioCount: number
   imageCount: number
   packageCount: number
-  mounts: IStorageMount[]
 }
 
 export interface IFavoriteFolder {
