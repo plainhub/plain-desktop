@@ -188,7 +188,7 @@ function canFormatDisk(d: IDisk) {
 
 function formatDisk(d: IDisk) {
   pushModal(FormatDiskConfirm, {
-    path: d.path,
+    id: d.id,
     label: diskTitle(d),
     onDone: () => disksQuery.refetch(),
   })

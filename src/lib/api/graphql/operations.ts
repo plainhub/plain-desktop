@@ -1720,7 +1720,7 @@ export interface GqlOperations {
       formatDisk: boolean
     }
     variables: {
-      path: string
+      id: string
     }
   }
   forwardChatItemsGQL: {

@@ -981,7 +981,7 @@ export const stopFileIndexGQL = `
 `
 
 export const formatDiskGQL = `
-  mutation formatDisk($path: String!) {
-    formatDisk(path: $path)
+  mutation formatDisk($id: ID!) {
+    formatDisk(id: $id)
   }
 `
