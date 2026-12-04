@@ -151,6 +151,10 @@ export const parseQuery = (q: string): IFilterField[] => {
   return groups.filter((it) => it.op !== NOT_TYPE)
 }
 
+function escapeQueryValue(value: string) {
+  return value.replace(/[\\'"\s]/g, (c) => '\\' + c)
+}
+
 /**
  * Turns free text into a filter token the phone's query language can carry.
  *
@@ -169,7 +173,7 @@ export const buildTextFilter = (text: string) => {
   if (!text.trim()) {
     return ''
   }
-  const escaped = text.replace(/[\\'"\s]/g, (c) => '\\' + c)
+  const escaped = escapeQueryValue(text)
   return text.includes(FILTER_DELIMITER) ? `text${FILTER_DELIMITER}${escaped}` : escaped
 }
 
@@ -186,10 +190,8 @@ export const buildQuery = (fileds: IFilterField[]) => {
       if (token) {
         items.push(token)
       }
-    } else if (value.indexOf(' ') !== -1) {
-      items.push(`${it.name}:${it.op}"${value}"`)
     } else {
-      items.push(`${it.name}:${it.op}${value}`)
+      items.push(`${it.name}:${it.op}${escapeQueryValue(value)}`)
     }
   })
 

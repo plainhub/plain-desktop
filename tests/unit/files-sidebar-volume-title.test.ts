@@ -18,6 +18,23 @@ vi.mock('@/plugins/eventbus', () => ({ default: { emit: vi.fn() } }))
 vi.mock('@/components/modal', () => ({ openModal: vi.fn() }))
 vi.mock('@/components/EditValueModal.vue', () => ({ default: {} }))
 import { useFilesSidebar } from '@/hooks/files-sidebar'
+import { decodeBase64 } from '@/lib/strutil'
+import { replacePath } from '@/plugins/router'
+
+it('escapes both Windows paths in the App data query sent to the file browser', () => {
+  const mountPoint = String.raw`C:\Users\Example\AppData\Roaming\Plain`
+  state.mounts = ref([{ mountPoint, driveType: 'APP' }])
+  state.favorites = ref([])
+  const scope = effectScope()
+  try {
+    const sidebar = scope.run(() => useFilesSidebar())!
+    sidebar.openLink(sidebar.volumeLinks.value[0])
+    const url = vi.mocked(replacePath).mock.lastCall![1]
+    expect(url).toMatch(/^\/files\?q=/)
+    const path = String.raw`C:\\Users\\Example\\AppData\\Roaming\\Plain`
+    expect(decodeBase64(url.slice('/files?q='.length))).toBe(`parent:${path} type:APP root_path:${path}`)
+  } finally { scope.stop() }
+})
 
 it('uses live volume names in sidebar links and favorite paths instead of USB numbering', () => {
   state.mounts = ref([{ mountPoint: '/media/photos', name: 'Photos', driveType: 'USB_STORAGE', totalBytes: 314e9 }] as IStorageMount[])
