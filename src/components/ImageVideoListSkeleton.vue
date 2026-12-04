@@ -5,9 +5,7 @@
         <div class="skeleton-checkbox"></div>
         <span class="number">{{ i }}</span>
       </div>
-      <div class="image">
-        <div class="skeleton-image lg"></div>
-      </div>
+      <div class="image skeleton-image"></div>
       <div class="title">
         <div class="skeleton-text lg" style="width: 40%"></div>
       </div>

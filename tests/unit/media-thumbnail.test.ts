@@ -34,7 +34,7 @@ function renderListItem(component: Component, item: object, isPhone: boolean) {
     bucketsMap: {}, filter: {}, dataType: 'IMAGE', tags: [], mainStore: {}, app: {},
     restoreLoading: () => false, trashLoading: () => false,
   })
-  for (const name of ['VCheckbox', 'FieldId', 'ItemTags', 'ImageActionButtons', 'VideoActionButtons']) app.component(name, () => null)
+  for (const name of ['VCheckbox', 'FieldId', 'ItemTags', 'MediaItemActions']) app.component(name, () => null)
   app.component('ListItemPhone', ListItemPhone)
   app.directive('tooltip', {})
   return renderToString(app)

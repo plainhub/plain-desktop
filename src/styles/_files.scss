@@ -1,3 +1,32 @@
+.main-list .file-item {
+  grid-template-areas:
+    'start image title actions'
+    'start image subtitle actions';
+  .image {
+    margin-block: 12px 8px;
+  }
+  .title {
+    padding-block-start: 8px;
+    user-select: none;
+  }
+  .subtitle {
+    margin-block: 8px;
+    user-select: none;
+  }
+  .actions {
+    justify-content: end;
+  }
+}
+
+:is(.main-files, .app-files-list) .skeleton-item-phone {
+  margin-block-end: 8px;
+}
+
+.app-files-list .file-item {
+  grid-template-columns: 48px 50px auto 80px;
+  cursor: pointer;
+}
+
 .main-files {
   .drag-mask {
     left: 16px;
@@ -5,10 +34,7 @@
   }
 
   .file-item {
-    margin: 0 16px 8px 16px;
-    grid-template-areas:
-      'start image title actions'
-      'start image subtitle actions';
+    margin: 0 16px 8px;
     grid-template-columns: var(--file-start-width, 48px) 50px minmax(0, 1fr) max-content;
     &:not(:has(> .start)) {
       --file-start-width: 16px;
@@ -16,34 +42,8 @@
     &:hover {
       cursor: pointer;
     }
-    .image {
-      width: 50px;
-      height: 50px;
-      grid-area: image;
-      margin-block: 12px 8px;
-      text-align: center;
-      .svg {
-        max-width: 50px;
-        max-height: 50px;
-      }
-    }
-    .title {
-      margin-inline: 16px;
-      padding-block-start: 8px;
-      user-select: none;
-    }
     .subtitle {
-      grid-area: subtitle;
-      display: flex;
-      gap: 8px;
       flex-wrap: wrap;
-      font-size: 0.875rem;
-      margin-inline: 16px;
-      margin-block: 8px;
-      user-select: none;
-    }
-    .actions {
-      justify-content: end;
     }
   }
 

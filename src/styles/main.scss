@@ -19,7 +19,6 @@
 @use 'list';
 @use 'search';
 @use 'skeleton';
-@use 'settings';
 
 #app {
   display: flex;
@@ -506,18 +505,6 @@
   50% {
     background-color: currentColor;
   }
-}
-
-@keyframes showDiv {
-  0% {
-    opacity: 0;
-  } /* Initial opacity */
-  50% {
-    opacity: 0;
-  } /* Stay hidden for the first 50% of animation */
-  100% {
-    opacity: 1;
-  } /* Fade in to full opacity */
 }
 
 .v-center {

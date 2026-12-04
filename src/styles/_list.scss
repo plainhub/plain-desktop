@@ -1,4 +1,4 @@
-.main-list  {
+.main-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -8,6 +8,32 @@
     padding-block-end: 12px;
     margin-inline: 16px;
   }
+  :is(.file-item, .media-item) {
+    .image {
+      grid-area: image;
+      width: 50px;
+      height: 50px;
+      text-align: center;
+
+      .svg {
+        max-width: 50px;
+        max-height: 50px;
+      }
+    }
+
+    .title,
+    .subtitle {
+      margin-inline: 16px;
+    }
+
+    .subtitle {
+      grid-area: subtitle;
+      display: flex;
+      gap: 8px;
+      font-size: 0.875rem;
+    }
+  }
+
   .start {
     grid-area: start;
     text-align: center;
@@ -41,15 +67,14 @@
   }
 }
 
-
-.main-list .list-item-phone {
+.main-list :is(.list-item-phone, .skeleton-item-phone) {
   display: flex;
   gap: 12px;
   border-radius: 8px;
   padding-block-end: 8px;
   padding-inline-end: 8px;
   margin-inline: 12px;
-  
+
   .phone-left {
     display: flex;
     flex-direction: column;
@@ -59,56 +84,74 @@
       width: 40px;
       height: 40px;
       margin-inline-start: 12px;
-
-      .svg {
-        max-width: 40px;
-        max-height: 40px;
-      }
-      
-      .image-thumb {
-        width: 40px;
-        height: 40px;
-        object-fit: cover;
-        border-radius: 4px;
-      }
     }
   }
 
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    justify-content: flex-start;
-    margin-top: 4px;
-    padding-inline: 0;
-  }
-
-  &:not(:where(.main-files *)) .actions .btn-icon {
-    background: var(--md-sys-color-surface-container);
-    border-radius: 8px;
-  }
-  
   .phone-content {
     flex: 1;
     display: flex;
     flex-direction: column;
     gap: 4px;
   }
-  
+
+  .subtitle {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .actions {
+    margin-top: 4px;
+    padding-inline: 0;
+  }
+}
+
+.main-list .skeleton-item-phone .title {
+  margin-block-start: 12px;
+}
+
+.main-list .list-item-phone {
+  .phone-left .image {
+    .svg {
+      max-width: 40px;
+      max-height: 40px;
+    }
+
+    &.media-thumbnail,
+    .image-thumb {
+      border-radius: 4px;
+    }
+
+    .image-thumb {
+      width: 40px;
+      height: 40px;
+      object-fit: cover;
+    }
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+
+  &:not(:where(.main-files *)) .actions .btn-icon {
+    background: var(--md-sys-color-surface-container);
+    border-radius: 8px;
+  }
+
   .title {
     font-weight: bold;
-    word-break: break-all;
     margin-block-start: 8px;
   }
+
   .subtitle-container {
     display: flex;
     flex-direction: column;
     gap: 4px;
   }
+
   .subtitle {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
     font-size: 0.875rem;
     color: var(--md-sys-color-on-surface-variant);
     word-break: break-all;

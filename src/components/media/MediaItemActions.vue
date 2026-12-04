@@ -2,46 +2,40 @@
   <div class="actions" :class="{ 'is-confirming': confirming }">
     <template v-if="filter.trash">
       <v-icon-button :id="deleteAnchor" v-tooltip="$t('delete')" class="sm" @click.stop="confirming = true">
-          <i-material-symbols:delete-forever-outline-rounded />
+        <i-material-symbols:delete-forever-outline-rounded />
       </v-icon-button>
       <v-icon-button v-tooltip="$t('restore')" class="sm" :loading="restoreLoading(`ids:${item.id}`)" @click.stop="restore(dataType, `ids:${item.id}`)">
-          <i-material-symbols:restore-from-trash-outline-rounded />
+        <i-material-symbols:restore-from-trash-outline-rounded />
       </v-icon-button>
       <DownloadButton small @download="downloadMediaFile(item)" />
     </template>
     <template v-else>
-        <v-icon-button
-           v-tooltip="$t('move_to_trash')"
-          class="sm"
-          :loading="trashLoading(`ids:${item.id}`)"
-          @click.stop="trash(dataType, `ids:${item.id}`)"
-        >
-            <i-material-symbols:delete-outline-rounded />
-        </v-icon-button>
-        <DownloadButton small @download="downloadMediaFile(item)" />
-        <TagRelationsDropdown :type="dataType" :tags="tags" :item="{ key: item.id }" :selected="item.tags" />
+      <v-icon-button v-tooltip="$t('move_to_trash')" class="sm" :loading="trashLoading(`ids:${item.id}`)" @click.stop="trash(dataType, `ids:${item.id}`)">
+        <i-material-symbols:delete-outline-rounded />
+      </v-icon-button>
+      <DownloadButton small @download="downloadMediaFile(item)" />
+      <TagRelationsDropdown :type="dataType" :tags="tags" :item="{ key: item.id }" :selected="item.tags" />
     </template>
     <delete-confirm-popup v-model="confirming" :anchor="deleteAnchor" :name="item.title" @confirm="onConfirmDelete" />
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends IImageItem | IVideoItem">
 import { ref, useId } from 'vue'
-import type { IVideoItem, IFilter, ITag } from '@/lib/interfaces'
-import { DataType } from '@/lib/data'
+import type { IImageItem, IVideoItem, IFilter, ITag } from '@/lib/interfaces'
+import type { DataType } from '@/lib/data'
 import { useI18n } from 'vue-i18n'
 
 const { t: $t } = useI18n()
 
 interface Props {
-  item: IVideoItem
+  item: T
   filter: IFilter
   dataType: DataType
   tags: ITag[]
-  // Functions passed from parent
-  deleteItem: (dataType: DataType, item: IVideoItem) => void
+  deleteItem: (dataType: DataType, item: T) => void
   restore: (dataType: DataType, query: string) => void
-  downloadMediaFile: (item: IVideoItem) => void
+  downloadMediaFile: (item: T) => void
   trash: (dataType: DataType, query: string) => void
   restoreLoading: (query: string) => boolean
   trashLoading: (query: string) => boolean

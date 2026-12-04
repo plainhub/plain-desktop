@@ -16,7 +16,7 @@
       <FileSkeletonItem v-for="i in 10" :key="i" :index="i" :is-phone="compact" />
     </div>
   </div>
-  <NoDataPlaceholder :placeholder-key="listError" v-if="items.length === 0 && !loading" :loading="loading" />
+  <NoDataPlaceholder v-if="items.length === 0 && !loading" :placeholder-key="listError" :loading="loading" />
   <div v-else class="scroller-wrapper app-files-list">
     <div class="scroller main-list" :class="{ 'select-mode': checked }">
       <AppFileItem
@@ -161,20 +161,5 @@ onDeactivated(() => {
 <style lang="scss" scoped>
 .scroll-sentinel {
   height: 1px;
-}
-</style>
-
-<style lang="scss">
-.app-files-list .file-item {
-  grid-template-areas: 'start image title actions' 'start image subtitle actions';
-  grid-template-columns: 48px 50px auto 80px;
-  cursor: pointer;
-  .image {
-    width: 50px; height: 50px; grid-area: image; margin-block: 12px 8px; text-align: center;
-    .svg { max-width: 50px; max-height: 50px; }
-  }
-  .title { margin-inline: 16px; padding-block-start: 8px; user-select: none; }
-  .subtitle { grid-area: subtitle; display: flex; gap: 8px; font-size: 0.875rem; margin-inline: 16px; margin-block: 8px; user-select: none; }
-  .actions { justify-content: end; }
 }
 </style>

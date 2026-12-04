@@ -18,7 +18,7 @@
       <a @click.stop.prevent="viewBucket(mainStore, item.bucketId)">{{ bucketsMap[item.bucketId]?.name }}</a>
       <item-tags :tags="item.tags" :type="dataType" :only-links="true" />
     </div>
-    <ImageActionButtons
+    <MediaItemActions
       :item="item"
       :filter="filter"
       :data-type="dataType"
@@ -49,9 +49,7 @@
     @checkbox-click="(event: MouseEvent) => toggleSelect(event, item, index)"
   >
     <template #image>
-      <div class="image">
-        <MediaThumbnail class="image-thumb" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" />
-      </div>
+      <MediaThumbnail class="image" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" />
     </template>
 
     <template #title>{{ displayTitle }}</template>
@@ -66,7 +64,7 @@
     </template>
 
     <template #actions>
-      <ImageActionButtons
+      <MediaItemActions
         :item="item"
         :filter="filter"
         :data-type="dataType"
