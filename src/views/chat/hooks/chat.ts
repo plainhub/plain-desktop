@@ -9,8 +9,6 @@ import { gqlFetch } from '@/lib/api/gql-client'
 interface IChatTask {
   uploads: IUploadItem[]
   item: IChatItem
-  toId: string
-  onSent?: (sentItem: any) => void
 }
 
 // All task consumers within one webview must address the same registry. Chat
@@ -25,8 +23,8 @@ export const useTasks = () => {
   }
 
   return {
-    async enqueue(item: IChatItem, uploads: IUploadItem[], toId: string, onSent?: (sentItem: any) => void) {
-      const task: IChatTask = { item, uploads, toId, onSent }
+    async enqueue(item: IChatItem, uploads: IUploadItem[], onUploaded: () => void, onSent: (sentItem: any) => void) {
+      const task: IChatTask = { item, uploads }
       activeTasks.set(item.id, task)
       try {
         // Local previews are not valid wire references; wait for every file hash.
@@ -49,11 +47,12 @@ export const useTasks = () => {
           } }
         })
 
-        const res = await gqlFetch(sendChatItemsGQL, { targets: [toId], content: { message: { text: c.text, format: c.format, items } } })
+        onUploaded()
+        const res = await gqlFetch(sendChatItemsGQL, { targets: [item.toId], content: { message: { text: c.text, format: c.format, items } } })
         const sent = res?.data?.sendChatItems?.[0]
         if (!sent) throw new Error('sendChatItems returned no message')
         try {
-          onSent?.(sent)
+          onSent(sent)
         } catch (error) {
           // The server transaction already succeeded; a rendering error is not a send failure.
           console.error('Failed to display the sent upload message', error)
@@ -71,7 +70,7 @@ export const useTasks = () => {
     },
     cancelByChatId(chatId: string) {
       for (const task of activeTasks.values()) {
-        if (task.toId === chatId) cancelTask(task)
+        if (task.item.toId === chatId) cancelTask(task)
       }
     },
   }

@@ -8,12 +8,11 @@ import toast from '@/components/toaster'
 import type { IChatItem } from '@/lib/interfaces'
 import type { ChatTextFormat } from '@/lib/chat/message-draft'
 import { ChatStatus } from '@/lib/status'
-import { generateRecordId } from '@/lib/record-id.generated'
 import { useTasks } from './chat'
 import { useChatSubscriptions } from './chat-subscriptions'
 import { normalizeChatItem } from './chat-subscriptions'
 
-export function useChatMessages(chatId: ComputedRef<string>, channelId: ComputedRef<string>) {
+export function useChatMessages(chatId: ComputedRef<string>) {
   const { t } = useI18n()
   const scrollContainer = ref<HTMLDivElement>()
   // shallowRef: items are treated as immutable — every mutation replaces the
@@ -55,40 +54,22 @@ export function useChatMessages(chatId: ComputedRef<string>, channelId: Computed
 
   const { mutate: retryMutate } = initMutation({ document: retryChatItemGQL }, showActionError)
 
-  async function doSend(tempId: string, toId: string, content: IChatItem['content']) {
-    const r = await sendMutate({ targets: [toId], content: chatContentInput(content) })
-    if (r?.data?.sendChatItems?.length) {
-      if (toId === chatId.value) {
-        const existing = chatItems.value.filter(item => item.id !== tempId)
-        const ids = new Set(existing.map(item => item.id))
-        const sent = r.data.sendChatItems.map(normalizeChatItem).filter((item: IChatItem) => !ids.has(item.id))
-        chatItems.value = [...existing, ...sent]
-        scrollBottom()
-      }
-      return true
-    }
-    const item = chatItems.value.find((i) => i.id === tempId)
-    if (item) {
-      chatItems.value = chatItems.value.filter((i) => i.id !== tempId)
-      toast(t('send_failed'), 'error')
-    }
-    return false
-  }
-
   async function send(text: string, format: ChatTextFormat) {
     if (!text.trim()) return false
-    const tempId = 'new_' + generateRecordId()
-    const tempItem: IChatItem = {
-      id: tempId, fromId: 'me', toId: chatId.value, channelId: channelId.value,
-      createdAt: new Date().toISOString(),
-      content: { __typename: 'ChatMessageContent', text, format, items: [], linkPreviews: [] },
-      deliveryResults: [],
-      __typename: 'ChatItem',
-      status: ChatStatus.PENDING,
+    const toId = chatId.value
+    const content = chatContentInput({ __typename: 'ChatMessageContent', text, format, items: [], linkPreviews: [] })
+    const response = await sendMutate({ targets: [toId], content })
+    const sent = response?.data?.sendChatItems
+    if (isMounted && toId === chatId.value) {
+      if (sent?.length) {
+        const existingIds = new Set(chatItems.value.map(item => item.id))
+        chatItems.value = [...chatItems.value, ...sent.map(normalizeChatItem).filter((item: IChatItem) => !existingIds.has(item.id))]
+        scrollBottom()
+      } else {
+        toast(t('send_failed'), 'error')
+      }
     }
-    chatItems.value = [...chatItems.value, tempItem]
-    scrollBottom()
-    return doSend(tempId, tempItem.toId, tempItem.content)
+    return !!sent?.length
   }
 
   async function retryMessage(id: string) {

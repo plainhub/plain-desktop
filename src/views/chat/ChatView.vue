@@ -78,7 +78,7 @@ const noticeText = computed(() => {
 
 const chatText = useChatDraft(chatId)
 
-const { chatItems, loading, sendLoading, deleteLoading, scrollContainer, scrollBottom, send, retryMessage, deleteMessage, refetch } = useChatMessages(chatId, channelId)
+const { chatItems, loading, sendLoading, deleteLoading, scrollContainer, scrollBottom, send, retryMessage, deleteMessage, refetch } = useChatMessages(chatId)
 
 const { uploadMessage, sendingText, downloadProgress, handleDownloadAction } = useChatUpload(chatId, channelId, appDir, scrollBottom, chatItems)
 type Draft = { items: DraftAttachment[]; format: ChatTextFormat }

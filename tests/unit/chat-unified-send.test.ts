@@ -21,12 +21,15 @@ it('sends text and ordered mixed uploaded references once, without any local pre
     upload.fileHash = `hash-${upload.id}`
   })
   io.send.mockResolvedValue({ data: { sendChatItems: [{ id: 'sent' }] } })
+  const uploaded = vi.fn()
   const sent = vi.fn()
-  const result = useTasks().enqueue(item, uploads, item.toId, sent)
+  const result = useTasks().enqueue(item, uploads, uploaded, sent)
   expect(io.send).not.toHaveBeenCalled()
+  expect(uploaded).not.toHaveBeenCalled()
   finishUpload()
   await result
   expect(io.send).toHaveBeenCalledOnce()
+  expect(uploaded).toHaveBeenCalledBefore(io.send)
   const payload = io.send.mock.calls[0]![1]
   expect(payload).toMatchObject({
     targets: ['peer:original'],

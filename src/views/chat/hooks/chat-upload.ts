@@ -159,9 +159,10 @@ export function useChatUpload(chatId: ComputedRef<string>, channelId: ComputedRe
       scrollBottom()
     }
     try {
-      await enqueueTask(item, uploads, frozenDestination.chatId, (sentItem) => {
-        if (chatId.value !== frozenDestination.chatId) return
+      await enqueueTask(item, uploads, () => {
         chatItems.value = chatItems.value.filter((i) => i.id !== tempId)
+      }, (sentItem) => {
+        if (chatId.value !== frozenDestination.chatId) return
         const normalized = normalizeChatItem(sentItem)
         if (!chatItems.value.some((i) => i.id === normalized.id)) {
           chatItems.value = [...chatItems.value, normalized]
