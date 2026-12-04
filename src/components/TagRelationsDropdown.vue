@@ -37,6 +37,7 @@
 </template>
 
 <script setup lang="ts">
+import '@/styles/tag-picker.scss'
 import { showActionError } from '@/hooks/show-action-error'
 import { computed, ref, type PropType } from 'vue'
 import { initMutation, updateTagRelationsGQL, createTagGQL } from '@/lib/api/mutation'
@@ -102,92 +103,3 @@ function createAndAdd() {
   m.mutate({ type: props.type, name })
 }
 </script>
-
-<style scoped lang="scss">
-.tag-picker {
-  min-width: 220px;
-  max-width: 280px;
-}
-
-.tag-picker-search {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
-
-  .search-input {
-    width: 100%;
-    padding: 6px 10px;
-    border: 1.5px solid var(--md-sys-color-outline-variant);
-    border-radius: 6px;
-    outline: none;
-    background: transparent;
-    font-size: 14px;
-    color: var(--md-sys-color-on-surface);
-    box-sizing: border-box;
-
-    &:focus {
-      border-color: var(--md-sys-color-primary);
-    }
-
-    &::placeholder {
-      color: var(--md-sys-color-on-surface-variant);
-    }
-  }
-}
-
-.tag-picker-list {
-  max-height: 240px;
-  overflow-y: auto;
-  padding: 4px 0;
-}
-
-.tag-picker-item {
-  display: flex;
-  align-items: center;
-  padding: 9px 14px;
-  font-size: 14px;
-  cursor: pointer;
-  border-radius: 0;
-
-  &:hover {
-    background: var(--md-sys-color-surface-container-high);
-  }
-
-  &.is-selected {
-    background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
-    color: var(--md-sys-color-primary);
-  }
-
-  &.is-loading {
-    opacity: 0.5;
-    pointer-events: none;
-  }
-
-  .tag-checkbox {
-    flex-shrink: 0;
-    pointer-events: none;
-  }
-
-  .tag-name {
-    flex: 1;
-  }
-}
-
-.create-item {
-  color: var(--md-sys-color-primary);
-  border-top: 1px solid var(--md-sys-color-outline-variant);
-  margin-top: 4px;
-  gap: 4px;
-
-  .add-icon {
-    font-size: 16px;
-  }
-}
-
-.tag-picker-empty {
-  padding: 12px;
-  font-size: 14px;
-  color: var(--md-sys-color-on-surface-variant);
-  text-align: center;
-}
-</style>
-

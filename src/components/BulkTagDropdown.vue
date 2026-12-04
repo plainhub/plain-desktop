@@ -5,8 +5,8 @@
         <i-material-symbols:label-outline-rounded />
       </v-icon-button>
     </template>
-    <div class="bulk-tag-picker" @click.stop>
-      <div class="bulk-tag-picker-search">
+    <div class="tag-picker bulk-tag-picker" @click.stop>
+      <div class="tag-picker-search">
         <input
           v-model="search"
           type="text"
@@ -16,11 +16,11 @@
           @keydown.stop
         />
       </div>
-      <div class="bulk-tag-picker-list">
+      <div class="tag-picker-list">
         <div
           v-for="tag in filteredTags"
           :key="tag.id"
-          class="bulk-tag-item"
+          class="tag-picker-item"
           :class="{ 'is-loading': adding || removing || creating }"
           @click.stop="toggleTag(tag)"
         >
@@ -28,17 +28,18 @@
           <span class="tag-name">{{ tag.name }}</span>
           <i-lucide:circle-minus v-if="getTagState(tag) === 'some'" v-tooltip="$t('clear_tags_from_selected')" class="clear-icon" @click.stop="clearTag(tag)" />
         </div>
-        <div v-if="canCreate" class="bulk-tag-item create-item" @click.stop="createAndAdd">
+        <div v-if="canCreate" class="tag-picker-item create-item" @click.stop="createAndAdd">
           <i-material-symbols:add class="add-icon" />
           {{ $t('create') }}: "{{ search }}"
         </div>
-        <div v-if="filteredTags.length === 0 && !canCreate" class="bulk-tag-empty">{{ $t('no_data') }}</div>
+        <div v-if="filteredTags.length === 0 && !canCreate" class="tag-picker-empty">{{ $t('no_data') }}</div>
       </div>
     </div>
   </v-dropdown>
 </template>
 
 <script setup lang="ts">
+import '@/styles/tag-picker.scss'
 import { showActionError } from '@/hooks/show-action-error'
 import { computed, ref, type PropType } from 'vue'
 import { addToTagsGQL, removeFromTagsGQL, createTagGQL, initMutation } from '@/lib/api/mutation'
@@ -126,98 +127,3 @@ function createAndAdd() {
   })
 }
 </script>
-
-<style scoped lang="scss">
-.bulk-tag-picker {
-  min-width: 260px;
-  max-width: 320px;
-}
-
-.bulk-tag-picker-search {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
-
-  .search-input {
-    width: 100%;
-    padding: 6px 10px;
-    border: 1.5px solid var(--md-sys-color-outline-variant);
-    border-radius: 6px;
-    outline: none;
-    background: transparent;
-    font-size: 14px;
-    color: var(--md-sys-color-on-surface);
-    box-sizing: border-box;
-
-    &:focus {
-      border-color: var(--md-sys-color-primary);
-    }
-
-    &::placeholder {
-      color: var(--md-sys-color-on-surface-variant);
-    }
-  }
-}
-
-.bulk-tag-picker-list {
-  max-height: 280px;
-  overflow-y: auto;
-  padding: 4px 0;
-}
-
-.bulk-tag-item {
-  display: flex;
-  align-items: center;
-  padding: 8px 14px;
-  font-size: 14px;
-  cursor: pointer;
-  gap: 8px;
-
-  &:hover {
-    background: var(--md-sys-color-surface-container-high);
-  }
-
-  &.is-loading {
-    opacity: 0.5;
-    pointer-events: none;
-  }
-
-  .tag-checkbox {
-    flex-shrink: 0;
-    pointer-events: none;
-  }
-
-  .clear-icon {
-    flex-shrink: 0;
-    font-size: 18px;
-    color: var(--md-sys-color-error);
-    cursor: pointer;
-    opacity: 0.8;
-
-    &:hover {
-      opacity: 1;
-    }
-  }
-
-  .tag-name {
-    flex: 1;
-    font-weight: 500;
-  }
-}
-
-.bulk-tag-empty {
-  padding: 16px 14px;
-  font-size: 14px;
-  color: var(--md-sys-color-on-surface-variant);
-  text-align: center;
-}
-
-.create-item {
-  color: var(--md-sys-color-primary);
-  border-top: 1px solid var(--md-sys-color-outline-variant);
-  margin-top: 4px;
-
-  .add-icon {
-    font-size: 16px;
-  }
-}
-</style>

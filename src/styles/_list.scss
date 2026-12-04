@@ -55,6 +55,14 @@
     flex-wrap: wrap;
   }
 
+  :is(.media-item, .call-item, .contact-item) .time {
+    grid-area: time;
+    display: flex;
+    align-items: center;
+    padding-inline: 16px;
+    justify-content: end;
+  }
+
   .start {
     grid-area: start;
     text-align: center;

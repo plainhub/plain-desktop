@@ -21,9 +21,7 @@
       <span>{{ $t('app_type.' + item.type) }}</span>
     </div>
 
-    <div class="actions">
-      <AppActionButtons :item="item" :is-phone="isPhone" @uninstall="uninstall" @download="download" @cancel-uninstall="cancelUninstall" />
-    </div>
+    <AppActionButtons :item="item" :is-phone="isPhone" @uninstall="uninstall" @download="download" @cancel-uninstall="cancelUninstall" />
 
     <div class="time">
       <span v-tooltip="formatDateTimeFull(item.installedAt)">{{ $t('installed_at') }}: {{ formatDateTime(item.installedAt) }} </span>

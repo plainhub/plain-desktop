@@ -90,6 +90,9 @@ const {
     'start image title actions time'
     'start image subtitle  actions time';
   grid-template-columns: 48px 50px 2fr 1fr minmax(240px, auto);
+  &.selectable-card > .actions {
+    padding-inline: 32px;
+  }
   .time {
     grid-area: time;
     display: flex;

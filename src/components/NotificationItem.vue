@@ -6,7 +6,7 @@
       </template>
       <pre class="view-raw">{{ item }}</pre>
     </v-dropdown>
-    <div class="ntf-main">
+    <div class="quick-item-main">
       <div class="row1">
         <span class="name">{{ item.appName }}</span>
         <time v-tooltip="formatDateTimeFull(item.postedAt)" class="nowrap">{{ formatTimeAgo(item.postedAt) }}</time>
@@ -43,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import '@/styles/quick-list.scss'
 import { ref, watch } from 'vue'
 import { formatDateTimeFull, formatTimeAgo } from '@/lib/format'
 import type { INotification } from '@/lib/interfaces'
@@ -78,39 +79,12 @@ watch(
 
 <style lang="scss" scoped>
 .item.notification-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px;
-  border-radius: var(--pl-shape-m);
-  background: var(--md-sys-color-surface-container-low);
-  word-break: break-all;
-
-  &:hover {
-    background: var(--md-sys-color-surface-container-high);
-  }
-
   .app-ico {
     width: 40px;
     height: 40px;
     border-radius: var(--pl-shape-s);
     object-fit: cover;
     flex-shrink: 0;
-  }
-
-  .ntf-main {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .row1 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
   }
 
   .name {

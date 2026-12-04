@@ -4,9 +4,7 @@
       <div class="skeleton-checkbox checkbox"></div>
       <span class="number">{{ index }}</span>
     </div>
-    <div class="doc-icon">
-      <div class="skeleton-image" style="width: 32px; height: 32px; border-radius: 4px"></div>
-    </div>
+    <div class="doc-icon skeleton-image sm"></div>
     <div class="title">
       <div class="skeleton-text lg" style="width: 40%"></div>
     </div>

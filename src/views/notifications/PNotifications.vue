@@ -24,7 +24,7 @@
     </div>
 
     <div class="quick-content-body">
-      <section v-if="notifications.length" class="ntf-card">
+      <section v-if="notifications.length" class="quick-list">
         <notification-item
           v-for="item in notifications"
           :key="item.id"
@@ -58,12 +58,3 @@ const {
   startReply, cancelReply, sendReply, deleteItem, clearAll,
 } = useNotifications()
 </script>
-
-<style lang="scss" scoped>
-.ntf-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 16px;
-}
-</style>

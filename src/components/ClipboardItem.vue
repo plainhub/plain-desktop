@@ -1,6 +1,6 @@
 <template>
   <article class="item clipboard-item">
-    <div class="clip-main">
+    <div class="quick-item-main">
       <div class="row1">
         <v-dropdown v-model="rawOpen" class="clip-time" borderless>
           <template #trigger>
@@ -35,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import '@/styles/quick-list.scss'
 import { computed, onDeactivated, ref } from 'vue'
 import VDropdown from '@/components/base/VDropdown.vue'
 import { formatDateTimeFull, formatTimeAgo } from '@/lib/format'
@@ -62,33 +63,6 @@ const createdAt = computed(() => {
 
 <style lang="scss" scoped>
 .item.clipboard-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px;
-  border-radius: var(--pl-shape-m);
-  background: var(--md-sys-color-surface-container-low);
-  word-break: break-all;
-
-  &:hover {
-    background: var(--md-sys-color-surface-container-high);
-  }
-
-  .clip-main {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .row1 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-
   .clip-time {
     margin-inline-end: auto;
   }

@@ -95,12 +95,5 @@ const { callId, callLoading, call, deleteItem } = useCallsActions({ items, tags,
     display: flex;
     align-items: center;
   }
-  .time {
-    grid-area: time;
-    display: flex;
-    align-items: center;
-    padding-inline: 16px;
-    justify-content: end;
-  }
 }
 </style>

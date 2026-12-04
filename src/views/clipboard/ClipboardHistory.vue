@@ -1,5 +1,5 @@
 <template>
-  <section class="clipboard-history">
+  <section class="quick-list">
     <clipboard-item v-for="item in items" :key="item.id" :item="item" @delete="$emit('delete', $event)" />
   </section>
 </template>
@@ -11,12 +11,3 @@ import type { IClipboardItem } from '@/lib/interfaces'
 defineProps<{ items: IClipboardItem[] }>()
 defineEmits<{ delete: [item: IClipboardItem] }>()
 </script>
-
-<style lang="scss" scoped>
-.clipboard-history {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 16px;
-}
-</style>
