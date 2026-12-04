@@ -11,7 +11,7 @@
     <div class="title">{{ pageTitle }}</div>
   </div>
   <div ref="scrollContainer" class="chat-view-body" @scroll="onBodyScroll">
-    <div v-if="loading && chatItems.length === 0" class="loading-state">
+    <div v-if="loading && messages.length === 0" class="loading-state">
       <v-circular-progress indeterminate class="sm" />
     </div>
     <template v-else>
@@ -33,7 +33,7 @@
     </template>
   </div>
   <div v-if="notAllowChat" class="chat-notice">{{ noticeText }}</div>
-  <ChatInput v-else :key="chatId" v-model="chatText" :create-loading="sending || sendLoading" :attachments="activeDraft.items" :format="activeDraft.format" @send-message="handleSend" @stage-attachments="stageAttachments" @remove-attachment="removeAttachment" @toggle-format="toggleFormat" @request-capture="handleCaptureRequest" />
+  <ChatInput v-else :key="chatId" v-model="chatText" :create-loading="sending" :attachments="activeDraft.items" :format="activeDraft.format" @send-message="handleSend" @stage-attachments="stageAttachments" @remove-attachment="removeAttachment" @toggle-format="toggleFormat" @request-capture="handleCaptureRequest" />
 </template>
 
 <script setup lang="ts">
@@ -78,9 +78,9 @@ const noticeText = computed(() => {
 
 const chatText = useChatDraft(chatId)
 
-const { chatItems, loading, sendLoading, deleteLoading, scrollContainer, scrollBottom, send, retryMessage, deleteMessage, refetch } = useChatMessages(chatId)
+const { chatItems, loading, deleteLoading, scrollContainer, scrollBottom, retryMessage, deleteMessage, refetch } = useChatMessages(chatId)
 
-const { uploadMessage, sendingText, downloadProgress, handleDownloadAction } = useChatUpload(chatId, channelId, appDir, scrollBottom, chatItems)
+const { messages, sendMessage, retrySend, sendingText, downloadProgress, handleDownloadAction } = useChatUpload(chatId, channelId, appDir, scrollBottom, chatItems)
 type Draft = { items: DraftAttachment[]; format: ChatTextFormat }
 const plainDraft: Draft = { items: [], format: 'PLAIN' }
 const drafts = ref(new Map<string, Draft>())
@@ -172,13 +172,13 @@ const INITIAL_VISIBLE = 60
 const VISIBLE_BATCH = 60
 const visibleCount = ref(INITIAL_VISIBLE)
 const visibleItems = computed(() =>
-  chatItems.value.length > visibleCount.value ? chatItems.value.slice(-visibleCount.value) : chatItems.value,
+  messages.value.length > visibleCount.value ? messages.value.slice(-visibleCount.value) : messages.value,
 )
 
 function onBodyScroll() {
   const div = scrollContainer.value
   if (!div) return
-  if (visibleCount.value < chatItems.value.length && div.scrollTop < 80) {
+  if (visibleCount.value < messages.value.length && div.scrollTop < 80) {
     const prevHeight = div.scrollHeight
     visibleCount.value += VISIBLE_BATCH
     nextTick(() => { if (div) div.scrollTop += div.scrollHeight - prevHeight })
@@ -192,34 +192,22 @@ function dateVisible(item: IChatItem, index: number): boolean {
 }
 
 async function handleSend() {
-  const textDraft = chatText.snapshot()
-  const text = textDraft.text
+  const text = chatText.value
   const draft = activeDraft.value
-  if (sending.value || sendLoading.value || (!text.trim() && !draft.items.length)) return
-  const destination = currentCaptureDestination()
-  const uploaded = draft.items.length > 0
+  if (sending.value || (!text.trim() && !draft.items.length)) return
   sending.value = true
+  drafts.value.delete(chatId.value)
+  chatText.value = ''
   try {
-    const success = uploaded
-      ? (await uploadMessage(draft.items, text, draft.format, destination), true)
-      : await send(text, draft.format)
-    if (!success) return
-    const remaining = drafts.value.get(destination.chatId)
-    if (remaining === draft) drafts.value.delete(destination.chatId)
-    else if (remaining && uploaded) {
-      drafts.value.set(destination.chatId, { ...remaining, items: remaining.items.filter(item => !draft.items.includes(item)) })
-    }
-    chatText.clearSent(textDraft)
-  } catch (error) {
-    console.error('Chat message failed', error)
-    toast(t('send_failed'), 'error')
+    await sendMessage(draft.items, text, draft.format)
   } finally {
     sending.value = false
   }
 }
 
 function handleRetry(id: string) {
-  retryMessage(id)
+  if (id.startsWith('new_')) void retrySend(id)
+  else void retryMessage(id)
 }
 
 function handleForward(item: IChatItem) {

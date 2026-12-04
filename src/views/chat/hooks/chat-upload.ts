@@ -1,10 +1,13 @@
 import { GqlError } from '@/lib/api/gql-error'
-import { ref, reactive, onMounted, onUnmounted, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, shallowReactive, reactive, onMounted, onUnmounted, watch, type ComputedRef, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { IChatItem } from '@/lib/interfaces'
 import type { IUploadItem } from '@/stores/temp'
 import { useChatFilesUpload } from '@/hooks/upload'
 import { useTasks } from './chat'
+import { ChatStatus } from '@/lib/status'
+import { resetUploadProgress } from '@/lib/upload/batch-progress'
+import { removeUpload } from '@/lib/upload/upload-queue'
 import { normalizeChatItem } from './chat-subscriptions'
 import { generateRecordId } from '@/lib/record-id.generated'
 import type { ChatTextFormat, DraftAttachment } from '@/lib/chat/message-draft'
@@ -20,160 +23,147 @@ export function messageNeedsDownload(item: IChatItem): boolean {
   return item.content.__typename === 'ChatMessageContent' && item.content.items.some(({ attachment }) => attachment.uri.startsWith('fsid:'))
 }
 
-export interface ChatUploadDestination {
-  readonly chatId: string
-  readonly channelId: string
-  readonly appDir: string
+type MessageContent = Extract<IChatItem['content'], { __typename: 'ChatMessageContent' }>
+type Attachment = MessageContent['items'][number]['attachment'] & { thumbnail: string }
+type OutgoingMessage = IChatItem & {
+  content: MessageContent & { items: Array<{ type: DraftAttachment['type']; attachment: Attachment }> }
 }
 
-export function snapshotChatUploadDestination(destination: ChatUploadDestination): ChatUploadDestination {
-  return Object.freeze({
-    chatId: destination.chatId,
-    channelId: destination.channelId,
-    appDir: destination.appDir,
-  })
+interface OutgoingTask {
+  item: OutgoingMessage
+  uploads: IUploadItem[]
+  existingIds?: Set<string>
+}
+
+function matchesOutgoing(row: IChatItem, item: OutgoingMessage) {
+  const saved = row.content
+  const local = item.content
+  return row.fromId === 'me' && saved.__typename === 'ChatMessageContent'
+    && (saved.text ?? '') === (local.text ?? '') && saved.format === local.format && saved.items.length === local.items.length
+    && saved.items.every(({ attachment }, index) => attachment.id === local.items[index]!.attachment.id)
 }
 
 export function useChatUpload(chatId: ComputedRef<string>, channelId: ComputedRef<string>, appDir: string, scrollBottom: () => void, chatItems: Ref<IChatItem[]>) {
   const { t } = useI18n()
   const { getUploads } = useChatFilesUpload()
-  const { enqueue: enqueueTask, cancel: cancelTask } = useTasks()
-
-  const uploading = ref<IUploadItem[]>([])
-  const messageUploads = reactive<Record<string, IUploadItem[]>>({})
+  const tasks = useTasks()
+  const outgoing = shallowReactive(new Map<string, OutgoingTask>())
   const uploadToMessage = new Map<string, string>()
   const sendingAgg = reactive<Record<string, { uploaded: number; speed: number }>>({})
-  const messageObjectUrls = new Map<string, string[]>()
-  const activeMessageIds = new Set<string>()
   const downloadProgress = reactive<Record<string, ChatDownloadProgress>>(Object.create(null))
+
+  const messages = computed(() => {
+    const stored = chatItems.value
+    let rows = stored
+    for (const { item, existingIds } of outgoing.values()) {
+      if (item.toId !== chatId.value) continue
+      // A creation event can render the server row before the mutation returns its ID.
+      if (existingIds && stored.some(row => !existingIds.has(row.id) && matchesOutgoing(row, item))) continue
+      if (rows === stored) rows = [...stored]
+      const createdAt = Date.parse(item.createdAt)
+      const index = rows.findIndex(row => Date.parse(row.createdAt) > createdAt)
+      rows.splice(index < 0 ? rows.length : index, 0, item)
+    }
+    return rows
+  })
 
   function sendingText(messageId: string) {
     const agg = sendingAgg[messageId]
-    if (!agg) return t('sending') as unknown as string
+    if (!agg) return t('sending')
     return `${t('sending')} ${formatFileSize(agg.uploaded)} (${formatFileSize(agg.speed)}/s)`
   }
 
-  function currentDestination(): ChatUploadDestination {
-    return snapshotChatUploadDestination({ chatId: chatId.value, channelId: channelId.value, appDir })
+  function updateProgress(id: string, uploads: IUploadItem[]) {
+    sendingAgg[id] = {
+      uploaded: uploads.reduce((sum, upload) => sum + (upload.uploadedSize || 0), 0),
+      speed: uploads.reduce((sum, upload) => sum + (upload.uploadSpeed || 0), 0),
+    }
   }
 
-  function cleanupMessageUpload(messageId: string): void {
-    const uploads = messageUploads[messageId] ?? []
-    const uploadIds = new Set(uploads.map((upload) => upload.id))
-    uploading.value = uploading.value.filter((upload) => !uploadIds.has(upload.id))
-    for (const upload of uploads) uploadToMessage.delete(upload.id)
-    delete messageUploads[messageId]
-    delete sendingAgg[messageId]
-    for (const url of messageObjectUrls.get(messageId) ?? []) {
-      try {
-        URL.revokeObjectURL(url)
-      } catch (error) {
-        console.error('Failed to release optimistic upload URL', error)
-      }
-    }
-    messageObjectUrls.delete(messageId)
-    activeMessageIds.delete(messageId)
-  }
-
-  async function uploadMessage(attachments: readonly DraftAttachment[], text: string, format: ChatTextFormat, destination = currentDestination()) {
-    const frozenDestination = snapshotChatUploadDestination(destination)
-    const uploads = getUploads(frozenDestination.appDir, attachments.map(({ file }) => file))
-    uploads.forEach((u) => {
-      u.status = 'pending'
-      u.isAppFile = true
-    })
-
-    const valueItems: any[] = []
-    for (const upload of uploads) {
-      const itemProps: any = {
-        id: upload.id,
-        fileName: upload.file.name,
-        dir: frozenDestination.appDir,
-        uri: upload.fileName || upload.file.name,
-        size: upload.file.size,
-        durationMs: 0,
-        width: 0,
-        height: 0,
-        summary: '',
-      }
-      if (upload.file.type.startsWith('video') || isVideo(upload.file.name)) {
-        const v = await getVideoData(upload.file)
-        itemProps.durationMs = v.durationMs
-        itemProps.thumbnail = v.thumbnail
-        itemProps.width = v.width
-        itemProps.height = v.height
-      } else if (upload.file.type.startsWith('image')) {
-        const v = await getImageData(upload.file)
-        itemProps.width = v.width
-        itemProps.height = v.height
-      }
-      valueItems.push(itemProps)
-    }
-
-    const objectUrls: string[] = []
-    try {
-      for (const upload of uploads) objectUrls.push(URL.createObjectURL(upload.file))
-    } catch (error) {
-      for (const url of objectUrls) {
-        try {
-          URL.revokeObjectURL(url)
-        } catch {
-          // Preserve the object-URL creation error that aborted this upload.
-        }
-      }
-      throw error
-    }
-
-    // Optimistic local preview: images have no generated thumbnail, so point
-    // one at the blob URL (rendered before the /fs id resolves server-side;
-    // never sent — the wire content is rebuilt from upload hashes).
-    valueItems.forEach((item: any, index: number) => {
-      if (!item.thumbnail) item.thumbnail = objectUrls[index]
-    })
-    const content: IChatItem['content'] = { __typename: 'ChatMessageContent', text: text || undefined, format, linkPreviews: [],
-      items: valueItems.map((attachment, index) => ({ type: attachments[index]!.type, attachment })),
-    }
-    const item: IChatItem = {
+  async function sendMessage(attachments: readonly DraftAttachment[], text: string, format: ChatTextFormat) {
+    const uploads = attachments.length ? getUploads(appDir, attachments.map(({ file }) => file)) : []
+    const items = uploads.map(({ id, file }, index) => ({
+      type: attachments[index]!.type,
+      attachment: { id, fileName: file.name, uri: file.name, size: file.size, durationMs: 0, width: 0, height: 0, summary: '', thumbnail: '' },
+    }))
+    const item: OutgoingMessage = {
       id: 'new_' + generateRecordId(),
       fromId: 'me',
-      toId: frozenDestination.chatId,
-      channelId: frozenDestination.channelId,
+      toId: chatId.value,
+      channelId: channelId.value,
       createdAt: new Date().toISOString(),
-      content,
+      content: { __typename: 'ChatMessageContent', text: text || undefined, format, linkPreviews: [], items },
       deliveryResults: [],
+      status: ChatStatus.PENDING,
       __typename: 'ChatItem',
     }
+    for (const upload of uploads) {
+      upload.isAppFile = true
+      uploadToMessage.set(upload.id, item.id)
+    }
+    tasks.register(item, () => {
+      outgoing.delete(item.id)
+      delete sendingAgg[item.id]
+      for (const upload of uploads) {
+        uploadToMessage.delete(upload.id)
+        if (!upload.fileHash) removeUpload(upload.id)
+      }
+      for (const { attachment } of items) {
+        if (attachment.thumbnail.startsWith('blob:')) URL.revokeObjectURL(attachment.thumbnail)
+      }
+    })
+    scrollBottom()
+    await submit(item, uploads)
+  }
 
-    messageObjectUrls.set(item.id, objectUrls)
-    activeMessageIds.add(item.id)
-    messageUploads[item.id] = uploads
-    uploads.forEach((u) => uploadToMessage.set(u.id, item.id))
-    sendingAgg[item.id] = {
-      uploaded: uploads.reduce((s, u) => s + (u.uploadedSize || 0), 0),
-      speed: uploads.reduce((s, u) => s + (u.uploadSpeed || 0), 0),
+  async function retrySend(id: string) {
+    const task = outgoing.get(id)
+    if (task?.item.status !== ChatStatus.FAILED || task.item.toId !== chatId.value) return
+    for (const upload of task.uploads) {
+      if (!upload.fileHash) resetUploadProgress(upload)
     }
-    uploading.value = [...uploading.value, ...uploads]
-    const tempId = item.id
-    if (chatId.value === frozenDestination.chatId) {
-      chatItems.value = [...chatItems.value, item]
-      scrollBottom()
-    }
+    await submit({ ...task.item, status: ChatStatus.PENDING }, task.uploads)
+  }
+
+  async function submit(item: OutgoingMessage, uploads: IUploadItem[]) {
+    const id = item.id
+    outgoing.set(id, { item, uploads })
+    if (uploads.length) updateProgress(id, uploads)
+    let sent
     try {
-      await enqueueTask(item, uploads, () => {
-        chatItems.value = chatItems.value.filter((i) => i.id !== tempId)
-      }, (sentItem) => {
-        if (chatId.value !== frozenDestination.chatId) return
-        const normalized = normalizeChatItem(sentItem)
-        if (!chatItems.value.some((i) => i.id === normalized.id)) {
-          chatItems.value = [...chatItems.value, normalized]
+      for (const [index, upload] of uploads.entries()) {
+        const attachment = item.content.items[index]!.attachment
+        if (upload.fileHash) continue
+        upload.status = 'pending'
+        upload.error = ''
+        if (attachment.thumbnail) continue
+        const file = upload.file
+        if (file.type.startsWith('video') || isVideo(file.name)) {
+          const { durationMs, thumbnail, width, height } = await getVideoData(file)
+          Object.assign(attachment, { durationMs, thumbnail, width, height })
+        } else if (file.type.startsWith('image')) {
+          const { width, height } = await getImageData(file)
+          Object.assign(attachment, { width, height })
         }
-        scrollBottom()
+        if (!outgoing.has(id)) return
+        if (!attachment.thumbnail) attachment.thumbnail = URL.createObjectURL(file)
+      }
+      if (uploads.length) outgoing.set(id, { item: { ...item }, uploads })
+      sent = await tasks.enqueue(item, uploads, () => {
+        if (!outgoing.has(id)) return false
+        const existingIds = new Set(chatItems.value.map(row => row.id))
+        outgoing.set(id, { item, uploads, existingIds })
+        return true
       })
-    } catch (error) {
-      chatItems.value = chatItems.value.filter((candidate) => candidate.id !== tempId)
-      throw error
-    } finally {
-      cleanupMessageUpload(tempId)
+    } catch {
+      if (outgoing.has(id)) outgoing.set(id, { item: { ...item, status: ChatStatus.FAILED }, uploads })
+      return
+    }
+    if (!sent || !outgoing.has(id)) return
+    tasks.cancel(id)
+    if (chatId.value === item.toId && !chatItems.value.some(row => row.id === sent.id)) {
+      chatItems.value = [...chatItems.value, normalizeChatItem(sent)]
+      scrollBottom()
     }
   }
 
@@ -276,12 +266,8 @@ export function useChatUpload(chatId: ComputedRef<string>, channelId: ComputedRe
     handlers.upload_progress = (u: IUploadItem) => {
       const mid = uploadToMessage.get(u.id)
       if (!mid) return
-      const list = messageUploads[mid]
-      if (!list) return
-      sendingAgg[mid] = {
-        uploaded: list.reduce((s, it) => s + (it.uploadedSize || 0), 0),
-        speed: list.reduce((s, it) => s + (it.uploadSpeed || 0), 0),
-      }
+      const task = outgoing.get(mid)
+      if (task) updateProgress(mid, task.uploads)
     }
     emitter.on('upload_progress', handlers.upload_progress)
 
@@ -295,11 +281,8 @@ export function useChatUpload(chatId: ComputedRef<string>, channelId: ComputedRe
     stopDownloads?.()
     stopDownloadsAttached?.()
     Object.entries(handlers).forEach(([event, fn]) => emitter.off(event as any, fn))
-    for (const messageId of [...activeMessageIds]) {
-      cancelTask(messageId)
-      cleanupMessageUpload(messageId)
-    }
+    for (const id of outgoing.keys()) tasks.cancel(id)
   })
 
-  return { uploadMessage, sendingAgg, sendingText, downloadProgress, handleDownloadAction }
+  return { messages, sendMessage, retrySend, sendingText, downloadProgress, handleDownloadAction }
 }

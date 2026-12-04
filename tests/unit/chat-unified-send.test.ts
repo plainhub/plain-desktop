@@ -21,13 +21,12 @@ it('sends text and ordered mixed uploaded references once, without any local pre
     upload.fileHash = `hash-${upload.id}`
   })
   io.send.mockResolvedValue({ data: { sendChatItems: [{ id: 'sent' }] } })
-  const uploaded = vi.fn()
-  const sent = vi.fn()
-  const result = useTasks().enqueue(item, uploads, uploaded, sent)
+  const uploaded = vi.fn(() => true)
+  const result = useTasks().enqueue(item, uploads, uploaded)
   expect(io.send).not.toHaveBeenCalled()
   expect(uploaded).not.toHaveBeenCalled()
   finishUpload()
-  await result
+  expect(await result).toEqual({ id: 'sent' })
   expect(io.send).toHaveBeenCalledOnce()
   expect(uploaded).toHaveBeenCalledBefore(io.send)
   const payload = io.send.mock.calls[0]![1]
@@ -37,7 +36,6 @@ it('sends text and ordered mixed uploaded references once, without any local pre
   })
   expect(JSON.stringify(payload)).not.toContain('blob:')
   expect(JSON.stringify(payload)).not.toContain('thumbnail')
-  expect(sent).toHaveBeenCalledWith({ id: 'sent' })
   const plain = chatContentInput({ ...content, format: 'PLAIN', items: [] })
   expect(plain).toEqual({ message: { text: content.text, format: 'PLAIN', items: [] } })
 })

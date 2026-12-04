@@ -1,10 +1,13 @@
-import { computed, h } from 'vue'
+import { computed, h, ref } from 'vue'
 import { expect, it, vi } from 'vitest'
+import ChatView from '@/views/chat/ChatView.vue'
+import ChatInput from '@/views/chat/ChatInput.vue'
+import ChatDraftAttachment from '@/views/chat/components/ChatDraftAttachment.vue'
 import { ChatStatus } from '@/lib/status'
 import type { SubscriptionResults } from '@/lib/api/subscription-results'
 import { useChatMessages } from '@/views/chat/hooks/chat-messages'
 import { useChatUpload } from '@/views/chat/hooks/chat-upload'
-import { content, flush, renderView } from '../helpers/vue-node-renderer'
+import { click, clientTemplate, content, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 type ChatEvent = {
   [Field in 'messagesCreated' | 'messagesUpdated' | 'messagesDeleted']: (data: SubscriptionResults[Field]) => void
@@ -73,15 +76,15 @@ it('replaces an attachment upload with one server message when the creation even
   const view = renderView({ setup() {
     model = useChatMessages(chatId)
     attachments = useChatUpload(chatId, channelId, '/fixture', () => {}, model.chatItems)
-    return () => h('section', model.chatItems.value.map(item => h('div', { key: item.id }, item.id.startsWith('new_') ? 'uploading' : item.status)))
+    return () => h('section', attachments.messages.value.map(item => h('div', { key: item.id }, item.id.startsWith('new_') ? 'uploading' : item.status)))
   } })
   let sent: Promise<void> | undefined
   try {
     await flush()
-    sent = attachments.uploadMessage([{ file, type: 'FILE' }], 'Fixture caption', 'PLAIN')
+    sent = attachments.sendMessage([{ file, type: 'FILE' }], 'Fixture caption', 'PLAIN')
     await flush()
     expect(content(view.root)).toBe('uploading')
-    const temporary = model.chatItems.value[0]!
+    const temporary = attachments.messages.value[0]!
     uploaded.resolve()
     await flush()
     const server = { ...temporary, id: 'sent-attachment', toId: 'fixture-peer', status: ChatStatus.PENDING }
@@ -104,9 +107,9 @@ it('replaces an attachment upload with one server message when the creation even
 })
 
 it.each([true, false])('displays one server message with creation event first = %s', async (eventFirst) => {
-  fetch.mockReset().mockResolvedValueOnce({ data: { chatItems: [] } })
   const response = Promise.withResolvers<unknown>()
-  fetch.mockReturnValueOnce(response.promise)
+  fetch.mockReset().mockImplementation((query: string) => query.includes('mutation sendChatItems')
+    ? response.promise : { data: { downloads: [], chatItems: [] } })
   const item: SubscriptionResults['messagesCreated'][number] = {
     id: 'sent-message', fromId: 'me', toId: 'fixture-peer', channelId: null,
     createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
@@ -114,13 +117,17 @@ it.each([true, false])('displays one server message with creation event first = 
     deliveryResults: [], status: ChatStatus.PENDING,
   }
   let model!: ReturnType<typeof useChatMessages>
+  let attachments!: ReturnType<typeof useChatUpload>
   const view = renderView({ setup() {
-    model = useChatMessages(computed(() => 'peer:fixture-peer'))
-    return () => h('section', model.chatItems.value.map(item => h('div', { key: item.id }, item.status)))
+    const id = computed(() => 'peer:fixture-peer')
+    model = useChatMessages(id)
+    attachments = useChatUpload(id, computed(() => ''), '/fixture', () => {}, model.chatItems)
+    return () => h('section', attachments.messages.value.map(item => h('div', { key: item.id }, item.status)))
   } })
   try {
     await flush()
-    const sent = model.send('Fixture text', 'PLAIN')
+    const sent = attachments.sendMessage([], 'Fixture text', 'PLAIN')
+    await flush()
     const delivered = { ...item, status: ChatStatus.SENT }
     if (eventFirst) {
       subscriptions.messagesCreated!([item])
@@ -129,7 +136,7 @@ it.each([true, false])('displays one server message with creation event first = 
       subscriptions.messagesUpdated!([delivered])
     }
     response.resolve({ data: { sendChatItems: [delivered] } })
-    expect(await sent).toBe(true)
+    await sent
     if (!eventFirst) subscriptions.messagesCreated!([item])
     await flush()
     expect(content(view.root)).toBe(ChatStatus.SENT)
@@ -144,20 +151,142 @@ it.each([true, false])('displays one server message with creation event first = 
   }
 })
 
-it('reports a failed text send without leaving a message in the conversation', async () => {
-  toast.mockClear()
-  fetch.mockReset().mockResolvedValueOnce({ data: { chatItems: [] } }).mockRejectedValueOnce(new Error('Fixture send failed'))
+const destination = ref('peer:first')
+vi.mock('@/views/chat/hooks/chat-route', () => ({
+  useChatRouteId: () => ({ chatId: destination, channelId: ref(''), isChannel: ref(false), appDir: '/fixture' }),
+}))
+vi.mock('@/views/chat/hooks/chat-data', () => ({
+  useChatData: () => ({ peer: ref(null), channel: ref(null), pageTitle: 'Chat', getSenderName: () => 'Me' }),
+}))
+vi.mock('@/views/chat/ForwardMessageModal.vue', () => ({ default: {} }))
+vi.mock('@/views/chat/components/CaptureShortcutModal.vue', () => ({ default: { render: () => null } }))
+vi.mock('@/components/modal', () => ({ openModal: vi.fn() }))
+vi.mock('@/views/chat/ChatMessageItem.vue', () => ({ default: {
+  props: ['data', 'sendingStatus'],
+  emits: ['retry', 'delete'],
+  setup(props: { data: { id: string; status: string; content: { text: string } }; sendingStatus: string }, { emit }: { emit: (event: string, id: string) => void }) {
+    return () => h('article', [
+      props.data.content.text,
+      props.data.status === 'FAILED' ? h('button', { onClick: () => emit('retry', props.data.id) }, 'Retry') : props.sendingStatus,
+    ])
+  },
+} }))
+clientTemplate(ChatView, 'src/views/chat/ChatView.vue')
+clientTemplate(ChatInput, 'src/views/chat/ChatInput.vue')
+clientTemplate(ChatDraftAttachment, 'src/views/chat/components/ChatDraftAttachment.vue')
+
+it.each(['text', 'upload', 'submit'])('clears the composer and retries a failed %s in its original chat', async failure => {
+  vi.stubGlobal('__IS_TAURI__', false)
+  destination.value = 'peer:first'
+  const blocked = Promise.withResolvers<void>()
+  const file = new File(['fixture'], 'original.txt')
+  const next = new File(['next'], 'next.txt')
+  getUploads.mockImplementation((_dir, files: File[]) => files.map(file => ({ file, id: 'fixture-upload' })))
+  upload.mockReset().mockImplementation(async item => { item.fileHash = 'uploaded' })
+  if (failure === 'upload') upload.mockImplementationOnce(() => blocked.promise)
+  const submit = vi.fn().mockResolvedValue({ data: { sendChatItems: [{
+    id: 'saved', status: 'SENT', content: { __typename: 'ChatMessageContent', text: 'first', items: [] },
+  }] } })
+  if (failure !== 'upload') submit.mockImplementationOnce(() => blocked.promise)
+  fetch.mockReset().mockImplementation((query, variables) => query.includes('mutation sendChatItems')
+    ? submit(variables) : { data: { chatItems: [], downloads: [], keyValue: '' } })
+  const view = renderView(ChatView, {}, {
+    EmojiTextField: { props: ['modelValue'], setup(props, { slots, emit }) {
+      return () => h('section', [h('textarea', { value: props.modelValue, onInput: (value: string) => emit('update:modelValue', value) }), slots.footer?.()])
+    } },
+    VIconButton: { render: () => h('button') },
+    VDropdown: { render: () => null },
+    VCircularProgress: { render: () => null },
+  })
+  const all = () => nodes(view.root)
+  const textarea = () => all().find(n => n.tag === 'textarea')!
+  const choose = (file: File) => fire(all().find(n => n.tag === 'input')!, 'onChange', { target: { files: [file] } })
+  const rows = () => all().filter(n => n.tag === 'article')
+  try {
+    await flush()
+    fire(textarea(), 'onInput', 'first')
+    if (failure !== 'text') choose(file)
+    await flush()
+    if (failure !== 'text') expect(content(view.root)).toContain(file.name)
+    click(all().find(n => n.props.class === 'toolbar-send')!)
+    await flush()
+    expect(all().some(n => n.props.class === 'staged-attachments')).toBe(false)
+    expect(textarea().props.value).toBe('')
+    expect(rows().map(content)).toEqual([expect.stringContaining('firstsending')])
+    fire(textarea(), 'onInput', 'next')
+    choose(next)
+    blocked.reject(new Error('Fixture failure'))
+    await flush()
+    expect(rows().map(content)).toEqual(['firstRetry'])
+    expect(textarea().props.value).toBe('next')
+    expect(content(view.root)).toContain(next.name)
+    expect(content(view.root)).not.toContain(file.name)
+    destination.value = 'peer:second'
+    await flush()
+    expect(rows()).toHaveLength(0)
+    destination.value = 'peer:first'
+    await flush()
+    expect(rows().map(content)).toEqual(['firstRetry'])
+    const retry = nodes(rows()[0]!).find(n => n.tag === 'button')!
+    click(retry)
+    click(retry)
+    await flush()
+    expect(rows()).toHaveLength(1)
+    expect(content(rows()[0]!)).not.toContain('Retry')
+    expect(content(view.root)).toContain(next.name)
+    expect(upload).toHaveBeenCalledTimes(failure === 'text' ? 0 : failure === 'upload' ? 2 : 1)
+    expect(submit).toHaveBeenCalledTimes(failure === 'upload' ? 1 : 2)
+    expect(submit).toHaveBeenLastCalledWith({ targets: ['peer:first'], content: { message: {
+      text: 'first', format: 'PLAIN', items: failure === 'text' ? [] : [{ type: 'FILE', attachment: expect.objectContaining({ fileName: file.name, uri: 'fid:uploaded' }) }],
+    } } })
+  } finally {
+    blocked.resolve()
+    view.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('reuses uploaded files across retries and releases previews when the failed message is deleted', async () => {
+  const id = computed(() => 'peer:fixture-peer')
+  const files = ['one.txt', 'two.txt'].map(name => new File([name], name))
+  const uploads = files.map((file, index) => ({ id: 'part-' + index, file, uploadedSize: 0 }))
+  getUploads.mockReturnValue(uploads)
+  const starts: number[] = []
+  upload.mockReset().mockImplementation(async item => {
+    if (item === uploads[0]) item.fileHash = 'done'
+    else {
+      starts.push(item.uploadedSize)
+      item.uploadedSize = 5
+      throw new Error('Fixture failure')
+    }
+  })
+  fetch.mockReset().mockResolvedValue({ data: { chatItems: [], downloads: [] } })
+  const revoke = vi.spyOn(URL, 'revokeObjectURL')
   let model!: ReturnType<typeof useChatMessages>
+  let chat!: ReturnType<typeof useChatUpload>
   const view = renderView({ setup() {
-    model = useChatMessages(computed(() => 'peer:fixture-peer'))
+    model = useChatMessages(id)
+    chat = useChatUpload(id, computed(() => ''), '/fixture', () => {}, model.chatItems)
     return () => h('section')
   } })
   try {
     await flush()
-    expect(await model.send('Fixture text', 'PLAIN')).toBe(false)
-    expect(model.chatItems.value).toEqual([])
-    expect(toast).toHaveBeenCalledExactlyOnceWith('send_failed', 'error')
+    await chat.sendMessage(files.map(file => ({ type: 'FILE', file })), '', 'PLAIN')
+    const failed = chat.messages.value[0]!
+    expect(failed.status).toBe(ChatStatus.FAILED)
+    await chat.retrySend(failed.id)
+    expect(upload.mock.calls.map(([item]) => item.id)).toEqual(['part-0', 'part-1', 'part-1'])
+    expect(starts).toEqual([0, 0])
+    expect(chat.messages.value).toMatchObject([{ id: failed.id, status: ChatStatus.FAILED }])
+    expect(revoke).not.toHaveBeenCalled()
+    model.deleteMessage(failed.id)
+    expect(chat.messages.value).toEqual([])
+    expect(revoke).toHaveBeenCalledTimes(2)
+    await chat.retrySend(failed.id)
+    expect(upload).toHaveBeenCalledTimes(3)
+    expect(fetch.mock.calls.some(([query]) => query.includes('mutation'))).toBe(false)
   } finally {
     view.unmount()
+    revoke.mockRestore()
   }
 })

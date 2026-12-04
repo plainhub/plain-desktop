@@ -9,8 +9,12 @@ vi.mock('vue', async original => ({
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (value: string) => value }) }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
+vi.mock('@/lib/upload/upload-queue', () => ({ removeUpload: vi.fn() }))
 vi.mock('@/hooks/upload', () => ({ useChatFilesUpload: () => ({ getUploads: fixture.uploads }) }))
-vi.mock('@/views/chat/hooks/chat', () => ({ useTasks: () => ({ enqueue: fixture.enqueue, cancel: vi.fn() }) }))
+vi.mock('@/views/chat/hooks/chat', async original => {
+  const { useTasks } = await original<typeof import('@/views/chat/hooks/chat')>()
+  return { useTasks: () => ({ ...useTasks(), enqueue: fixture.enqueue }) }
+})
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: fixture.fetch }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {
   subscribe: (_name: string, callback: () => void) => { fixture.callbacks.set('changed', callback); return () => fixture.callbacks.delete('changed') },
@@ -46,12 +50,12 @@ it('keeps a long Unicode caption and ordered mixed attachments together during u
   const files = [new File(['document'], 'one.pdf'), new File(['image'], 'two.bin'), new File(['notes'], 'three.txt')]
   const attachments = files.map((file, index) => ({ type: index === 1 ? 'IMAGE' : 'FILE', file } as const))
   fixture.uploads.mockImplementation((_dir, source: File[]) => source.map((file, index) => ({ id: 'mixed-' + index, file, uploadedSize: 0, uploadSpeed: 0 })))
-  fixture.enqueue.mockImplementation(async (item, uploads) => {
-    expect(item.content).toMatchObject({ __typename: 'ChatMessageContent', text, format: 'MARKDOWN' })
-    expect(item.content.items.map((i: any) => [i.type, i.attachment.fileName])).toEqual([['FILE', 'one.pdf'], ['IMAGE', 'two.bin'], ['FILE', 'three.txt']])
-    expect(uploads.map((upload: any) => upload.file)).toEqual(files)
-  })
+  fixture.enqueue.mockImplementation(async item => ({ ...item, id: 'saved' }))
   const upload = useChatUpload(computed(() => 'local'), computed(() => ''), '/owned', () => {}, ref([]))
-  await upload.uploadMessage(attachments, text, 'MARKDOWN')
+  await upload.sendMessage(attachments, text, 'MARKDOWN')
   expect(fixture.enqueue).toHaveBeenCalledTimes(1)
+  const [item, uploads] = fixture.enqueue.mock.calls[0]!
+  expect(item.content).toMatchObject({ __typename: 'ChatMessageContent', text, format: 'MARKDOWN' })
+  expect(item.content.items.map((i: any) => [i.type, i.attachment.fileName])).toEqual([['FILE', 'one.pdf'], ['IMAGE', 'two.bin'], ['FILE', 'three.txt']])
+  expect(uploads.map((upload: any) => upload.file)).toEqual(files)
 })

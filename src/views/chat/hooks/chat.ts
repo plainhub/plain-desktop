@@ -1,76 +1,59 @@
-// use upload queue instead of calling upload directly
+import { chatContentInput } from '@/lib/chat/chat-content'
 import { showActionError } from '@/hooks/show-action-error'
 import { addUploadTaskAndWait, removeUpload } from '@/lib/upload/upload-queue'
 import { deleteChatItemsGQL, sendChatItemsGQL, initMutation } from '@/lib/api/mutation'
 import type { IChatItem } from '@/lib/interfaces'
 import type { IUploadItem } from '@/stores/temp'
+import type { GqlResultType } from '@/lib/api/graphql/operations'
 import { gqlFetch } from '@/lib/api/gql-client'
 
 interface IChatTask {
-  uploads: IUploadItem[]
-  item: IChatItem
+  chatId: string
+  dispose: () => void
 }
 
-// All task consumers within one webview must address the same registry. Chat
-// message deletion and sidebar clearing call useTasks() independently from the
-// upload hook, but still need to cancel the transaction that owns the File.
-const activeTasks: Map<string, IChatTask> = new Map()
+const activeTasks = new Map<string, IChatTask>()
 
 export const useTasks = () => {
-  const cancelTask = (task: IChatTask) => {
-    for (const upload of task.uploads) removeUpload(upload.id)
-    activeTasks.delete(task.item.id)
+  function cancel(id: string) {
+    const task = activeTasks.get(id)
+    if (!task) return
+    activeTasks.delete(id)
+    task.dispose()
   }
 
   return {
-    async enqueue(item: IChatItem, uploads: IUploadItem[], onUploaded: () => void, onSent: (sentItem: any) => void) {
-      const task: IChatTask = { item, uploads }
-      activeTasks.set(item.id, task)
+    register(item: IChatItem, dispose: () => void) {
+      activeTasks.set(item.id, { chatId: item.toId, dispose })
+    },
+    async enqueue(item: IChatItem, uploads: IUploadItem[], onUploaded: () => boolean) {
       try {
-        // Local previews are not valid wire references; wait for every file hash.
-        await Promise.all(uploads.map((upload) => addUploadTaskAndWait(upload, false)))
-
-        const c = item.content
-        if (c.__typename !== 'ChatMessageContent') throw new Error('Attachment content required')
-        const items = c.items.map(({ type, attachment: metadata }, index) => {
-          const upload = uploads[index]
-          if (!upload?.fileHash) throw new Error(`Upload completed without a file hash: ${upload?.file.name ?? index}`)
-          return { type, attachment: {
-            id: upload.id,
-            uri: 'fid:' + upload.fileHash,
-            size: metadata.size,
-            durationMs: metadata.durationMs,
-            width: metadata.width,
-            height: metadata.height,
-            summary: metadata.summary,
-            fileName: upload.file.name,
-          } }
-        })
-
-        onUploaded()
-        const res = await gqlFetch(sendChatItemsGQL, { targets: [item.toId], content: { message: { text: c.text, format: c.format, items } } })
-        const sent = res?.data?.sendChatItems?.[0]
-        if (!sent) throw new Error('sendChatItems returned no message')
-        try {
-          onSent(sent)
-        } catch (error) {
-          // The server transaction already succeeded; a rendering error is not a send failure.
-          console.error('Failed to display the sent upload message', error)
-        }
+        await Promise.all(uploads.filter(upload => !upload.fileHash).map(upload => addUploadTaskAndWait(upload, false)))
       } catch (error) {
-        cancelTask(task)
+        for (const upload of uploads) removeUpload(upload.id)
         throw error
-      } finally {
-        activeTasks.delete(item.id)
       }
+
+      const content = item.content
+      if (content.__typename !== 'ChatMessageContent') throw new Error('Message content required')
+      const items = content.items.map(({ type, attachment }, index) => {
+        const upload = uploads[index]!
+        if (!upload.fileHash) throw new Error(`Upload completed without a file hash: ${upload.file.name}`)
+        return { type, attachment: { ...attachment, uri: 'fid:' + upload.fileHash } }
+      })
+      if (!onUploaded()) return
+      const res = await gqlFetch<GqlResultType<'sendChatItemsGQL'>>(sendChatItemsGQL, {
+        targets: [item.toId],
+        content: chatContentInput({ ...content, items }),
+      }, { dedupe: false })
+      const sent = res.data?.sendChatItems?.[0]
+      if (!sent) throw new Error('sendChatItems returned no message')
+      return sent
     },
-    cancel(messageId: string) {
-      const task = activeTasks.get(messageId)
-      if (task) cancelTask(task)
-    },
+    cancel,
     cancelByChatId(chatId: string) {
-      for (const task of activeTasks.values()) {
-        if (task.item.toId === chatId) cancelTask(task)
+      for (const [id, task] of activeTasks) {
+        if (task.chatId === chatId) cancel(id)
       }
     },
   }
