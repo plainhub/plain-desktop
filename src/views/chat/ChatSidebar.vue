@@ -24,31 +24,21 @@
         </div>
       </template>
       <template v-else>
-        <template v-if="channels.length > 0">
-          <div class="section-title">
-            {{ $t('channels') }}
-          </div>
-          <ul class="nav">
-            <SidebarChannelListItem
-              v-for="channel in channels" :key="channel.id" :channel="channel"
-              :active="isChannelActive(channel.id)" :subtitle="getLatestChatPreview(`channel:${channel.id}`)"
-              :time="getLatestChatCreatedAt(`channel:${channel.id}`)"
-              @click="openChat(getChannelChatRouteId(channel.id))"
-              @info="openInfo(`channel:${channel.id}`)" />
-          </ul>
-        </template>
-        <template v-if="allPeers.length > 0">
-          <div class="section-title">
-            {{ $t('devices') }}
-          </div>
-          <ul class="nav">
-            <SidebarPeerListItem
-              v-for="peer in allPeers" :key="peer.id" :peer="peer" :active="isPeerActive(peer.id)"
-              :online="!!peer.online" :subtitle="getLatestChatPreview(`peer:${peer.id}`) || peer.ip"
-              :time="getLatestChatCreatedAt(`peer:${peer.id}`)" @click="openChat(getPeerChatRouteId(peer.id))"
-              @info="openInfo(`peer:${peer.id}`)" />
-          </ul>
-        </template>
+        <ul v-if="channels.length > 0" class="nav">
+          <SidebarChannelListItem
+            v-for="channel in channels" :key="channel.id" :channel="channel"
+            :active="isChannelActive(channel.id)" :subtitle="getLatestChatPreview(`channel:${channel.id}`)"
+            :time="getLatestChatCreatedAt(`channel:${channel.id}`)"
+            @click="openChat(getChannelChatRouteId(channel.id))"
+            @info="openInfo(`channel:${channel.id}`)" />
+        </ul>
+        <ul v-if="allPeers.length > 0" class="nav">
+          <SidebarPeerListItem
+            v-for="peer in allPeers" :key="peer.id" :peer="peer" :active="isPeerActive(peer.id)"
+            :online="!!peer.online" :subtitle="getLatestChatPreview(`peer:${peer.id}`) || peer.ip"
+            :time="getLatestChatCreatedAt(`peer:${peer.id}`)" @click="openChat(getPeerChatRouteId(peer.id))"
+            @info="openInfo(`peer:${peer.id}`)" />
+        </ul>
       </template>
     </template>
   </left-sidebar>
