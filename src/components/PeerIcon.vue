@@ -14,6 +14,7 @@ defineProps<{ deviceType?: DeviceType; online?: boolean; fullControl?: boolean }
 
 <style scoped lang="scss">
 .peer-icon {
+  --peer-icon-surface: color-mix(in srgb, var(--md-sys-color-primary) var(--nav-item-highlight, 0%), var(--md-sys-color-surface-container));
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -21,28 +22,31 @@ defineProps<{ deviceType?: DeviceType; online?: boolean; fullControl?: boolean }
   width: 24px;
   height: 24px;
 }
-.online-dot {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: #4caf50;
-}
+.online-dot,
 .login-badge {
   position: absolute;
+  inset-inline-end: -4px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px var(--peer-icon-surface);
+}
+.online-dot {
+  bottom: -4px;
+  width: 8px;
+  height: 8px;
+  background: #4caf50;
+}
+:global(:root.dark .peer-icon .online-dot) {
+  background: #66bb6a;
+}
+.login-badge {
   top: -4px;
-  right: -4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 12px;
   height: 12px;
-  border-radius: 999px;
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
-  box-shadow: 0 0 0 2px var(--md-sys-color-surface);
 
   svg {
     width: 8px;

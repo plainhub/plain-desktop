@@ -448,12 +448,14 @@
     }
 
     &.active {
-      background: color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent);
+      --nav-item-highlight: 14%;
+      background: color-mix(in srgb, var(--md-sys-color-primary) var(--nav-item-highlight), transparent);
     }
 
     &:hover {
       cursor: pointer;
-      background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+      --nav-item-highlight: 8%;
+      background: color-mix(in srgb, var(--md-sys-color-primary) var(--nav-item-highlight), transparent);
     }
   }
 }
