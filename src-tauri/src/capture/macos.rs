@@ -11,9 +11,15 @@ use std::sync::{Arc, Condvar, Mutex};
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::{AllocAnyThread, Message};
-use objc2_core_graphics::{CGDataProvider, CGDirectDisplayID, CGDisplayBounds, CGDisplayIsActive, CGError, CGEvent, CGGetActiveDisplayList, CGGetDisplaysWithPoint, CGImage, CGPreflightScreenCaptureAccess, CGRequestScreenCaptureAccess};
+use objc2_core_graphics::{
+    CGDataProvider, CGDirectDisplayID, CGDisplayBounds, CGDisplayCopyDisplayMode,
+    CGDisplayIsActive, CGDisplayMode, CGError, CGEvent, CGGetActiveDisplayList,
+    CGGetDisplaysWithPoint, CGImage, CGPreflightScreenCaptureAccess, CGRequestScreenCaptureAccess,
+};
 use objc2_foundation::{NSArray, NSError};
-use objc2_screen_capture_kit::{SCContentFilter, SCDisplay, SCScreenshotManager, SCShareableContent, SCStreamConfiguration};
+use objc2_screen_capture_kit::{
+    SCContentFilter, SCDisplay, SCScreenshotManager, SCShareableContent, SCStreamConfiguration,
+};
 
 use crate::capture::Capture;
 use crate::capture::CaptureError;
@@ -158,7 +164,14 @@ fn monitor_geometries() -> Result<Vec<DisplayInfo>, CaptureError> {
     active_core_graphics_display_ids()?
         .into_iter()
         .map(|display_id| {
-            let scale_factor = display_scale_factor(display_id)?;
+            let mode = CGDisplayCopyDisplayMode(display_id).ok_or_else(|| {
+                CaptureError::new(
+                    CaptureErrorCode::InvalidMonitor,
+                    "CoreGraphics returned no display mode for the monitor",
+                )
+            })?;
+            let scale_factor = CGDisplayMode::pixel_width(Some(&mode)) as f64
+                / CGDisplayMode::width(Some(&mode)) as f64;
             let bounds = CGDisplayBounds(display_id);
             native_display_geometry(
                 display_id,
@@ -211,41 +224,6 @@ fn native_display_geometry(
     };
     geometry.validate()?;
     Ok(geometry)
-}
-
-/// CoreGraphics display-mode C API. Stable ABI since 10.6; the objc2
-/// bindings do not surface the pixel/logical pair needed for the scale factor.
-mod display_mode {
-    use std::ffi::c_void;
-
-    unsafe extern "C" {
-        pub(crate) fn CGDisplayCopyDisplayMode(display: u32) -> *mut c_void;
-        pub(crate) fn CGDisplayModeGetPixelWidth(mode: *mut c_void) -> usize;
-        pub(crate) fn CGDisplayModeGetWidth(mode: *mut c_void) -> f64;
-        pub(crate) fn CFRelease(cf: *mut c_void);
-    }
-}
-
-fn display_scale_factor(cg_display_id: u32) -> Result<f64, CaptureError> {
-    unsafe {
-        let mode = display_mode::CGDisplayCopyDisplayMode(cg_display_id);
-        if mode.is_null() {
-            return Err(CaptureError::new(
-                CaptureErrorCode::InvalidMonitor,
-                "CoreGraphics returned no display mode for the monitor",
-            ));
-        }
-        let scale = display_mode::CGDisplayModeGetPixelWidth(mode) as f64
-            / display_mode::CGDisplayModeGetWidth(mode);
-        display_mode::CFRelease(mode);
-        if !scale.is_finite() || scale <= 0.0 {
-            return Err(CaptureError::new(
-                CaptureErrorCode::InvalidMonitor,
-                "CoreGraphics returned an invalid monitor scale factor",
-            ));
-        }
-        Ok(scale)
-    }
 }
 
 fn core_graphics_display_id_at_cursor() -> Result<u32, CaptureError> {
@@ -544,65 +522,5 @@ fn capture_display(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::monitor_id;
-    use super::native_display_geometry;
-    use super::parse_display_id;
-    use super::select_display_by_native_id;
-    use crate::capture::CaptureErrorCode;
-
-    #[test]
-    fn mixed_dpi_selection_uses_native_id_instead_of_rescaling_global_coordinates() {
-        let monitors = vec![
-            native_display_geometry(11, 0.0, 0.0, 1512.0, 982.0, 2.0).expect("Retina geometry"),
-            native_display_geometry(22, 1512.0, 0.0, 1920.0, 1080.0, 1.0)
-                .expect("external geometry"),
-        ];
-
-        assert_eq!(select_display_by_native_id(&monitors, 22).unwrap(), 1);
-        assert_eq!(monitors[0].physical_size.width, 3024);
-        assert_eq!(monitors[1].physical_size.width, 1920);
-    }
-
-    #[test]
-    fn native_id_mapping_fails_closed_for_missing_or_duplicate_monitors() {
-        let monitor =
-            native_display_geometry(42, 0.0, 0.0, 100.0, 100.0, 2.0).expect("valid geometry");
-
-        assert_eq!(
-            select_display_by_native_id(std::slice::from_ref(&monitor), 7)
-                .expect_err("missing display")
-                .code,
-            CaptureErrorCode::NoMonitor
-        );
-        assert_eq!(
-            select_display_by_native_id(&[monitor.clone(), monitor], 42)
-                .expect_err("ambiguous display")
-                .code,
-            CaptureErrorCode::InvalidMonitor
-        );
-    }
-
-    #[test]
-    fn display_geometry_rejects_invalid_core_graphics_bounds() {
-        for invalid in [
-            native_display_geometry(1, f64::NAN, 0.0, 100.0, 100.0, 1.0),
-            native_display_geometry(1, 0.0, 0.0, 0.0, 100.0, 1.0),
-            native_display_geometry(1, 0.0, 0.0, 100.0, 100.0, 0.0),
-        ] {
-            assert_eq!(
-                invalid.expect_err("invalid display bounds").code,
-                CaptureErrorCode::InvalidMonitor
-            );
-        }
-    }
-
-    #[test]
-    fn display_id_round_trip_rejects_zero_and_garbage() {
-        let id = monitor_id(7);
-        assert_eq!(parse_display_id(&id), Some(7));
-        assert_eq!(parse_display_id("macos-cg-display:0"), None);
-        assert_eq!(parse_display_id("macos-cg-display:xyz"), None);
-        assert_eq!(parse_display_id("wayland-winit:0"), None);
-    }
-}
+#[path = "../../../tests/unit/capture/macos.rs"]
+mod tests;
