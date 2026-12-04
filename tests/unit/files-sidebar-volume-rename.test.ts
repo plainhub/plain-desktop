@@ -2,13 +2,13 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
 import { clientTemplate, renderView, nodes, fire, flush } from '../helpers/vue-node-renderer'
 
-const state = vi.hoisted(() => ({ mounts: null as any, modal: vi.fn(), fetch: vi.fn(), navigate: vi.fn(), toast: vi.fn() }))
+const state = vi.hoisted(() => ({ storageVolumes: null as any, modal: vi.fn(), fetch: vi.fn(), navigate: vi.fn(), toast: vi.fn() }))
 vi.mock('@/plugins/router', () => ({ default: { currentRoute: ref({ path: '/files', fullPath: '/files', query: {} }) }, replacePath: state.navigate }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({}) }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ capabilities: [] }) }) }))
 vi.mock('pinia', () => ({ storeToRefs: (store: any) => store }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
-vi.mock('@/hooks/files', () => ({ useMounts: () => ({ mounts: state.mounts }), useFavoriteFolders: () => ({ favoriteFolders: ref([]) }), useSearch: () => ({ parseQ: vi.fn() }) }))
+vi.mock('@/hooks/files', () => ({ useVolumes: () => ({ storageVolumes: state.storageVolumes }), useFavoriteFolders: () => ({ favoriteFolders: ref([]) }), useSearch: () => ({ parseQ: vi.fn() }) }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: state.fetch, GqlError: class extends Error {} }))
 vi.mock('@/components/toaster', () => ({ default: state.toast }))
 vi.mock('@/plugins/eventbus', () => ({ default: { emit: vi.fn() } }))
@@ -23,7 +23,7 @@ let unmount: (() => void) | undefined
 afterEach(() => { unmount?.(); vi.clearAllMocks(); vi.unstubAllGlobals() })
 
 it('opens volume rename from its menu and sends the stable volume id', async () => {
-  state.mounts = ref([
+  state.storageVolumes = ref([
     { id: 'volume-fixture', mountPoint: '/media/photos', name: 'Archive', driveType: 'USB_STORAGE', totalBytes: 0 },
     { id: 'app-data', mountPoint: '/app/data', driveType: 'APP', totalBytes: 0 },
   ])
@@ -52,16 +52,16 @@ it('opens volume rename from its menu and sends the stable volume id', async () 
   const options = state.modal.mock.calls[0][1]
   expect(options).toMatchObject({ value: 'Archive', allowEmpty: true, borderless: true })
   expect(options.done).toBeUndefined()
-  expect(options.getVariables(' Photos ')).toEqual({ id: 'volume-fixture', alias: 'Photos' })
-  expect(options.getVariables('  ')).toEqual({ id: 'volume-fixture', alias: '' })
+  expect(options.getVariables(' Photos ')).toEqual({ id: 'volume-fixture', name: 'Photos' })
+  expect(options.getVariables('  ')).toEqual({ id: 'volume-fixture', name: '' })
   const mutation = options.mutation()
   state.fetch.mockResolvedValueOnce({ errors: [{ message: 'Write refused' }] })
   await mutation.mutate(options.getVariables('New name'))
   expect((await import('@/plugins/eventbus')).default.emit).toHaveBeenCalledExactlyOnceWith('toast', 'Write refused')
-  state.fetch.mockResolvedValueOnce({ data: { setMountAlias: true } })
+  state.fetch.mockResolvedValueOnce({ data: { setVolumeName: true } })
   await mutation.mutate(options.getVariables('New name'))
-  expect(state.fetch).toHaveBeenLastCalledWith(expect.stringContaining('setMountAlias'), { id: 'volume-fixture', alias: 'New name' }, { dedupe: false })
-  state.fetch.mockResolvedValueOnce({ data: { setMountAlias: true } })
+  expect(state.fetch).toHaveBeenLastCalledWith(expect.stringContaining('setVolumeName'), { id: 'volume-fixture', name: 'New name' }, { dedupe: false })
+  state.fetch.mockResolvedValueOnce({ data: { setVolumeName: true } })
   await mutation.mutate(options.getVariables(''))
-  expect(state.fetch).toHaveBeenLastCalledWith(expect.any(String), { id: 'volume-fixture', alias: '' }, { dedupe: false })
+  expect(state.fetch).toHaveBeenLastCalledWith(expect.any(String), { id: 'volume-fixture', name: '' }, { dedupe: false })
 })

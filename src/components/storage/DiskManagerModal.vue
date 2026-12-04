@@ -86,9 +86,9 @@ v-for="v in diskVolumes(disk)" :key="v.id" :data="v"
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useMounts } from '@/hooks/files'
+import { useVolumes } from '@/hooks/files'
 import { disksGQL, initQuery } from '@/lib/api/query'
-import type { IDisk, IStorageMount } from '@/lib/interfaces'
+import type { IDisk, Volume } from '@/lib/interfaces'
 import { formatFileSize, formatUsedTotalBytes } from '@/lib/format'
 import { hasStorageCapacity, storageUsedPercent } from '@/lib/storage'
 import VolumeCard from '@/components/storage/VolumeCard.vue'
@@ -98,7 +98,7 @@ import FormatDiskConfirm from '@/components/storage/FormatDiskConfirm.vue'
 
 const { t, locale } = useI18n()
 
-const { mounts, loading: loadingMounts, refresh: refreshMounts } = useMounts()
+const { storageVolumes, loading: loadingVolumes, refresh: refreshVolumes } = useVolumes()
 const disks = ref<IDisk[]>([])
 const errorText = ref('')
 const helpOpenId = ref('')
@@ -110,11 +110,11 @@ const disksQuery = initQuery<{ disks: IDisk[] }>({
     disks.value = error ? [] : data?.disks ?? []
   },
 })
-const loading = computed(() => disksQuery.loading.value || loadingMounts.value)
+const loading = computed(() => disksQuery.loading.value || loadingVolumes.value)
 
 function refetch() {
   void disksQuery.refetch()
-  refreshMounts()
+  refreshVolumes()
 }
 
 const diskTitleCollator = computed(() => new Intl.Collator(locale.value, { numeric: true, sensitivity: 'base' }))
@@ -130,14 +130,14 @@ const sortedDisks = computed(() => {
   })
 })
 
-function volumeCount(v: IStorageMount) {
+function volumeCount(v: Volume) {
   return hasStorageCapacity(v) ? formatUsedTotalBytes(v.usedBytes, v.totalBytes) : ''
 }
 
-function diskVolumes(d: IDisk): IStorageMount[] {
+function diskVolumes(d: IDisk): Volume[] {
   const id = String(d?.id || '').trim()
   if (!id) return []
-  return (mounts.value || []).filter((v) => !String(v?.path ?? '').trim() && !v.remote && String(v.diskId || '').trim() === id)
+  return (storageVolumes.value || []).filter((v) => !String(v?.path ?? '').trim() && !v.remote && String(v.diskId || '').trim() === id)
 }
 
 function diskSummaryText(d: IDisk) {
@@ -176,7 +176,7 @@ function diskTitle(d: IDisk, idx = 0) {
 function isSystemDisk(d: IDisk) {
   if (diskVolumes(d).some((v) => String(v.mountPoint || '').trim() === '/')) return true
 
-  const rootVol = (mounts.value || []).find((v) => !String(v?.path ?? '').trim() && String(v.mountPoint || '').trim() === '/')
+  const rootVol = (storageVolumes.value || []).find((v) => !String(v?.path ?? '').trim() && String(v.mountPoint || '').trim() === '/')
   if (!rootVol) return false
 
   return String(rootVol.diskId || '').trim() === String(d.id || '').trim()

@@ -1,4 +1,4 @@
-import type { Fragment_AppFragment, Fragment_MountFragment } from './api/graphql/operations'
+import type { Fragment_AppFragment, Fragment_VolumeFragment } from './api/graphql/operations'
 export type AccessFeature = Fragment_AppFragment['access'][number]
 import type { Capability } from './data'
 import type { IFile } from './file'
@@ -464,7 +464,7 @@ export interface IScreenMirrorQualityOption {
   data?: IScreenMirrorQuality
 }
 
-export type IStorageMount = Fragment_MountFragment
+export type Volume = Fragment_VolumeFragment
 
 export interface IDisk {
   id: string

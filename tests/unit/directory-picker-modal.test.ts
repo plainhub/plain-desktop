@@ -27,7 +27,7 @@ beforeEach(() => {
       { id: 'root', name: 'System disk', mountPoint: '/', totalBytes: 0 },
       { id: 'archive', name: 'Archive', mountPoint: '/media/archive', totalBytes: 0 },
     ]),
-    loadingMounts: ref(false), rootPath: ref('/media/archive'), currentDir: ref('/media/archive/Reports'),
+    loadingVolumes: ref(false), rootPath: ref('/media/archive'), currentDir: ref('/media/archive/Reports'),
     listing: ref(false), listingError: ref(''),
     dirItems: ref([{ path: '/media/archive/Reports/Invoices', isSystem: false }]),
     dirName: (path: string) => path.split('/').pop(),
@@ -103,8 +103,8 @@ it('opens recent directories for review before confirmation and preserves cancel
   expect(mock.remember).toHaveBeenCalledExactlyOnceWith('/media/archive/Backups')
 })
 
-it.each(['mounts', 'directory', 'failure'])('disables confirmation during %s and hides stale folder rows', async state => {
-  mock.picker.loadingMounts.value = state === 'mounts'
+it.each(['storageVolumes', 'directory', 'failure'])('disables confirmation during %s and hides stale folder rows', async state => {
+  mock.picker.loadingVolumes.value = state === 'storageVolumes'
   mock.picker.listing.value = state === 'directory'
   mock.picker.listingError.value = state === 'failure' ? 'access_denied' : ''
   const { html } = await view()

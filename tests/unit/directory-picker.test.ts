@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
-import type { IStorageMount } from '@/lib/interfaces'
+import type { Volume } from '@/lib/interfaces'
 
 const query = vi.hoisted(() => ({ files: null as any, loading: null as any, fetch: vi.fn() }))
 const subscribe = vi.fn()
 const retry = vi.fn()
-const mountSnapshot = ref<IStorageMount[]>([])
-const mountsLoading = ref(true)
-const mountsError = ref('')
-vi.mock('@/hooks/files', () => ({ useMounts: (enabled: boolean) => {
+const volumeSnapshot = ref<Volume[]>([])
+const volumesLoading = ref(true)
+const volumesError = ref('')
+vi.mock('@/hooks/files', () => ({ useVolumes: (enabled: boolean) => {
   subscribe(enabled)
-  return { mounts: mountSnapshot, loading: mountsLoading, error: mountsError, refresh: retry }
+  return { storageVolumes: volumeSnapshot, loading: volumesLoading, error: volumesError, refresh: retry }
 } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
@@ -28,28 +28,28 @@ vi.mock('@/lib/api/query', async () => {
 })
 import { useDirectoryPicker, type DirectoryPickerVolume } from '@/hooks/directory-picker'
 
-const mounts = [
+const storageVolumes = [
   { id: 'root', mountPoint: '/', name: 'System disk' },
   { id: 'archive', mountPoint: '/media/archive', name: 'Archive' },
   { id: 'nested', mountPoint: '/media/archive/photos', name: 'Photos' },
-] as IStorageMount[]
+] as Volume[]
 let scope: ReturnType<typeof effectScope>
 beforeEach(() => {
   vi.clearAllMocks()
-  mountSnapshot.value = []
-  mountsLoading.value = true
-  mountsError.value = ''
+  volumeSnapshot.value = []
+  volumesLoading.value = true
+  volumesError.value = ''
   scope = effectScope()
   query.fetch.mockImplementation(async () => { query.loading.value = true })
 })
 afterEach(() => scope.stop())
 function create(initialPath = '', volume?: DirectoryPickerVolume) { return scope.run(() => useDirectoryPicker(initialPath, volume))! }
-async function loadMounts(snapshot = mounts) { mountSnapshot.value = snapshot; mountsLoading.value = false; await nextTick() }
+async function loadMounts(snapshot = storageVolumes) { volumeSnapshot.value = snapshot; volumesLoading.value = false; await nextTick() }
 
 it('opens a specified volume directly without loading the volume list and stays inside its root', async () => {
   const picker = create('/media/archive/Reports', { mountPoint: '/media/archive', name: 'Archive' })
   expect(subscribe).toHaveBeenCalledExactlyOnceWith(false)
-  expect(picker.loadingMounts.value).toBe(false)
+  expect(picker.loadingVolumes.value).toBe(false)
   expect(picker.rootPath.value).toBe('/media/archive')
   expect(picker.currentDir.value).toBe('/media/archive/Reports')
   expect(query.files.variables().root).toBe('/media/archive/Reports')
@@ -62,7 +62,7 @@ it('opens a specified volume directly without loading the volume list and stays 
 
 it('loads the root directory after initial mount selection even though the displayed path was already root', async () => {
   const picker = create()
-  expect(picker.loadingMounts.value).toBe(true)
+  expect(picker.loadingVolumes.value).toBe(true)
   expect(query.fetch).not.toHaveBeenCalled()
   await loadMounts()
   expect(picker.rootPath.value).toBe('/')
@@ -109,17 +109,17 @@ it('preserves the user-selected directory when volume names refresh instead of r
   const picker = create('/media/archive/Reports')
   await loadMounts()
   picker.selectDirectory('/media/archive/photos/Trips')
-  mountSnapshot.value = mounts.map(volume => ({ ...volume, name: 'Renamed volume' }))
+  volumeSnapshot.value = storageVolumes.map(volume => ({ ...volume, name: 'Renamed volume' }))
   expect(picker.rootPath.value).toBe('/media/archive/photos')
   expect(picker.currentDir.value).toBe('/media/archive/photos/Trips')
   expect(picker.volumes.value.every(volume => volume.name === 'Renamed volume')).toBe(true)
 })
 
-it('switches away from a removed root and clears the selection when all mounts are removed', async () => {
+it('switches away from a removed root and clears the selection when all storageVolumes are removed', async () => {
   const picker = create('/media/archive/Reports')
   await loadMounts()
   expect(picker.currentDir.value).toBe('/media/archive/Reports')
-  await loadMounts([mounts[0]])
+  await loadMounts([storageVolumes[0]])
   expect(picker.currentDir.value).toBe('/')
   query.files.handle({ files: [{ path: '/Users', isDir: true }] }, '')
   await loadMounts([])
@@ -144,25 +144,25 @@ it('keeps failed listings distinct from selectable empty folders and retries the
 
 it('retries mount loading before requesting directories after a mount failure', async () => {
   const picker = create()
-  mountsLoading.value = false
-  mountsError.value = 'NETWORK_ERROR'
-  retry.mockImplementationOnce(() => { mountsLoading.value = true })
-  expect(picker.loadingMounts.value).toBe(false)
+  volumesLoading.value = false
+  volumesError.value = 'NETWORK_ERROR'
+  retry.mockImplementationOnce(() => { volumesLoading.value = true })
+  expect(picker.loadingVolumes.value).toBe(false)
   expect(picker.listingError.value).toBe('NETWORK_ERROR')
   await picker.reload()
-  expect(picker.loadingMounts.value).toBe(true)
+  expect(picker.loadingVolumes.value).toBe(true)
   expect(retry).toHaveBeenCalledOnce()
   expect(query.fetch).not.toHaveBeenCalled()
 })
 
-it('opens the correct Windows volume in drive-letter paths from native mounts and listings', async () => {
+it('opens the correct Windows volume in drive-letter paths from native storageVolumes and listings', async () => {
   const picker = create('d:\\Projects\\Photos')
   await loadMounts([
     { id: 'system', mountPoint: 'C:\\', name: 'System' },
     { id: 'data', mountPoint: 'D:\\', name: 'Data' },
     { id: 'archive', mountPoint: 'E:\\', name: 'Archive' },
     { id: 'nested', mountPoint: 'D:\\Projects\\', name: 'Projects' },
-  ] as IStorageMount[])
+  ] as Volume[])
   expect(picker.rootPath.value).toBe('D:/Projects')
   expect(query.files.variables().root).toBe('D:/Projects/Photos')
   query.files.handle({ files: [{ path: 'd:\\Projects\\Photos\\Album', isDir: true }] }, '')
@@ -191,7 +191,7 @@ it('uses the same mounted volume order for selection as the other storage views'
     { id: 'usb', mountPoint: '/aaa', name: 'USB', driveType: 'USB_STORAGE' },
     { id: 'root', mountPoint: '/', name: 'System disk', driveType: 'SDCARD' },
     { id: 'internal', mountPoint: '/zzz', name: 'Internal', driveType: 'INTERNAL_STORAGE' },
-  ] as IStorageMount[])
+  ] as Volume[])
   expect(picker.volumes.value.map((mount) => mount.id)).toEqual(['root', 'internal', 'usb'])
   expect(picker.rootPath.value).toBe('/')
 })

@@ -9,7 +9,7 @@ beforeEach(() => { state.localMode = true; state.capabilities = ['MEDIA_SCAN'] }
 vi.mock('pinia', () => ({ storeToRefs: (value: unknown) => value }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ capabilities: state.capabilities }), counter: ref({ total: 0, free: 0 }) }) }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => state.localMode }))
-vi.mock('@/views/home/home', () => ({ useHomeData: () => ({ mounts: ref([]) }) }))
+vi.mock('@/views/home/home', () => ({ useHomeData: () => ({ storageVolumes: ref([]) }) }))
 vi.mock('@/views/home/useHomeFeatureCards', () => ({ useHomeFeatureCards: () => ({ homeFeatureCards: ref([{ id: 'files', sectionType: 'feature', titleKey: 'files' }, { id: 'images', sectionType: 'feature', titleKey: 'images' }]) }) }))
 vi.mock('@/views/home/FeatureCard.vue', () => ({ default: { props: ['title'], setup: (props: any) => () => h('article', props.title) } }))
 vi.mock('@/views/home/file-index/FileIndexCard.vue', () => ({ default: { render: () => h('section', 'file-index') } }))

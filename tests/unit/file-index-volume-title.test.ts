@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { createSSRApp, h, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import type { IStorageMount } from '@/lib/interfaces'
+import type { Volume } from '@/lib/interfaces'
 import type { FileIndexVolume } from '@/lib/api/file-index'
 import { parseDocument, type Selection } from '@/lib/api/graphql/parser'
 import { subscriptionOperations } from '@/lib/api/subscription-operations'
@@ -26,12 +26,12 @@ vi.mock('@/views/home/home', () => ({ useScanAction: () => ({
 }) }))
 import FileIndexCard from '@/views/home/file-index/FileIndexCard.vue'
 
-const mountsSubscription = subscriptionOperations.find(operation => operation.field === 'mountsChanged')!.document
+const volumeSubscription = subscriptionOperations.find(operation => operation.field === 'volumeChanged')!.document
 const t = (key: string) => key
 
-function selectMount(query: string, mount: IStorageMount): IStorageMount {
+function selectVolume(query: string, mount: Volume): Volume {
   const document = parseDocument(query)
-  const selection = document.operations[0].selections.find((item) => item.kind === 'field' && item.name === 'mountsChanged')!
+  const selection = document.operations[0].selections.find((item) => item.kind === 'field' && item.name === 'volumeChanged')!
   function fields(selections: Selection[]): string[] {
     return selections.flatMap((item) => {
       if (item.kind === 'field') return [item.name]
@@ -39,18 +39,18 @@ function selectMount(query: string, mount: IStorageMount): IStorageMount {
       return fields(document.fragments.find((fragment) => fragment.name === item.name)!.selections)
     })
   }
-  if (selection.kind !== 'field') throw new Error('Missing mounts selection')
-  return Object.fromEntries(fields(selection.selections).map((key) => [key, mount[key as keyof IStorageMount]])) as unknown as IStorageMount
+  if (selection.kind !== 'field') throw new Error('Missing storageVolumes selection')
+  return Object.fromEntries(fields(selection.selections).map((key) => [key, mount[key as keyof Volume]])) as unknown as Volume
 }
 
 const base = {
   id: 'external', name: 'USB volume', path: '/media/archive', mountPoint: '/media/archive',
   driveType: 'USB_STORAGE', fsType: 'ext4', diskId: 'disk-a',
   totalBytes: 4000e9, usedBytes: 500e9, remote: false,
-} as IStorageMount
+} as Volume
 
-async function render(mounts: IStorageMount[]) {
-  const app = createSSRApp(FileIndexCard, { mounts })
+async function render(storageVolumes: Volume[]) {
+  const app = createSSRApp(FileIndexCard, { storageVolumes })
   app.config.globalProperties.$t = t
   for (const name of ['VIconButton', 'VTextButton']) {
     app.component(name, { render() { return h('button', this.$slots.default?.()) } })
@@ -71,15 +71,15 @@ it.each([
   ['SD card', { name: '', driveType: 'SDCARD' }, 'sdcard'],
   ['app storage', { name: '', driveType: 'APP' }, 'app_data'],
 ] as const)('renders the same %s title from Home and Files data', async (_name, overrides, expected) => {
-  const mount = { ...base, ...overrides } as IStorageMount
+  const mount = { ...base, ...overrides } as Volume
   state.volumes = [{ id: mount.id, path: mount.mountPoint, isAvailable: true, indexMode: 'UNCONFIGURED', includedDirs: [], excludedDirs: [], lastScanAt: null, lastScanStatus: null, lastScanCount: null, lastScanTotal: null }]
-  const snapshotMount = selectMount(mountsSubscription, mount)
+  const snapshotMount = selectVolume(volumeSubscription, mount)
   expect(getStorageVolumeTitle(snapshotMount, t)).toBe(expected)
   const html = await render([snapshotMount])
   expect(html).toContain(`>${expected}</h3>`)
 })
 
-it('does not render a historical index volume absent from the file sidebar mounts', async () => {
+it('does not render a historical index volume absent from the file sidebar storageVolumes', async () => {
   state.volumes = [{ id: 'missing', path: '/media/offline', isAvailable: false, indexMode: 'BLOCKLIST', includedDirs: [], excludedDirs: [], lastScanAt: null, lastScanStatus: null, lastScanCount: null, lastScanTotal: null }]
   const html = await render([])
   expect(html).not.toContain('/media/offline')
@@ -87,9 +87,9 @@ it('does not render a historical index volume absent from the file sidebar mount
 })
 
 it('keeps index actions inside each volume and omits top-level bulk controls', async () => {
-  const mounts = [base, { ...base, id: 'second', mountPoint: '/media/second' }]
-  state.volumes = mounts.map(mount => ({ id: mount.id, path: mount.mountPoint, isAvailable: true, indexMode: 'BLOCKLIST', includedDirs: [], excludedDirs: [], lastScanAt: null, lastScanStatus: null, lastScanCount: null, lastScanTotal: null }))
-  const html = await render(mounts)
+  const storageVolumes = [base, { ...base, id: 'second', mountPoint: '/media/second' }]
+  state.volumes = storageVolumes.map(mount => ({ id: mount.id, path: mount.mountPoint, isAvailable: true, indexMode: 'BLOCKLIST', includedDirs: [], excludedDirs: [], lastScanAt: null, lastScanStatus: null, lastScanCount: null, lastScanTotal: null }))
+  const html = await render(storageVolumes)
   expect(html.split('</header>')[0]).not.toContain('<button')
   expect(html.match(/rebuild_index/g)).toHaveLength(2)
 })

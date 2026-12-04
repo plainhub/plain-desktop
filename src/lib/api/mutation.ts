@@ -415,15 +415,15 @@ export const removeFavoriteFolderGQL = `
   }
 `
 
-export const refreshMountSizesGQL = `
-  mutation refreshMountSizes {
-    refreshMountSizes
+export const refreshVolumeSizesGQL = `
+  mutation refreshVolumeSizes {
+    refreshVolumeSizes
   }
 `
 
-export const setMountAliasGQL = `
-  mutation setMountAlias($id: ID!, $alias: String!) {
-    setMountAlias(id: $id, alias: $alias)
+export const setVolumeNameGQL = `
+  mutation setVolumeName($id: ID!, $name: String!) {
+    setVolumeName(id: $id, name: $name)
   }
 `
 

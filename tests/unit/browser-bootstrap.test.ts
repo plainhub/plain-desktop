@@ -35,7 +35,7 @@ import { bootstrapFullApp } from '@/bootstrap/full-app'
 
 afterEach(() => vi.unstubAllGlobals())
 
-it('mounts the router at the original URL after initializing a browser identity', async () => {
+it('storageVolumes the router at the original URL after initializing a browser identity', async () => {
   const replace = vi.fn()
   vi.stubGlobal('__IS_TAURI__', false)
   vi.stubGlobal('window', { location: { pathname: '/text-file', replace } })

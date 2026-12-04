@@ -1,5 +1,5 @@
-export const mountFragment = `
-  fragment MountFragment on Mount {
+export const volumeFragment = `
+  fragment VolumeFragment on Volume {
     id
     name
     path
@@ -10,6 +10,7 @@ export const mountFragment = `
     remote
     driveType
     diskId
+    isAvailable
   }
 `
 

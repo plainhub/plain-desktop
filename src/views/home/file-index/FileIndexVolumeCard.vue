@@ -61,9 +61,9 @@ import { computed, onDeactivated, ref } from 'vue'
 import VDropdown from '@/components/base/VDropdown.vue'
 import { hasStorageCapacity, storageCountText } from '@/lib/storage'
 import { canScanVolume, type FileIndexVolume } from '@/lib/api/file-index'
-import type { IFileIndexScanProgress, IStorageMount } from '@/lib/interfaces'
+import type { IFileIndexScanProgress, Volume } from '@/lib/interfaces'
 
-const props = defineProps<{ volume: FileIndexVolume; title: string; mount?: IStorageMount; scanDisabled: boolean; scanProgress?: IFileIndexScanProgress }>()
+const props = defineProps<{ volume: FileIndexVolume; title: string; mount?: Volume; scanDisabled: boolean; scanProgress?: IFileIndexScanProgress }>()
 defineEmits<{ settings: []; create: []; scan: []; pause: []; resume: []; stop: [] }>()
 const scanActive = computed(() => {
   const state = props.scanProgress?.state

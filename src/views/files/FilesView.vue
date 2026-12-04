@@ -73,9 +73,9 @@ import { useFilesStore } from '@/stores/files'
 import { useMainStore } from '@/stores/main'
 import { getSortItems, isZipPath } from '@/lib/file'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
-import { refreshMountSizesGQL, initMutation } from '@/lib/api/mutation'
+import { refreshVolumeSizesGQL, initMutation } from '@/lib/api/mutation'
 import { showActionError } from '@/hooks/show-action-error'
-import { useCreateDir, useRename, useMounts, useDownload, useView, useCopyPaste } from '@/hooks/files'
+import { useCreateDir, useRename, useVolumes, useDownload, useView, useCopyPaste } from '@/hooks/files'
 import { useDragDropUpload, useFileUpload } from '@/hooks/upload'
 import { useSelectable } from '@/hooks/list'
 import { useFilesKeyEvents } from '@/hooks/key-events'
@@ -126,7 +126,7 @@ watch(systemExpanded, clearSelection)
 const { dropping, fileDragEnter, fileDragLeave, dropFiles } = useDragDropUpload(uploads)
 const { createPath, createVariables, createMutation } = useCreateDir(urlTokenKey, items)
 const { renameItem, renameDone, renameMutation, renameVariables } = useRename(() => { fetch() })
-const { mounts } = useMounts()
+const { storageVolumes } = useVolumes()
 const { downloadFile, downloadFileAs, downloadDir, downloadFiles } = useDownload(urlTokenKey)
 const { open: openMedia } = useOpenMedia()
 const { view } = useView(sources, (s: ISource[], index: number) => {
@@ -144,7 +144,7 @@ const onImageError = (id: string) => { imageErrorIds.value.push(id) }
 const onExtensionImageError = (id: string) => { extensionImageErrorIds.value.push(id) }
 
 // --- Breadcrumb ---
-const { breadcrumbPaths, getPageStats } = useFilesBreadcrumb(filter, rootDir, mounts, t)
+const { breadcrumbPaths, getPageStats } = useFilesBreadcrumb(filter, rootDir, storageVolumes, t)
 const { progress: indexProgress, error: indexError } = useFileIndexStatus(indexed)
 const searchState = computed(() => {
   if (!indexed.value) return searchStatus.value === 'idle' ? '' : t(`directory_search_${searchStatus.value}`)
@@ -191,11 +191,11 @@ useFilesEvents({
 
 // --- Toolbar helpers ---
 function sort(value: string) { if (fileSortBy.value !== value) { sorting.value = true; fileSortBy.value = value } }
-const refreshMountSizes = initMutation({ document: refreshMountSizesGQL }, showActionError)
+const refreshVolumeSizes = initMutation({ document: refreshVolumeSizesGQL }, showActionError)
 function refreshCurrentDir() {
   if (searchStatus.value === 'running') { cancel(); return }
   refreshing.value = true; fetch()
-  void refreshMountSizes.mutate({})
+  void refreshVolumeSizes.mutate({})
 }
 function openKeyboardShortcuts() { openModal(KeyboardShortcutsModal, { title: t('keyboard_shortcuts'), shortcuts: filesKeyboardShortcuts }) }
 function uploadFilesClick(dir: string) { uploadFiles(dir) }

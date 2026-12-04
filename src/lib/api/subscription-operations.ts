@@ -1,6 +1,6 @@
 import { Capability } from '../capability.generated.js'
 import type { AccessFeature } from '@/lib/interfaces'
-import { mountFragment } from './fragments.ts'
+import { volumeFragment } from './fragments.ts'
 import type { SubscriptionField } from './subscription-results'
 
 export interface SubscriptionOperation {
@@ -30,7 +30,7 @@ export const subscriptionOperations: readonly SubscriptionOperation[] = [
   {"field": "deviceNameUpdated", "document": "subscription { deviceNameUpdated }", "access": []},
   {"field": "accessUpdated", "document": "subscription { accessUpdated }", "access": []},
   {"field": "contentChanged", "document": "subscription { contentChanged }", "access": []},
-  { field: 'mountsChanged', document: `subscription { mountsChanged { ...MountFragment } } ${mountFragment}`, access: [] },
+  { field: 'volumeChanged', document: `subscription { volumeChanged { ...VolumeFragment } } ${volumeFragment}`, access: [] },
   {"field": "screenMirrorState", "document": "subscription { screenMirrorState { running } }", "access": [], "capability": Capability.SCREEN_MIRROR},
   {"field": "screenMirrorVideoCodec", "document": "subscription { screenMirrorVideoCodec { annexB } }", "access": [], "capability": Capability.SCREEN_MIRROR},
   {"field": "screenMirrorAudioGranted", "document": "subscription { screenMirrorAudioGranted }", "access": [], "capability": Capability.SCREEN_MIRROR},

@@ -4,18 +4,18 @@ import { useMainStore } from '@/stores/main'
 import { computed, reactive, ref, watch } from 'vue'
 import { directoryPathKey, directoryWithinRoot, findDirectoryVolume, getFileName, normalizeDirectoryPath } from '@/lib/file-path'
 import { buildQuery } from '@/lib/search'
-import type { IFileFilter, IFavoriteFolder, IStorageMount } from '@/lib/interfaces'
+import type { IFileFilter, IFavoriteFolder, Volume } from '@/lib/interfaces'
 import { useSearch } from '@/hooks/files'
 import { decodeBase64, encodeBase64 } from '@/lib/strutil'
 import { useI18n } from 'vue-i18n'
-import { initMutation, removeFavoriteFolderGQL, setFavoriteFolderAliasGQL, setMountAliasGQL } from '@/lib/api/mutation'
+import { initMutation, removeFavoriteFolderGQL, setFavoriteFolderAliasGQL, setVolumeNameGQL } from '@/lib/api/mutation'
 import toast from '@/components/toaster'
 import emitter from '@/plugins/eventbus'
-import { useMounts, useFavoriteFolders } from '@/hooks/files'
+import { useVolumes, useFavoriteFolders } from '@/hooks/files'
 import { DriveType } from '@/lib/status'
 import { getStorageVolumeTitle } from '@/lib/volumes'
 import { formatFileSize } from '@/lib/format'
-import { hasStorageCapacity, sortMounts, storageUsedPercent, storageCountText } from '@/lib/storage'
+import { hasStorageCapacity, sortVolumes, storageUsedPercent, storageCountText } from '@/lib/storage'
 import { openModal } from '@/components/modal'
 import EditValueModal from '@/components/EditValueModal.vue'
 
@@ -34,7 +34,7 @@ export interface LinkItem {
 export function useFilesSidebar() {
   const mainStore = useMainStore()
   const { t } = useI18n()
-  const { mounts } = useMounts()
+  const { storageVolumes } = useVolumes()
   const { favoriteFolders } = useFavoriteFolders()
   const { parseQ } = useSearch()
 
@@ -93,21 +93,21 @@ export function useFilesSidebar() {
     volumeMenuVisible.value = true
   }
 
-  function openSetVolumeAlias() {
+  function openSetVolumeName() {
     const item = selectedVolume.value
     if (!item) return
-    const mount = mounts.value.find((entry) => entry.mountPoint === item.fullPath)
+    const mount = storageVolumes.value.find((entry) => entry.mountPoint === item.fullPath)
     if (!mount || mount.driveType === DriveType.APP) return
     openModal(EditValueModal, {
       title: t('name'), placeholder: item.title,
       value: mount.name, allowEmpty: true, borderless: true,
-      mutation: () => initMutation({ document: setMountAliasGQL }, showActionError),
-      getVariables: (value: string) => ({ id: mount.id, alias: value.trim() }),
+      mutation: () => initMutation({ document: setVolumeNameGQL }, showActionError),
+      getVariables: (value: string) => ({ id: mount.id, name: value.trim() }),
     })
   }
 
   // Link computation
-  function generateFavoriteDisplayTitle(favoriteFolder: IFavoriteFolder, mount?: IStorageMount): string {
+  function generateFavoriteDisplayTitle(favoriteFolder: IFavoriteFolder, mount?: Volume): string {
     const alias = (favoriteFolder.alias || '').trim()
     if (alias) return alias
     const rootName = mount ? getStorageVolumeTitle(mount, t) : favoriteFolder.rootPath
@@ -119,14 +119,15 @@ export function useFilesSidebar() {
 
   const links = computed(() => {
     const longestMatchPath = quickRoute.value === '/files' ? findDirectoryVolume(parent.value, [
-      ...mounts.value,
+      ...storageVolumes.value,
       ...favoriteFolders.value.map(folder => ({ mountPoint: folder.fullPath })),
     ])?.mountPoint : undefined
     const result: LinkItem[] = [{ rootPath: '', fullPath: '', type: 'RECENTS', title: t('recents'), isChecked: quickRoute.value === '/files/recent', isFavoriteFolder: false },
       { rootPath: '', fullPath: '', type: 'TRASH', title: t('trash'), isChecked: quickRoute.value === '/files/trash', isFavoriteFolder: false }]
 
-    sortMounts(mounts.value).forEach((m) => {
+    sortVolumes(storageVolumes.value).forEach((m) => {
       const mp = m.mountPoint
+      if (!mp) return
       const showProgress = hasStorageCapacity(m)
       result.push({
         rootPath: mp, fullPath: mp, type: m.driveType || '',
@@ -142,7 +143,7 @@ export function useFilesSidebar() {
 
     favoriteFolders.value.forEach((folder: IFavoriteFolder) => {
       const root = directoryPathKey(folder.rootPath)
-      const mount = mounts.value.find(m => directoryPathKey(m.mountPoint) === root)
+      const mount = storageVolumes.value.find(m => directoryPathKey(m.mountPoint) === root)
       result.push({
         rootPath: folder.rootPath, fullPath: folder.fullPath,
         type: mount?.driveType ?? '',
@@ -188,6 +189,6 @@ export function useFilesSidebar() {
   return {
     quickLinks, volumeLinks, favoriteLinks,
     favoriteMenuVisible, selectedFavorite, volumeMenuVisible, selectedVolume,
-    openLink, showFavoriteMenu, removeFavoriteFolder, openSetFavoriteAlias, showVolumeMenu, openSetVolumeAlias, percentClass,
+    openLink, showFavoriteMenu, removeFavoriteFolder, openSetFavoriteAlias, showVolumeMenu, openSetVolumeName, percentClass,
   }
 }

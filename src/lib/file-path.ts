@@ -36,8 +36,8 @@ export function normalizeDirectoryPath(path: string): string {
   return path.replace(/\/+$/, '') || (path.startsWith('/') ? '/' : '')
 }
 
-export function directoryPathKey(path: string): string {
-  const normal = normalizeDirectoryPath(path)
+export function directoryPathKey(path: string | null | undefined): string {
+  const normal = normalizeDirectoryPath(path ?? '')
   return isWindowsPath(normal) ? normal.toLowerCase() : normal
 }
 
@@ -50,13 +50,15 @@ export function directoryWithinRoot(path: string, root: string): boolean {
   return candidate === base || candidate.startsWith(base.endsWith('/') ? base : base + '/')
 }
 
-export function findDirectoryVolume<T extends { mountPoint: string }>(path: string, volumes: readonly T[]): T | undefined {
-  let best: T | undefined
+export function findDirectoryVolume<T extends { mountPoint?: string | null }>(path: string, volumes: readonly T[]): (T & { mountPoint: string }) | undefined {
+  let best: (T & { mountPoint: string }) | undefined
   let longest = 0
   for (const volume of volumes) {
-    const root = normalizeDirectoryPath(volume.mountPoint)
+    const { mountPoint } = volume
+    if (!mountPoint) continue
+    const root = normalizeDirectoryPath(mountPoint)
     if (root.length > longest && directoryWithinRoot(path, root)) {
-      best = volume
+      best = { ...volume, mountPoint }
       longest = root.length
     }
   }

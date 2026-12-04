@@ -28,19 +28,19 @@ import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { initQuery } from '@/lib/api/query'
 import { fileIndexVolumesGQL, type FileIndexVolume, type FileIndexDefaults } from '@/lib/api/file-index'
-import type { IStorageMount } from '@/lib/interfaces'
+import type { Volume } from '@/lib/interfaces'
 import { getStorageVolumeTitle } from '@/lib/volumes'
 import { pushModal } from '@/components/modal'
 import FileIndexScopeDialog from './FileIndexScopeDialog.vue'
 import FileIndexVolumeItem from './FileIndexVolumeItem.vue'
 import { mountedIndexVolumes } from './mounted-volumes'
 
-const props = defineProps<{ mounts: IStorageMount[] }>()
+const props = defineProps<{ storageVolumes: Volume[] }>()
 const { t } = useI18n()
 const volumes = ref<FileIndexVolume[]>([])
 const loadError = ref('')
 const defaults = ref<FileIndexDefaults>()
-const mountedVolumes = computed(() => mountedIndexVolumes(props.mounts, volumes.value))
+const mountedVolumes = computed(() => mountedIndexVolumes(props.storageVolumes, volumes.value))
 const { loading, refetch: fetch } = initQuery({
   document: fileIndexVolumesGQL,
   variables: null,
@@ -59,7 +59,7 @@ onActivated(() => {
   active = true
   void reload()
 })
-watch(() => JSON.stringify(props.mounts.map((mount) => [mount.id, mount.mountPoint])), reload)
+watch(() => JSON.stringify(props.storageVolumes.map((mount) => [mount.id, mount.mountPoint])), reload)
 
 async function reload() {
   if (!active) return

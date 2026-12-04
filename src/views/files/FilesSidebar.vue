@@ -63,7 +63,7 @@
       </template>
 
       <v-dropdown-menu v-model="volumeMenuVisible" :anchor="'volume-' + selectedVolume?.fullPath">
-        <div class="dropdown-item" @click="openSetVolumeAlias(); volumeMenuVisible = false">{{ $t('rename') }}</div>
+        <div class="dropdown-item" @click="openSetVolumeName(); volumeMenuVisible = false">{{ $t('rename') }}</div>
       </v-dropdown-menu>
 
       <v-dropdown-menu v-model="favoriteMenuVisible" :anchor="'favorite-' + selectedFavorite?.fullPath">
@@ -100,6 +100,6 @@ function openDiskManager() {
 const {
   quickLinks, volumeLinks, favoriteLinks,
   favoriteMenuVisible, selectedFavorite, volumeMenuVisible, selectedVolume,
-  openLink, showFavoriteMenu, removeFavoriteFolder, openSetFavoriteAlias, showVolumeMenu, openSetVolumeAlias, percentClass,
+  openLink, showFavoriteMenu, removeFavoriteFolder, openSetFavoriteAlias, showVolumeMenu, openSetVolumeName, percentClass,
 } = useFilesSidebar()
 </script>

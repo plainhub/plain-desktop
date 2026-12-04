@@ -1,19 +1,19 @@
 import { createApp, h, nextTick, ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 import DirectoryBrowser from '@/components/DirectoryBrowser.vue'
-import type { IStorageMount } from '@/lib/interfaces'
+import type { Volume } from '@/lib/interfaces'
 import files from '@/locales/zh-CN/files'
 import '@/styles/main.scss'
 
 const disk = (letter: string, name: string, freeBytes: number, totalBytes: number) =>
-  ({ id: letter, name, mountPoint: `${letter}:\\`, freeBytes, totalBytes, driveType: 'INTERNAL_STORAGE' }) as IStorageMount
+  ({ id: letter, name, mountPoint: `${letter}:\\`, freeBytes, totalBytes, driveType: 'INTERNAL_STORAGE' }) as Volume
 
 const selected = ref('D:/Projects/Photos')
 createApp({
   render: () => h(DirectoryBrowser, {
     volumes: [disk('C', '系统', 141e9, 501e9), disk('D', '资料', 413e9, 501e9), disk('E', '备份', 2e12, 4e12),
       { id: 'root', name: '/', mountPoint: '/', totalBytes: 0 },
-      { id: 'usb', label: 'Archive', mountPoint: '/mnt/usb1', totalBytes: 0 } as IStorageMount],
+      { id: 'usb', label: 'Archive', mountPoint: '/mnt/usb1', totalBytes: 0 } as Volume],
     activeRoot: selected.value.slice(0, 3),
     currentDir: selected.value,
     listing: false,

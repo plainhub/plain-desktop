@@ -1,7 +1,7 @@
 import { DriveType } from '@/lib/status'
-import type { IStorageMount } from '@/lib/interfaces'
+import type { Volume } from '@/lib/interfaces'
 
-export function getStorageVolumeTitle(v: IStorageMount, t: (key: string) => string): string {
+export function getStorageVolumeTitle(v: Volume, t: (key: string) => string): string {
   if (v.name) return v.name
   if (v.driveType === DriveType.APP) return t('app_data')
   if (v.mountPoint === '/') return t('internal_storage')

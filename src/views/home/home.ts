@@ -1,5 +1,5 @@
 import { showActionError } from '@/hooks/show-action-error'
-import { useMounts } from '@/hooks/files'
+import { useVolumes } from '@/hooks/files'
 import { usePageScope } from '@/hooks/page-scope'
 import { rebuildFileIndexGQL } from '@/lib/api/file-index'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
@@ -27,12 +27,12 @@ const ALL_HOME_STAT_KEYS: HomeStatKey[] = ['audios', 'images', 'videos', 'docs',
 export function useHomeData() {
   const tempStore = useTempStore()
   const { counter, app: appState } = storeToRefs(tempStore)
-  const { mounts, loading: mountsLoading, error: mountsError } = useMounts()
+  const { storageVolumes, loading: volumesLoading, error: volumesError } = useVolumes()
   const storage = computed(() => {
-    if (mountsLoading.value || (mountsError.value && !mounts.value.length)) return
+    if (volumesLoading.value || (volumesError.value && !storageVolumes.value.length)) return
     let total = 0
     let free = 0
-    for (const mount of mounts.value) {
+    for (const mount of storageVolumes.value) {
       if (!hasStorageCapacity(mount)) continue
       total += mount.totalBytes
       free += storageFreeBytes(mount)
@@ -75,7 +75,7 @@ export function useHomeData() {
     initialized = true
   })
 
-  return { mounts, storage }
+  return { storageVolumes, storage }
 }
 
 export function usePhoneAction() {

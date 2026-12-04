@@ -1,10 +1,10 @@
-import type { IStorageMount } from '@/lib/interfaces'
+import type { Volume } from '@/lib/interfaces'
 import { DriveType } from '@/lib/status'
 import { formatFileSize } from '@/lib/format'
 import type { ComposerTranslation } from 'vue-i18n'
 import { compareLocale } from '@/lib/array'
 
-export function driveRank(m: IStorageMount): number {
+export function driveRank(m: Volume): number {
   if (m.driveType === DriveType.INTERNAL_STORAGE) return 0
   if (m.driveType === DriveType.SDCARD) return 1
   if (m.driveType === DriveType.USB_STORAGE) return 2
@@ -12,8 +12,8 @@ export function driveRank(m: IStorageMount): number {
   return 9
 }
 
-export function sortMounts(mounts: IStorageMount[]): IStorageMount[] {
-  return [...mounts].sort((a, b) => {
+export function sortVolumes(storageVolumes: Volume[]): Volume[] {
+  return [...storageVolumes].sort((a, b) => {
     const rootOrder = Number(b.mountPoint === '/') - Number(a.mountPoint === '/')
     if (rootOrder) return rootOrder
     const da = driveRank(a)
@@ -24,9 +24,9 @@ export function sortMounts(mounts: IStorageMount[]): IStorageMount[] {
 }
 
 type StorageCapacity = { totalBytes: number; usedBytes: number }
-type MountCapacity = Pick<IStorageMount, keyof StorageCapacity>
+type VolumeCapacity = Pick<Volume, keyof StorageCapacity>
 
-export function hasStorageCapacity(mount: MountCapacity): mount is StorageCapacity {
+export function hasStorageCapacity(mount: VolumeCapacity): mount is StorageCapacity {
   return mount.totalBytes != null && mount.totalBytes > 0 && mount.usedBytes != null
 }
 
@@ -40,7 +40,7 @@ export function storageUsedPercent(usedBytes: number, totalBytes: number): numbe
   return Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0
 }
 
-export function storageCountText(mount: MountCapacity | undefined, t: ComposerTranslation): string {
+export function storageCountText(mount: VolumeCapacity | undefined, t: ComposerTranslation): string {
   if (!mount || !hasStorageCapacity(mount)) return ''
   return t('storage_free_total', {
     free: formatFileSize(storageFreeBytes(mount)),

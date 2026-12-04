@@ -3,17 +3,17 @@ import { getStorageVolumeTitle } from '@/lib/volumes'
 import { storageCountText } from '@/lib/storage'
 import { directoryPathKey, getDirFromPath, getFileName } from '@/lib/file-path'
 import { isZipPath, getZipFilePath, getZipInternalPath, ZIP_SEPARATOR, getDirectoryBreadcrumbs } from '@/lib/file'
-import type { IFileFilter, IStorageMount } from '@/lib/interfaces'
+import type { IFileFilter, Volume } from '@/lib/interfaces'
 
 export function useFilesBreadcrumb(
   filter: IFileFilter,
   rootDir: Ref<string>,
-  mounts: Ref<IStorageMount[]>,
+  storageVolumes: Ref<Volume[]>,
   t: (key: string, args?: any) => string,
 ) {
   const mount = computed(() => {
     const root = directoryPathKey(filter.rootPath)
-    return mounts.value.find(m => directoryPathKey(m.mountPoint) === root)
+    return storageVolumes.value.find(m => directoryPathKey(m.mountPoint) === root)
   })
   const title = computed(() => mount.value ? getStorageVolumeTitle(mount.value, t) : filter.rootPath)
 

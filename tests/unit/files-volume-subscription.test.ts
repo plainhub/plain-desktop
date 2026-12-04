@@ -18,7 +18,7 @@ vi.mock('@/hooks/files', async (importOriginal) => ({
   useFavoriteFolders: () => ({ favoriteFolders: ref([]) }),
   useSearch: () => ({ parseQ: vi.fn() }),
 }))
-vi.mock('@/lib/api/mutation', () => ({ initMutation: () => ({ onDone: vi.fn() }), removeFavoriteFolderGQL: '', setFavoriteFolderAliasGQL: '', setMountAliasGQL: '' }))
+vi.mock('@/lib/api/mutation', () => ({ initMutation: () => ({ onDone: vi.fn() }), removeFavoriteFolderGQL: '', setFavoriteFolderAliasGQL: '', setVolumeNameGQL: '' }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/plugins/eventbus', () => ({ default: { emit: vi.fn() } }))
 vi.mock('@/components/modal', () => ({ openModal: vi.fn() }))
@@ -26,7 +26,7 @@ vi.mock('@/components/EditValueModal.vue', () => ({ default: {} }))
 vi.mock('@/components/storage/DiskManagerModal.vue', () => ({ default: {} }))
 vi.mock('@/components/storage/VolumeCard.vue', () => ({ default: { setup(_: unknown, { slots }: any) { return () => h('article', slots.actions?.()) } } }))
 
-import { useMounts } from '@/hooks/files'
+import { useVolumes } from '@/hooks/files'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { subscriptionOperations } from '@/lib/api/subscription-operations'
 import FilesSidebar from '@/views/files/FilesSidebar.vue'
@@ -48,7 +48,7 @@ it('renders Core snapshots in Files and shares one operation while the page is a
   graphqlSubscriptions.start()
   const active = ref(true)
   const showDetails = ref(false)
-  const Detail = { setup() { const { mounts } = useMounts(); return () => h('div', { 'data-mount-count': mounts.value.length }) } }
+  const Detail = { setup() { const { storageVolumes } = useVolumes(); return () => h('div', { 'data-volume-count': storageVolumes.value.length }) } }
   const Files = { setup: () => () => h('main', [h(FilesSidebar), showDetails.value ? h(Detail) : null]) }
   const view = renderView({ setup: () => () => h(KeepAlive, null, { default: () => active.value ? h(Files) : h('div') }) }, {}, {
     LeftSidebar: { setup(_: unknown, { slots }: any) { return () => h('aside', slots.body?.()) } },
@@ -60,12 +60,12 @@ it('renders Core snapshots in Files and shares one operation while the page is a
   const volume = { id: 'bookmark:folder', mountPoint: '/grants/documents', name: 'Archive', driveType: 'INTERNAL_STORAGE', totalBytes: 0 }
   const title = () => nodes(view.root).find(node => node.props.id === 'volume-/grants/documents')?.props['aria-label']
   const subscriptions = (connection: typeof first) => connection.send.mock.calls.map(([message]) => message).filter(message => message.type === 'subscribe')
-  const push = (connection: typeof first, id: string, mounts: unknown[]) => connection.callbacks.message({ id, type: 'next', payload: { data: { mountsChanged: mounts } } })
+  const push = (connection: typeof first, id: string, storageVolumes: unknown[]) => connection.callbacks.message({ id, type: 'next', payload: { data: { volumeChanged: storageVolumes } } })
   try {
     first.callbacks.opened()
     expect(subscriptions(first)).toHaveLength(1)
     const initial = subscriptions(first)[0]
-    expect(initial.payload.query).toContain('mountsChanged')
+    expect(initial.payload.query).toContain('volumeChanged')
     expect(initial.payload.query).toContain('name')
     expect(initial.payload.query).not.toMatch(/\b(displayName|alias|label)\b/)
     push(first, initial.id, [volume])
@@ -73,7 +73,7 @@ it('renders Core snapshots in Files and shares one operation while the page is a
     expect(title()).toBe('actions: Archive')
     showDetails.value = true
     await flush()
-    expect(nodes(view.root).find(node => 'data-mount-count' in node.props)?.props['data-mount-count']).toBe(1)
+    expect(nodes(view.root).find(node => 'data-volume-count' in node.props)?.props['data-volume-count']).toBe(1)
     expect(subscriptions(first)).toHaveLength(1)
     await vi.advanceTimersByTimeAsync(10_000)
     expect(io.fetch).not.toHaveBeenCalled()

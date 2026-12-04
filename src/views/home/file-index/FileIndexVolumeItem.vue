@@ -19,12 +19,12 @@ import { ref, watch } from 'vue'
 import { saveFileIndexVolume, type FileIndexVolume } from '@/lib/api/file-index'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
-import type { IStorageMount } from '@/lib/interfaces'
+import type { Volume } from '@/lib/interfaces'
 import { useScanAction } from '../home'
 import FileIndexVolumeCard from './FileIndexVolumeCard.vue'
 
 const { t } = useI18n()
-const props = defineProps<{ volume: FileIndexVolume; title: string; mount?: IStorageMount }>()
+const props = defineProps<{ volume: FileIndexVolume; title: string; mount?: Volume }>()
 const emit = defineEmits<{ settings: []; settled: [] }>()
 const { fileIndexScanProgress, rebuild, loading, pause, resume, stop } = useScanAction(props.volume.id)
 watch(fileIndexScanProgress, ({ state }) => {

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { ref } from 'vue'
 import { useSearch } from '@/hooks/files'
-import type { IStorageMount } from '@/lib/interfaces'
+import type { Volume } from '@/lib/interfaces'
 import { decodeBase64 } from '@/lib/strutil'
 import { useFilesBreadcrumb } from '@/views/files/hooks/useFilesBreadcrumb'
 
@@ -16,8 +16,8 @@ it.each([
   const restored = { type: '', rootPath: '', parent: '', text: '', showHidden: false }
   parseQ(restored, decodeBase64(buildQ(filter)))
   expect(restored).toEqual(filter)
-  const mounts = ref([{ mountPoint: rootPath, driveType: type }] as IStorageMount[])
-  const { breadcrumbPaths } = useFilesBreadcrumb(restored, ref(restored.rootPath), mounts, (key) => key)
+  const storageVolumes = ref([{ mountPoint: rootPath, driveType: type }] as Volume[])
+  const { breadcrumbPaths } = useFilesBreadcrumb(restored, ref(restored.rootPath), storageVolumes, (key) => key)
   expect(breadcrumbPaths.value.map((item) => item.name)).toEqual(names)
 })
 

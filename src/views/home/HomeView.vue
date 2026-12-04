@@ -12,7 +12,7 @@
 
       <CallPhoneCard v-else />
     </template>
-    <FileIndexCard v-if="hasFeature(Capability.MEDIA_SCAN, app.capabilities)" :mounts="mounts" />
+    <FileIndexCard v-if="hasFeature(Capability.MEDIA_SCAN, app.capabilities)" :storageVolumes="storageVolumes" />
     <RemoteAccessCard v-if="showHttpServer" />
   </div>
 </template>
@@ -38,10 +38,10 @@ import { hasFeature } from '@/lib/feature'
 const { app } = storeToRefs(useTempStore())
 const showHttpServer = computed(() => isLocalMode() || hasFeature(Capability.HTTP_SERVER, app.value.capabilities))
 
-const { mounts, storage } = useHomeData()
+const { storageVolumes, storage } = useHomeData()
 
 const filesPath = computed(() => {
-  const internalRoot = mounts.value.find((m) => m.driveType === DriveType.INTERNAL_STORAGE)?.mountPoint || ''
+  const internalRoot = storageVolumes.value.find((m) => m.driveType === DriveType.INTERNAL_STORAGE)?.mountPoint || ''
   const q = buildQuery([
     { name: 'parent', op: '', value: internalRoot },
     { name: 'type', op: '', value: 'INTERNAL_STORAGE' },

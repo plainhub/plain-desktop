@@ -379,19 +379,6 @@ export interface Fragment_ImageFragment {
   tags: Array<Fragment_TagSubFragment>
 }
 
-export interface Fragment_MountFragment {
-  id: string
-  name: string
-  path: string
-  mountPoint: string
-  fsType: string
-  totalBytes?: number
-  usedBytes?: number
-  remote: boolean
-  driveType: 'INTERNAL_STORAGE' | 'SDCARD' | 'USB_STORAGE' | 'APP'
-  diskId: string
-}
-
 export interface Fragment_NoteFragment {
   id: string
   title: string
@@ -494,6 +481,20 @@ export interface Fragment_VideoFragment {
   takenAt?: string
   thumbHash?: string
   tags: Array<Fragment_TagSubFragment>
+}
+
+export interface Fragment_VolumeFragment {
+  id: string
+  name: string
+  path: string
+  mountPoint?: string
+  fsType: string
+  totalBytes?: number
+  usedBytes?: number
+  remote: boolean
+  driveType: 'INTERNAL_STORAGE' | 'SDCARD' | 'USB_STORAGE' | 'APP'
+  diskId: string
+  isAvailable: boolean
 }
 
 export interface GqlOperations {
@@ -2159,12 +2160,6 @@ export interface GqlOperations {
     }
     variables: undefined
   }
-  mountsChangedSubscription: {
-    result: {
-      mountsChanged: Array<Fragment_MountFragment>
-    }
-    variables: undefined
-  }
   moveMediaItemsGQL: {
     result: {
       moveMediaItems: {
@@ -2558,9 +2553,9 @@ export interface GqlOperations {
       positionMs: number
     }
   }
-  refreshMountSizesGQL: {
+  refreshVolumeSizesGQL: {
     result: {
-      refreshMountSizes: boolean
+      refreshVolumeSizes: boolean
     }
     variables: undefined
   }
@@ -2958,15 +2953,6 @@ export interface GqlOperations {
       value: unknown
     }
   }
-  setMountAliasGQL: {
-    result: {
-      setMountAlias: boolean
-    }
-    variables: {
-      id: string
-      alias: string
-    }
-  }
   setPrefGQL: {
     result: {
       setPref: boolean
@@ -2986,6 +2972,15 @@ export interface GqlOperations {
     variables: {
       key: string
       value: string
+    }
+  }
+  setVolumeNameGQL: {
+    result: {
+      setVolumeName: boolean
+    }
+    variables: {
+      id: string
+      name: string
     }
   }
   simsGQL: {
@@ -3406,6 +3401,12 @@ export interface GqlOperations {
       query: string
       sortBy: 'UPDATED_AT_ASC' | 'UPDATED_AT_DESC' | 'SIZE_ASC' | 'SIZE_DESC' | 'NAME_ASC' | 'NAME_DESC' | 'TAKEN_AT_DESC'
     }
+  }
+  volumeChangedSubscription: {
+    result: {
+      volumeChanged: Array<Fragment_VolumeFragment>
+    }
+    variables: undefined
   }
   writeTextFileGQL: {
     result: {

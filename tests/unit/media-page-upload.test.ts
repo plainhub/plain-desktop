@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
   main: { uploadDirs: {} as Record<string, string> },
   picker: vi.fn(),
   saveRecent: vi.fn(),
-  mounts: [] as { driveType: string; path: string }[],
+  storageVolumes: [] as { driveType: string; path: string }[],
   temp: {} as { app: { downloadsDir: string }; uploads: { value: IUploadItem[] } },
 }))
 
@@ -21,7 +21,7 @@ vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => state.main }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => state.temp }))
-vi.mock('@/hooks/files', () => ({ useMounts: () => ({ mounts: ref(state.mounts) }) }))
+vi.mock('@/hooks/files', () => ({ useVolumes: () => ({ storageVolumes: ref(state.storageVolumes) }) }))
 vi.mock('@/lib/upload/pick-upload-dir', () => ({ pickUploadDir: state.picker }))
 
 function setup() {
@@ -44,7 +44,7 @@ function selection(relativePath = '') {
 
 beforeEach(() => {
   state.main = reactive({ uploadDirs: {} as Record<string, string> })
-  state.mounts = []
+  state.storageVolumes = []
   state.temp = { app: { downloadsDir: "" }, uploads: ref([]) }
   state.picker.mockReset()
   state.saveRecent.mockResolvedValue(undefined)
@@ -136,7 +136,7 @@ it.each([
   ['D:\\', 'D:\\DCIM', 'D:\\DCIM\\album'],
   ['//server/share', '//server/share/DCIM', '//server/share/DCIM/album'],
 ])('keeps the volume root when uploading a folder under %s', async (path, baseDir, dir) => {
-  state.mounts = [{ driveType: 'INTERNAL_STORAGE', path }]
+  state.storageVolumes = [{ driveType: 'INTERNAL_STORAGE', path }]
   const { page } = setup()
   page.uploadDirClick()
   await page.dirUploadChanged(selection('album/photo.png'))

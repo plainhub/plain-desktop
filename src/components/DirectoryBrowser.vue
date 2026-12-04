@@ -1,24 +1,24 @@
 <template>
   <div class="browser">
     <aside v-if="!volume || recentItems.length" class="browser-sidebar">
-      <div v-if="!volume && loadingMounts" class="volumes-loading">
+      <div v-if="!volume && loadingVolumes" class="volumes-loading">
         <v-circular-progress indeterminate class="sm" />
       </div>
       <ul v-else-if="!volume" class="browser-volumes" :aria-label="t('volumes')">
         <v-list-item
-          v-for="v in volumes"
+          v-for="v in availableVolumes"
           :key="v.id"
           class="volume-item"
           role="button"
           tabindex="0"
           clickable
           :title="volumeTitle(v)"
-          :subtitle="mountCount(v)"
+          :subtitle="volumeCount(v)"
           :active="directoryPathKey(v.mountPoint) === directoryPathKey(activeRoot)"
           :aria-pressed="directoryPathKey(v.mountPoint) === directoryPathKey(activeRoot)"
-          @click="emit('selectRoot', v.mountPoint || '/')"
-          @keydown.enter.prevent="emit('selectRoot', v.mountPoint || '/')"
-          @keydown.space.prevent="emit('selectRoot', v.mountPoint || '/')"
+          @click="emit('selectRoot', v.mountPoint)"
+          @keydown.enter.prevent="emit('selectRoot', v.mountPoint)"
+          @keydown.space.prevent="emit('selectRoot', v.mountPoint)"
         >
           <template #start><i-lucide:hard-drive width="20" height="20" /></template>
           <template v-if="directoryPathKey(v.mountPoint) === directoryPathKey(activeRoot)" #end>
@@ -39,7 +39,7 @@
             :title="item.name"
             :subtitle="item.subtitle"
             :active="directoryPathKey(item.path) === directoryPathKey(currentDir)"
-            :aria-disabled="loadingMounts || undefined"
+            :aria-disabled="loadingVolumes || undefined"
             @click="selectRecent(item.path)"
             @keydown.enter.prevent="selectRecent(item.path)"
             @keydown.space.prevent="selectRecent(item.path)"
@@ -53,12 +53,12 @@
     <section class="browser-main">
       <div class="selection" aria-live="polite">
         <span class="subtle">{{ t('folder_picker_current') }}</span>
-        <span v-if="loadingMounts">{{ t('loading') }}</span>
+        <span v-if="loadingVolumes">{{ t('loading') }}</span>
         <VBreadcrumb v-else :items="breadcrumbs" :label="t('current_path')" wrap @navigate="emit('enterDir', $event)" />
       </div>
 
-      <div class="list" :aria-busy="listing || loadingMounts">
-        <div v-if="listing || loadingMounts" class="loading-row" role="status">
+      <div class="list" :aria-busy="listing || loadingVolumes">
+        <div v-if="listing || loadingVolumes" class="loading-row" role="status">
           <v-circular-progress indeterminate class="sm" />
           <span>{{ t('loading') }}</span>
         </div>
@@ -92,7 +92,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { IStorageMount } from '@/lib/interfaces'
+import type { Volume } from '@/lib/interfaces'
 import { getDirectoryBreadcrumbs, type IFile } from '@/lib/file'
 import VBreadcrumb from '@/components/base/VBreadcrumb.vue'
 import { getStorageVolumeTitle } from '@/lib/volumes'
@@ -104,9 +104,9 @@ import type { DirectoryPickerVolume } from '@/hooks/directory-picker'
 const { t } = useI18n()
 
 const props = defineProps<{
-  volumes: IStorageMount[]
+  volumes: Volume[]
   volume?: DirectoryPickerVolume
-  loadingMounts?: boolean
+  loadingVolumes?: boolean
   activeRoot: string
   currentDir: string
   listing: boolean
@@ -123,6 +123,7 @@ const emit = defineEmits<{
   (e: 'reload'): void
 }>()
 
+const availableVolumes = computed(() => props.volumes.filter((volume): volume is Volume & { mountPoint: string } => Boolean(volume.mountPoint)))
 const selectableDirs = computed(() => props.dirItems.filter((directory) => !directory.isSystem))
 const recentItems = computed(() => props.recentDirs.flatMap(path => {
   const normalized = normalizeDirectoryPath(path)
@@ -139,12 +140,12 @@ const recentItems = computed(() => props.recentDirs.flatMap(path => {
 }))
 
 function selectRecent(path: string) {
-  if (!props.loadingMounts) emit('selectRecent', path)
+  if (!props.loadingVolumes) emit('selectRecent', path)
 }
 
-function volumeTitle(volume: IStorageMount) {
+function volumeTitle(volume: Volume) {
   const title = getStorageVolumeTitle(volume, t)
-  const root = normalizeDirectoryPath(volume.mountPoint)
+  const root = normalizeDirectoryPath(volume.mountPoint ?? '')
   if (!/^[a-z]:\/$/i.test(root)) return title
   const drive = root.slice(0, 2)
   if (title.toUpperCase() === drive || directoryPathKey(title) === directoryPathKey(root)) return drive
@@ -162,7 +163,7 @@ const breadcrumbs = computed(() => {
   return getDirectoryBreadcrumbs(props.currentDir, props.activeRoot, title)
 })
 
-function mountCount(m: IStorageMount): string {
+function volumeCount(m: Volume): string {
   if (!hasStorageCapacity(m)) return ''
   const size = (bytes: number) => formatFileSize(bytes, true, bytes >= 100e9 && bytes < 1e12 ? 0 : 1)
   return t('storage_free_compact', { free: size(storageFreeBytes(m)), total: size(m.totalBytes) })

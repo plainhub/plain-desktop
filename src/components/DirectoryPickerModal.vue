@@ -10,7 +10,7 @@
         <DirectoryBrowser
           :volumes="volumes"
           :volume="volume"
-          :loading-mounts="loadingMounts"
+          :loading-volumes="loadingVolumes"
           :active-root="rootPath"
           :current-dir="currentDir"
           :listing="listing"
@@ -28,7 +28,7 @@
 
     <template #actions>
       <v-text-button value="cancel" @click="cancel">{{ $t('cancel') }}</v-text-button>
-      <v-filled-button :disabled="loadingMounts || listing || !!listingError || !rootPath" value="ok" @click="chooseCurrent">
+      <v-filled-button :disabled="loadingVolumes || listing || !!listingError || !rootPath" value="ok" @click="chooseCurrent">
         {{ $t('select_this_folder') }}
       </v-filled-button>
     </template>
@@ -57,7 +57,7 @@ const emit = defineEmits<{
   (e: typeof Modal.EVENT_PROMPT, path: string | undefined): void
 }>()
 
-const { volumes, loadingMounts, rootPath, currentDir, listing, listingError, dirItems, selectRoot, selectDirectory, enterDir, dirName, reload } = useDirectoryPicker(props.initialPath, props.volume)
+const { volumes, loadingVolumes, rootPath, currentDir, listing, listingError, dirItems, selectRoot, selectDirectory, enterDir, dirName, reload } = useDirectoryPicker(props.initialPath, props.volume)
 
 const { recentDirs, remember } = useRecentSelectedDirs()
 

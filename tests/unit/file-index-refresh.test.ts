@@ -54,9 +54,9 @@ it('queries configuration on mount changes, reconnect and returning Home without
     fileIndexVolumes: [], fileIndexDefaults: { excludedDirs: [], excludedNames: [], excludedProfileDirs: [], mediaExcludedDirSuffixes: [] },
   } })
   const visible = ref(true)
-  const mounts = ref<any[]>([])
+  const storageVolumes = ref<any[]>([])
   const view = renderView({ render: () => h(KeepAlive, null, {
-    default: () => visible.value ? h(FileIndexCard, { mounts: mounts.value }) : null,
+    default: () => visible.value ? h(FileIndexCard, { storageVolumes: storageVolumes.value }) : null,
   }) }, {}, { VIconButton: { render: () => null }, VTextButton: { render: () => null } })
   unmount = view.unmount
   await flush()
@@ -67,10 +67,10 @@ it('queries configuration on mount changes, reconnect and returning Home without
   mediaChanged()
   await vi.advanceTimersByTimeAsync(12000)
   expect(state.fetch).toHaveBeenCalledTimes(1)
-  mounts.value = [{ mountPoint: '/' }]
+  storageVolumes.value = [{ mountPoint: '/' }]
   await flush()
   expect(state.fetch).toHaveBeenCalledTimes(2)
-  mounts.value = [{ mountPoint: '/', usedBytes: 20 }]
+  storageVolumes.value = [{ mountPoint: '/', usedBytes: 20 }]
   await flush()
   expect(state.fetch).toHaveBeenCalledTimes(2)
   for (const listener of state.attached) listener()
@@ -79,7 +79,7 @@ it('queries configuration on mount changes, reconnect and returning Home without
   mediaChanged()
   visible.value = false
   await flush()
-  mounts.value = [{ mountPoint: '/' }, { mountPoint: '/media/test' }]
+  storageVolumes.value = [{ mountPoint: '/' }, { mountPoint: '/media/test' }]
   for (const listener of state.attached) listener()
   mediaChanged()
   await vi.advanceTimersByTimeAsync(12000)
@@ -96,7 +96,7 @@ it('refreshes terminal scan snapshots including cancel completion and skips refr
   state.fetch.mockResolvedValue({ data: { fileIndexVolumes: [{ id: 'fixture', path: '/fixture', isAvailable: true, indexMode: 'BLOCKLIST', includedDirs: [], excludedDirs: [] }], fileIndexDefaults: {} } })
   const visible = ref(true)
   const view = renderView({ render: () => h(KeepAlive, null, {
-    default: () => visible.value ? h(FileIndexCard, { mounts: [{ id: 'fixture', mountPoint: '/fixture' }] }) : null,
+    default: () => visible.value ? h(FileIndexCard, { storageVolumes: [{ id: 'fixture', mountPoint: '/fixture' }] }) : null,
   }) }, {}, { VIconButton: { render: () => null }, VTextButton: { render: () => null } })
   unmount = view.unmount
   await flush()

@@ -10,7 +10,7 @@ import { createBucketUploadTarget, getDefaultUploadDir } from '@/hooks/media-upl
 import { pickUploadDir } from '@/lib/upload/pick-upload-dir'
 import { useRecentSelectedDirs } from './recent-selected-dirs'
 import { addRecentDirectory } from '@/lib/recent-directories'
-import { useMounts } from '@/hooks/files'
+import { useVolumes } from '@/hooks/files'
 
 export interface MediaPageUploadOptions {
   dataType: DataType
@@ -41,11 +41,11 @@ export function useMediaPageUpload(options: MediaPageUploadOptions) {
   const { input: fileInput, upload: uploadFiles, uploadChanged } = useFileUpload(uploads, uploadTarget.resolveTargetDir)
   const { input: dirFileInput, upload: doUploadDir, uploadChanged: dirUploadChanged } = useFileUpload(uploads, uploadTarget.resolveTargetDir)
 
-  const { mounts } = useMounts()
+  const { storageVolumes } = useVolumes()
   const uploadDir = computed(() => {
     const bucketDir = uploadTarget.getSelectedBucketDir()
     if (bucketDir) return bucketDir
-    const internalPath = mounts.value.find((m) => m.driveType === 'INTERNAL_STORAGE')?.path ?? ''
+    const internalPath = storageVolumes.value.find((m) => m.driveType === 'INTERNAL_STORAGE')?.path ?? ''
     return mainStore.uploadDirs[options.uploadStorageKey] || getDefaultUploadDir(options.dataType, internalPath) || tempStore.app.downloadsDir || ''
   })
   const uploadDirEditable = computed(() => !uploadTarget.getSelectedBucketDir())

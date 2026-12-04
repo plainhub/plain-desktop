@@ -20,7 +20,7 @@ import { encodeBase64 } from '@/lib/strutil'
 import { buildQuery, parseQuery, type IFilterField } from '@/lib/search'
 import { arrayRemove } from '@/lib/array'
 import { getProxyUrl } from '@/lib/api/api'
-import type { IApp, IFileFilter, IFavoriteFolder, IStorageMount } from '@/lib/interfaces'
+import type { IApp, IFileFilter, IFavoriteFolder, Volume } from '@/lib/interfaces'
 import emitter from '@/plugins/eventbus'
 
 export const useCreateDir = (urlTokenKey: Ref<Uint8Array | null>, items: Ref<IFile[]>) => {
@@ -72,54 +72,54 @@ export const useRename = <T extends Pick<IFile, 'path'> = IFile>(fetch: () => vo
   }
 }
 
-const storageMounts = shallowRef<IStorageMount[]>([])
-const mountsLoading = ref(true)
-const mountsError = ref('')
-let mountsUsers = 0
-let stopMounts: (() => void) | undefined
+const storageVolumes = shallowRef<Volume[]>([])
+const volumesLoading = ref(true)
+const volumesError = ref('')
+let volumeUsers = 0
+let stopVolumes: (() => void) | undefined
 
-function subscribeMounts() {
-  mountsLoading.value = true
-  mountsError.value = ''
+function subscribeVolumes() {
+  volumesLoading.value = true
+  volumesError.value = ''
   function failed() {
-    mountsLoading.value = false
-    mountsError.value = HttpErrorCode.NetworkError
+    volumesLoading.value = false
+    volumesError.value = HttpErrorCode.NetworkError
   }
-  const unsubscribe = graphqlSubscriptions.subscribe('mountsChanged', (mounts) => {
-    storageMounts.value = mounts
-    mountsError.value = ''
-    mountsLoading.value = false
+  const unsubscribe = graphqlSubscriptions.subscribe('volumeChanged', (volumes) => {
+    storageVolumes.value = volumes
+    volumesError.value = ''
+    volumesLoading.value = false
   }, failed)
   const stopConnection = graphqlSubscriptions.onConnectionChange((connected) => {
     if (connected === false) failed()
     if (connected === null) {
-      storageMounts.value = []
-      mountsError.value = ''
-      mountsLoading.value = true
+      storageVolumes.value = []
+      volumesError.value = ''
+      volumesLoading.value = true
     }
   })
   return () => { unsubscribe(); stopConnection() }
 }
 
-export function useMounts(enabled = true) {
+export function useVolumes(enabled = true) {
   usePageScope(scope => {
     if (!enabled) return
-    if (mountsUsers++ === 0) stopMounts = subscribeMounts()
+    if (volumeUsers++ === 0) stopVolumes = subscribeVolumes()
     scope.onDispose(() => {
-      if (--mountsUsers > 0) return
-      stopMounts?.()
-      stopMounts = undefined
-      storageMounts.value = []
+      if (--volumeUsers > 0) return
+      stopVolumes?.()
+      stopVolumes = undefined
+      storageVolumes.value = []
     })
   })
   return {
-    mounts: storageMounts,
-    loading: mountsLoading,
-    error: mountsError,
+    storageVolumes,
+    loading: volumesLoading,
+    error: volumesError,
     refresh() {
-      if (!stopMounts) return
-      stopMounts()
-      stopMounts = subscribeMounts()
+      if (!stopVolumes) return
+      stopVolumes()
+      stopVolumes = subscribeVolumes()
     },
   }
 }

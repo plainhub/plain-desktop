@@ -24,7 +24,7 @@ vi.mock('@/hooks/files', async () => {
   return {
     useCreateDir: () => ({ createPath: ref(''), createVariables: fn(), createMutation: fn() }),
     useRename: () => ({ renameItem: ref(), renameDone: fn(), renameMutation: fn(), renameVariables: fn() }),
-    useMounts: () => ({ mounts: ref([]) }),
+    useVolumes: () => ({ storageVolumes: ref([]) }),
     useDownload: () => ({ downloadFile: fn(), downloadFileAs: fn(), downloadDir: fn(), downloadFiles: fn() }),
     useView: () => ({ view: fn() }),
     useCopyPaste: () => ({ loading: ref(false), canPaste: () => false, copy: fn(), cut: fn(), paste: fn() }),
@@ -46,8 +46,8 @@ vi.mock('@/components/KeyboardShortcutsModal.vue', () => ({ default: {} }))
 vi.mock('@/components/NoDataPlaceholder.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/lib/api/mutation', async () => {
   const { ref } = await import('vue')
-  return { refreshMountSizesGQL: 'refreshMountSizes',
-    initMutation: ({ document }: { document: string }) => ({ loading: ref(false), mutate: document === 'refreshMountSizes' ? state.refresh : vi.fn(), onDone: vi.fn() }),
+  return { refreshVolumeSizesGQL: 'refreshVolumeSizes',
+    initMutation: ({ document }: { document: string }) => ({ loading: ref(false), mutate: document === 'refreshVolumeSizes' ? state.refresh : vi.fn(), onDone: vi.fn() }),
     setTempValueGQL: '', addFavoriteFolderGQL: '', trashFilesGQL: '' }
 })
 vi.mock('@/views/files/hooks/useFilesTrash', async () => {

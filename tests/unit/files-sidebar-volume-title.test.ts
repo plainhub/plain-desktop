@@ -2,8 +2,8 @@ import { expect, it, vi } from 'vitest'
 import { createSSRApp, effectScope, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import VolumeCard from '@/components/storage/VolumeCard.vue'
-import type { IStorageMount } from '@/lib/interfaces'
-const state = vi.hoisted(() => ({ mounts: null as any, favorites: null as any }))
+import type { Volume } from '@/lib/interfaces'
+const state = vi.hoisted(() => ({ storageVolumes: null as any, favorites: null as any }))
 vi.mock('@/lib/prefs/appearance', () => ({ get: (_key: string, fallback: unknown) => fallback }))
 vi.mock('@/plugins/router', () => ({ default: { currentRoute: ref({ path: '/files', fullPath: '/files', query: {} }) }, replacePath: vi.fn() }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({}) }))
@@ -12,11 +12,11 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({
     key === 'storage_free_total' && values ? `${values.free} / ${values.total}` : key,
 }) }))
 vi.mock('@/hooks/files', async (original) => ({
-  useMounts: () => ({ mounts: state.mounts }),
+  useVolumes: () => ({ storageVolumes: state.storageVolumes }),
   useFavoriteFolders: () => ({ favoriteFolders: state.favorites }),
   useSearch: (await original<typeof import('@/hooks/files')>()).useSearch,
 }))
-vi.mock('@/lib/api/mutation', () => ({ initMutation: () => ({ mutate: vi.fn(), onDone: vi.fn() }), removeFavoriteFolderGQL: '', setFavoriteFolderAliasGQL: '', setMountAliasGQL: '' }))
+vi.mock('@/lib/api/mutation', () => ({ initMutation: () => ({ mutate: vi.fn(), onDone: vi.fn() }), removeFavoriteFolderGQL: '', setFavoriteFolderAliasGQL: '', setVolumeNameGQL: '' }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/plugins/eventbus', () => ({ default: { emit: vi.fn() } }))
 vi.mock('@/components/modal', () => ({ openModal: vi.fn() }))
@@ -27,7 +27,7 @@ import router, { replacePath } from '@/plugins/router'
 
 it('escapes both Windows paths in the App data query sent to the file browser', () => {
   const mountPoint = String.raw`C:\Users\Example\AppData\Roaming\Plain`
-  state.mounts = ref([{ mountPoint, driveType: 'APP' }])
+  state.storageVolumes = ref([{ mountPoint, driveType: 'APP' }])
   state.favorites = ref([])
   const scope = effectScope()
   try {
@@ -41,25 +41,25 @@ it('escapes both Windows paths in the App data query sent to the file browser', 
 })
 
 it('uses live volume names in sidebar links and favorite paths instead of USB numbering', () => {
-  state.mounts = ref([{ mountPoint: '/media/photos', name: 'Photos', driveType: 'USB_STORAGE', totalBytes: 314e9 }] as IStorageMount[])
+  state.storageVolumes = ref([{ mountPoint: '/media/photos', name: 'Photos', driveType: 'USB_STORAGE', totalBytes: 314e9 }] as Volume[])
   state.favorites = ref([{ rootPath: '/media/photos', fullPath: '/media/photos/Trips', alias: '' }])
   const scope = effectScope()
   const sidebar = scope.run(() => useFilesSidebar())!
   try {
     expect(sidebar.volumeLinks.value[0].title).toBe('Photos')
     expect(sidebar.favoriteLinks.value[0].title).toBe('Photos/Trips')
-    state.mounts.value[0].name = 'Archive'
+    state.storageVolumes.value[0].name = 'Archive'
     expect(sidebar.volumeLinks.value[0].title).toBe('Archive')
     expect(sidebar.favoriteLinks.value[0].title).toBe('Archive/Trips')
   } finally { scope.stop() }
 })
 
 it('shows the filesystem space reported for mounted volumes, including genuinely full ones', () => {
-  state.mounts = ref([
+  state.storageVolumes = ref([
     { id: 'fsuuid:root-id', mountPoint: '/', name: 'armbi_root', driveType: 'SDCARD', totalBytes: 62_230_941_696, usedBytes: 6_115_274_752 },
     { id: 'fsuuid:usb-id', mountPoint: '/mnt/usb1', name: 'USB', driveType: 'USB_STORAGE', totalBytes: 100, usedBytes: 100 },
     { id: 'app', mountPoint: 'app://', driveType: 'APP', totalBytes: null, usedBytes: null },
-  ] as IStorageMount[])
+  ] as Volume[])
   state.favorites = ref([])
   const scope = effectScope()
   const sidebar = scope.run(() => useFilesSidebar())!
@@ -72,9 +72,9 @@ it('shows the filesystem space reported for mounted volumes, including genuinely
     expect(links[1].count).toBe('0 B / 100 B')
     expect(links[2]).toMatchObject({ count: 'calculating', showProgress: false })
     expect(links[2].usedPercent).toBeUndefined()
-    state.mounts.value[2].usedBytes = 0
+    state.storageVolumes.value[2].usedBytes = 0
     expect(sidebar.volumeLinks.value[2]).toMatchObject({ count: '0 B', showProgress: false })
-    state.mounts.value[2].usedBytes = 1500000
+    state.storageVolumes.value[2].usedBytes = 1500000
     expect(sidebar.volumeLinks.value[2]).toMatchObject({ count: '1.5 MB', showProgress: false })
   } finally { scope.stop() }
 })
@@ -91,7 +91,7 @@ it('renders the directory size without a percentage or capacity bar', async () =
 it('matches Windows favorites by directory boundary and displays their relative path', async () => {
   const initial = router.currentRoute.value
   const rootPath = 'D:\\'
-  state.mounts = ref([{ mountPoint: rootPath, name: 'Archive', driveType: 'USB_STORAGE' }])
+  state.storageVolumes = ref([{ mountPoint: rootPath, name: 'Archive', driveType: 'USB_STORAGE' }])
   state.favorites = ref([{ rootPath: 'd:/', fullPath: 'D:\\Photos\\Trips', alias: '' }])
   const scope = effectScope()
   try {
