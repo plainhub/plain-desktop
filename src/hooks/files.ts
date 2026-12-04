@@ -1,3 +1,4 @@
+import { joinPath, normalizeDirectoryPath } from '@/lib/file-path'
 import { showActionError } from '@/hooks/show-action-error'
 import { usePageScope } from '@/hooks/page-scope'
 import { FileAction } from '@/lib/api/file-action'
@@ -28,7 +29,7 @@ export const useCreateDir = (urlTokenKey: Ref<Uint8Array | null>, items: Ref<IFi
   return {
     createPath,
     createVariables(value: string) {
-      return { path: createPath.value + '/' + value }
+      return { path: joinPath(createPath.value, value) }
     },
     createMutation() {
       const m = initMutation({ document: createDirGQL }, showActionError)
@@ -159,7 +160,7 @@ export const useDownload = (urlTokenKey: Ref<Uint8Array | null>) => {
       downloadAs(url, getFileName(path), { path, target })
     },
     async downloadDir(path: string, fileName?: string) {
-      const name = fileName || `${getFileName(path.replace(/\/+$/, ''))}.zip`
+      const name = fileName || `${getFileName(normalizeDirectoryPath(path))}.zip`
       const id = getFileId(urlTokenKey.value, path)
       const url = getProxyUrl(`/zip/dir?id=${encodeURIComponent(id)}`)
       download(url, name)
@@ -222,7 +223,7 @@ export const useCopyPaste = (items: Ref<IFile[]>, isCut: Ref<boolean>, selectedF
       const type = isCut.value ? 'MOVE' : 'COPY'
       const variables: GqlVariablesType<'createFileTaskGQL'> = {
         type, title: type,
-        ops: selection.map(file => ({ src: file.path, dst: dir + '/' + file.name, overwrite: false })),
+        ops: selection.map(file => ({ src: file.path, dst: joinPath(dir, file.name), overwrite: false })),
       }
       const result: { data: GqlResultType<'createFileTaskGQL'> } | undefined = await mutate(variables)
       if (result?.data.createFileTask.status === 'ERROR') {

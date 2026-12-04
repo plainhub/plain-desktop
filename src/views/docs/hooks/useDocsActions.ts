@@ -1,3 +1,4 @@
+import { getDirFromPath } from '@/lib/file-path'
 import { showActionError } from '@/hooks/show-action-error'
 import { type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -58,7 +59,7 @@ export function useDocsActions(
   }
 
   function duplicateItem(item: IDoc) {
-    const dir = item.path.substring(0, item.path.lastIndexOf('/'))
+    const dir = getDirFromPath(item.path)
     copyMutate({ src: item.path, directory: dir, name: item.title })
   }
 

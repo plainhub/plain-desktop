@@ -1,3 +1,4 @@
+import { getFileName } from '@/lib/file-path'
 import { ref, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ISms } from '@/lib/interfaces'
@@ -108,7 +109,7 @@ export function useExportSms(props: {
       for (const att of msg.attachments) {
         signal.throwIfAborted()
         const url = getFileUrlByPath(props.urlTokenKey, att.path)
-        const fileName = att.name || att.path.split('/').pop() || `file_${fetchedAtt}`
+        const fileName = att.name || getFileName(att.path) || `file_${fetchedAtt}`
         progressText.value = `${t('export_fetching_attachments')} ${fetchedAtt + 1}/${totalAtt}: ${fileName}`
         let content: Blob | undefined
         if (url) {

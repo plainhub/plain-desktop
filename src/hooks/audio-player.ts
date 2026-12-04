@@ -1,3 +1,4 @@
+import { getFileName } from '@/lib/file-path'
 import type { provideFileAudio } from './file-audio'
 import { showActionError } from '@/hooks/show-action-error'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
@@ -80,7 +81,7 @@ export function useAudioPlaylist(audioRef: Ref<HTMLAudioElement | undefined>, fi
       return
     }
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: item.title || item.path.split('/').pop() || 'PlainApp',
+      title: item.title || getFileName(item.path) || 'PlainApp',
       artist: item.artist || app.value?.deviceName || 'PlainApp',
       album: 'PlainApp',
       artwork: [

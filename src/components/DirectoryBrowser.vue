@@ -98,7 +98,7 @@ import VBreadcrumb from '@/components/base/VBreadcrumb.vue'
 import { getStorageVolumeTitle } from '@/lib/volumes'
 import { formatFileSize } from '@/lib/format'
 import { hasStorageCapacity, storageFreeBytes } from '@/lib/storage'
-import { directoryPathKey, directoryWithinRoot, findDirectoryVolume, normalizeDirectoryPath } from '@/lib/directory-picker-path'
+import { directoryPathKey, directoryWithinRoot, findDirectoryVolume, normalizeDirectoryPath } from '@/lib/file-path'
 import type { DirectoryPickerVolume } from '@/hooks/directory-picker'
 
 const { t } = useI18n()

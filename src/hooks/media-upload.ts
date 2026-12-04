@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 import type { IBucket, IFilter } from '@/lib/interfaces'
-import { getDirFromPath } from '@/lib/file'
+import { getDirFromPath, joinPath } from '@/lib/file-path'
 import { pickUploadDir } from '@/lib/upload/pick-upload-dir'
 import { DataType } from '@/lib/data'
 
@@ -13,9 +13,8 @@ const UPLOAD_SUBDIR: Partial<Record<DataType, string>> = {
 
 export function getDefaultUploadDir(dataType: DataType, internalStoragePath: string): string {
   const sub = UPLOAD_SUBDIR[dataType]
-  if (!sub) return ''
-  const base = internalStoragePath.replace(/\/$/, '')
-  return base ? `${base}/${sub}` : ''
+  if (!sub || !internalStoragePath || internalStoragePath === '/') return ''
+  return joinPath(internalStoragePath, sub)
 }
 
 export function createBucketUploadTarget(options: {

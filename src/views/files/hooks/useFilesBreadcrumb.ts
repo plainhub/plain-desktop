@@ -1,7 +1,7 @@
 import { computed, type Ref } from 'vue'
 import { getStorageVolumeTitle } from '@/lib/volumes'
 import { storageCountText } from '@/lib/storage'
-import { getFileName } from '@/lib/api/file'
+import { directoryPathKey, getDirFromPath, getFileName } from '@/lib/file-path'
 import { isZipPath, getZipFilePath, getZipInternalPath, ZIP_SEPARATOR, getDirectoryBreadcrumbs } from '@/lib/file'
 import type { IFileFilter, IStorageMount } from '@/lib/interfaces'
 
@@ -11,15 +11,15 @@ export function useFilesBreadcrumb(
   mounts: Ref<IStorageMount[]>,
   t: (key: string, args?: any) => string,
 ) {
-  function getPageTitle() {
-    const mount = mounts.value.find((m) => m.mountPoint === filter.rootPath)
-    return mount ? getStorageVolumeTitle(mount, t) : filter.rootPath
-  }
+  const mount = computed(() => {
+    const root = directoryPathKey(filter.rootPath)
+    return mounts.value.find(m => directoryPathKey(m.mountPoint) === root)
+  })
+  const title = computed(() => mount.value ? getStorageVolumeTitle(mount.value, t) : filter.rootPath)
 
   function getPageStats() {
     if (filter.type === 'APP') return t('app_data')
-    const mount = mounts.value.find((m) => m.mountPoint === filter.rootPath)
-    return storageCountText(mount, t)
+    return storageCountText(mount.value, t)
   }
 
   const breadcrumbPaths = computed(() => {
@@ -29,7 +29,7 @@ export function useFilesBreadcrumb(
       const zipFilePath = getZipFilePath(parent)
       const internalPath = getZipInternalPath(parent)
 
-      const paths = getDirectoryBreadcrumbs(zipFilePath.substring(0, zipFilePath.lastIndexOf('/')), rootDir.value, getPageTitle())
+      const paths = getDirectoryBreadcrumbs(getDirFromPath(zipFilePath), rootDir.value, title.value)
       paths.push({ path: zipFilePath + ZIP_SEPARATOR, name: getFileName(zipFilePath) })
 
       const segments = internalPath.split('/').filter((s) => s.length > 0)
@@ -41,7 +41,7 @@ export function useFilesBreadcrumb(
       return paths
     }
 
-    return getDirectoryBreadcrumbs(parent, rootDir.value, getPageTitle())
+    return getDirectoryBreadcrumbs(parent, rootDir.value, title.value)
   })
 
   return { breadcrumbPaths, getPageStats }

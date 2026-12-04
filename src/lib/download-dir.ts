@@ -1,13 +1,10 @@
+import { joinPath } from '@/lib/file-path'
 import { readDesktopDirectories } from './desktop-download-directories'
 import { GqlError } from '@/lib/api/gql-error'
 import { getProxyUrl } from '@/lib/api/api'
 import { nativeGraphql, nativeViewScope, type NativeTarget } from '@/lib/api/native-client'
 import { invoke } from '@/lib/api/native-invoke'
 import { isNativeResourceUrl, nativeResourceReference } from '@/hooks/native-resource-url'
-
-export function joinPath(dir: string, name: string): string {
-  return dir.replace(/[\\/]+$/, '') + '/' + name
-}
 
 export type DownloadReference = string | { path: string; target: NativeTarget }
 

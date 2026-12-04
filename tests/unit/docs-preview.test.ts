@@ -16,6 +16,7 @@ import { openModal } from '@/components/modal'
 import { useDocsActions } from '@/views/docs/hooks/useDocsActions'
 
 const downloadFile = vi.hoisted(() => vi.fn())
+const copyFile = vi.hoisted(() => vi.fn())
 const deleteFiles = vi.hoisted(() => vi.fn())
 const rename = vi.hoisted(() => ({ done: vi.fn(), mutation: vi.fn(), variables: vi.fn() }))
 vi.mock('@/hooks/files', () => ({ useDownload: () => ({ downloadFile }), useRename: (refresh: () => void) => {
@@ -44,7 +45,7 @@ vi.mock('@/lib/api/mutation', () => ({
   copyFileToDirectoryGQL: 'copy',
   renameFileGQL: 'rename',
   deleteFilesGQL: 'delete',
-  initMutation: ({ document }: { document: string }) => ({ mutate: document === 'delete' ? deleteFiles : vi.fn(), onDone: vi.fn(), onError: vi.fn() }),
+  initMutation: ({ document }: { document: string }) => ({ mutate: document === 'delete' ? deleteFiles : copyFile, onDone: vi.fn(), onError: vi.fn() }),
 }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({}) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
@@ -188,4 +189,10 @@ it('deletes only the selected path after the Docs row confirms and keeps the row
   expect(items.value).toEqual([other])
   expect(deleteFiles.mock.calls).toEqual([[{ paths: [item.path] }], [{ paths: [item.path] }]])
   expect(openModal).not.toHaveBeenCalled()
+})
+
+it.each([['C:\\Docs\\report.pdf', 'C:\\Docs'], ['C:\\report.pdf', 'C:\\']])('duplicates %s in the original directory', (path, directory) => {
+  const item = { path, title: 'report.pdf' } as IDoc
+  useDocsActions(ref([item]), ref(null), vi.fn()).duplicateItem(item)
+  expect(copyFile).toHaveBeenLastCalledWith({ src: path, directory, name: item.title })
 })

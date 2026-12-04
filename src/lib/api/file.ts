@@ -1,3 +1,4 @@
+import { getDirFromPath, getFileName, joinPath } from '@/lib/file-path'
 import { canPickDownloadDirectory, writeBrowserDownload } from '@/lib/browser-download-directory'
 import { ResourcePurpose } from './aad-purpose.generated'
 import { FileAction, fileQuery, withFileAction } from './file-action'
@@ -108,7 +109,7 @@ function notifyDownloaded(path: string) {
     void (async () => {
       const { i18n } = await import('@/plugins/i18n')
       const { t } = i18n.global
-      const dir = _lastDownloadedPath.slice(0, _lastDownloadedPath.lastIndexOf('/'))
+      const dir = getDirFromPath(_lastDownloadedPath)
       toastWithAction(t('downloaded_to', { dir }), t('show_in_folder'), () => {
         void revealInFolder(_lastDownloadedPath)
       })
@@ -154,10 +155,7 @@ export function downloadFromString(content: string, mimeType: string, fileName: 
   download(url, fileName)
 }
 
-export function getFileName(path: string | undefined | null) {
-  if (!path) return ''
-  return path.substring(path.lastIndexOf('/') + 1)
-}
+export { getFileName }
 
 export async function getFileHash(f: File) {
   return arrayBufferToHex(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))
@@ -195,10 +193,10 @@ export function getChatAttachmentUrl(
 
 export function getFinalPath(appDir: string, path: string) {
   if (path.startsWith('app://')) {
-    return appDir + '/' + path.replace('app://', '')
+    return joinPath(appDir, path.slice('app://'.length))
   } else if (path.startsWith('fid:')) {
     const hash = path.replace('fid:', '')
-    return `${appDir}/${hash.substring(0, 2)}/${hash.substring(2, 4)}/${hash}`
+    return joinPath(appDir, `${hash.substring(0, 2)}/${hash.substring(2, 4)}/${hash}`)
   }
 
   return path
@@ -236,15 +234,7 @@ export function getFileId(key: Uint8Array | null, path: string, mediaId: string 
 }
 
 export function getFileExtension(filePath: string) {
-  const lastDotIndex = filePath.lastIndexOf('.')
-  if (lastDotIndex === -1) {
-    return ''
-  }
-  // fix hidden file extension
-  const lastSlashIndex = filePath.lastIndexOf('/')
-  if (lastSlashIndex > lastDotIndex) {
-    return ''
-  }
-
-  return filePath.substring(lastDotIndex + 1).toLowerCase()
+  const name = getFileName(filePath)
+  const dot = name.lastIndexOf('.')
+  return dot === -1 ? '' : name.slice(dot + 1).toLowerCase()
 }

@@ -1,3 +1,4 @@
+import { directoryWithinRoot } from '@/lib/file-path'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { onActivated, onDeactivated, watch, type Ref } from 'vue'
 import emitter from '@/plugins/eventbus'
@@ -20,12 +21,6 @@ interface UseFilesEventsOptions {
   parentDir: () => string
 }
 
-function isUnderDir(path: string, parent: string) {
-  const p = path.replace(/\/+$/, '')
-  const b = parent.replace(/\/+$/, '')
-  return !b || p === b || p.startsWith(b + '/')
-}
-
 export function useFilesEvents(opts: UseFilesEventsOptions) {
   const {
     isActive, fileSortBy, routeFullPath, applyRouteQuery, fetch,
@@ -38,7 +33,8 @@ export function useFilesEvents(opts: UseFilesEventsOptions) {
     fetch(undefined, { latest: true })
   })
   const uploadTaskDoneHandler = (r: IUploadItem) => {
-    if (r.status === 'done' && isUnderDir(r.dir, parentDir())) uploadRefresh.schedule()
+    const parent = parentDir()
+    if (r.status === 'done' && (!parent || directoryWithinRoot(r.dir, parent))) uploadRefresh.schedule()
   }
 
   const fileDeletedHandler = (event: IFileDeletedEvent) => { onDeleted([event.item]) }

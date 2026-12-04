@@ -56,3 +56,10 @@ it('keeps the Windows drive root and avoids an extra drive-letter breadcrumb', (
     { path: 'D:/PROJECTS/Photos', name: 'Photos' },
   ])
 })
+
+it('uses the active volume name when Windows routes and mounts use different separators', () => {
+  const filter = { type: 'USB_STORAGE', rootPath: 'd:/', parent: 'D:\\Photos' } as IFileFilter
+  const mounts = ref([{ mountPoint: 'D:\\', name: 'Archive' }] as IStorageMount[])
+  const { breadcrumbPaths } = useFilesBreadcrumb(filter, ref(filter.rootPath), mounts, key => key)
+  expect(breadcrumbPaths.value).toEqual([{ path: 'D:/', name: 'Archive' }, { path: 'D:/Photos', name: 'Photos' }])
+})

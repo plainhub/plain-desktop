@@ -1,6 +1,6 @@
 import { getFileId, getFileName, getFileExtension, getFileUrl } from './api/file'
 import type { IData, IBreadcrumbItem } from './interfaces'
-import { directoryWithinRoot, normalizeDirectoryPath } from './directory-picker-path'
+import { directoryWithinRoot, normalizeDirectoryPath } from './file-path'
 import { isTextFile } from './text-file.generated'
 
 export { isTextFile }
@@ -194,10 +194,7 @@ export async function getImageData(file: File): Promise<{ src: string; width: nu
   })
 }
 
-export function getDirFromPath(path: string) {
-  const index = path.lastIndexOf('/')
-  return index === -1 ? '' : path.substring(0, index)
-}
+export { getDirFromPath } from './file-path'
 
 export function getDirectoryBreadcrumbs(path: string, rootPath: string, rootName: string): IBreadcrumbItem[] {
   const root = normalizeDirectoryPath(rootPath)
@@ -214,7 +211,7 @@ export function getDirectoryBreadcrumbs(path: string, rootPath: string, rootName
 }
 
 export function enrichFile<T extends Pick<IFile, 'path' | 'isDir' | 'updatedAt' | 'size'> & Partial<Pick<IFile, 'name' | 'createdAt' | 'isSystem'>>>(item: T) {
-  const name = item.name ?? getFileName(item.path.replace(/\/+$/, ''))
+  const name = item.name ?? getFileName(normalizeDirectoryPath(item.path))
   const extension = item.isDir ? '' : getFileExtension(name)
   return {
     ...item,

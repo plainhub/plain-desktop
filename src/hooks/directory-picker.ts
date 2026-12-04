@@ -6,7 +6,7 @@ import type { IStorageMount } from '@/lib/interfaces'
 import type { IFile } from '@/lib/file'
 import { getFileName } from '@/lib/api/file'
 import { sortMounts } from '@/lib/storage'
-import { directoryPathKey, directoryWithinRoot, findDirectoryVolume, normalizeDirectoryPath } from '@/lib/directory-picker-path'
+import { directoryPathKey, directoryWithinRoot, findDirectoryVolume, normalizeDirectoryPath } from '@/lib/file-path'
 import { useMounts } from '@/hooks/files'
 
 export type DirectoryPickerVolume = Pick<IStorageMount, 'mountPoint' | 'name'>

@@ -39,7 +39,6 @@ vi.mock('@/lib/api/mutation', () => ({
   deleteMediaItemsGQL: 'deleteMediaItems',
   initMutation: () => ({ mutate: vi.fn(), loading: ref(false) }),
 }))
-vi.mock('@/lib/file', () => ({ getDirFromPath: vi.fn() }))
 vi.mock('@/lib/format', () => ({ generateDownloadFileName: vi.fn() }))
 import { useMediaPage, type MediaPageOptions } from '@/hooks/media-page'
 import { initLazyQuery } from '@/lib/api/query'
@@ -229,5 +228,21 @@ it.each(mediaRoutes)('%s does not read a different page query before deactivatio
     await nextTick()
     expect(doFetch).toHaveBeenCalledTimes(2)
     expect(page.q.value).toBe('text:music')
+  } finally { app.unmount() }
+})
+
+it('refreshes the selected Windows album only for uploads within its directory', async () => {
+  const { app, page, doFetch } = mountMediaPage(DataType.IMAGE, 'images')
+  try {
+    page.filter.bucketId = 'photos'
+    page.buckets.value = [{ id: 'photos', name: 'Photos', itemCount: 1, coverItems: [{ path: 'D:\\Photos\\cover.jpg', updatedAt: '', thumbHash: null }] }]
+    doFetch.mockClear()
+    const uploaded = (dir: string) => emitter.emit('upload_task_done', { dir, fileName: 'sample.jpg', status: 'done' } as import('@/stores/temp').IUploadItem)
+    uploaded('D:/Photos-old')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(doFetch).not.toHaveBeenCalled()
+    uploaded('d:/photos/Trips')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(doFetch).toHaveBeenCalledOnce()
   } finally { app.unmount() }
 })

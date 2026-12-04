@@ -2,6 +2,7 @@ import { showActionError } from '@/hooks/show-action-error'
 import router, { replacePath } from '@/plugins/router'
 import { useMainStore } from '@/stores/main'
 import { computed, reactive, ref, watch } from 'vue'
+import { directoryPathKey, directoryWithinRoot, findDirectoryVolume, getFileName, normalizeDirectoryPath } from '@/lib/file-path'
 import { buildQuery } from '@/lib/search'
 import type { IFileFilter, IFavoriteFolder, IStorageMount } from '@/lib/interfaces'
 import { useSearch } from '@/hooks/files'
@@ -106,29 +107,21 @@ export function useFilesSidebar() {
   }
 
   // Link computation
-  function generateFavoriteDisplayTitle(favoriteFolder: IFavoriteFolder): string {
+  function generateFavoriteDisplayTitle(favoriteFolder: IFavoriteFolder, mount?: IStorageMount): string {
     const alias = (favoriteFolder.alias || '').trim()
     if (alias) return alias
-    const m = mounts.value.find((it) => it.mountPoint === favoriteFolder.rootPath)
-    const rootName = m ? getStorageVolumeTitle(m, t) : favoriteFolder.rootPath
-    const relativePath = favoriteFolder.fullPath.startsWith(favoriteFolder.rootPath)
-      ? favoriteFolder.fullPath.substring(favoriteFolder.rootPath.length).replace(/^\//, '')
-      : favoriteFolder.fullPath.split('/').pop() || ''
+    const rootName = mount ? getStorageVolumeTitle(mount, t) : favoriteFolder.rootPath
+    const root = normalizeDirectoryPath(favoriteFolder.rootPath)
+    const full = normalizeDirectoryPath(favoriteFolder.fullPath)
+    const relativePath = directoryWithinRoot(full, root) ? full.slice(root.length).replace(/^\//, '') : getFileName(full)
     return relativePath ? `${rootName}/${relativePath}` : rootName
   }
 
   const links = computed(() => {
-    const findLongestMatch = (currentPath: string): string => {
-      const allPaths = [
-        ...mounts.value.map((m) => m.mountPoint),
-        ...favoriteFolders.value.map((f) => f.fullPath),
-      ]
-      let longestMatch = ''
-      allPaths.forEach((path) => { if (currentPath.startsWith(path) && path.length > longestMatch.length) longestMatch = path })
-      return longestMatch
-    }
-
-    const longestMatchPath = quickRoute.value === '/files' ? findLongestMatch(parent.value) : ''
+    const longestMatchPath = quickRoute.value === '/files' ? findDirectoryVolume(parent.value, [
+      ...mounts.value,
+      ...favoriteFolders.value.map(folder => ({ mountPoint: folder.fullPath })),
+    ])?.mountPoint : undefined
     const result: LinkItem[] = [{ rootPath: '', fullPath: '', type: 'RECENTS', title: t('recents'), isChecked: quickRoute.value === '/files/recent', isFavoriteFolder: false },
       { rootPath: '', fullPath: '', type: 'TRASH', title: t('trash'), isChecked: quickRoute.value === '/files/trash', isFavoriteFolder: false }]
 
@@ -148,10 +141,12 @@ export function useFilesSidebar() {
     })
 
     favoriteFolders.value.forEach((folder: IFavoriteFolder) => {
+      const root = directoryPathKey(folder.rootPath)
+      const mount = mounts.value.find(m => directoryPathKey(m.mountPoint) === root)
       result.push({
         rootPath: folder.rootPath, fullPath: folder.fullPath,
-        type: mounts.value.find((m) => m.mountPoint === folder.rootPath)?.driveType ?? '',
-        title: generateFavoriteDisplayTitle(folder),
+        type: mount?.driveType ?? '',
+        title: generateFavoriteDisplayTitle(folder, mount),
         isChecked: longestMatchPath === folder.fullPath, isFavoriteFolder: true,
       })
     })

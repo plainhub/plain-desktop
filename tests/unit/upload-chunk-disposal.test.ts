@@ -60,3 +60,14 @@ it.each(['graphql', 'network'])('rejects an actual %s cleanup error', async mode
   if (mode === 'graphql') await expect(result).rejects.toBeInstanceOf(GqlError)
   else await expect(result).rejects.toThrow('Disconnected')
 })
+
+it('merges a resumed upload directly into a Windows drive root', async () => {
+  const { requestMerge } = await import('@/lib/upload/merge-async')
+  const current = item()
+  current.dir = 'D:\\'
+  io.gql.mockResolvedValueOnce({ data: { uploadedChunks: [{ index: 0, sizeBytes: 10 * 1024 * 1024 }, { index: 1, sizeBytes: 2 * 1024 * 1024 }] } })
+  vi.mocked(requestMerge).mockResolvedValueOnce({ value: 'large.bin' })
+  await upload(current, false)
+  expect(requestMerge).toHaveBeenCalledWith(current, expect.objectContaining({ path: 'D:\\large.bin' }))
+  expect(current.status).toBe('done')
+})

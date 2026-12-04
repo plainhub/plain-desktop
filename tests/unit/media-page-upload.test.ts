@@ -114,3 +114,31 @@ it('selects a recent upload destination for this category and uses it on the nex
   await page.uploadChanged(selection())
   expect(state.temp.uploads.value).toMatchObject([{ dir: '/b' }])
 })
+
+it.each([
+  ['D:\\Trips\\cover.jpg', 'D:\\Trips'],
+  ['D:\\cover.jpg', 'D:\\'],
+  ['D:/cover.jpg', 'D:/'],
+  ['\\\\server\\share\\Photos\\cover.jpg', '\\\\server\\share\\Photos'],
+])('uploads to the selected album containing %s instead of the saved default', async (path, dir) => {
+  state.main.uploadDirs.images = 'C:\\Saved'
+  const page = useMediaPageUpload({
+    dataType: DataType.IMAGE, filter: { bucketId: 'album' }, buckets: ref([{ id: 'album', name: 'Album', itemCount: 1, coverItems: [{ path, updatedAt: '', thumbHash: null }] }]),
+    fileFilter: () => true, uploadModalId: 'fixture-upload', uploadStorageKey: 'images',
+  })
+  await page.uploadChanged(selection())
+  expect(state.temp.uploads.value).toMatchObject([{ dir }])
+  expect(page.uploadDir.value).toBe(dir)
+  expect(page.uploadMenu.value.editable).toBe(false)
+})
+
+it.each([
+  ['D:\\', 'D:\\DCIM', 'D:\\DCIM\\album'],
+  ['//server/share', '//server/share/DCIM', '//server/share/DCIM/album'],
+])('keeps the volume root when uploading a folder under %s', async (path, baseDir, dir) => {
+  state.mounts = [{ driveType: 'INTERNAL_STORAGE', path }]
+  const { page } = setup()
+  page.uploadDirClick()
+  await page.dirUploadChanged(selection('album/photo.png'))
+  expect(state.temp.uploads.value).toMatchObject([{ baseDir, dir }])
+})

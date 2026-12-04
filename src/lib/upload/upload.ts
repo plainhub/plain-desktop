@@ -1,3 +1,4 @@
+import { getFileName, joinPath } from '@/lib/file-path'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 import { wrapWithReplayProtection } from '../api/time-sync'
 import type { IUploadItem } from '@/stores/temp'
@@ -240,7 +241,7 @@ async function uploadDirect(upload: IUploadItem, replace: boolean, context: WebU
     data.append('info', new Blob([v]))
     // Explicitly pass the base filename to prevent browsers from including
     // webkitRelativePath in the Content-Disposition filename parameter.
-    const baseName = upload.file.name.split('/').pop() || upload.file.name
+    const baseName = getFileName(upload.file.name) || upload.file.name
     data.append('file', upload.file, baseName)
 
     return new Promise((resolve, reject) => {
@@ -475,8 +476,8 @@ async function uploadChunkedFile(upload: IUploadItem, fileId: string, replace: b
     // immediately; the result arrives via WS event (or the mergeStatus
     // fallback), so no HTTP timeout can kill a long merge.
     setUploadStatus(upload, 'saving')
-    const baseName = upload.file.name.split('/').pop() || upload.file.name
-    const filePath = upload.dir.endsWith('/') ? upload.dir + baseName : upload.dir + '/' + baseName
+    const baseName = getFileName(upload.file.name) || upload.file.name
+    const filePath = joinPath(upload.dir, baseName)
 
     const outcome = await requestMerge(upload, upload.isAppFile
       ? { fileId, totalChunks, fileName: baseName, totalSize: upload.file.size }

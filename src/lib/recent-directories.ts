@@ -1,4 +1,4 @@
-import { directoryPathKey, normalizeDirectoryPath } from './directory-picker-path'
+import { directoryPathKey, normalizeDirectoryPath } from './file-path'
 
 export const recentDirectoryLimit = 8
 

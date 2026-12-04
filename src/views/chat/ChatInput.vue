@@ -93,6 +93,7 @@
 </template>
 
 <script setup lang="ts">
+import { getFileName } from '@/lib/file-path'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ChatTextFormat, DraftAttachment } from '@/lib/chat/message-draft'
@@ -266,7 +267,7 @@ async function pickImagesViaTauri() {
   const files: File[] = []
   for (const p of paths) {
     const bytes = await readFile(p)
-    const name = p.split('/').pop() || 'file'
+    const name = getFileName(p) || 'file'
     files.push(new File([bytes], name, { type: mimeFromName(name) }))
   }
   if (files.length) {

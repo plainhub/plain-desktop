@@ -20,7 +20,8 @@ import type { IBucket, IMediaItemsActionedEvent } from '@/lib/interfaces'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
 import emitter from '@/plugins/eventbus'
-import { getDirFromPath, isZipPath } from '@/lib/file'
+import { isZipPath } from '@/lib/file'
+import { directoryPathKey, getDirFromPath } from '@/lib/file-path'
 import { useMoveItems } from '@/hooks/media'
 import { useOrganizeUndo } from '@/hooks/organize-undo'
 import { DataType } from '@/lib/data'
@@ -51,7 +52,7 @@ const currentBucketId = computed(() => props.current?.data?.bucketId as string |
 
 function isCurrentBucket(bucket: IBucket): boolean {
   if (currentBucketId.value) return bucket.id === currentBucketId.value
-  return currentDir.value !== '' && bucket.coverItems.some(({ path }) => getDirFromPath(path) === currentDir.value)
+  return currentDir.value !== '' && bucket.coverItems.some(({ path }) => directoryPathKey(getDirFromPath(path)) === directoryPathKey(currentDir.value))
 }
 
 const sortedBuckets = computed(() =>

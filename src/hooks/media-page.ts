@@ -19,7 +19,7 @@ import { useKeyEvents } from '@/hooks/key-events'
 import { replacePath } from '@/plugins/router'
 import emitter from '@/plugins/eventbus'
 import { DataType } from '@/lib/data'
-import { getDirFromPath } from '@/lib/file'
+import { directoryWithinRoot, getDirFromPath } from '@/lib/file-path'
 import { generateDownloadFileName } from '@/lib/format'
 import { mediaFileName } from '@/lib/media/file-name'
 import { isSystemPhotoPath } from '@/lib/media/trash-path'
@@ -218,7 +218,7 @@ export function useMediaPage(options: MediaPageOptions) {
   const uploadTaskDoneHandler = (r: IUploadItem) => {
     if (r.status !== 'done' || !fileFilter(r.fileName)) return
     const shouldRefresh = !filter.bucketId || buckets.value.some((b) =>
-      b.id === filter.bucketId && b.coverItems.some(({ path }) => r.dir.startsWith(getDirFromPath(path)))
+      b.id === filter.bucketId && b.coverItems.some(({ path }) => directoryWithinRoot(r.dir, getDirFromPath(path)))
     )
     if (shouldRefresh) uploadRefresh.schedule()
   }

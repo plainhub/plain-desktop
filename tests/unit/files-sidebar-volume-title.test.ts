@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { createSSRApp, effectScope, ref } from 'vue'
+import { createSSRApp, effectScope, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import VolumeCard from '@/components/storage/VolumeCard.vue'
 import type { IStorageMount } from '@/lib/interfaces'
@@ -11,15 +11,19 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({
   t: (key: string, values?: { free: string; total: string }) =>
     key === 'storage_free_total' && values ? `${values.free} / ${values.total}` : key,
 }) }))
-vi.mock('@/hooks/files', () => ({ useMounts: () => ({ mounts: state.mounts }), useFavoriteFolders: () => ({ favoriteFolders: state.favorites }), useSearch: () => ({ parseQ: vi.fn() }) }))
+vi.mock('@/hooks/files', async (original) => ({
+  useMounts: () => ({ mounts: state.mounts }),
+  useFavoriteFolders: () => ({ favoriteFolders: state.favorites }),
+  useSearch: (await original<typeof import('@/hooks/files')>()).useSearch,
+}))
 vi.mock('@/lib/api/mutation', () => ({ initMutation: () => ({ mutate: vi.fn(), onDone: vi.fn() }), removeFavoriteFolderGQL: '', setFavoriteFolderAliasGQL: '', setMountAliasGQL: '' }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/plugins/eventbus', () => ({ default: { emit: vi.fn() } }))
 vi.mock('@/components/modal', () => ({ openModal: vi.fn() }))
 vi.mock('@/components/EditValueModal.vue', () => ({ default: {} }))
 import { useFilesSidebar } from '@/hooks/files-sidebar'
-import { decodeBase64 } from '@/lib/strutil'
-import { replacePath } from '@/plugins/router'
+import { decodeBase64, encodeBase64 } from '@/lib/strutil'
+import router, { replacePath } from '@/plugins/router'
 
 it('escapes both Windows paths in the App data query sent to the file browser', () => {
   const mountPoint = String.raw`C:\Users\Example\AppData\Roaming\Plain`
@@ -82,4 +86,24 @@ it('renders the directory size without a percentage or capacity bar', async () =
   expect(html).toContain('0 B')
   expect(html).not.toContain('class="progress"')
   expect(html).not.toContain('class="percent"')
+})
+
+it('matches Windows favorites by directory boundary and displays their relative path', async () => {
+  const initial = router.currentRoute.value
+  const rootPath = 'D:\\'
+  state.mounts = ref([{ mountPoint: rootPath, name: 'Archive', driveType: 'USB_STORAGE' }])
+  state.favorites = ref([{ rootPath: 'd:/', fullPath: 'D:\\Photos\\Trips', alias: '' }])
+  const scope = effectScope()
+  try {
+    router.currentRoute.value = { ...initial, query: { q: encodeBase64('parent:d:/photos/trips/2026') } }
+    const sidebar = scope.run(() => useFilesSidebar())!
+    expect(sidebar.favoriteLinks.value[0]).toMatchObject({ title: 'Archive/Photos/Trips', type: 'USB_STORAGE', isChecked: true })
+    router.currentRoute.value = { ...router.currentRoute.value, fullPath: '/files?q=next', query: { q: encodeBase64('parent:D:/Photos/Trips-old') } }
+    await nextTick()
+    expect(sidebar.favoriteLinks.value[0].isChecked).toBe(false)
+    expect(sidebar.volumeLinks.value[0].isChecked).toBe(true)
+  } finally {
+    scope.stop()
+    router.currentRoute.value = initial
+  }
 })

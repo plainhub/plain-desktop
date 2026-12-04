@@ -107,3 +107,14 @@ it.each([null, '/source/renamed.txt'])('accepts successful rename paths and reje
     expect(toast).toHaveBeenCalledExactlyOnceWith('rename_failed', 'error')
   }
 })
+
+it('creates and pastes directly under a drive root without an extra separator', async () => {
+  const { useCreateDir } = await import('@/hooks/files')
+  const create = useCreateDir(ref(null), ref([]))
+  create.createPath.value = 'D:\\'
+  expect(create.createVariables('Reports')).toEqual({ path: 'D:\\Reports' })
+  const f = fixture()
+  vi.mocked(gqlFetch).mockResolvedValue({ data: { createFileTask: { status: 'DONE' } } })
+  await f.view.paste('D:\\')
+  expect(vi.mocked(gqlFetch).mock.calls[0][1]).toMatchObject({ ops: [{ dst: 'D:\\one' }, { dst: 'D:\\two' }] })
+})

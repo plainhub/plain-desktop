@@ -195,3 +195,14 @@ it('uses the same mounted volume order for selection as the other storage views'
   expect(picker.volumes.value.map((mount) => mount.id)).toEqual(['root', 'internal', 'usb'])
   expect(picker.rootPath.value).toBe('/')
 })
+
+it('opens a Windows share and rejects adjacent shares and parent traversal', async () => {
+  const picker = create('\\\\server\\share\\Photos', { name: 'Shared', mountPoint: '\\\\SERVER\\Share\\' })
+  expect(picker.currentDir.value).toBe('//server/share/Photos')
+  picker.enterDir('\\\\server\\share-old\\Docs')
+  picker.enterDir('\\\\server\\share\\..\\Other')
+  expect(picker.currentDir.value).toBe('//server/share/Photos')
+  picker.enterDir('\\\\server\\share\\Photos\\Trip')
+  await nextTick()
+  expect(query.files.variables().root).toBe('//server/share/Photos/Trip')
+})

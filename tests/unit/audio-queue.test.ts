@@ -545,3 +545,16 @@ it.each([
     expect(commands).toEqual([{ document: 'enqueue-play', variables: { mediaId: '2', query: 'ids:2' } }])
   } finally { app.unmount() }
 })
+
+it('uses the Windows file name for an untitled track in the system player', async () => {
+  const mediaSession = { setActionHandler: vi.fn(), metadata: null }
+  vi.stubGlobal('navigator', { mediaSession })
+  vi.stubGlobal('MediaMetadata', class { constructor(data: MediaMetadataInit) { Object.assign(this, data) } })
+  const track = { ...tracks(0, 1)[0], title: '', path: 'C:\\Music\\Track.mp3' }
+  fetch.mockResolvedValueOnce({ data: { total: 1, items: [track] } })
+  await useAudioPlaylistStore().ensureLoaded()
+  audioPlayback.value = { mediaId: track.mediaId, path: track.path }
+  const { app } = await mountPlayer()
+  try { expect(mediaSession.metadata).toMatchObject({ title: 'Track.mp3' }) }
+  finally { app.unmount(); vi.unstubAllGlobals() }
+})

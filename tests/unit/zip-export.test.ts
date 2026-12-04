@@ -193,3 +193,12 @@ it('cancels an attachment fetch on dismissal without downloading an archive', as
   expect(fixture.toast).not.toHaveBeenCalled()
   expect(exporter.exporting.value).toBe(false)
 })
+
+it('keeps Windows parent folders out of unnamed attachment entries', async () => {
+  fixture.gqlFetch.mockResolvedValue({ data: { sms: [{ id: '42', sentAt: '2026-11-08T12:00:00Z', attachments: [{ path: 'D:\\Inbox\\photo.jpg', name: '' }] }] } })
+  vi.stubGlobal('fetch', async () => new Response('fixture'))
+  const url = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:fixture')
+  await useExportSms({ items: [], query: '', contactName: '', urlTokenKey: null }).doExport()
+  const entries = await readZip(url.mock.calls[0][0] as Blob)
+  expect([...entries.keys()]).toContain('attachments/42/photo.jpg')
+})

@@ -1,3 +1,4 @@
+import { joinPath } from '@/lib/file-path'
 import { ref, type Ref } from 'vue'
 import { type IUploadItem } from '@/stores/temp'
 import { generateRecordId } from '@/lib/record-id.generated'
@@ -19,12 +20,6 @@ function createUploadItem(file: File, dir: string, batchId: string, baseDir?: st
     error: '',
     pausing: false,
   }
-}
-
-function normalizeJoin(base: string, rel: string) {
-  const b = (base || '').replace(/\/+$/g, '')
-  const r = (rel || '').replace(/^\/+/, '')
-  return (b ? `${b}/${r}` : `/${r}`).replace(/\/+/g, '/').replace(/\/+$/g, '')
 }
 
 export const useFileUpload = (uploads: Ref<IUploadItem[]>, resolveDir?: () => Promise<string | undefined>) => {
@@ -55,7 +50,7 @@ export const useFileUpload = (uploads: Ref<IUploadItem[]>, resolveDir?: () => Pr
         if (rel && rel.includes('/')) {
           const parts = rel.split('/').filter(Boolean)
           const relDir = parts.slice(0, -1).join('/')
-          const targetDir = relDir ? normalizeJoin(dir, relDir) : dir
+          const targetDir = relDir ? joinPath(dir, relDir) : dir
           items.push(createUploadItem(file, targetDir, batchId, dir, rel))
         } else {
           items.push(createUploadItem(file, dir, batchId, dir, rel || undefined))
@@ -145,7 +140,7 @@ export const useDragDropUpload = (uploads: Ref<IUploadItem[]>) => {
       for (const fileItem of validFileItems) {
         const file = fileItem.file
         const pathParts = fileItem.relativePath.split('/')
-        const targetDir = pathParts.length > 1 ? normalizeJoin(targetBaseDir, pathParts.slice(0, -1).join('/')) : targetBaseDir
+        const targetDir = pathParts.length > 1 ? joinPath(targetBaseDir, pathParts.slice(0, -1).join('/')) : targetBaseDir
         uploadItems.push(createUploadItem(file, targetDir, batchId, targetBaseDir, fileItem.relativePath))
       }
 
