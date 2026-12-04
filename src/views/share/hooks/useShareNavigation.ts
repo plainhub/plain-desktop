@@ -1,16 +1,10 @@
-import { computed, ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
+import { getDirectoryBreadcrumbs } from '@/lib/file'
+import { getDirFromPath } from '@/lib/file-path'
 
-export function useShareNavigation(load: (relativePath: string) => void) {
-  const currentPath = ref('')
-
-  const breadcrumbs = computed(() => {
-    if (!currentPath.value) return []
-    const segments = currentPath.value.split('/')
-    return segments.map((name, i) => ({
-      name,
-      path: segments.slice(0, i + 1).join('/'),
-    }))
-  })
+export function useShareNavigation(title: Ref<string>, load: (relativePath: string) => void) {
+  const currentPath = ref('/')
+  const breadcrumbs = computed(() => getDirectoryBreadcrumbs(currentPath.value, '/', title.value))
 
   function navigateTo(path: string) {
     if (path === currentPath.value) return
@@ -19,7 +13,7 @@ export function useShareNavigation(load: (relativePath: string) => void) {
   }
 
   function goUp() {
-    navigateTo(currentPath.value.substring(0, currentPath.value.lastIndexOf('/')))
+    navigateTo(getDirFromPath(currentPath.value))
   }
 
   return { currentPath, breadcrumbs, navigateTo, goUp }

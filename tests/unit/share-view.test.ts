@@ -24,16 +24,22 @@ clientTemplate(VBreadcrumb, 'src/components/base/VBreadcrumb.vue')
 clientTemplate(FileItemLayout, 'src/views/files/FileItemLayout.vue')
 clientTemplate(ListItemPhone, 'src/components/base/ListItemPhone.vue')
 
-const folder: SharedFile = { name: 'Samples', relativePath: 'Samples', isDir: true, size: 0, mimeType: '', hasThumb: false }
-const photo: SharedFile = { name: 'Sample.png', relativePath: 'Samples/Sample.png', isDir: false, size: 128, mimeType: 'image/png', hasThumb: true }
+const folder: SharedFile = { name: 'Samples', relativePath: '/Samples', isDir: true, size: 0, mimeType: '', hasThumb: false }
+const nested: SharedFile = { ...folder, name: 'Reports', relativePath: '/Samples/Reports' }
+const photo: SharedFile = { name: 'Sample.png', relativePath: '/Sample.png', isDir: false, size: 128, mimeType: 'image/png', hasThumb: true }
 
-it.each([false, true])('renders share status before the path and uses file rows (compact: %s)', async (compact) => {
+it.each([false, true])('renders share status, file rows, and directory navigation (compact: %s)', async (compact) => {
   const info: SharedInfo = {
     name: 'Archive', readOnly: true, expiresAt: '2030-06-20T18:00:00Z',
     requiresPassword: false, urlToken: 'fixture-token', entries: [folder, photo],
   }
-  guestFetch.mockImplementation(async (_id, _key, _query, { relativePath }) => ({
-    data: { sharedInfo: { ...info, entries: relativePath ? [photo] : info.entries } },
+  const directories = new Map<string | null, SharedFile[]>([
+    [null, info.entries],
+    [folder.relativePath, [nested]],
+    [nested.relativePath, [{ ...photo, relativePath: '/Samples/Reports/Sample.png' }]],
+  ])
+  guestFetch.mockClear().mockImplementation(async (_id, _key, _query, { relativePath }) => ({
+    data: { sharedInfo: { ...info, entries: directories.get(relativePath) } },
   }))
   const view = renderView(ShareView, {}, {
     FileItemLayout,
@@ -53,6 +59,11 @@ it.each([false, true])('renders share status before the path and uses file rows 
     if (element.tag === 'audio') Object.assign(element, { removeEventListener() {} })
   })
   const classes = (name: string) => nodes(view.root).filter(node => String(node.props.class).split(' ').includes(name))
+  const pathNames = () => classes('accessible-name').map(content)
+  const separatorCount = () => classes('separator').length
+  const pathLink = (name: string) => nodes(classes('breadcrumb')[0]!).find(node =>
+    node.tag === 'a' && nodes(node).some(child => child.props.class === 'accessible-name' && content(child) === name),
+  )!
   const toolbarOrder = () => nodes(classes('top-app-bar')[0]!)
     .map(node => node.tag === 'nav' ? 'breadcrumb' : node.text)
     .filter(value => value === 'share_read_only' || value === 'share_expires_on' || value === 'breadcrumb')
@@ -60,6 +71,8 @@ it.each([false, true])('renders share status before the path and uses file rows 
   try {
     await flush()
     expect(toolbarOrder()).toEqual(['share_read_only', 'share_expires_on', 'breadcrumb'])
+    expect(pathNames()).toEqual(['Archive'])
+    expect(separatorCount()).toBe(0)
     const rows = classes(rowClass)
     expect(rows).toHaveLength(2)
     expect(rows.every(row => String(row.props.class).split(' ').includes('selectable-card'))).toBe(true)
@@ -71,11 +84,32 @@ it.each([false, true])('renders share status before the path and uses file rows 
     click(rows[0]!)
     await flush()
     expect(toolbarOrder()).toEqual(['share_read_only', 'share_expires_on', 'breadcrumb'])
-    expect(content(classes('accessible-name').at(-1)!)).toBe(folder.name)
+    expect(separatorCount()).toBe(1)
+    expect(pathNames()).toEqual(['Archive', 'Samples'])
     expect(classes(rowClass)).toHaveLength(1)
-    click(nodes(view.root).find(node => node.tag === 'a' && node.props.href === '#')!)
+
+    click(classes(rowClass)[0]!)
     await flush()
+    expect(pathNames()).toEqual(['Archive', 'Samples', 'Reports'])
+    expect(separatorCount()).toBe(2)
+
+    click(pathLink('Samples'))
+    await flush()
+    expect(pathNames()).toEqual(['Archive', 'Samples'])
+
+    click(pathLink('Archive'))
+    await flush()
+    expect(pathNames()).toEqual(['Archive'])
+    click(classes(rowClass)[0]!)
+    await flush()
+    click(nodes(classes('title')[0]!).find(node => node.tag === 'button')!)
+    await flush()
+    expect(pathNames()).toEqual(['Archive'])
+    expect(separatorCount()).toBe(0)
     expect(classes(rowClass)).toHaveLength(2)
+    expect(guestFetch.mock.calls.map(call => call[3].relativePath)).toEqual([
+      null, '/Samples', '/Samples/Reports', '/Samples', null, '/Samples', null,
+    ])
   } finally {
     view.unmount()
   }

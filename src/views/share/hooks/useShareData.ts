@@ -54,7 +54,7 @@ export function useShareData(sharedId: Ref<string>, sharedToken: Ref<string>) {
         sharedId.value,
         key.value,
         sharedInfoGQL,
-        { relativePath: relativePath || null },
+        { relativePath: relativePath === '/' ? null : relativePath },
       )
       if (result.errors?.length) {
         errorCode.value = mapGraphqlError(result.errors[0].message)

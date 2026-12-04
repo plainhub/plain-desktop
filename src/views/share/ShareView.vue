@@ -2,14 +2,14 @@
   <LayoutPanel v-slot="{ compact }" as="main" class="share-page main-files">
     <div class="top-app-bar">
       <div class="title">
-        <v-icon-button v-if="currentPath" v-tooltip="$t('back')" @click="goUp">
+        <v-icon-button v-if="breadcrumbs.length > 1" v-tooltip="$t('back')" @click="goUp">
           <i-material-symbols:arrow-back-rounded />
         </v-icon-button>
         <span v-if="info?.readOnly" class="share-meta subtle">{{ $t('share_read_only') }}</span>
         <time v-if="info?.expiresAt" class="share-meta subtle" :datetime="info.expiresAt">
           {{ $t('share_expires_on', { date: formatDateTime(new Date(info.expiresAt).toISOString()) }) }}
         </time>
-        <VBreadcrumb :items="[{ path: '', name: shareTitle }, ...breadcrumbs]" :label="$t('current_path')" @navigate="navigateTo" />
+        <VBreadcrumb :items="breadcrumbs" :label="$t('current_path')" @navigate="navigateTo" />
       </div>
     </div>
 
@@ -86,7 +86,7 @@ const sharedId = computed(() => String(route.params.sharedId || ''))
 const sharedToken = computed(() => route.hash.replace(/^#/, ''))
 
 const { state, errorCode, info, entries, shareTitle, errorTitle, errorTip, load } = useShareData(sharedId, sharedToken)
-const { currentPath, breadcrumbs, navigateTo, goUp } = useShareNavigation(load)
+const { currentPath, breadcrumbs, navigateTo, goUp } = useShareNavigation(shareTitle, load)
 const { player, thumbErrorIds, extErrorIds, entryExt, thumbSrc, onThumbError, onExtError, downloadEntry, onItemClick } =
   useShareActions(sharedId, info, entries, navigateTo)
 
