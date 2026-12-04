@@ -8,7 +8,7 @@
   >
     <div v-if="showSelection" class="start">
       <v-checkbox class="checkbox" touch-target="wrapper" :label="item.name" :checked="checked" @click.stop="emit('checkboxClick', $event)" />
-      <span class="number"><field-id :id="index + 1" :raw="item" /></span>
+      <field-id :id="index + 1" class="number" :raw="item" />
     </div>
     <slot name="image" />
     <div class="title">{{ item.name }} <OnlinePreviewIcon :name="item.name" :is-dir="item.isDir" /></div>

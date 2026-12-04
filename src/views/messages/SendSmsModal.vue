@@ -9,28 +9,21 @@
           v-model="showContactPicker"
           :contacts="filteredContacts"
           :loading="contactsLoading"
+          :selected-name="selectedContactName"
           @select="selectContactNumber"
+          @clear="clearSelectedContact"
         >
-          <template #default>
-            <v-text-field
-              ref="numberRef"
-              v-model="number"
-              type="tel"
-              :label="$t('phone_number')"
-              :error="!!errors.number"
-              :error-text="errors.number ? $t(errors.number) : ''"
-              @input="onNumberInput"
-              @focus="onNumberFocus"
-            />
-          </template>
+          <v-text-field
+            ref="numberRef"
+            v-model="number"
+            type="tel"
+            :label="$t('phone_number')"
+            :error="!!errors.number"
+            :error-text="errors.number ? $t(errors.number) : ''"
+            @input="onNumberInput"
+            @focus="onNumberFocus"
+          />
         </ContactPickerDropdown>
-        <div v-if="selectedContactName" class="selected-contact-hint">
-          <i-material-symbols:person-outline-rounded />
-          <span>{{ selectedContactName }}</span>
-          <v-icon-button class="clear-contact" @click="clearSelectedContact">
-            <i-material-symbols:close-rounded />
-          </v-icon-button>
-        </div>
       </div>
       <div class="form-row">
         <EmojiTextField v-model="body" type="textarea" :rows="4" :label="$t('content')" :error="!!errors.body && pendingFiles.length === 0" :error-text="errors.body && pendingFiles.length === 0 ? $t(errors.body) : ''" />
@@ -166,29 +159,4 @@ const {
   color: var(--md-sys-color-on-surface-variant);
   padding: 4px 0;
 }
-
-.selected-contact-hint {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-  padding: 2px 4px;
-  font-size: 0.8125rem;
-  color: var(--md-sys-color-primary);
-
-  span {
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .clear-contact {
-    --md-icon-button-icon-size: 16px;
-    --md-icon-button-state-layer-height: 24px;
-    --md-icon-button-state-layer-width: 24px;
-    flex-shrink: 0;
-  }
-}
-
 </style>

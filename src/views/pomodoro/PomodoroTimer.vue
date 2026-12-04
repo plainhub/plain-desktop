@@ -6,29 +6,13 @@
       </button>
       <div class="title">
         {{ $t('pomodoro_timer') }}
-        <!-- Warning icon for notification permissions -->
-        <div v-if="settings.showNotification && hasNotificationWarning" class="warning-indicator">
-          <v-dropdown v-model="warnOpen">
-            <template #trigger>
-              <button class="btn-icon warning-icon">
-                <i-material-symbols:warning-outline />
-              </button>
-            </template>
-            <div class="warning-dropdown">
-              <div class="warning-content">
-                <i-material-symbols:error-outline-rounded />
-                <div class="warning-text">
-                  {{ $t(notificationWarningMessage) }}
-                </div>
-              </div>
-              <div v-if="notificationWarningAction" class="warning-actions">
-                <v-filled-button @click="notificationWarningAction.action()">
-                  {{ $t(notificationWarningAction.text) }}
-                </v-filled-button>
-              </div>
-            </div>
-          </v-dropdown>
-        </div>
+        <WarningDropdown
+          v-if="settings.showNotification && hasNotificationWarning"
+          v-model="warnOpen"
+          :message="notificationWarningMessage"
+          :action-label="notificationWarningAction?.text"
+          @action="notificationWarningAction?.action()"
+        />
       </div>
     </div>
 

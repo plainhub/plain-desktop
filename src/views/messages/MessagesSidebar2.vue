@@ -69,8 +69,7 @@
             @mouseenter.stop="handleMouseOver($event, index)"
           >
             <div class="title">
-              <v-checkbox v-if="shiftEffectingIds.includes(item.id)" class="checkbox" touch-target="wrapper" :checked="shouldSelect" @click.stop="toggleSelect($event, item, index)" />
-              <v-checkbox v-else class="checkbox" touch-target="wrapper" :checked="selectedIds.includes(item.id)" @click.stop="toggleSelect($event, item, index)" />
+              <v-checkbox class="checkbox" touch-target="wrapper" :checked="shiftEffectingIds.includes(item.id) ? shouldSelect : selectedIds.includes(item.id)" @click.stop="toggleSelect($event, item, index)" />
               <div class="text">{{ getConversationDisplayName(item) }}<span class="count">({{ item.messageCount.toLocaleString() }})</span></div>
               <span v-tooltip="formatDateTime(item.lastMessageAt)" class="time">{{ formatTimeAgo(item.lastMessageAt) }}</span>
             </div>

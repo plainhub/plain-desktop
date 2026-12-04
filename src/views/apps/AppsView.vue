@@ -90,26 +90,6 @@ const {
     'start image title actions time'
     'start image subtitle  actions time';
   grid-template-columns: 48px 50px 2fr 1fr minmax(240px, auto);
-  .image {
-    width: 50px;
-    height: 50px;
-    grid-area: image;
-    object-fit: cover;
-    border-radius: 8px;
-    margin-block: 12px;
-  }
-  .title {
-    margin-inline: 16px;
-    padding-block-start: 12px;
-  }
-  .subtitle {
-    grid-area: subtitle;
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    font-size: 0.875rem;
-    margin-inline: 16px;
-  }
   .time {
     grid-area: time;
     display: flex;

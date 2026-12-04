@@ -7,19 +7,13 @@
           <i-material-symbols:play-arrow-rounded v-if="paused" />
           <i-material-symbols:pause-rounded v-else />
         </v-icon-button>
-        <v-dropdown v-if="!audioAvailable" v-model="audioMenuVisible">
+        <WarningDropdown v-if="!audioAvailable" v-model="audioMenuVisible" message="mirror_audio_not_supported">
           <template #trigger>
             <button class="btn-icon" disabled>
               <i-material-symbols:volume-off-rounded />
             </button>
           </template>
-          <div class="warning-dropdown">
-            <div class="warning-content">
-              <i-material-symbols:error-outline-rounded />
-              <div class="warning-text">{{ $t('mirror_audio_not_supported') }}</div>
-            </div>
-          </div>
-        </v-dropdown>
+        </WarningDropdown>
         <v-icon-button v-else v-tooltip="muted ? $t('unmute') : $t('mute')" @click="$emit('toggleMute')">
           <i-material-symbols:volume-off-rounded v-if="muted" />
           <i-material-symbols:volume-up-rounded v-else />

@@ -80,35 +80,16 @@ const {
 } = useContactsActions({ items, tags, total, sources, fetch })
 </script>
 <style lang="scss" scoped>
-.list-unstyled {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
 :deep(.contact-item) {
   grid-template-areas:
     'start image title info actions time'
     'start image subtitle info actions time';
   grid-template-columns: 48px 50px minmax(100px, 1fr) 1fr 1fr minmax(64px, 1fr);
   .image {
-    width: 50px;
-    height: 50px;
-    grid-area: image;
-    object-fit: cover;
-    border-radius: 8px;
     margin-block: 8px;
   }
   .title {
-    margin-inline: 16px;
     padding-block-start: 8px;
-  }
-  .subtitle {
-    grid-area: subtitle;
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    font-size: 0.875rem;
-    margin-inline: 16px;
   }
   .info {
     grid-area: info;

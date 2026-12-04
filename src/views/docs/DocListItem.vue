@@ -9,9 +9,8 @@
     @mouseenter.stop="handleMouseOver?.($event, index)"
   >
     <div v-if="!readOnly" class="start">
-      <v-checkbox v-if="shiftEffectingIds.includes(item.id)" class="checkbox" touch-target="wrapper" :checked="shouldSelect" @click.stop="toggleSelect?.($event, item, index)" />
-      <v-checkbox v-else class="checkbox" touch-target="wrapper" :checked="selectedIds.includes(item.id)" @click.stop="toggleSelect?.($event, item, index)" />
-      <span class="number"><field-id :id="index + 1" :raw="item" /></span>
+      <v-checkbox class="checkbox" touch-target="wrapper" :checked="shiftEffectingIds.includes(item.id) ? shouldSelect : selectedIds.includes(item.id)" @click.stop="toggleSelect?.($event, item, index)" />
+      <field-id :id="index + 1" class="number" :raw="item" />
     </div>
 
     <div class="doc-icon">

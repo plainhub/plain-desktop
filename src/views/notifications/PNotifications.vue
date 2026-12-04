@@ -7,28 +7,13 @@
       <div class="title">
         {{ $t('header_actions.notifications') }}
         <span v-if="notifications.length" class="count-pill">{{ notifications.length }}</span>
-        <div v-if="hasNotificationWarning" class="warning-indicator">
-          <v-dropdown v-model="warningMenuVisible">
-            <template #trigger>
-              <button class="btn-icon warning-icon">
-                <i-material-symbols:warning-outline />
-              </button>
-            </template>
-            <div class="warning-dropdown">
-              <div class="warning-content">
-                <i-material-symbols:error-outline-rounded />
-                <div class="warning-text">
-                  {{ $t(notificationWarningMessage) }}
-                </div>
-              </div>
-              <div v-if="notificationWarningAction" class="warning-actions">
-                <v-filled-button @click="notificationWarningAction.action()">
-                  {{ $t(notificationWarningAction.text) }}
-                </v-filled-button>
-              </div>
-            </div>
-          </v-dropdown>
-        </div>
+        <WarningDropdown
+          v-if="hasNotificationWarning"
+          v-model="warningMenuVisible"
+          :message="notificationWarningMessage"
+          :action-label="notificationWarningAction?.text"
+          @action="notificationWarningAction?.action()"
+        />
       </div>
       <div class="actions">
         <notification-sound-button v-model="notificationVolume" />

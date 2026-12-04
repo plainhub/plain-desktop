@@ -8,34 +8,27 @@
             v-model="showContactPicker"
             :contacts="filteredContacts"
             :loading="contactsLoading"
+            :selected-name="selectedContactName"
             @select="selectContactNumber"
+            @clear="clearSelectedContact"
           >
-            <template #default>
-              <v-text-field
-                v-model="callNumber"
-                type="tel"
-                :label="$t('phone_number')"
-                :error="callNumberError"
-                :error-text="$t('valid.required')"
-                @input="onNumberInput"
-                @focus="onNumberFocus"
-                @keyup.enter="callPhone"
-              >
-                <template #trailing-icon>
-                  <v-icon-button @click.prevent="pastePhoneNumber">
-                    <i-material-symbols:content-paste-rounded />
-                  </v-icon-button>
-                </template>
-              </v-text-field>
-            </template>
+            <v-text-field
+              v-model="callNumber"
+              type="tel"
+              :label="$t('phone_number')"
+              :error="callNumberError"
+              :error-text="$t('valid.required')"
+              @input="onNumberInput"
+              @focus="onNumberFocus"
+              @keyup.enter="callPhone"
+            >
+              <template #trailing-icon>
+                <v-icon-button @click.prevent="pastePhoneNumber">
+                  <i-material-symbols:content-paste-rounded />
+                </v-icon-button>
+              </template>
+            </v-text-field>
           </ContactPickerDropdown>
-          <div v-if="selectedContactName" class="selected-contact-hint">
-            <i-material-symbols:person-outline-rounded />
-            <span>{{ selectedContactName }}</span>
-            <v-icon-button class="clear-contact" @click="clearSelectedContact">
-              <i-material-symbols:close-rounded />
-            </v-icon-button>
-          </div>
         </div>
         <v-filled-button class="call-btn" :disabled="callLoading" @click.prevent="callPhone">
           {{ $t('call') }}
@@ -89,29 +82,4 @@ const {
     }
   }
 }
-
-.selected-contact-hint {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-  padding: 2px 4px;
-  font-size: 0.8125rem;
-  color: var(--md-sys-color-primary);
-
-  span {
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .clear-contact {
-    --md-icon-button-icon-size: 16px;
-    --md-icon-button-state-layer-height: 24px;
-    --md-icon-button-state-layer-width: 24px;
-    flex-shrink: 0;
-  }
-}
 </style>
-

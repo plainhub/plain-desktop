@@ -8,7 +8,7 @@
     </template>
   </div>
   <div v-if="loading && items.length === 0" class="scroller main-list">
-    <FileRecentSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" />
+    <FileSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" recent />
   </div>
   <VirtualList v-if="items.length > 0" class="scroller main-list" :data-key="'id'" :data-sources="items" :estimate-size="fileRowEstimate(compact)">
     <template #item="{ index, item }">

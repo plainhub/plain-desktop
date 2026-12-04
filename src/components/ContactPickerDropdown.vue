@@ -1,14 +1,8 @@
 <template>
-  <!--
-    Wrap the entire input field (default slot) so the dropdown anchors
-    to the full input width, not just the icon button inside it.
-    @click.stop on the inner wrapper prevents field clicks from toggling.
-    The toggle function is exposed via slot props for the icon button.
-  -->
   <v-dropdown :model-value="modelValue" :full-width="true" :max-height="280" @update:model-value="$emit('update:modelValue', $event)">
     <template #trigger>
       <div @click.stop>
-        <slot :toggle="toggle" />
+        <slot />
       </div>
     </template>
     <div v-if="loading" class="contact-picker-loading">
@@ -33,26 +27,31 @@
       </template>
     </template>
   </v-dropdown>
+  <div v-if="selectedName" class="selected-contact-hint">
+    <i-material-symbols:person-outline-rounded />
+    <span>{{ selectedName }}</span>
+    <v-icon-button class="clear-contact" @click="$emit('clear')">
+      <i-material-symbols:close-rounded />
+    </v-icon-button>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { getContactFullName } from '@/lib/contact/format'
 import type { IContact } from '@/lib/interfaces'
 
-const props = defineProps<{
+defineProps<{
   modelValue: boolean
   contacts: IContact[]
   loading: boolean
+  selectedName: string
 }>()
 
-const emit = defineEmits<{
+defineEmits<{
   'update:modelValue': [value: boolean]
   select: [phone: string, contact: IContact]
+  clear: []
 }>()
-
-function toggle() {
-  emit('update:modelValue', !props.modelValue)
-}
 </script>
 
 <style scoped lang="scss">
@@ -97,5 +96,29 @@ function toggle() {
   color: var(--md-sys-color-on-surface-variant);
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
+}
+
+.selected-contact-hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 2px 4px;
+  font-size: 0.8125rem;
+  color: var(--md-sys-color-primary);
+
+  span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .clear-contact {
+    --md-icon-button-icon-size: 16px;
+    --md-icon-button-state-layer-height: 24px;
+    --md-icon-button-state-layer-width: 24px;
+    flex-shrink: 0;
+  }
 }
 </style>

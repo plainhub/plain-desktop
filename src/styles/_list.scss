@@ -8,17 +8,11 @@
     padding-block-end: 12px;
     margin-inline: 16px;
   }
-  :is(.file-item, .media-item) {
+  :is(.file-item, .media-item, .app-item, .contact-item) {
     .image {
       grid-area: image;
       width: 50px;
       height: 50px;
-      text-align: center;
-
-      .svg {
-        max-width: 50px;
-        max-height: 50px;
-      }
     }
 
     .title,
@@ -34,14 +28,42 @@
     }
   }
 
+  :is(.file-item, .media-item) .image {
+    text-align: center;
+
+    .svg {
+      max-width: 50px;
+      max-height: 50px;
+    }
+  }
+
+  :is(.app-item, .contact-item).selectable-card .image {
+    object-fit: cover;
+    border-radius: 8px;
+  }
+
+  :is(.app-item, .media-item) {
+    .image {
+      margin-block: 12px;
+    }
+    .title {
+      padding-block-start: 12px;
+    }
+  }
+
+  :is(.app-item, .contact-item, .media-item) .subtitle {
+    flex-wrap: wrap;
+  }
+
   .start {
     grid-area: start;
     text-align: center;
   }
-  .number {
+  .start .number {
     font-size: 0.75rem;
-    display: flex;
-    justify-content: center;
+    display: block;
+    width: fit-content;
+    margin-inline: auto;
   }
   .title {
     grid-area: title;

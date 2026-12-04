@@ -1,30 +1,14 @@
 <template>
   <div class="title">
     {{ $t('screen_mirror') }}
-    <template v-if="mirroring">
-      <!-- Local WebKit < 26 has no AudioDecoder, so the phone-side audio
-           permission is irrelevant — hide the phone audio indicators too. -->
-      <template v-if="audioSupported && !hasFeature(Capability.MIRROR_AUDIO, features)">
-      <div v-if="!audioReady" class="warning-indicator">
-        <v-dropdown v-model="warnOpen2">
-          <template #trigger>
-            <button class="btn-icon warning-icon"><i-material-symbols:warning-outline /></button>
-          </template>
-          <div class="warning-dropdown">
-            <div class="warning-content">
-              <i-material-symbols:error-outline-rounded />
-              <div class="warning-text">{{ $t('mirror_audio_no_permission') }}</div>
-            </div>
-            <div class="warning-actions">
-              <v-filled-button :loading="audioRequesting" @click="$emit('requestAudioPermission')">
-                {{ $t('grant_permission') }}
-              </v-filled-button>
-            </div>
-          </div>
-        </v-dropdown>
-      </div>
-      </template>
-    </template>
+    <WarningDropdown
+      v-if="mirroring && audioSupported && !hasFeature(Capability.MIRROR_AUDIO, features) && !audioReady"
+      v-model="warnOpen"
+      message="mirror_audio_no_permission"
+      action-label="grant_permission"
+      :loading="audioRequesting"
+      @action="$emit('requestAudioPermission')"
+    />
   </div>
 </template>
 
@@ -45,8 +29,7 @@ defineEmits<{
   (e: 'requestAudioPermission'): void
 }>()
 
-const warnOpen1 = ref(false)
-const warnOpen2 = ref(false)
+const warnOpen = ref(false)
 </script>
 
 <style scoped lang="scss">
@@ -54,13 +37,6 @@ const warnOpen2 = ref(false)
   flex: 1;
   font-weight: 500;
   display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.media-controls {
-  display: flex;
-  justify-content: center;
   align-items: center;
   gap: 8px;
 }

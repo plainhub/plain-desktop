@@ -7,7 +7,7 @@
       @click="openConversation(item.id)"
     >
       <div class="start">
-        <span class="number"><field-id :id="index + 1" :raw="item" /></span>
+        <field-id :id="index + 1" class="number" :raw="item" />
       </div>
       <div class="title">{{ item.address || '-' }}</div>
       <div class="subtitle">{{ item.snippet || '-' }}</div>
