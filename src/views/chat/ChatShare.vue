@@ -16,7 +16,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { getApiBaseUrl } from '@/lib/api/api'
 import { openUrl } from '@/lib/browser'
+import { httpsPageUrl } from '@/lib/http-security'
+import { useTempStore } from '@/stores/temp'
 import { formatFileSize, formatDateTime } from '@/lib/format'
 
 const props = defineProps({
@@ -25,6 +28,7 @@ const props = defineProps({
   peer: { type: Object as () => { ip: string; port: number } | null, default: null },
 })
 const { t } = useI18n()
+const tempStore = useTempStore()
 
 interface ISharePeerInfo {
   id: string
@@ -66,8 +70,15 @@ const subtitle = computed(() => {
 
 function open() {
   const { shareId, urlToken, peerInfo } = share.value
-  if (!shareId || !urlToken || !peerInfo?.ip || !peerInfo?.port) return
-  openUrl(`https://${peerInfo.ip}:${peerInfo.port}/s/${shareId}#${urlToken}`)
+  if (!shareId || !urlToken || !peerInfo) return
+  const path = `/s/${shareId}#${urlToken}`
+  const { clientId, httpsPort } = tempStore.app
+  if (peerInfo.id === clientId) {
+    const url = httpsPageUrl(getApiBaseUrl() + path, httpsPort)
+    if (url) openUrl(url)
+    return
+  }
+  if (peerInfo.ip && peerInfo.port) openUrl(`https://${peerInfo.ip}:${peerInfo.port}${path}`)
 }
 </script>
 

@@ -39,8 +39,8 @@ export function useShareData(sharedId: Ref<string>, sharedToken: Ref<string>) {
     }
   })
   const shareTitle = computed(() => info.value?.name || t('shared_files'))
-  const errorTitle = computed(() => t(`share_error_${errorCode.value}_title`))
-  const errorTip = computed(() => t(`share_error_${errorCode.value}_tip`))
+  const errorTitle = computed(() => t(`share_error_${errorCode.value.toLowerCase()}_title`))
+  const errorTip = computed(() => t(`share_error_${errorCode.value.toLowerCase()}_tip`))
 
   async function load(relativePath: string) {
     if (!key.value) {

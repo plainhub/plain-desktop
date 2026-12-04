@@ -54,12 +54,14 @@ it.each(['', '%%invalid%%', btoa('x'.repeat(31)), btoa('x'.repeat(33))])('reject
   expect(request).not.toHaveBeenCalled()
 })
 
-it('preserves the unauthorized state for a well-formed but rejected share key', async () => {
-  request.mockResolvedValue(new Response('', { status: 401 }))
+it.each([[401, 'UNAUTHORIZED'], [403, 'FORBIDDEN']] as const)('preserves the HTTP %i share error and uses its translated title and tip', async (status, code) => {
+  request.mockResolvedValue(new Response('', { status }))
   const share = useShareData(ref('owned-share'), ref(btoa('x'.repeat(32))))
   await share.load('')
   expect(share.state.value).toBe('error')
-  expect(share.errorCode.value).toBe('UNAUTHORIZED')
+  expect(share.errorCode.value).toBe(code)
+  expect(share.errorTitle.value).toBe(`share_error_${code.toLowerCase()}_title`)
+  expect(share.errorTip.value).toBe(`share_error_${code.toLowerCase()}_tip`)
   expect(share.entries.value).toEqual([])
   expect(request).toHaveBeenCalledTimes(1)
 })
