@@ -50,7 +50,7 @@ function mountBuckets(type: string, selected: string) {
   return view
 }
 
-it.each(['IMAGE', 'VIDEO'])('uses XS covers for %s sidebar folders', type => {
+it.each(['IMAGE', 'VIDEO', 'AUDIO'])('uses XS covers for %s sidebar folders', type => {
   const view = mountBuckets(type, '')
   expect(nodes(view.root).find(node => node.tag === 'img')?.props.size).toBe('XS')
 })

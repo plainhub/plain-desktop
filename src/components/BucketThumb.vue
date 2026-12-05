@@ -1,34 +1,43 @@
 <template>
-  <span class="thumb" :class="`count-${thumbs.length}`">
-    <template v-if="thumbs.length">
-      <MediaThumbnail v-for="cover in thumbs" :key="cover.path" class="thumb-img" :src="thumbUrl(cover)" :thumb-hash="cover.thumbHash" />
-    </template>
-    <i-material-symbols:folder-rounded v-else />
+  <span class="thumb" :class="`count-${visibleCovers.length}`">
+    <MediaThumbnail
+      v-for="cover in thumbs" :key="cover.path" class="thumb-img"
+      :class="{ pending: !visibleCovers.includes(cover), wide: visibleCovers.length === 3 && visibleCovers[0] === cover }"
+      :src="cover.src" :thumb-hash="cover.thumbHash" @load="onCoverLoad(cover.src)"
+    />
+    <i-material-symbols:folder-rounded v-if="!visibleCovers.length" />
   </span>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
 import { getFileId, getFileUrl } from '@/lib/api/file'
 import type { IMediaBucketCover } from '@/lib/interfaces'
 import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
 
-const props = defineProps<{ items: IMediaBucketCover[]; size: 'XS' | 'SM' }>()
+const props = defineProps<{ items: IMediaBucketCover[]; size: 'XS' | 'SM'; availableOnly?: boolean }>()
 
 const tempStore = useTempStore()
 const { urlTokenKey } = storeToRefs(tempStore)
 
-const thumbs = computed(() => props.items.slice(0, 4))
+const thumbs = computed(() => props.items.slice(0, 4).map(cover => ({
+  ...cover,
+  src: getFileUrl(getFileId(urlTokenKey.value, cover.path), `&size=${props.size}&v=` + encodeURIComponent(cover.updatedAt)),
+})))
+const loadedSources = ref<string[]>([])
+const visibleCovers = computed(() => props.availableOnly ? thumbs.value.filter(cover => loadedSources.value.includes(cover.src)) : thumbs.value)
 
-function thumbUrl(cover: IMediaBucketCover): string {
-  return getFileUrl(getFileId(urlTokenKey.value, cover.path), `&size=${props.size}&v=` + encodeURIComponent(cover.updatedAt))
+function onCoverLoad(src: string) {
+  if (!props.availableOnly) return
+  loadedSources.value = thumbs.value.map(cover => cover.src).filter(url => url === src || loadedSources.value.includes(url))
 }
 </script>
 
 <style lang="scss" scoped>
 .thumb {
+  position: relative;
   flex-shrink: 0;
   width: 40px;
   height: 40px;
@@ -49,10 +58,6 @@ function thumbUrl(cover: IMediaBucketCover): string {
     grid-template-rows: minmax(0, 1fr);
   }
 
-  &.count-3 .thumb-img:first-child {
-    grid-column: 1 / -1;
-  }
-
   &.count-0 {
     display: inline-flex;
     align-items: center;
@@ -66,6 +71,16 @@ function thumbUrl(cover: IMediaBucketCover): string {
     height: 100%;
     min-width: 0;
     min-height: 0;
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  .pending {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
   }
 }
 </style>

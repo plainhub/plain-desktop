@@ -19,7 +19,7 @@
           </template>
           <pre class="view-raw">{{ item }}</pre>
         </v-dropdown>
-        <BucketThumb v-else size="XS" :items="item.coverItems" />
+        <BucketThumb v-else size="XS" :items="item.coverItems" :available-only="props.type === DataType.AUDIO" />
       </template>
       <template #end>
         <span class="count">{{ item.itemCount.toLocaleString() }}</span>
@@ -72,7 +72,7 @@ const selectedItem = ref<IBucket>()
 
 const isCollapsed = computed(() => !!mainStore.bucketFilterCollapsed?.[props.type])
 
-const showThumb = computed(() => props.type === DataType.IMAGE || props.type === DataType.VIDEO)
+const showThumb = computed(() => props.type === DataType.IMAGE || props.type === DataType.VIDEO || props.type === DataType.AUDIO)
 
 function toggleCollapsed() {
   mainStore.bucketFilterCollapsed[props.type] = !isCollapsed.value
