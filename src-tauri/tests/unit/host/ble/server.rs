@@ -54,7 +54,7 @@ async fn nearby_write_returns_the_real_discovery_reply_only_to_the_writing_centr
         })
     );
     assert!(!server.pairing_notification("first", "pairing").unwrap());
-    let request = ble::message(&[], DISCOVER_REQUEST.as_bytes()).unwrap();
+    let request = ble::nearby_message(&[], DISCOVER_REQUEST.as_bytes()).unwrap();
     let frame = ble::frame(&request, 71, 0, 20).unwrap().unwrap();
     assert!(!server.write("unsubscribed", Characteristic::Nearby, &frame));
     let mut reserved_bit = frame.clone();

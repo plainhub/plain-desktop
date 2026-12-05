@@ -158,7 +158,7 @@ impl Server {
     }
 
     pub(super) fn pairing_notification(&self, address: &str, body: &str) -> Result<bool, String> {
-        let message = ble::message(&[], body.as_bytes()).map_err(|error| error.to_string())?;
+        let message = ble::nearby_message(&[], body.as_bytes()).map_err(|error| error.to_string())?;
         let subscribers = self.subscribers.lock().unwrap();
         Ok(subscribers
             .get(&(address.to_owned(), Characteristic::Nearby))

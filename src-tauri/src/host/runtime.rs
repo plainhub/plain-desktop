@@ -27,7 +27,7 @@ impl Runtime {
         match method {
             "nearbyScanFacts" => Ok(super::ble::scan_facts()),
             "bleScanRead" => super::ble::exchange(params, true).await,
-            "peerTransportBleExchange" => super::ble::exchange(params, false).await,
+            "bleHttpExchange" => super::ble::exchange(params, false).await,
             "peerTransportPrewarmScan" => super::ble::prewarm_scan(params).await,
             "blePairConnect" | "blePairSend" | "blePairWait" | "blePairClose" => {
                 super::ble::pair(method, params).await
