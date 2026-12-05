@@ -1,0 +1,20 @@
+export default {
+  session_management: {
+    title: 'الجلسات',
+    api_tokens: 'رموز API',
+    create_token: 'إنشاء رمز API',
+    revoke_token: 'إلغاء رمز API',
+    revoke_session: 'إنهاء الجلسة',
+    confirm_revoke: 'هل تريد إلغاء وصول {name}؟',
+    token_created: 'تم إنشاء رمز API',
+    copy_new_token: 'انسخ هذا الرمز واحفظه الآن. لن يظهر مجددًا بعد إغلاق النافذة.',
+    view_raw: 'عرض البيانات الخام',
+    token: 'رمز الوصول',
+    online: 'متصل',
+    offline: 'غير متصل',
+    last_active: 'آخر نشاط',
+    app: 'التطبيق',
+    online_failed: 'تعذرت قراءة حالة الاتصال',
+    operation_failed: 'تعذر تغيير الجلسة. حدّث الصفحة وحاول مجددًا.',
+  },
+}

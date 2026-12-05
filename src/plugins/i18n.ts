@@ -1,4 +1,5 @@
 import { createI18n } from 'vue-i18n'
+import { watch } from 'vue'
 import { get as prefsGet } from '@/lib/prefs/appearance'
 import en_US from '@/locales/en-US'
 
@@ -38,14 +39,16 @@ export const SUPPORTED_LOCALES: Array<{ code: string; name: string }> = [
   { code: 'ko', name: '한국어' },
   { code: 'tr', name: 'Türkçe' },
   { code: 'vi', name: 'Tiếng Việt' },
+  { code: 'ar', name: 'العربية' },
 ].filter((l) => LOCALE_DIRS.includes(l.code))
 
 const initialLocale = (() => {
   const persisted = prefsGet('locale', '')
   if (persisted && LOCALE_DIRS.includes(persisted)) return persisted
   const nav = typeof navigator !== 'undefined' ? navigator.language : ''
-  if (nav && LOCALE_DIRS.includes(nav)) return nav
-  return FALLBACK_LOCALE
+  if (LOCALE_DIRS.includes(nav)) return nav
+  const base = nav.split('-')[0]?.toLowerCase()
+  return base && LOCALE_DIRS.includes(base) ? base : FALLBACK_LOCALE
 })()
 
 export const i18n = createI18n({
@@ -56,6 +59,10 @@ export const i18n = createI18n({
     [FALLBACK_LOCALE]: en_US,
   },
 })
+
+if (typeof document !== 'undefined') {
+  watch(i18n.global.locale, (locale) => { document.documentElement.lang = locale }, { immediate: true })
+}
 
 const loadedLocales = new Set<string>([FALLBACK_LOCALE])
 
