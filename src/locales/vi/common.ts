@@ -155,6 +155,7 @@ export default {
     clipboard: 'Bảng nhớ tạm',
   },
   quick_actions: 'Hành động nhanh',
+  directory_search_hint: 'Tìm trong thư mục này và các thư mục con',
   page_title: {
     home: 'Trang chủ',
     messages: 'Tin nhắn',
@@ -174,6 +175,7 @@ export default {
     screen_mirror: 'Phản chiếu màn hình',
     device_info: 'Thông tin thiết bị',
     conversations: 'Cuộc trò chuyện',
+    docs: 'Tài liệu',
     chat: 'Trò chuyện',
     local_chat: 'Trò chuyện địa phương',
     settings: 'Cấu hình',

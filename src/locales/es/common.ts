@@ -158,6 +158,7 @@ export default {
     clipboard: 'Portapapeles',
   },
   quick_actions: 'Acciones rápidas',
+  directory_search_hint: 'Buscar en esta carpeta y sus subcarpetas',
   page_title: {
     home: 'Inicio',
     messages: 'Mensajes',
@@ -177,6 +178,7 @@ export default {
     screen_mirror: 'Espejo de pantalla',
     device_info: 'Información del dispositivo',
     conversations: 'Conversaciones',
+    docs: 'Documentos',
     chat: 'Charla',
     local_chat: 'Chat local',
     settings: 'Configuración',

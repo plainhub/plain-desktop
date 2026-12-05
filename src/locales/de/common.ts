@@ -158,6 +158,7 @@ export default {
     clipboard: 'Zwischenablage',
   },
   quick_actions: 'Schnellaktionen',
+  directory_search_hint: 'Diesen Ordner und seine Unterordner durchsuchen',
   page_title: {
     home: 'Startseite',
     messages: 'Nachrichten',
@@ -177,6 +178,7 @@ export default {
     screen_mirror: 'Bildschirmspiegelung',
     device_info: 'Geräteinformationen',
     conversations: 'Unterhaltungen',
+    docs: 'Dokumente',
     chat: 'Chatten',
     local_chat: 'Lokaler Chat',
     settings: 'Einstellungen',

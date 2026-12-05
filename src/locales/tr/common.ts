@@ -155,6 +155,7 @@ export default {
     clipboard: 'Pano',
   },
   quick_actions: 'Hızlı Eylemler',
+  directory_search_hint: 'Bu klasörde ve alt klasörlerinde ara',
   page_title: {
     home: 'Ana Sayfa',
     messages: 'Mesajlar',
@@ -174,6 +175,7 @@ export default {
     screen_mirror: 'Ekran yansıması',
     device_info: 'Cihaz bilgisi',
     conversations: 'Konuşmalar',
+    docs: 'Belgeler',
     chat: 'Sohbet',
     local_chat: 'Yerel sohbet',
     settings: 'Ayarlar',

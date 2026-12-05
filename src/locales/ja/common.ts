@@ -156,6 +156,7 @@ export default {
     clipboard: 'クリップボード',
   },
   quick_actions: 'クイックアクション',
+  directory_search_hint: 'このフォルダーとサブフォルダーを検索',
   page_title: {
     home: 'ホーム',
     messages: 'メッセージ',
@@ -175,6 +176,7 @@ export default {
     screen_mirror: 'スクリーンミラー',
     device_info: 'デバイス情報',
     conversations: '会話',
+    docs: 'ドキュメント',
     chat: 'チャット',
     local_chat: 'ローカルチャット',
     settings: '設定',

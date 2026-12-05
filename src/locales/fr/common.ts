@@ -158,6 +158,7 @@ export default {
     clipboard: 'Presse-papiers',
   },
   quick_actions: 'Actions rapides',
+  directory_search_hint: 'Rechercher dans ce dossier et ses sous-dossiers',
   page_title: {
     home: 'Accueil',
     messages: 'Messages',
@@ -177,6 +178,7 @@ export default {
     screen_mirror: "Miroir d'écran",
     device_info: "Informations sur l'appareil",
     conversations: 'Conversations',
+    docs: 'Documents',
     chat: 'Chat',
     local_chat: 'Chat local',
     settings: 'Paramètres',

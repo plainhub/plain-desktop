@@ -158,6 +158,7 @@ export default {
     clipboard: 'ক্লিপবোর্ড',
   },
   quick_actions: 'দ্রুত কার্যক্রম',
+  directory_search_hint: 'এই ফোল্ডার ও এর সাবফোল্ডারগুলোতে খুঁজুন',
   page_title: {
     home: 'হোম',
     messages: 'মেসেজ',
@@ -177,6 +178,7 @@ export default {
     screen_mirror: 'স্ক্রীন মিরর',
     device_info: 'ডিভাইস তথ্য',
     conversations: 'কথোপকথন',
+    docs: 'নথি',
     chat: 'চ্যাট',
     local_chat: 'স্থানীয় আড্ডা',
     settings: 'সেটিংস',

@@ -157,6 +157,7 @@ export default {
     clipboard: 'பிடிப்புப்பலகை',
   },
   quick_actions: 'விரைவு செயல்கள்',
+  directory_search_hint: 'இந்தக் கோப்புறையிலும் அதன் துணைக் கோப்புறைகளிலும் தேடுங்கள்',
   page_title: {
     home: 'முகப்பு',
     messages: 'செய்திகள்',
@@ -176,6 +177,7 @@ export default {
     screen_mirror: 'திரை பிரதிமை',
     device_info: 'சாதன தகவல்',
     conversations: 'அரட்டை',
+    docs: 'ஆவணங்கள்',
     chat: 'சாட்',
     local_chat: 'உள்ளூர் சாட்',
     settings: 'அமைப்புகள்',

@@ -156,6 +156,7 @@ export default {
     clipboard: 'Буфер обмена',
   },
   quick_actions: 'Быстрые действия',
+  directory_search_hint: 'Поиск в этой папке и её подпапках',
   page_title: {
     home: 'Главная',
     messages: 'Сообщения',
@@ -175,6 +176,7 @@ export default {
     screen_mirror: 'Зеркало экрана',
     device_info: 'Информация об устройстве',
     conversations: 'Беседы',
+    docs: 'Документы',
     chat: 'Чат',
     local_chat: 'Локальный чат',
     settings: 'Настройки',

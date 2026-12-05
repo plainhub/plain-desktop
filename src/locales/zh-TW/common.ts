@@ -158,6 +158,7 @@ export default {
     clipboard: '剪貼簿',
   },
   quick_actions: '快速操作',
+  directory_search_hint: '搜尋此資料夾及其子資料夾',
   page_title: {
     home: '首頁',
     messages: '訊息',
@@ -177,6 +178,7 @@ export default {
     screen_mirror: '螢幕鏡像',
     device_info: '裝置資訊',
     conversations: '對話',
+    docs: '文件',
     chat: '聊天',
     local_chat: '本地聊天',
     settings: '設定',

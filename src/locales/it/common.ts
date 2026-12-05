@@ -158,6 +158,7 @@ export default {
     clipboard: 'Appunti',
   },
   quick_actions: 'Azioni rapide',
+  directory_search_hint: 'Cerca in questa cartella e nelle sottocartelle',
   page_title: {
     home: 'Chatta',
     messages: 'Messaggi',
@@ -177,6 +178,7 @@ export default {
     screen_mirror: 'Visualizza schermo',
     device_info: 'Informazioni sul dispositivo',
     conversations: 'Conversazioni',
+    docs: 'Documenti',
     chat: 'Sociale',
     local_chat: 'Chat locale',
     settings: 'Impostazioni',

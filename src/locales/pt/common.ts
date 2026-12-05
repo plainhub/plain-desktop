@@ -156,6 +156,7 @@ export default {
     clipboard: 'Área de transferência',
   },
   quick_actions: 'Ações rápidas',
+  directory_search_hint: 'Buscar nesta pasta e nas subpastas',
   page_title: {
     home: 'Início',
     messages: 'Mensagens',
@@ -175,6 +176,7 @@ export default {
     screen_mirror: 'Espelhamento de Tela',
     device_info: 'Informações do Dispositivo',
     conversations: 'Conversas',
+    docs: 'Documentos',
     chat: 'Bate-papo',
     local_chat: 'Bate-papo local',
     settings: 'Configurações',

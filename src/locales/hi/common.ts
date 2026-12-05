@@ -156,6 +156,7 @@ export default {
     clipboard: 'क्लिपबोर्ड',
   },
   quick_actions: 'क्विक एक्शन्स',
+  directory_search_hint: 'इस फ़ोल्डर और इसके सबफ़ोल्डर में खोजें',
   page_title: {
     home: 'होम',
     messages: 'मैसेजेस',
@@ -175,6 +176,7 @@ export default {
     screen_mirror: 'स्क्रीन मिरर',
     device_info: 'डिवाइस इन्फो',
     conversations: 'बातचीत',
+    docs: 'दस्तावेज़',
     chat: 'चैट',
     local_chat: 'स्थानीय चैट',
     settings: 'सेटिंग्स',

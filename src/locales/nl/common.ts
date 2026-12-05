@@ -155,6 +155,7 @@ export default {
     clipboard: 'Klembord',
   },
   quick_actions: 'Snelle acties',
+  directory_search_hint: 'Zoeken in deze map en submappen',
   page_title: {
     home: 'Startpagina',
     messages: 'Berichten',
@@ -174,6 +175,7 @@ export default {
     screen_mirror: 'Scherm spiegelen',
     device_info: 'Apparaatinfo',
     conversations: 'Gesprekken',
+    docs: 'Documenten',
     chat: 'Chatten',
     local_chat: 'Lokale chat',
     settings: 'Instellingen',

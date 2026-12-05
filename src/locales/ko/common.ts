@@ -156,6 +156,7 @@ export default {
     clipboard: '클립보드',
   },
   quick_actions: '빠른 작업',
+  directory_search_hint: '이 폴더와 하위 폴더에서 검색',
   page_title: {
     home: '홈',
     messages: '메시지',
@@ -175,6 +176,7 @@ export default {
     screen_mirror: '화면 미러링',
     device_info: '장치 정보',
     conversations: '대화',
+    docs: '문서',
     chat: '채팅',
     local_chat: '로컬 채팅',
     settings: '설정',
