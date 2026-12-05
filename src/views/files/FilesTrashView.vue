@@ -19,7 +19,7 @@
           </template>
         </FilePreviewListItem>
       </div>
-      <NoDataPlaceholder v-else :loading="loading" />
+      <NoDataPlaceholder v-else :placeholder-key="listError" :loading="loading" :access="app.access" feature="FILES" />
     </div>
   </div>
   <delete-confirm-popup
@@ -30,23 +30,30 @@
 <script setup lang="ts">
 import { useCompactLayout } from '@/hooks/panel-layout'
 import { computed, onActivated, onDeactivated, ref } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useTempStore } from '@/stores/temp'
+import { AccessErrorCode } from '@/lib/api/access-error-code'
 import { GqlError } from '@/lib/api/gql-error'
 import { gqlFetch } from '@/lib/api/gql-client'
 import { trashedFilesGQL } from '@/lib/api/query'
 import { restoreFilesGQL, deleteTrashedFilesGQL } from '@/lib/api/mutation'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { useListConfirmation } from '@/hooks/list'
+import { useListError } from '@/hooks/list-error'
 import { showActionError } from '@/hooks/show-action-error'
 
 import type { GqlResultType } from '@/lib/api/graphql/operations'
 import { enrichFile, type IFile } from '@/lib/file'
 import { useFilePreviewList } from '@/hooks/file-preview-list'
+import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import FilePreviewListItem from './FilePreviewListItem.vue'
 import FileTrashActions from './FileTrashActions.vue'
 
 type TrashItem = GqlResultType<'trashedFilesGQL'>['trashedFiles'][number]
 const compact = useCompactLayout()
+const { app } = storeToRefs(useTempStore())
 const items = ref<(IFile & Pick<TrashItem, 'childCount'>)[]>([])
+const { listError, setListError } = useListError(items)
 const list = useFilePreviewList(items, true)
 const { selectedIds, selectedIdSet, checked, allChecked, toggleAllChecked, clearSelection } = list.selection
 const paths = computed(() => new Set(items.value.map((item) => item.path)))
@@ -70,6 +77,7 @@ function purgeConfirmed() {
 async function refresh() {
   const request = ++version
   loading.value = true
+  setListError('')
   try {
     const rows: TrashItem[] = []
     while (request === version) {
@@ -82,7 +90,12 @@ async function refresh() {
     if (request !== version) return
     items.value = rows.map(enrichFile)
   } catch (error) {
-    if (request === version) showActionError(error)
+    if (request !== version) return
+    if (error instanceof GqlError && error.code === AccessErrorCode.NoPermission) {
+      setListError(error.code)
+    } else {
+      showActionError(error)
+    }
   } finally {
     if (request === version) loading.value = false
   }
@@ -103,6 +116,7 @@ onActivated(() => {
   release = [
     graphqlSubscriptions.subscribe('contentChanged', refresh),
     graphqlSubscriptions.subscribe('mediaUpdated', refresh),
+    graphqlSubscriptions.subscribe('accessUpdated', refresh),
     graphqlSubscriptions.onAttached(refresh),
   ]
   void refresh()

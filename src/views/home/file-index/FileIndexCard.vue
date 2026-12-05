@@ -1,5 +1,5 @@
 <template>
-  <section class="card file-index-card">
+  <section v-if="loadError !== AccessErrorCode.NoPermission" class="card file-index-card">
     <header>
       <h2>{{ $t('file_index.title') }}</h2>
     </header>
@@ -26,6 +26,7 @@
 <script setup lang="ts">
 import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AccessErrorCode } from '@/lib/api/access-error-code'
 import { initQuery } from '@/lib/api/query'
 import { fileIndexVolumesGQL, type FileIndexVolume, type FileIndexDefaults } from '@/lib/api/file-index'
 import type { Volume } from '@/lib/interfaces'

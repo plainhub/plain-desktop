@@ -7,33 +7,47 @@ import FileTrashActions from '@/views/files/FileTrashActions.vue'
 import FileItemDetails from '@/views/files/FileItemDetails.vue'
 import ListItemPhone from '@/components/base/ListItemPhone.vue'
 import FileItemLayout from '@/views/files/FileItemLayout.vue'
+import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import { provideFileAudio } from '@/hooks/file-audio'
-import { click, clientTemplate, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
+import { showActionError } from '@/hooks/show-action-error'
+import { click, clientTemplate, content, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 const state = vi.hoisted(() => ({
   rows: [] as { path: string; name: string; size: number; updatedAt: string; isDir: boolean }[],
   preview: vi.fn(),
   audio: vi.fn((path: string) => path),
   purge: vi.fn(),
+  requestAccess: vi.fn(),
+  error: '',
   refresh: () => {},
+  accessUpdated: () => {},
 }))
 
 vi.mock('@/lib/api/query', () => ({ trashedFilesGQL: 'list' }))
-vi.mock('@/lib/api/mutation', () => ({ deleteTrashedFilesGQL: 'purge', restoreFilesGQL: 'restore' }))
+vi.mock('@/lib/api/mutation', () => ({
+  deleteTrashedFilesGQL: 'purge', restoreFilesGQL: 'restore', requestAccessGQL: 'requestAccess',
+  initMutation: () => ({ loading: ref(false), mutate: state.requestAccess }),
+}))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: async (operation: string, parameters: unknown) => {
   if (operation === 'purge') state.purge(parameters)
+  if (operation === 'list' && state.error) return { errors: [{ message: state.error, extensions: { code: state.error } }] }
   return { data: { trashedFiles: state.rows } }
 } }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {
   subscribe: (event: string, refresh: () => void) => {
     if (event === 'contentChanged') state.refresh = refresh
+    if (event === 'accessUpdated') state.accessUpdated = refresh
     return () => {}
   },
   onAttached: () => () => {},
 } }))
 vi.mock('@/hooks/show-action-error', () => ({ showActionError: vi.fn() }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
-vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ urlTokenKey: ref(null) }) }))
+vi.mock('@/plugins/tapphone', () => ({ default: vi.fn() }))
+vi.mock('@/lib/api/peer-client', () => ({ gqlFetchPeer: vi.fn() }))
+vi.mock('@/lib/device/login-peers', () => ({ findLoginPeer: vi.fn() }))
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ urlTokenKey: ref(null), app: ref({ access: ['FILES'] }) }) }))
 vi.mock('pinia', () => ({ storeToRefs: (value: unknown) => value }))
 vi.mock('@/components/OnlinePreviewIcon.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/lib/api/text-file', () => ({ getTextFileId: (_key: unknown, path: string) => path }))
@@ -48,6 +62,7 @@ clientTemplate(FileItemDetails, 'src/views/files/FileItemDetails.vue')
 clientTemplate(ListItemPhone, 'src/components/base/ListItemPhone.vue')
 clientTemplate(FileAudioControls, 'src/components/FileAudioControls.vue')
 clientTemplate(FileItemLayout, 'src/views/files/FileItemLayout.vue')
+clientTemplate(NoDataPlaceholder, 'src/components/NoDataPlaceholder.vue')
 
 beforeEach(() => {
   vi.stubGlobal('__IS_TAURI__', false)
@@ -56,6 +71,10 @@ beforeEach(() => {
   state.rows = ['a', 'b'].map(key => ({ path: `/disk/.plain-trash/files/f-123-${key}.txt`, name: `${key}.txt`, size: 12, updatedAt: '2026-11-22T00:00:00Z', isDir: false }))
   state.purge.mockClear()
   state.preview.mockClear()
+  state.requestAccess.mockReset().mockResolvedValue({ data: { requestAccess: true } })
+  state.error = ''
+  state.accessUpdated = () => {}
+  vi.mocked(showActionError).mockClear()
 })
 
 afterEach(() => vi.unstubAllGlobals())
@@ -67,7 +86,8 @@ function mountTrash(isPhone = false) {
     return () => h('main', [h('audio', { ref: player.element }), h(KeepAlive, null, () => h(FilesTrashView))])
   } }, {}, {
     DownloadButton: () => null,
-    NoDataPlaceholder: () => null,
+    NoDataPlaceholder,
+    VTextButton: { setup: (_, { slots }) => () => h('button', slots.default?.()) },
     FileThumb: { render: () => h('span') },
     OnlinePreviewIcon: () => null,
     ListItemPhone,
@@ -83,6 +103,39 @@ function mountTrash(isPhone = false) {
     if (element.tag === 'audio') Object.assign(element, { play: vi.fn(), pause: vi.fn(), removeEventListener: vi.fn() })
   })
 }
+
+it('shows the Files access action when Trash is denied and refreshes when access changes', async () => {
+  state.error = 'NO_PERMISSION'
+  const view = mountTrash()
+  try {
+    await flush()
+    const settingsButton = () => nodes(view.root).find(node => node.tag === 'button' && content(node) === 'open_access_settings')
+    expect(content(view.root)).toContain('NO_PERMISSION')
+    expect(settingsButton()).toBeDefined()
+    expect(showActionError).not.toHaveBeenCalled()
+    click(settingsButton()!)
+    expect(state.requestAccess).toHaveBeenCalledExactlyOnceWith({ feature: 'FILES' })
+
+    state.error = ''
+    state.accessUpdated()
+    await flush()
+    expect(content(view.root)).toContain('a.txt')
+    expect(settingsButton()).toBeUndefined()
+
+    state.error = 'NO_PERMISSION'
+    state.accessUpdated()
+    await flush()
+    expect(content(view.root)).not.toContain('a.txt')
+    expect(settingsButton()).toBeDefined()
+
+    state.error = ''
+    state.rows = []
+    state.accessUpdated()
+    await flush()
+    expect(content(view.root)).toContain('no_data')
+    expect(settingsButton()).toBeUndefined()
+  } finally { view.unmount() }
+})
 
 it('requires a new permanent-delete confirmation if selected Trash paths disappear', async () => {
   const view = mountTrash()

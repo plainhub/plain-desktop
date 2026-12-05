@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { h, KeepAlive, ref } from 'vue'
-import { clientTemplate, flush, renderView } from '../helpers/vue-node-renderer'
+import { clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 const state = vi.hoisted(() => ({
   fetch: vi.fn(),
@@ -42,10 +42,26 @@ clientTemplate(FileIndexVolume, 'src/views/home/file-index/FileIndexVolumeItem.v
 let unmount: (() => void) | undefined
 afterEach(() => {
   unmount?.()
+  unmount = undefined
   state.listeners.clear()
   state.attached.clear()
   vi.clearAllMocks()
   vi.useRealTimers()
+})
+
+it.each([
+  ['NO_PERMISSION', false],
+  ['NETWORK_ERROR', true],
+  ['', true],
+])('sets file index card visibility for query error %j', async (error, visible) => {
+  state.fetch.mockResolvedValue(error ? { errors: [{ message: error }] } : { data: { fileIndexVolumes: [], fileIndexDefaults: {} } })
+  const view = renderView(FileIndexCard, { storageVolumes: [] }, {
+    VTextButton: { setup: (_, { slots }) => () => h('button', slots.default?.()) },
+  })
+  unmount = view.unmount
+  await flush()
+  expect(nodes(view.root).some(node => node.props.class === 'card file-index-card')).toBe(visible)
+  expect(content(view.root).includes('retry')).toBe(visible && !!error)
 })
 
 it('queries configuration on mount changes, reconnect and returning Home without media-driven refresh', async () => {
