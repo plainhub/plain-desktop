@@ -1,7 +1,7 @@
 <template>
   <span class="media-thumbnail" :class="{ loaded, 'scale-down': scaleDown }">
     <canvas v-if="thumbHash && !loaded" ref="preview" aria-hidden="true" />
-    <img :key="src" v-visible-thumbnail :data-src="src" alt="" @load="onLoad" @error="loadedSrc = null" />
+    <img :key="src" v-visible-thumbnail :data-src="src" alt="" @load="loadedSrc = src" @error="onError" />
   </span>
 </template>
 
@@ -32,14 +32,14 @@ import { computed, ref, useTemplateRef, watchEffect } from 'vue'
 import { thumbHashPreview } from '@/lib/media/thumb-hash'
 
 const props = defineProps<{ src: string; thumbHash?: string | null; scaleDown?: boolean }>()
-const emit = defineEmits<{ load: [] }>()
+const emit = defineEmits<{ error: [] }>()
 const preview = useTemplateRef<HTMLCanvasElement>('preview')
 const loadedSrc = ref<string | null>(null)
 const loaded = computed(() => loadedSrc.value === props.src)
 
-function onLoad() {
-  loadedSrc.value = props.src
-  emit('load')
+function onError() {
+  loadedSrc.value = null
+  emit('error')
 }
 
 watchEffect(() => {

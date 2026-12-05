@@ -19,7 +19,7 @@
           </template>
           <pre class="view-raw">{{ item }}</pre>
         </v-dropdown>
-        <BucketThumb v-else size="XS" :items="item.coverItems" :available-only="props.type === DataType.AUDIO" />
+        <BucketThumb v-else size="XS" :items="item.coverItems" />
       </template>
       <template #end>
         <span class="count">{{ item.itemCount.toLocaleString() }}</span>

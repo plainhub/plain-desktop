@@ -1,9 +1,9 @@
 <template>
   <span class="thumb" :class="`count-${visibleCovers.length}`">
     <MediaThumbnail
-      v-for="cover in thumbs" :key="cover.path" class="thumb-img"
-      :class="{ pending: !visibleCovers.includes(cover), wide: visibleCovers.length === 3 && visibleCovers[0] === cover }"
-      :src="cover.src" :thumb-hash="cover.thumbHash" @load="onCoverLoad(cover.src)"
+      v-for="(cover, index) in visibleCovers" :key="cover.path" class="thumb-img"
+      :class="{ wide: visibleCovers.length === 3 && index === 0 }"
+      :src="cover.src" :thumb-hash="cover.thumbHash" @error="onCoverError(cover.src)"
     />
     <i-material-symbols:folder-rounded v-if="!visibleCovers.length" />
   </span>
@@ -17,7 +17,7 @@ import { getFileId, getFileUrl } from '@/lib/api/file'
 import type { IMediaBucketCover } from '@/lib/interfaces'
 import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
 
-const props = defineProps<{ items: IMediaBucketCover[]; size: 'XS' | 'SM'; availableOnly?: boolean }>()
+const props = defineProps<{ items: IMediaBucketCover[]; size: 'XS' | 'SM' }>()
 
 const tempStore = useTempStore()
 const { urlTokenKey } = storeToRefs(tempStore)
@@ -26,18 +26,16 @@ const thumbs = computed(() => props.items.slice(0, 4).map(cover => ({
   ...cover,
   src: getFileUrl(getFileId(urlTokenKey.value, cover.path), `&size=${props.size}&v=` + encodeURIComponent(cover.updatedAt)),
 })))
-const loadedSources = ref<string[]>([])
-const visibleCovers = computed(() => props.availableOnly ? thumbs.value.filter(cover => loadedSources.value.includes(cover.src)) : thumbs.value)
+const failedSources = ref<string[]>([])
+const visibleCovers = computed(() => thumbs.value.filter(cover => !failedSources.value.includes(cover.src)))
 
-function onCoverLoad(src: string) {
-  if (!props.availableOnly) return
-  loadedSources.value = thumbs.value.map(cover => cover.src).filter(url => url === src || loadedSources.value.includes(url))
+function onCoverError(src: string) {
+  failedSources.value = thumbs.value.map(cover => cover.src).filter(url => url === src || failedSources.value.includes(url))
 }
 </script>
 
 <style lang="scss" scoped>
 .thumb {
-  position: relative;
   flex-shrink: 0;
   width: 40px;
   height: 40px;
@@ -75,12 +73,6 @@ function onCoverLoad(src: string) {
 
   .wide {
     grid-column: 1 / -1;
-  }
-
-  .pending {
-    position: absolute;
-    inset: 0;
-    visibility: hidden;
   }
 }
 </style>

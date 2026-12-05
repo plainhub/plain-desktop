@@ -51,39 +51,40 @@ it('requests a thumbnail once it enters view and releases unmounted thumbnails',
   first.view.unmount()
 })
 
-it('composes only decoded folder covers and shows the folder icon until one is available', async () => {
+it('keeps pending folder covers, removes failures, and retries new versions', async () => {
   vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} })
   clientTemplate(MediaThumbnail, 'src/components/media/MediaThumbnail.vue')
   clientTemplate(BucketThumb, 'src/components/BucketThumb.vue')
-  const items = ref(Array.from({ length: 5 }, (_, index) => ({ path: `/track-${index}.mp3`, updatedAt: '1', thumbHash: null })))
-  const view = renderView({ setup: () => () => h(BucketThumb, { items: items.value, size: 'XS', availableOnly: true }) })
+  const items = ref(['photo.jpg', 'clip.mp4', 'track.mp3', 'second.jpg', 'unused.jpg'].map(path => ({ path, updatedAt: '1', thumbHash: null })))
+  const view = renderView({ setup: () => () => h(BucketThumb, { items: items.value, size: 'XS' }) })
   const images = () => nodes(view.root).filter(node => node.tag === 'img')
   const folder = () => nodes(view.root).some(node => node.tag === 'i-material-symbols:folder-rounded')
+  const grid = () => view.root.children[0]!.props.class
   try {
     expect(images()).toHaveLength(4)
-    expect(folder()).toBe(true)
+    expect(folder()).toBe(false)
+    expect(grid()).toContain('count-4')
+
     fire(images()[0]!, 'onError', undefined)
     await flush()
-    expect(folder()).toBe(true)
-
-    fire(images()[2]!, 'onLoad', undefined)
+    expect(images()).toHaveLength(3)
+    expect(grid()).toContain('count-3')
+    expect(images()[0]!.parent!.props.class).toContain('wide')
+    fire(images()[1]!, 'onLoad', undefined)
     await flush()
     expect(folder()).toBe(false)
-    expect(view.root.children[0]!.props.class).toContain('count-1')
-    expect(images()[0]!.parent!.props.class).toContain('pending')
-    expect(images()[2]!.parent!.props.class).not.toContain('pending')
-
-    fire(images()[1]!, 'onLoad', undefined)
-    fire(images()[3]!, 'onLoad', undefined)
-    await flush()
-    expect(view.root.children[0]!.props.class).toContain('count-3')
-    expect(images()[1]!.parent!.props.class).toContain('wide')
-    expect(images()[0]!.parent!.props.class).not.toContain('wide')
+    expect(images()).toHaveLength(3)
 
     items.value = items.value.map(item => ({ ...item, updatedAt: '2' }))
     await flush()
+    expect(images()).toHaveLength(4)
+    expect(images()[0]!.props['data-src']).toContain('size=XS&v=2')
+
+    for (const image of images()) fire(image, 'onError', undefined)
+    await flush()
+    expect(images()).toHaveLength(0)
     expect(folder()).toBe(true)
-    expect(images()[2]!.props['data-src']).toContain('size=XS&v=2')
+    expect(grid()).toContain('count-0')
   } finally {
     view.unmount()
   }
