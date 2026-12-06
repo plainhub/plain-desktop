@@ -4,6 +4,7 @@ use plain_rs::features::{
 };
 use plain_rs::infrastructure::{
     data_paths::{DataPaths, directory::DataDirectory},
+    host::startup::StarterData,
     platform::system::log as app_log,
 };
 use plain_server::server::ContentServer;
@@ -416,6 +417,7 @@ pub(crate) fn open_desktop_core(data: &Path, cache: &Path) -> Result<ContentServ
     }
     let mut config = plain_rs::infrastructure::platform::startup::config();
     config.cache_dir = Some(cache.to_string_lossy().into_owned());
+    config.starter_data = Some(StarterData::welcome_only());
     let prefs = Arc::new(Prefs::load(&paths.prefs()).map_err(|error| error.to_string())?);
     ContentServer::start_core_with_config(data, &plain_libs::crypto::gen_token(), prefs, config)
 }
