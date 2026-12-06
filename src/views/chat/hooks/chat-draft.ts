@@ -1,4 +1,4 @@
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, getCurrentInstance, nextTick, onActivated, onDeactivated, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { readKeyValue, setKeyValue } from '@/lib/key-values'
 
 export function useChatDraft(chatId: Ref<string>) {
@@ -6,15 +6,27 @@ export function useChatDraft(chatId: Ref<string>) {
   let draftVersion = 0
   let draftWrites: Promise<void> | undefined
   const draftKey = computed(() => `chat_input_text:${chatId.value}`)
+  const active = ref(true)
+  if (getCurrentInstance()) {
+    onActivated(() => { active.value = true })
+    onDeactivated(() => { active.value = false })
+  }
+  onScopeDispose(() => { draftVersion++ })
+  const activeKey = computed(() => active.value ? draftKey.value : null)
 
-  watch(draftKey, async (key) => {
+  watch(activeKey, async (key) => {
     const version = ++draftVersion
+    if (!key) return
+    const isCurrent = () => version === draftVersion && key === activeKey.value
+    // The shared route updates before KeepAlive deactivates the old page.
+    await nextTick()
+    if (!isCurrent()) return
     draft.value = ''
     try {
       if (draftWrites) await draftWrites
-      if (version !== draftVersion) return
+      if (!isCurrent()) return
       const value = await readKeyValue(key, '')
-      if (version === draftVersion) draft.value = value
+      if (isCurrent()) draft.value = value
     } catch (error) { console.error('Unable to load chat draft', error) }
   }, { immediate: true })
 

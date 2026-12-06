@@ -30,6 +30,9 @@ it('keeps edits over delayed draft reads and writes to the destination captured 
   try {
     const id = ref('peer:first')
     const draft = scope.run(() => useChatDraft(id))!
+    await vi.waitFor(() => expect(io.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('keyValue'), { key: 'chat_input_text:peer:first' }, { fresh: true },
+    ))
     draft.value = 'First local edit'
     id.value = 'peer:second'
     await nextTick()
@@ -63,8 +66,7 @@ it('persists an immediate clear in the sent chat when switching destinations', a
     await vi.waitFor(() => expect(saved.get('chat_input_text:peer:first')).toBe(''))
     expect(draft.value).toBe('Keep second')
     id.value = 'peer:first'
-    await nextTick()
-    expect(draft.value).toBe('')
+    await vi.waitFor(() => expect(draft.value).toBe(''))
   } finally { scope.stop() }
 })
 
