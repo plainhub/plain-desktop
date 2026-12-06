@@ -115,7 +115,6 @@ async function apply(paths: string[], purge: boolean) {
 onActivated(() => {
   release = [
     graphqlSubscriptions.subscribe('contentChanged', refresh),
-    graphqlSubscriptions.subscribe('mediaUpdated', refresh),
     graphqlSubscriptions.subscribe('accessUpdated', refresh),
     graphqlSubscriptions.onAttached(refresh),
   ]

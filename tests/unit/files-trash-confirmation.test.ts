@@ -19,6 +19,8 @@ const state = vi.hoisted(() => ({
   purge: vi.fn(),
   requestAccess: vi.fn(),
   error: '',
+  list: vi.fn(),
+  mediaUpdated: (_change: { types: string[] }) => {},
   refresh: () => {},
   accessUpdated: () => {},
 }))
@@ -30,13 +32,15 @@ vi.mock('@/lib/api/mutation', () => ({
 }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: async (operation: string, parameters: unknown) => {
   if (operation === 'purge') state.purge(parameters)
+  if (operation === 'list') state.list(parameters)
   if (operation === 'list' && state.error) return { errors: [{ message: state.error, extensions: { code: state.error } }] }
   return { data: { trashedFiles: state.rows } }
 } }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {
-  subscribe: (event: string, refresh: () => void) => {
+  subscribe: (event: string, refresh: (change?: { types: string[] }) => void) => {
     if (event === 'contentChanged') state.refresh = refresh
     if (event === 'accessUpdated') state.accessUpdated = refresh
+    if (event === 'mediaUpdated') state.mediaUpdated = refresh
     return () => {}
   },
   onAttached: () => () => {},
@@ -73,6 +77,8 @@ beforeEach(() => {
   state.preview.mockClear()
   state.requestAccess.mockReset().mockResolvedValue({ data: { requestAccess: true } })
   state.error = ''
+  state.list.mockClear()
+  state.mediaUpdated = () => {}
   state.accessUpdated = () => {}
   vi.mocked(showActionError).mockClear()
 })
@@ -103,6 +109,26 @@ function mountTrash(isPhone = false) {
     if (element.tag === 'audio') Object.assign(element, { play: vi.fn(), pause: vi.fn(), removeEventListener: vi.fn() })
   })
 }
+
+it('ignores media index updates but refreshes after trash content changes', async () => {
+  const view = mountTrash()
+  try {
+    await flush()
+    expect(state.list).toHaveBeenCalledTimes(1)
+
+    state.mediaUpdated({ types: ['VIDEO', 'IMAGE'] })
+    state.mediaUpdated({ types: ['VIDEO', 'IMAGE'] })
+    await flush()
+    expect(state.list).toHaveBeenCalledTimes(1)
+
+    state.rows = [state.rows[1]!]
+    state.refresh()
+    await flush()
+    expect(state.list).toHaveBeenCalledTimes(2)
+    expect(content(view.root)).not.toContain('a.txt')
+    expect(content(view.root)).toContain('b.txt')
+  } finally { view.unmount() }
+})
 
 it('shows the Files access action when Trash is denied and refreshes when access changes', async () => {
   state.error = 'NO_PERMISSION'
