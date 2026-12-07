@@ -252,13 +252,43 @@ it.each(['', peer.id])('excludes the browser identity from search devices with r
   expect(transport.local).not.toHaveBeenCalled()
 })
 
+it('shows the native computer name while browsing a peer without restarting a search', async () => {
+  vi.stubGlobal('__IS_TAURI__', true)
+  transport.remoteId = peer.id
+  const otherPeer = { ...peer, id: '706c6169-0001-8000-8000-000000000003', name: 'Office' }
+  loginPeers.value = [otherPeer]
+  const name = Promise.withResolvers<{ data: { app: { deviceName: string } } }>()
+  const result = { data: { items: [doc], total: 1 } }
+  transport.current.mockResolvedValueOnce({ data: { app } }).mockResolvedValueOnce(result)
+  transport.local.mockImplementation((query: string) => query === 'query { app { deviceName } }'
+    ? name.promise
+    : Promise.resolve(query === appGQL ? { data: { app } } : result))
+  const search = scope.run(() => useGlobalSearch(ref({ ...current, clientId: peer.id }), () => 'Local'))!
+  search.domain.value = 'docs'
+  search.submit('result')
+  await vi.waitFor(() => expect(search.total.value).toBe(3))
+  const localId = search.devices.value[1].id
+  name.resolve({ data: { app: { deviceName: 'Studio Mac' } } })
+  await vi.waitFor(() => expect(search.devices.value[1]).toMatchObject({
+    id: localId, name: 'Studio Mac', target: 'local',
+  }))
+  expect(search.groups.value.map(({ device }) => device.name)).toEqual(['Current', 'Studio Mac', 'Office'])
+  expect(transport.local.mock.calls.filter(([query]) => query === docsGQL)).toHaveLength(2)
+  expect(transport.current.mock.calls.filter(([query]) => query === docsGQL)).toHaveLength(1)
+  search.select(peer.id, false)
+  search.select(otherPeer.id, false)
+  expect(search.targets.value.map(({ name }) => name)).toEqual(['Studio Mac'])
+})
+
 it('uses native queries for this computer while the existing remote session remains active', async () => {
   vi.stubGlobal('__IS_TAURI__', true)
   transport.remoteId = peer.id
   loginPeers.value = [peer]
   const result = { data: { items: [doc], total: 1 } }
   transport.current.mockResolvedValueOnce({ data: { app } }).mockResolvedValueOnce(result)
-  transport.local.mockResolvedValueOnce({ data: { app: { ...app, deviceName: 'Local' } } }).mockResolvedValueOnce(result)
+  transport.local.mockImplementation((query: string) => Promise.resolve(
+    query === docsGQL ? result : { data: { app: { ...app, deviceName: 'Studio Mac' } } },
+  ))
   const search = scope.run(() => useGlobalSearch(ref({ ...current, clientId: peer.id }), () => 'Local'))!
   search.domain.value = 'docs'
   search.submit('result')

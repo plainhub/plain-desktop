@@ -2,6 +2,7 @@ import { computed, ref, shallowRef, watch, type InjectionKey, type Ref } from 'v
 import type { IApp } from '@/lib/interfaces'
 import { getDesktopClientId, getRemoteClientId } from '@/lib/device/client-id'
 import { loginPeers } from '@/lib/device/login-peers'
+import { readNativeDeviceName } from '@/lib/device/native-device-name'
 import { getCurrentAuthToken } from '@/lib/device/current'
 import { GqlError } from '@/lib/api/gql-error'
 import { gqlFetch } from '@/lib/api/gql-client'
@@ -40,15 +41,33 @@ export function useGlobalSearch(app: Ref<IApp>, localName: () => string) {
         .map(({ id, name, online }) => ({ id, name, online, target: 'managed' }))
     } catch { /* Local search is available independently of peer discovery. */ }
   }, { immediate: true })
+  const nativeDeviceName = ref('')
+  const localSearchId = computed(() => {
+    if (!__IS_TAURI__ || !getRemoteClientId() || !app.value?.clientId) return ''
+    const id = getDesktopClientId()
+    return id !== app.value.clientId ? id : ''
+  })
+  watch(localSearchId, async (id, _, onCleanup) => {
+    if (!id) return
+    let active = true
+    onCleanup(() => { active = false })
+    try {
+      const name = await readNativeDeviceName()
+      if (active) nativeDeviceName.value = name
+    } catch (error) {
+      console.error('Failed to load local device name', error)
+    }
+  }, { immediate: true })
   const devices = computed<SearchDevice[]>(() => {
     if (!app.value?.clientId) return []
     const current: SearchDevice = { id: app.value.clientId, name: app.value.deviceName, target: 'current' }
     const sources: SearchDevice[] = [current]
     const remoteId = getRemoteClientId()
-    if (__IS_TAURI__ && remoteId) {
-      const localId = getDesktopClientId()
-      if (localId && localId !== current.id) sources.push({ id: localId, name: localName(), target: 'local' })
-    }
+    if (localSearchId.value) sources.push({
+      id: localSearchId.value,
+      get name() { return nativeDeviceName.value || localName() },
+      target: 'local',
+    })
     for (const peer of loginPeers.value) {
       if (peer.id !== current.id && peer.id !== remoteId) sources.push({ id: peer.id, name: peer.name, target: 'peer', peer })
     }

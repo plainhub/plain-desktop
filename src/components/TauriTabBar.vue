@@ -61,7 +61,6 @@
 </template>
 
 <script setup lang="ts">
-import { GqlError } from '@/lib/api/gql-error'
 
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
@@ -75,7 +74,7 @@ import { storeToRefs } from 'pinia'
 import { pushModal } from '@/components/modal'
 import NearbyView from '@/views/chat/NearbyView.vue'
 import i18n from '@/plugins/i18n'
-import { nativeGqlFetch } from '@/lib/api/gql-client'
+import { readNativeDeviceName } from '@/lib/device/native-device-name'
 import { isLocalMode } from '@/lib/device/local-mode'
 import { contextmenu } from '@/components/contextmenu'
 
@@ -172,9 +171,8 @@ watch(homeDeviceMenuOpen, async (open, _, onCleanup) => {
   let active = true
   onCleanup(() => { active = false })
   try {
-    const result = await nativeGqlFetch<{ app: { deviceName: string } }>('query { app { deviceName } }')
-    if (result.errors?.length) throw GqlError.fromGraphql(result.errors[0])
-    if (active) nativeDeviceName.value = result.data.app.deviceName
+    const name = await readNativeDeviceName()
+    if (active) nativeDeviceName.value = name
   } catch (error) {
     console.error('Failed to load local device name', error)
   }
