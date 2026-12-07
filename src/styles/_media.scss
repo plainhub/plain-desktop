@@ -135,13 +135,11 @@
 
 .audio-list .media-item {
   grid-template-areas:
-    'start image title actions artist time'
-    'start image subtitle actions artist time';
-  grid-template-columns: 48px 50px 2fr 240px minmax(64px, 1fr) minmax(140px, auto);
+    'start image title actions time'
+    'start image subtitle actions time';
+  grid-template-columns: 48px 50px minmax(0, 1fr) 240px minmax(140px, auto);
   .artist {
-    grid-area: artist;
-    display: flex;
-    align-items: center;
+    overflow-wrap: anywhere;
   }
 }
 

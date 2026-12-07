@@ -14,9 +14,6 @@
     <div class="actions">
       <div class="skeleton-text lg" style="width: 140px"></div>
     </div>
-    <div class="artist">
-      <div class="skeleton-text" style="width: 60px"></div>
-    </div>
     <div class="time">
       <div class="skeleton-text" style="width: 60px"></div>
     </div>

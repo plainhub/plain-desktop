@@ -1,6 +1,9 @@
 import { createApp, defineComponent, h, ref } from 'vue'
 import { createI18n } from 'vue-i18n'
+import { createPinia } from 'pinia'
 import LayoutPanel from '@/components/LayoutPanel.vue'
+import { DataType } from '@/lib/data'
+import AudioListItem from '@/views/audios/AudioListItem.vue'
 import FileItemLayout, { fileRowEstimate } from '@/views/files/FileItemLayout.vue'
 import FileActionButtons from '@/views/files/FileActionButtons.vue'
 import VirtualList from '@/components/virtualscroll'
@@ -24,16 +27,35 @@ const FileList = defineComponent({
     }, { actions: () => h(FileActionButtons, { item, canPaste: false }) }) })
   },
 })
+const start = '2026-01-01T00:00:00Z'
+const song = {
+  id: 'track', title: 'Sample track', artist: 'Sample artist', durationMs: 195_000,
+  fileId: '/ficons/mp3.svg', path: '/sample.mp3', extension: 'mp3', size: 1024,
+  bucketId: '', albumFileId: '', updatedAt: start, createdAt: start, tags: [],
+}
+const noop = () => {}
+const audioRow = (compact: boolean, index: number) => h(AudioListItem, {
+  item: { ...song, id: String(index) }, index, isPhone: compact, selectedIds: [], shiftEffectingIds: [],
+  shouldSelect: false, imageErrorIds: [], bucketsMap: {}, filter: { tagIds: [] },
+  dataType: DataType.AUDIO, tags: [], animatingIds: [], playLoading: false, playPath: '', mainStore: {},
+  handleItemClick: noop, handleMouseOver: noop, toggleSelect: noop, onImageError: noop,
+  viewBucket: noop, deleteItem: noop, restore: noop, downloadFile: noop, trash: noop,
+  handleRemoveFromPlaylist: noop, addToPlaylist: noop, play: noop, pause: noop,
+  isAudioPlaying: () => index === 1, isInPlaylist: () => false, restoreLoading: () => false, trashLoading: () => false,
+})
 const app = createApp({
   setup: () => () => h(LayoutPanel, { as: 'main', class: 'main-files', style: 'width:720px' }, {
     default: ({ compact }: { compact: boolean }) => [
       h('span', { id: 'parent-layout' }, compact ? 'compact' : 'wide'),
       h(LayoutPanel, { as: 'aside' }, { default: () => h(FileList) }),
+      h(LayoutPanel, { as: 'div', compactWidth: 640, class: 'main-list audio-list' }, {
+        default: ({ compact }: { compact: boolean }) => [audioRow(compact, 0), audioRow(compact, 1)],
+      }),
     ],
   }),
 })
 app.use(createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false, messages: { en: { x_items: '{count} items' } } }))
-app.use(tooltip).mount('#app')
+app.use(createPinia()).use(tooltip).mount('#app')
 
 async function settleLayout() {
   for (let frame = 0; frame < 4; frame++) await new Promise(requestAnimationFrame)
@@ -65,6 +87,26 @@ for (const width of [320, 400, 480, 481, 640, 400]) {
       row.matches('.list-item-phone') !== (width <= 480) || row.dataset.id !== selectedId ||
       !row.querySelector<HTMLInputElement>('input')?.checked || row.scrollWidth > row.clientWidth) {
     throw new Error('File layout or scroll selection changed incorrectly at ' + width + 'px')
+  }
+}
+const audios = document.querySelector<HTMLElement>('.audio-list')!
+for (const width of [720, 641, 640, 520, 320, 720]) {
+  audios.style.width = width + 'px'
+  await settleLayout()
+  for (const [index, row] of [...audios.querySelectorAll<HTMLElement>('section')].entries()) {
+    const actions = row.querySelector<HTMLElement>('.actions')!
+    const buttons = [...actions.querySelectorAll('button.btn-icon')]
+    if (row.matches('.list-item-phone') !== (width <= 640) ||
+        row.scrollWidth > row.clientWidth ||
+        row.querySelector('.subtitle .artist')?.textContent !== song.artist ||
+        row.querySelector('.subtitle .duration')?.textContent?.trim() !== '03:15' ||
+        buttons.length !== 4 + index) {
+      throw new Error('Audio row does not fit or show the correct metadata and controls at ' + width + 'px')
+    }
+    if (width > 640 && actions.getBoundingClientRect().width !== 240) {
+      document.body.dataset.result = 'audio-actions-width'
+      throw new Error('Wide audio rows must keep a 240px actions column')
+    }
   }
 }
 document.body.dataset.result = 'pass'

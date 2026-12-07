@@ -16,10 +16,9 @@
     </div>
     <div class="title">{{ item.title }}</div>
     <div class="subtitle">
+      <span v-if="item.artist" class="artist">{{ item.artist }}</span>
       <span>{{ formatFileSize(item.size) }}</span>
-      <span class="duration">
-        {{ formatDurationMs(item.durationMs) }}
-      </span>
+      <span class="duration">{{ formatDurationMs(item.durationMs) }}</span>
       <a @click.stop.prevent="viewBucket(mainStore, item.bucketId)">{{ bucketsMap[item.bucketId]?.name }}</a>
       <item-tags :tags="item.tags" :type="dataType" :only-links="true" />
     </div>
@@ -43,7 +42,6 @@
       :restore-loading="restoreLoading"
       :trash-loading="trashLoading"
     />
-    <div class="artist">{{ item.artist }}</div>
     <div class="time">
       <span v-tooltip="formatDateTime(item.updatedAt)">
         {{ formatTimeAgo(item.updatedAt) }}
@@ -73,6 +71,7 @@
 
     <template #subtitle>
       <div class="subtitle">
+        <span v-if="item.artist" class="artist">{{ item.artist }}</span>
         <span>{{ formatFileSize(item.size) }}</span>
         <span class="duration">{{ formatDurationMs(item.durationMs) }}</span>
       </div>
@@ -81,7 +80,6 @@
         <item-tags :tags="item.tags" :type="dataType" :only-links="true" />
       </div>
       <div class="subtitle">
-        <span v-if="item.artist" class="artist">{{ item.artist }}</span>
         <span class="time">{{ formatTimeAgo(item.createdAt) }}</span>
       </div>
     </template>
@@ -114,7 +112,7 @@
 <script setup lang="ts">
 import type { IAudioWithFileId, IBucket, IFilter, ITag } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
-import { formatFileSize, formatDurationMs, formatSeconds, formatDateTime, formatTimeAgo } from '@/lib/format'
+import { formatFileSize, formatDurationMs, formatDateTime, formatTimeAgo } from '@/lib/format'
 import { getFileUrl, getFileExtension } from '@/lib/api/file'
 
 interface Props {

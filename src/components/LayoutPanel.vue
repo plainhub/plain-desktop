@@ -8,11 +8,12 @@
 import { onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, ref, useTemplateRef } from 'vue'
 import widths from '@/styles/panel-width.module.scss'
 
-defineProps<{ as: 'main' | 'aside' | 'div' }>()
+const props = withDefaults(defineProps<{ as: 'main' | 'aside' | 'div'; compactWidth?: number }>(), {
+  compactWidth: Number.parseFloat(widths.compactWidth),
+})
 const panel = useTemplateRef<HTMLElement>('panel')
 const compact = ref(false)
 provide('compactLayout', compact)
-const compactWidth = Number.parseFloat(widths.compactWidth)
 let observer: ResizeObserver
 
 function observe() {
@@ -21,7 +22,7 @@ function observe() {
 
 onMounted(() => {
   observer = new ResizeObserver(([entry]) => {
-    if (entry.contentRect.width > 0) compact.value = entry.contentRect.width <= compactWidth
+    if (entry.contentRect.width > 0) compact.value = entry.contentRect.width <= props.compactWidth
   })
   observe()
 })

@@ -33,9 +33,9 @@
 
   <div class="scroll-content" @dragover.stop.prevent="fileDragEnter">
     <div v-show="dropping" class="drag-mask" @drop.stop.prevent="dropFiles2" @dragleave.stop.prevent="fileDragLeave">{{ $t('release_to_send_files') }}</div>
-    <div class="main-list audio-list" :class="{ 'select-mode': checked }">
+    <LayoutPanel v-slot="{ compact }" as="div" :compact-width="640" class="main-list audio-list" :class="{ 'select-mode': checked }">
       <AudioListItem
-v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact"
+        v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact"
         :selected-ids="selectedIds" :shift-effecting-ids="shiftEffectingIds" :should-select="shouldSelect"
         :image-error-ids="imageErrorIds" :buckets-map="bucketsMap" :filter="filter" :data-type="dataType" :tags="tags"
         :animating-ids="animatingIds" :play-loading="playLoading" :play-path="playPath" :main-store="mainStore"
@@ -48,7 +48,7 @@ v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="com
       <template v-if="loading && !loaded && items.length === 0">
         <AudioSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" />
       </template>
-    </div>
+    </LayoutPanel>
     <NoDataPlaceholder v-if="(loaded || !loading) && items.length === 0" :loading="loading && !loaded" :access="app.access" :placeholder-key="listError" feature="AUDIO" />
     <v-pagination v-if="!scrollMode && total > limit" :page="page" :go="gotoPage" :total="total" :limit="limit" :page-size="limit" :on-change-page-size="onChangePageSize" />
     <div v-if="scrollMode" ref="sentinel" class="scroll-sentinel"></div>
@@ -75,6 +75,7 @@ import { mediaListPage } from '@/lib/media/list-page'
 import { audioPlayback } from '@/hooks/audio-playlist-store'
 import { useMediaPageActions } from '@/hooks/media-page-actions'
 import { useMoveToFolder } from '@/hooks/media'
+import LayoutPanel from '@/components/LayoutPanel.vue'
 import MediaPageActions from '@/components/media/MediaPageActions.vue'
 import MediaToolbar from '@/components/media/MediaToolbar.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
@@ -128,7 +129,7 @@ const mp = useMediaPage({
   },
 })
 const {
-  compact, mainStore, app, urlTokenKey,
+  mainStore, app, urlTokenKey,
   filter, page, q, limit, dataType,
   fileInput, dirFileInput, uploadChanged, dirUploadChanged, dropping, fileDragEnter, fileDragLeave,
   bucketsMap, deleteItems, deleteItem, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, viewBucket, tags,
