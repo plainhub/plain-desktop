@@ -17,7 +17,10 @@
       <template v-if="task.error"><br v-if="detail" />{{ task.error }}</template>
     </template>
     <template #end>
-      <span class="status-badge nowrap" :class="statusTone[task.status]">{{ statusLabel }}</span>
+      <span v-if="task.status !== 'DONE'" class="status-badge nowrap" :class="statusTone[task.status]">{{ statusLabel }}</span>
+      <VIconButton v-if="isFinishedFileTask(task.status)" v-tooltip="$t('remove')" :aria-label="$t('remove')" :loading="removing" @click.stop="remove">
+        <i-material-symbols:close-rounded />
+      </VIconButton>
     </template>
   </VListItem>
 </template>
@@ -36,10 +39,24 @@ import VListItem from '@/components/base/VListItem.vue'
 import VDropdown from '@/components/base/VDropdown.vue'
 import VIconButton from '@/components/base/VIconButton.vue'
 import type { GqlResultType } from '@/lib/api/graphql/operations'
-import { FILE_TASK_ACTIONS, fileTaskSummary } from './file-task-presentation'
+import { FILE_TASK_ACTIONS, fileTaskSummary, isFinishedFileTask } from './file-task-presentation'
 
-const props = defineProps<{ task: GqlResultType<'fileTasksGQL'>['fileTasks'][number] }>()
+const props = defineProps<{
+  task: GqlResultType<'fileTasksGQL'>['fileTasks'][number]
+  removeTask: (id: string) => Promise<void>
+}>()
 const rawOpen = ref(false)
+const removing = ref(false)
+
+async function remove() {
+  if (removing.value) return
+  removing.value = true
+  try {
+    await props.removeTask(props.task.id)
+  } finally {
+    removing.value = false
+  }
+}
 
 const { t } = useI18n()
 const icons = {
@@ -51,7 +68,7 @@ const icons = {
   CREATE_ZIP: IconArchive,
   EXTRACT_ZIP: IconFolderOpen,
 }
-const statusKeys = { QUEUED: 'pending', RUNNING: 'running', DONE: 'completed', ERROR: 'FAILED' }
+const statusKeys = { QUEUED: 'pending', RUNNING: 'running', DONE: '', ERROR: 'FAILED' }
 
 const icon = computed(() => icons[props.task.type])
 const action = computed(() => t(FILE_TASK_ACTIONS[props.task.type]))
@@ -64,5 +81,5 @@ const detail = computed(() => {
   return extra ? `${action.value} · ${extra}` : action.value
 })
 const statusLabel = computed(() => t(statusKeys[props.task.status]))
-const statusTone = { QUEUED: '', RUNNING: 'warn', DONE: 'on', ERROR: 'bad' }
+const statusTone = { QUEUED: '', RUNNING: 'warn', DONE: '', ERROR: 'bad' }
 </script>

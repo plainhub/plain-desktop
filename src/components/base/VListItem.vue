@@ -5,7 +5,7 @@
     </span>
 
     <div class="body">
-      <span v-if="hasTitle" class="title" :title="title">
+      <span v-if="hasTitle" class="title" :class="{ 'title-with-slot': $slots.title }" :title="title">
         <slot name="title">{{ title }}</slot>
       </span>
       <span v-if="hasSubtitle" class="subtitle" :title="subtitle">
@@ -101,7 +101,7 @@ li {
   overflow: hidden;
 }
 
-.title,
+.title-with-slot,
 .end,
 .actions {
   display: inline-flex;

@@ -1,5 +1,8 @@
 import { useTempStore } from '@/stores/temp'
 import { computed, ref, watch } from 'vue'
+import { deleteFileTasksGQL } from '@/lib/api/mutation'
+import { showActionError } from '@/hooks/show-action-error'
+import { isFinishedFileTask } from './file-task-presentation'
 import { fileTasksGQL } from '@/lib/api/query'
 import { gqlFetchOp } from '@/lib/api/gql-client'
 import type { GqlResultType } from '@/lib/api/graphql/operations'
@@ -26,11 +29,10 @@ export function useUploadList() {
 
   type FileTask = GqlResultType<'fileTasksGQL'>['fileTasks'][number]
   const fileTasks = ref<FileTask[]>([])
-  const terminal = (task: FileTask) => task.status === 'DONE' || task.status === 'ERROR'
+  let version = 0
   watch(() => store.quick, (quick, _, onCleanup) => {
     if (quick !== 'upload') return
     let active = true
-    let version = 0
     const refresh = async () => {
       const current = ++version
       try {
@@ -45,12 +47,24 @@ export function useUploadList() {
     void refresh()
   }, { immediate: true })
 
+  async function removeFileTask(id: string) {
+    try {
+      const result = await gqlFetchOp('deleteFileTasksGQL', deleteFileTasksGQL, { ids: [id] })
+      if (result.data?.deleteFileTasks && fileTasks.value.some(task => task.id === id)) {
+        version++
+        fileTasks.value = fileTasks.value.filter(task => task.id !== id)
+      }
+    } catch (error) {
+      showActionError(error)
+    }
+  }
+
   const tasks = computed(() => {
     const uploads = partitionBatches(uploadBatches)
     const rows = fileTasks.value.map(task => ({ id: task.id, kind: 'file_task' as const, task }))
     return {
-      inProgress: [...uploads.inProgress, ...rows.filter(row => !terminal(row.task))],
-      completed: [...uploads.completed, ...rows.filter(row => terminal(row.task))],
+      inProgress: [...uploads.inProgress, ...rows.filter(row => !isFinishedFileTask(row.task.status))],
+      completed: [...uploads.completed, ...rows.filter(row => isFinishedFileTask(row.task.status))],
     }
   })
   const visibleTasks = computed(() => filterType.value === 'in_progress' ? tasks.value.inProgress : tasks.value.completed)
@@ -87,5 +101,5 @@ export function useUploadList() {
     },
   )
 
-  return { store, filterType, types, listItemsRef, visibleTasks, chooseFilterType, getLabel }
+  return { store, filterType, types, listItemsRef, visibleTasks, chooseFilterType, getLabel, removeFileTask }
 }

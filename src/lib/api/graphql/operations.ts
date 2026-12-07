@@ -1238,6 +1238,14 @@ export interface GqlOperations {
       paths: Array<string>
     }
   }
+  deleteFileTasksGQL: {
+    result: {
+      deleteFileTasks?: boolean
+    }
+    variables: {
+      ids: Array<string>
+    }
+  }
   deleteMediaItemsGQL: {
     result: {
       deleteMediaItems: {

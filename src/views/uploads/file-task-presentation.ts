@@ -12,7 +12,9 @@ export const FILE_TASK_ACTIONS = {
   EXTRACT_ZIP: 'file_task_extract_zip',
 } as const
 
-export type FileTaskKind = keyof typeof FILE_TASK_ACTIONS
+export function isFinishedFileTask(status: string) {
+  return status === 'DONE' || status === 'ERROR'
+}
 
 export function fileTaskDisplayName(path: string) {
   const name = getFileName(path)

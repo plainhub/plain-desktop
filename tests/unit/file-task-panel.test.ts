@@ -10,6 +10,8 @@ vi.mock('@/stores/main', () => ({ useMainStore: () => main }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ uploads: [] }) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetchOp: mocks.fetch }))
+vi.mock('@/lib/api/mutation', () => ({ deleteFileTasksGQL: 'deleteFileTasks' }))
+vi.mock('@/hooks/show-action-error', () => ({ showActionError: vi.fn() }))
 vi.mock('@/lib/api/query', () => ({ fileTasksGQL: 'fileTasks' }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: { subscribe: mocks.subscribe } }))
 vi.mock('@/lib/upload/upload-queue', () => ({ addUploadTask: vi.fn() }))
@@ -44,5 +46,34 @@ it('shows file tasks alongside uploads only in the active task panel', async () 
   } finally {
     scope.stop()
     uploadBatches.clear()
+  }
+})
+
+it('removes only the selected finished record after success, without another query', async () => {
+  vi.clearAllMocks()
+  const scope = effectScope()
+  const first = { id: 'first', type: 'MOVE', status: 'DONE', error: '', completedPaths: [] }
+  const second = { ...first, id: 'second' }
+  mocks.fetch.mockResolvedValue({ data: { fileTasks: [first, second] } })
+  main.quick = 'upload'
+  const { visibleTasks, chooseFilterType, removeFileTask } = scope.run(useUploadList)!
+  try {
+    chooseFilterType('completed')
+    await nextTick()
+    expect(visibleTasks.value.map(row => row.id)).toEqual(['first', 'second'])
+    mocks.fetch.mockResolvedValueOnce({ data: { deleteFileTasks: false } })
+    await removeFileTask('first')
+    expect(visibleTasks.value.map(row => row.id)).toEqual(['first', 'second'])
+    mocks.fetch.mockResolvedValueOnce({ data: { deleteFileTasks: true } })
+    await removeFileTask('first')
+    expect(visibleTasks.value.map(row => row.id)).toEqual(['second'])
+    expect(mocks.fetch.mock.calls).toEqual([
+      ['fileTasksGQL', 'fileTasks', { offset: 0, limit: 100 }],
+      ['deleteFileTasksGQL', 'deleteFileTasks', { ids: ['first'] }],
+      ['deleteFileTasksGQL', 'deleteFileTasks', { ids: ['first'] }],
+    ])
+  } finally {
+    scope.stop()
+    main.quick = ''
   }
 })

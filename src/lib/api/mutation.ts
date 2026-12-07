@@ -813,6 +813,12 @@ export const restoreFilesGQL = `
   }
 `
 
+export const deleteFileTasksGQL = `
+  mutation deleteFileTasks($ids: [ID!]!) {
+    deleteFileTasks(ids: $ids)
+  }
+`
+
 export const deleteFilesGQL = `
   mutation deleteFiles($paths: [String!]!) {
     deleteFiles(paths: $paths) { status error completedPaths }

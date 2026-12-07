@@ -18,7 +18,7 @@
       <VirtualList ref="listItemsRef" class="list-items" :data-key="'id'" :data-sources="visibleTasks" :estimate-size="80">
         <template #item="{ item }">
           <UploadBatchTaskItem v-if="item.kind === 'upload_batch'" :key="item.id" :batch-id="item.batchId" />
-          <FileTaskRow v-else :task="item.task" />
+          <FileTaskRow v-else :task="item.task" :remove-task="removeFileTask" />
         </template>
       </VirtualList>
 
@@ -37,7 +37,7 @@ import UploadBatchTaskItem from '@/components/UploadBatchTaskItem.vue'
 import FileTaskRow from './FileTaskRow.vue'
 import { useUploadList } from './upload-list'
 
-const { store, filterType, types, listItemsRef, visibleTasks, chooseFilterType, getLabel } = useUploadList()
+const { store, filterType, types, listItemsRef, visibleTasks, chooseFilterType, getLabel, removeFileTask } = useUploadList()
 </script>
 
 <style scoped lang="scss">
