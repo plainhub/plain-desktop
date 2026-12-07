@@ -222,7 +222,7 @@ export const useCopyPaste = (items: Ref<IFile[]>, isCut: Ref<boolean>, selectedF
       if (!selection.length) return
       const type = isCut.value ? 'MOVE' : 'COPY'
       const variables: GqlVariablesType<'createFileTaskGQL'> = {
-        type, title: type,
+        type,
         ops: selection.map(file => ({ src: file.path, dst: joinPath(dir, file.name), overwrite: false })),
       }
       const result: { data: GqlResultType<'createFileTaskGQL'> } | undefined = await mutate(variables)

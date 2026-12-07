@@ -1001,7 +1001,6 @@ export interface GqlOperations {
     }
     variables: {
       type: 'COPY' | 'MOVE'
-      title: string
       ops: Array<Input_FileTaskOpInput>
     }
   }

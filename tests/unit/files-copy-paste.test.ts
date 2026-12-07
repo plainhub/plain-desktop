@@ -37,7 +37,7 @@ it.each([false, true])('submits the whole selection once and waits for %s comple
     const [document, variables] = vi.mocked(gqlFetch).mock.calls[0]!
     expect(document).toContain('createFileTask')
     expect(document).toMatch(/waitForCompletion:\s*true/)
-    expect(variables).toEqual({ type: move ? 'MOVE' : 'COPY', title: move ? 'MOVE' : 'COPY', ops: sources.map(file => ({ src: file.path, dst: '/destination/' + file.name, overwrite: false })) })
+    expect(variables).toEqual({ type: move ? 'MOVE' : 'COPY', ops: sources.map(file => ({ src: file.path, dst: '/destination/' + file.name, overwrite: false })) })
     expect(f.view.loading.value).toBe(true)
     expect(f.selection.value).toHaveLength(2)
     expect(f.refreshFiles).not.toHaveBeenCalled()

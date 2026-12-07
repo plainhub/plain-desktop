@@ -230,8 +230,8 @@ export const copyFileToDirectoryGQL = `
 `
 
 export const createFileTaskGQL = `
-  mutation createFileTask($type: FileTaskType!, $title: String!, $ops: [FileTaskOpInput!]!) {
-    createFileTask(type: $type, title: $title, ops: $ops, waitForCompletion: true) {
+  mutation createFileTask($type: FileTaskType!, $ops: [FileTaskOpInput!]!) {
+    createFileTask(type: $type, ops: $ops, waitForCompletion: true) {
       status
       error
     }
