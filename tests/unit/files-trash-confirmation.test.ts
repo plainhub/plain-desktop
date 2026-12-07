@@ -28,7 +28,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('@/lib/api/query', () => ({ trashedFilesGQL: 'list' }))
 vi.mock('@/lib/api/mutation', () => ({
-  deleteTrashedFilesGQL: 'purge', restoreFilesGQL: 'restore', requestAccessGQL: 'requestAccess',
+  deleteFilesGQL: 'purge', restoreFilesGQL: 'restore', requestAccessGQL: 'requestAccess',
   initMutation: () => ({ loading: ref(false), mutate: state.requestAccess }),
 }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: async (operation: string, parameters: unknown) => {
@@ -75,8 +75,8 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', { getItem: () => null })
   vi.stubGlobal('window', { getSelection: () => null, addEventListener: vi.fn(), removeEventListener: vi.fn() })
   state.rows = ['a', 'b'].map(key => ({ path: `/disk/.plain-trash/files/f-123-${key}.txt`, name: `${key}.txt`, size: 12, updatedAt: '2026-11-22T00:00:00Z', isDir: false }))
-  state.restore.mockReset().mockResolvedValue({ data: { restoreFiles: { affectedCount: 1 } } })
-  state.purge.mockReset().mockResolvedValue({ data: { deleteTrashedFiles: { affectedCount: 1 } } })
+  state.restore.mockReset().mockResolvedValue({ data: { restoreFiles: { status: "DONE", completedPaths: [] } } })
+  state.purge.mockReset().mockResolvedValue({ data: { deleteFiles: { status: "DONE", completedPaths: [] } } })
   state.preview.mockClear()
   state.requestAccess.mockReset().mockResolvedValue({ data: { requestAccess: true } })
   state.error = ''
@@ -194,7 +194,7 @@ it('allows disjoint restore and delete requests without unlocking each other or 
     await flush()
     expect(disabled('delete')).toEqual([true, false])
     expect(showActionError).toHaveBeenCalledOnce()
-    restoring.resolve({ data: { restoreFiles: { affectedCount: 1 } } })
+    restoring.resolve({ data: { restoreFiles: { status: "DONE", completedPaths: [] } } })
     await flush()
     expect(disabled('restore')).toEqual([false, false])
   } finally { view.unmount() }
@@ -218,7 +218,7 @@ it('confirms and submits only the available paths in a mixed bulk selection', as
     expect(element('data-popup', true).props.count).toBe(1)
     fire(element('data-popup', true), 'onConfirm', {})
     expect(state.purge).toHaveBeenCalledExactlyOnceWith({ paths: [state.rows[1]!.path] })
-    restoring.resolve({ data: { restoreFiles: { affectedCount: 1 } } })
+    restoring.resolve({ data: { restoreFiles: { status: "DONE", completedPaths: [] } } })
     await flush()
   } finally { view.unmount() }
 })

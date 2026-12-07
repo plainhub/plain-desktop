@@ -74,6 +74,8 @@ export default {
   x_items: '{count} mục | {count} mục',
   export_notes: 'Xuất ghi chú',
   in_progress: 'Đang tiến hành',
+  file_task_create_zip: 'Tạo ZIP',
+  file_task_extract_zip: 'Giải nén ZIP',
   completed: 'Đã hoàn thành',
   types: 'Loại',
   save_to_notes: 'Lưu vào ghi chú',
@@ -148,7 +150,7 @@ export default {
   header_actions: {
     language: 'Thay đổi ngôn ngữ',
     theme: 'Thay đổi chủ đề',
-    uploads: 'Nhiệm vụ',
+    uploads: 'Tác vụ tệp',
     audios: 'Âm thanh',
     logout: 'Đăng xuất',
     notifications: 'Thông báo',

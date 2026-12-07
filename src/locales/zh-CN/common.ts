@@ -99,6 +99,8 @@ export default {
   x_items: '{count} 项目 | {count} 项目',
   export_notes: '导出笔记',
   in_progress: '进行中',
+  file_task_create_zip: '打包 ZIP',
+  file_task_extract_zip: '解压 ZIP',
   completed: '已完成',
   types: '类型',
   save_to_notes: '保存到笔记',
@@ -190,7 +192,7 @@ export default {
   header_actions: {
     language: '更改语言',
     theme: '更改主题',
-    uploads: '上传列表',
+    uploads: '文件任务',
     audios: '音频',
     logout: '退出登录',
     notifications: '通知',

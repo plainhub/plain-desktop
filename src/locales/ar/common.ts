@@ -95,6 +95,8 @@ export default {
   x_items: 'عدد العناصر: {count}',
   export_notes: 'تصدير الملاحظات',
   in_progress: 'قيد التنفيذ',
+  file_task_create_zip: 'إنشاء ZIP',
+  file_task_extract_zip: 'فك ضغط ZIP',
   completed: 'مكتمل',
   types: 'الأنواع',
   save_to_notes: 'حفظ في الملاحظات',
@@ -196,7 +198,7 @@ export default {
   header_actions: {
     language: 'تغيير اللغة',
     theme: 'تغيير المظهر',
-    uploads: 'الملفات المرفوعة',
+    uploads: 'مهام الملفات',
     audios: 'الصوتيات',
     logout: 'تسجيل الخروج',
     notifications: 'الإشعارات',

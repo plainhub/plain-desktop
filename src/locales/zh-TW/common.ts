@@ -75,6 +75,8 @@ export default {
   x_items: '{count} 個項目',
   export_notes: '匯出筆記',
   in_progress: '進行中',
+  file_task_create_zip: '打包 ZIP',
+  file_task_extract_zip: '解壓 ZIP',
   completed: '已完成',
   types: '類型',
   save_to_notes: '儲存到筆記',
@@ -151,7 +153,7 @@ export default {
   header_actions: {
     language: '更改語言',
     theme: '更改主題',
-    uploads: '任務',
+    uploads: '檔案任務',
     audios: '音訊',
     logout: '登出',
     notifications: '通知',

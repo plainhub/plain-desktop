@@ -41,7 +41,9 @@ export function useDocsActions(
   onDeleteError(refreshItems)
 
   async function deleteItem(item: IDoc): Promise<boolean> {
-    if (!await deleteFiles({ paths: [item.path] })) return false
+    const task = (await deleteFiles({ paths: [item.path] }))?.data.deleteFiles
+    if (task?.status === 'ERROR') showActionError(new Error(task.error))
+    if (!task?.completedPaths.includes(item.path)) return false
     arrayRemove(items.value, (it) => it.id === item.id)
     return true
   }

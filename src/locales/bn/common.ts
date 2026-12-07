@@ -74,6 +74,8 @@ export default {
   x_items: '{count} আইটেম | {count} আইটেমগুলি',
   export_notes: 'নোটস নির্যাতন',
   in_progress: 'অগ্রগতি হচ্ছে',
+  file_task_create_zip: 'ZIP তৈরি করুন',
+  file_task_extract_zip: 'ZIP খুলুন',
   completed: 'সম্পন্ন',
   types: 'ধরণ',
   save_to_notes: 'নোটসে সংরক্ষণ করুন',
@@ -151,7 +153,7 @@ export default {
   header_actions: {
     language: 'ভাষা পরিবর্তন করুন',
     theme: 'থিম পরিবর্তন করুন',
-    uploads: 'কার্যসমূহ',
+    uploads: 'ফাইলের কাজ',
     audios: 'অডিও',
     logout: 'লগআউট',
     notifications: 'বিজ্ঞপ্তি',

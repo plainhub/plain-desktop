@@ -7,9 +7,8 @@ import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { getRemoteClientId } from '@/lib/device/client-id'
 import { isLocalMode } from '@/lib/device/local-mode'
 import type { NativeTarget } from '@/lib/api/native-client'
-import { onUnmounted, ref, shallowRef, type Ref } from 'vue'
-import { createFileTaskGQL, createDirGQL, initMutation, renameFileGQL } from '@/lib/api/mutation'
-import type { GqlResultType, GqlVariablesType } from '@/lib/api/graphql/operations'
+import { computed, onUnmounted, ref, shallowRef, type Ref } from 'vue'
+import { copyFilesGQL, moveFilesGQL, createDirGQL, initMutation, renameFileGQL } from '@/lib/api/mutation'
 import { canView, enrichFile, isAudio, isImage, isVideo, type IFile } from '@/lib/file'
 import { initQuery, favoriteFoldersGQL } from '@/lib/api/query'
 import { useI18n } from 'vue-i18n'
@@ -201,7 +200,9 @@ export const useView = (sources: Ref<ISource[]>, ivView: (sources: ISource[], i:
 }
 
 export const useCopyPaste = (items: Ref<IFile[]>, isCut: Ref<boolean>, selectedFiles: Ref<IFile[]>, refetchFiles: () => void) => {
-  const { mutate, loading } = initMutation({ document: createFileTaskGQL }, showActionError)
+  const copyTask = initMutation({ document: copyFilesGQL }, showActionError)
+  const moveTask = initMutation({ document: moveFilesGQL }, showActionError)
+  const loading = computed(() => copyTask.loading.value || moveTask.loading.value)
   const { t } = useI18n()
 
   return {
@@ -220,16 +221,16 @@ export const useCopyPaste = (items: Ref<IFile[]>, isCut: Ref<boolean>, selectedF
     async paste(dir: string) {
       const selection = selectedFiles.value
       if (!selection.length) return
-      const type = isCut.value ? 'MOVE' : 'COPY'
-      const variables: GqlVariablesType<'createFileTaskGQL'> = {
-        type,
-        ops: selection.map(file => ({ src: file.path, dst: joinPath(dir, file.name), overwrite: false })),
-      }
-      const result: { data: GqlResultType<'createFileTaskGQL'> } | undefined = await mutate(variables)
-      if (result?.data.createFileTask.status === 'ERROR') {
-        toast(t(result.data.createFileTask.error))
-      } else if (result && selectedFiles.value === selection) {
-        selectedFiles.value = []
+      const variables = { src: selection.map(file => file.path), dst: dir }
+      const task = isCut.value
+        ? (await moveTask.mutate(variables))?.data.moveFiles
+        : (await copyTask.mutate(variables))?.data.copyFiles
+      if (task) {
+        if (task.status === 'ERROR') toast(t(task.error))
+        if (selectedFiles.value === selection) {
+          const completed = new Set(task.completedPaths)
+          selectedFiles.value = selection.filter(file => !completed.has(file.path))
+        }
       }
       refetchFiles()
     },

@@ -44,8 +44,6 @@ export type Input_DownloadInput = { resources: Input_ResourceDownloadInput; chat
 
 export type Input_FileIndexVolumeInput = { indexMode: 'UNCONFIGURED' | 'DISABLED' | 'ALLOWLIST' | 'BLOCKLIST'; includedDirs: Array<string>; excludedDirs: Array<string> }
 
-export type Input_FileTaskOpInput = { src: string; dst: string; overwrite: boolean }
-
 export type Input_ImageEditorProjectInput = { stateB64: string; thumbnail?: string | null; canvasWidth: number; canvasHeight: number }
 
 export type Input_NoteInput = { title: string; content: string }
@@ -911,6 +909,19 @@ export interface GqlOperations {
     }
     variables: undefined
   }
+  copyFilesGQL: {
+    result: {
+      copyFiles: {
+        status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
+        error: string
+        completedPaths: Array<string>
+      }
+    }
+    variables: {
+      src: Array<string>
+      dst: string
+    }
+  }
   copyFileToDirectoryGQL: {
     result: {
       copyFileToDirectory: string
@@ -990,18 +1001,6 @@ export interface GqlOperations {
     variables: {
       url: string
       fetchContent: boolean
-    }
-  }
-  createFileTaskGQL: {
-    result: {
-      createFileTask: {
-        status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
-        error: string
-      }
-    }
-    variables: {
-      type: 'COPY' | 'MOVE'
-      ops: Array<Input_FileTaskOpInput>
     }
   }
   createNoteGQL: {
@@ -1230,7 +1229,9 @@ export interface GqlOperations {
   deleteFilesGQL: {
     result: {
       deleteFiles: {
-        affectedCount: number
+        status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
+        error: string
+        completedPaths: Array<string>
       }
     }
     variables: {
@@ -1303,16 +1304,6 @@ export interface GqlOperations {
     }
     variables: {
       id: string
-    }
-  }
-  deleteTrashedFilesGQL: {
-    result: {
-      deleteTrashedFiles: {
-        affectedCount: number
-      }
-    }
-    variables: {
-      paths: Array<string>
     }
   }
   deviceInfoGQL: {
@@ -1712,6 +1703,21 @@ export interface GqlOperations {
       limit: number
       query: string
       sortBy: 'UPDATED_AT_ASC' | 'UPDATED_AT_DESC' | 'SIZE_ASC' | 'SIZE_DESC' | 'NAME_ASC' | 'NAME_DESC'
+    }
+  }
+  fileTasksGQL: {
+    result: {
+      fileTasks: Array<{
+        id: string
+        type: 'COPY' | 'MOVE' | 'TRASH' | 'DELETE' | 'RESTORE' | 'CREATE_ZIP' | 'EXTRACT_ZIP'
+        status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
+        error: string
+        completedPaths: Array<string>
+      }>
+    }
+    variables: {
+      offset: number
+      limit: number
     }
   }
   formatDiskGQL: {
@@ -2158,6 +2164,19 @@ export interface GqlOperations {
       }>
     }
     variables: undefined
+  }
+  moveFilesGQL: {
+    result: {
+      moveFiles: {
+        status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
+        error: string
+        completedPaths: Array<string>
+      }
+    }
+    variables: {
+      src: Array<string>
+      dst: string
+    }
   }
   moveMediaItemsGQL: {
     result: {
@@ -2710,7 +2729,9 @@ export interface GqlOperations {
   restoreFilesGQL: {
     result: {
       restoreFiles: {
-        affectedCount: number
+        status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
+        error: string
+        completedPaths: Array<string>
       }
     }
     variables: {
@@ -3186,7 +3207,9 @@ export interface GqlOperations {
   trashFilesGQL: {
     result: {
       trashFiles: {
-        affectedCount: number
+        status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
+        error: string
+        completedPaths: Array<string>
       }
     }
     variables: {

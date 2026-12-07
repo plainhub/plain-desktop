@@ -31,7 +31,7 @@ export function useFilesTrash(opts: UseFilesTrashOptions) {
     } finally {
       if (options?.bulk) bulkTrashing.value = false
     }
-    if (result?.data?.trashFiles?.affectedCount === files.length) {
+    if (result?.data?.trashFiles?.status === 'DONE' && result.data.trashFiles.completedPaths.length === files.length) {
       collapsingIds.value = [...collapsingIds.value, ...ids]
       trashingIds.value = trashingIds.value.filter((id) => !ids.includes(id))
       setTimeout(() => {

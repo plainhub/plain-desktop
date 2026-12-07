@@ -10,8 +10,8 @@
       <!-- Quick Actions Section -->
       <div v-if="isTablet && props.loggedIn" class="dropdown-section">
         <div class="dropdown-section-title">{{ t('quick_actions') }}</div>
-        <div v-if="hasTasks || store.quick === 'upload'" class="dropdown-item" :class="{ selected: store.quick === 'upload' }" @click="toggleQuick('upload')">
-          <i-material-symbols:format-list-numbered-rounded />
+        <div class="dropdown-item" :class="{ selected: store.quick === 'upload' }" @click="toggleQuick('upload')">
+          <i-lucide:layout-list />
           {{ t('header_actions.uploads') }}
         </div>
         <div class="dropdown-item" :class="{ selected: store.quick === 'audio' }" @click="toggleQuick('audio')">
@@ -64,7 +64,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, inject } from 'vue'
+import { ref, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMainStore } from '@/stores/main'
 import { useTempStore } from '@/stores/temp'
@@ -86,10 +86,6 @@ const { t } = useI18n()
 
 const isTablet = inject('isTablet')
 const isTauri = __IS_TAURI__
-const hasTasks = computed(() => {
-  return tempStore.uploads.length > 0
-})
-
 const { locale, availableLocales, handleLocaleSwitch } = useLocaleSwitch()
 
 function toggleQuick(name: string) {

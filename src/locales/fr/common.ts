@@ -74,6 +74,8 @@ export default {
   x_items: '{count} article | {count} articles',
   export_notes: 'Exporter les notes',
   in_progress: 'En cours',
+  file_task_create_zip: 'Créer un ZIP',
+  file_task_extract_zip: 'Extraire le ZIP',
   completed: 'Terminé',
   types: 'Types',
   save_to_notes: 'Enregistrer dans les notes',
@@ -151,7 +153,7 @@ export default {
   header_actions: {
     language: 'Changer de langue',
     theme: 'Changer de thème',
-    uploads: 'Tâches',
+    uploads: 'Tâches de fichiers',
     audios: 'Audio',
     logout: 'Se déconnecter',
     notifications: 'Notifications',

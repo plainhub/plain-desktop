@@ -74,6 +74,8 @@ export default {
   x_items: '{count} アイテム | {count} アイテム',
   export_notes: 'ノートをエクスポート',
   in_progress: '進行中',
+  file_task_create_zip: 'ZIP を作成',
+  file_task_extract_zip: 'ZIP を展開',
   completed: '完了',
   types: 'タイプ',
   save_to_notes: 'ノートに保存',
@@ -149,7 +151,7 @@ export default {
   header_actions: {
     language: '言語を変更',
     theme: 'テーマを変更',
-    uploads: 'タスク',
+    uploads: 'ファイルタスク',
     audios: 'オーディオ',
     logout: 'ログアウト',
     notifications: '通知',

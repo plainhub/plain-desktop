@@ -17,7 +17,15 @@
       </div>
       <VirtualList ref="listItemsRef" class="list-items" :data-key="'id'" :data-sources="visibleTasks" :estimate-size="80">
         <template #item="{ item }">
-          <UploadBatchTaskItem :key="item.id" :batch-id="item.batchId" />
+          <UploadBatchTaskItem v-if="item.kind === 'upload_batch'" :key="item.id" :batch-id="item.batchId" />
+          <div v-else class="file-task-row">
+            <i-lucide:layout-list />
+            <div class="file-task-description">
+              <div>{{ taskLabel(item.task) }}</div>
+              <div v-if="item.task.error" class="file-task-error">{{ item.task.error }}</div>
+            </div>
+            <span>{{ taskStatus(item.task) }}</span>
+          </div>
         </template>
       </VirtualList>
 
@@ -35,7 +43,7 @@ import VirtualList from '@/components/virtualscroll'
 import UploadBatchTaskItem from '@/components/UploadBatchTaskItem.vue'
 import { useUploadList } from './upload-list'
 
-const { store, filterType, types, listItemsRef, visibleTasks, chooseFilterType, getLabel } = useUploadList()
+const { store, filterType, types, listItemsRef, visibleTasks, chooseFilterType, getLabel, taskLabel, taskStatus } = useUploadList()
 </script>
 
 <style scoped lang="scss">
@@ -58,6 +66,23 @@ const { store, filterType, types, listItemsRef, visibleTasks, chooseFilterType, 
   overflow-x: hidden;
   flex: 1;
   min-height: 0;
+}
+
+.file-task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.file-task-description {
+  flex: 1;
+  min-width: 0;
+}
+
+.file-task-error {
+  color: var(--md-sys-color-error);
+  overflow-wrap: anywhere;
 }
 
 .empty-content {

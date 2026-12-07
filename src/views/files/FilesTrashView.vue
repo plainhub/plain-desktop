@@ -36,7 +36,7 @@ import { AccessErrorCode } from '@/lib/api/access-error-code'
 import { GqlError } from '@/lib/api/gql-error'
 import { gqlFetch } from '@/lib/api/gql-client'
 import { trashedFilesGQL } from '@/lib/api/query'
-import { restoreFilesGQL, deleteTrashedFilesGQL } from '@/lib/api/mutation'
+import { restoreFilesGQL, deleteFilesGQL } from '@/lib/api/mutation'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { useListConfirmation } from '@/hooks/list'
 import { useListError } from '@/hooks/list-error'
@@ -114,8 +114,10 @@ async function apply(paths: string[], purge: boolean) {
   if (!canSubmit(paths)) return
   for (const path of paths) busyPaths.add(path)
   try {
-    const response = await gqlFetch(purge ? deleteTrashedFilesGQL : restoreFilesGQL, { paths }, { dedupe: false })
+    const response = await gqlFetch(purge ? deleteFilesGQL : restoreFilesGQL, { paths }, { dedupe: false })
     if (response.errors?.length) throw GqlError.fromGraphql(response.errors[0])
+    const task = purge ? response.data?.deleteFiles : response.data?.restoreFiles
+    if (task?.status === 'ERROR') throw new Error(task.error)
   } catch (error) { showActionError(error) }
   finally {
     for (const path of paths) busyPaths.delete(path)

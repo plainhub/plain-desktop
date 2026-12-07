@@ -16,7 +16,7 @@ afterEach(() => { vi.clearAllTimers(); vi.useRealTimers() })
 
 it('sends all selected paths once and removes rows after successful completion', async () => {
   const view = fixture()
-  view.mutate.mockResolvedValue({ data: { trashFiles: { affectedCount: 2 } } })
+  view.mutate.mockResolvedValue({ data: { trashFiles: { status: 'DONE', completedPaths: files.map(file => file.path) } } })
   await view.startTrash(files, { bulk: true })
   expect(view.mutate).toHaveBeenCalledExactlyOnceWith({ paths: ['/files/one', '/files/two'] })
   expect(view.onDeleted).not.toHaveBeenCalled()
@@ -52,13 +52,13 @@ it('refreshes after a transport failure whose physical effects are unknown', asy
 it('keeps the bulk move busy when a separate row move finishes first', async () => {
   const view = fixture()
   let finishBulk!: (result: unknown) => void
-  view.mutate.mockResolvedValueOnce({ data: { trashFiles: { affectedCount: 1 } } })
+  view.mutate.mockResolvedValueOnce({ data: { trashFiles: { status: 'DONE', completedPaths: [files[0].path] } } })
     .mockReturnValueOnce(new Promise(resolve => { finishBulk = resolve }))
   const single = view.startTrash([files[0]])
   const bulk = view.startTrash([files[1]], { bulk: true })
   await single
   expect(view.bulkTrashing.value).toBe(true)
-  finishBulk({ data: { trashFiles: { affectedCount: 1 } } })
+  finishBulk({ data: { trashFiles: { status: 'DONE', completedPaths: [files[1].path] } } })
   await bulk
   expect(view.bulkTrashing.value).toBe(false)
 })

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Capability } from '../../src/lib/data'
 
-vi.mock('~icons/material-symbols/format-list-numbered-rounded', () => ({ default: {} }))
+vi.mock('~icons/lucide/layout-list', () => ({ default: {} }))
 vi.mock('~icons/material-symbols/queue-music-rounded', () => ({ default: {} }))
 vi.mock('~icons/material-symbols/notifications-outline-rounded', () => ({ default: {} }))
 vi.mock('~icons/material-symbols/content-paste', () => ({ default: {} }))

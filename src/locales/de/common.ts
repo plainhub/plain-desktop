@@ -74,6 +74,8 @@ export default {
   x_items: '{count} Artikel | {count} Artikel',
   export_notes: 'Notizen exportieren',
   in_progress: 'In Bearbeitung',
+  file_task_create_zip: 'ZIP erstellen',
+  file_task_extract_zip: 'ZIP entpacken',
   completed: 'Abgeschlossen',
   types: 'Typen',
   save_to_notes: 'In Notizen speichern',
@@ -151,7 +153,7 @@ export default {
   header_actions: {
     language: 'Sprache ändern',
     theme: 'Thema ändern',
-    uploads: 'Aufgaben',
+    uploads: 'Dateiaufgaben',
     audios: 'Audio',
     logout: 'Abmelden',
     notifications: 'Benachrichtigungen',

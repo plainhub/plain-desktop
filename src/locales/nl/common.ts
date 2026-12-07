@@ -74,6 +74,8 @@ export default {
   x_items: '{count} artikel | {count} artikelen',
   export_notes: 'Notities exporteren',
   in_progress: 'Bezig...',
+  file_task_create_zip: 'ZIP maken',
+  file_task_extract_zip: 'ZIP uitpakken',
   completed: 'Voltooid',
   types: 'Typen',
   save_to_notes: 'Opslaan in notities',
@@ -148,7 +150,7 @@ export default {
   header_actions: {
     language: 'Taal wijzigen',
     theme: 'Thema wijzigen',
-    uploads: 'Taken',
+    uploads: 'Bestandstaken',
     audios: 'Audio',
     logout: 'Uitloggen',
     notifications: 'Meldingen',

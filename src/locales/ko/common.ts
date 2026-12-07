@@ -74,6 +74,8 @@ export default {
   x_items: '{count} 항목 | {count} 항목',
   export_notes: '노트 내보내기',
   in_progress: '진행 중',
+  file_task_create_zip: 'ZIP 만들기',
+  file_task_extract_zip: 'ZIP 풀기',
   completed: '완료됨',
   types: '유형',
   save_to_notes: '노트에 저장',
@@ -149,7 +151,7 @@ export default {
   header_actions: {
     language: '언어 변경',
     theme: '테마 변경',
-    uploads: '작업',
+    uploads: '파일 작업',
     audios: '오디오',
     logout: '로그아웃',
     notifications: '알림',

@@ -21,7 +21,7 @@ it('deletes the confirmed lightbox file directly without stacking a dialog', asy
   const current = ref<ISource>({ path: item.path, name: item.name, data: item, type: DataType.DOC, src: '', size: 1, durationMs: 0 })
   const listener = vi.fn()
   const { deleteFile } = useLightboxFileActions(current, vi.fn(), false, ref(false))
-  vi.mocked(gqlFetch).mockResolvedValueOnce({ data: { deleteFiles: { affectedCount: 1 } } })
+  vi.mocked(gqlFetch).mockResolvedValueOnce({ data: { deleteFiles: { status: 'DONE', completedPaths: [item.path] } } })
   emitter.on('file_deleted', listener)
   try {
     const pending = deleteFile()

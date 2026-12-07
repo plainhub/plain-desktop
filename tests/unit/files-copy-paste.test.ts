@@ -35,13 +35,12 @@ it.each([false, true])('submits the whole selection once and waits for %s comple
   try {
     expect(gqlFetch).toHaveBeenCalledTimes(1)
     const [document, variables] = vi.mocked(gqlFetch).mock.calls[0]!
-    expect(document).toContain('createFileTask')
-    expect(document).toMatch(/waitForCompletion:\s*true/)
-    expect(variables).toEqual({ type: move ? 'MOVE' : 'COPY', ops: sources.map(file => ({ src: file.path, dst: '/destination/' + file.name, overwrite: false })) })
+    expect(document).toContain(move ? 'moveFiles' : 'copyFiles')
+    expect(variables).toEqual({ src: sources.map(file => file.path), dst: '/destination' })
     expect(f.view.loading.value).toBe(true)
     expect(f.selection.value).toHaveLength(2)
     expect(f.refreshFiles).not.toHaveBeenCalled()
-  } finally { finish({ data: { createFileTask: { status: 'DONE', error: '' } } }); await completed }
+  } finally { finish({ data: { [move ? 'moveFiles' : 'copyFiles']: { status: 'DONE', error: '', completedPaths: sources.map(file => file.path) } } }); await completed }
   expect(f.selection.value).toEqual([])
   expect(f.items.value.map(file => file.id)).toEqual(['neighbor'])
   expect(f.view.loading.value).toBe(false)
@@ -51,7 +50,7 @@ it.each([false, true])('submits the whole selection once and waits for %s comple
 it.each(['task', 'graphql', 'transport'])('retains the selection and refreshes actual state on %s failure', async mode => {
   const f = fixture(true)
   if (mode === 'transport') vi.mocked(gqlFetch).mockRejectedValue(new Error('connection lost'))
-  else vi.mocked(gqlFetch).mockResolvedValue(mode === 'task' ? { data: { createFileTask: { status: 'ERROR', error: 'write refused' } } } : { errors: [{ message: 'missing source' }] })
+  else vi.mocked(gqlFetch).mockResolvedValue(mode === 'task' ? { data: { moveFiles: { status: 'ERROR', error: 'write refused', completedPaths: [] } } } : { errors: [{ message: 'missing source' }] })
   await f.view.paste('/destination')
   expect(f.selection.value.map(file => file.id)).toEqual(['one', 'two'])
   expect(f.items.value.map(file => file.id)).toEqual(['neighbor'])
@@ -65,7 +64,7 @@ it('leaves a newer clipboard selection intact when an earlier paste completes', 
   vi.mocked(gqlFetch).mockImplementation(() => new Promise(resolve => { finish = resolve }))
   const completed = f.view.paste('/destination')
   f.view.copy(['neighbor'])
-  finish({ data: { createFileTask: { status: 'DONE', error: '' } } })
+  finish({ data: { copyFiles: { status: 'DONE', error: '', completedPaths: sources.map(file => file.path) } } })
   await completed
   expect(f.selection.value.map(file => file.id)).toEqual(['neighbor'])
 })
@@ -114,7 +113,7 @@ it('creates and pastes directly under a drive root without an extra separator', 
   create.createPath.value = 'D:\\'
   expect(create.createVariables('Reports')).toEqual({ path: 'D:\\Reports' })
   const f = fixture()
-  vi.mocked(gqlFetch).mockResolvedValue({ data: { createFileTask: { status: 'DONE' } } })
+  vi.mocked(gqlFetch).mockResolvedValue({ data: { copyFiles: { status: 'DONE', completedPaths: sources.map(file => file.path) } } })
   await f.view.paste('D:\\')
-  expect(vi.mocked(gqlFetch).mock.calls[0][1]).toMatchObject({ ops: [{ dst: 'D:\\one' }, { dst: 'D:\\two' }] })
+  expect(vi.mocked(gqlFetch).mock.calls[0][1]).toMatchObject({ src: sources.map(file => file.path), dst: 'D:\\' })
 })

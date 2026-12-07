@@ -74,6 +74,8 @@ export default {
   x_items: '{count} öğe | {count} öğe',
   export_notes: 'Notları dışa aktar',
   in_progress: 'Devam ediyor',
+  file_task_create_zip: 'ZIP oluştur',
+  file_task_extract_zip: 'ZIP dosyasını aç',
   completed: 'Tamamlandı',
   types: 'Türler',
   save_to_notes: 'Notlara kaydet',
@@ -148,7 +150,7 @@ export default {
   header_actions: {
     language: 'Dili değiştir',
     theme: 'Temayı değiştir',
-    uploads: 'Görevler',
+    uploads: 'Dosya görevleri',
     audios: 'Sesler',
     logout: 'Çıkış yap',
     notifications: 'Bildirimler',

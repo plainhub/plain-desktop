@@ -74,6 +74,8 @@ export default {
   x_items: '{count} आइटम | {count} आइटम्स',
   export_notes: 'नोट्स एक्सपोर्ट करें',
   in_progress: 'प्रगति में',
+  file_task_create_zip: 'ZIP बनाएं',
+  file_task_extract_zip: 'ZIP खोलें',
   completed: 'पूरा हुआ',
   types: 'टाइप्स',
   save_to_notes: 'नोट्स में सेव करें',
@@ -149,7 +151,7 @@ export default {
   header_actions: {
     language: 'भाषा बदले',
     theme: 'थीम बदले ',
-    uploads: 'टास्क',
+    uploads: 'फ़ाइल के काम',
     audios: 'ऑडियो',
     logout: 'लॉगआउट',
     notifications: 'नोटिफिकेशन्स',

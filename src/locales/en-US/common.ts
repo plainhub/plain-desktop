@@ -99,6 +99,8 @@ export default {
   x_items: '{count} item | {count} items',
   export_notes: 'Export notes',
   in_progress: 'In progress',
+  file_task_create_zip: 'Create ZIP',
+  file_task_extract_zip: 'Extract ZIP',
   completed: 'Completed',
   types: 'Types',
   save_to_notes: 'Save to notes',
@@ -200,7 +202,7 @@ export default {
   header_actions: {
     language: 'Change language',
     theme: 'Change theme',
-    uploads: 'Uploads',
+    uploads: 'File tasks',
     audios: 'Audio',
     logout: 'Logout',
     notifications: 'Notifications',

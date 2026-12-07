@@ -74,6 +74,8 @@ export default {
   x_items: '{count} предмет | {count} предметов',
   export_notes: 'Экспорт заметок',
   in_progress: 'В процессе',
+  file_task_create_zip: 'Создать ZIP',
+  file_task_extract_zip: 'Распаковать ZIP',
   completed: 'Завершено',
   types: 'Типы',
   save_to_notes: 'Сохранить в заметки',
@@ -149,7 +151,7 @@ export default {
   header_actions: {
     language: 'Изменить язык',
     theme: 'Изменить тему',
-    uploads: 'Задачи',
+    uploads: 'Файловые задачи',
     audios: 'Аудио',
     logout: 'Выйти',
     notifications: 'Уведомления',

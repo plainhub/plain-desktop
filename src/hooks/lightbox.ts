@@ -582,7 +582,8 @@ export function useLightboxFileActions(
       return deleteItem(type, item)
     }
     const result = await deleteFiles({ paths: [path] })
-    if (!result?.data?.deleteFiles?.affectedCount) return false
+    if (result?.data.deleteFiles.status === 'ERROR') showActionError(new Error(result.data.deleteFiles.error))
+    if (!result?.data?.deleteFiles?.completedPaths.includes(path)) return false
     emitter.emit('file_deleted', { item })
     return true
   }

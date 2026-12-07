@@ -74,6 +74,8 @@ export default {
   x_items: '{count} உருப்படி | {count} உருப்படிகள்',
   export_notes: 'குறிப்புகளை ஏற்றுமதி செய்ய',
   in_progress: 'செயலாக்கப்படுகின்றது',
+  file_task_create_zip: 'ZIP உருவாக்கு',
+  file_task_extract_zip: 'ZIP பிரித்தெடு',
   completed: 'முடிந்தது',
   types: 'வகைகள்',
   save_to_notes: 'குறிப்புகளுக்கு சேமி',
@@ -150,7 +152,7 @@ export default {
   header_actions: {
     language: 'மொழி மாற்று',
     theme: 'தீம் மாற்று',
-    uploads: 'பணிகள்',
+    uploads: 'கோப்புப் பணிகள்',
     audios: 'ஆடியோ',
     logout: 'வெளியேறு',
     notifications: 'அறிவிப்புகள்',

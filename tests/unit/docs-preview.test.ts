@@ -182,7 +182,7 @@ it('deletes only the selected path after the Docs row confirms and keeps the row
   const other = { ...item, id: 'keep', path: '/fixtures/keep.pdf' }
   const items = ref([item, other])
   const { deleteItem } = useDocsActions(items, ref(null), vi.fn())
-  deleteFiles.mockResolvedValueOnce(undefined).mockResolvedValueOnce({ data: { deleteFiles: { affectedCount: 1 } } })
+  deleteFiles.mockResolvedValueOnce(undefined).mockResolvedValueOnce({ data: { deleteFiles: { status: "DONE", completedPaths: [item.path] } } })
   expect(await deleteItem(item)).toBe(false)
   expect(items.value).toEqual([item, other])
   expect(await deleteItem(item)).toBe(true)

@@ -229,12 +229,15 @@ export const copyFileToDirectoryGQL = `
   }
 `
 
-export const createFileTaskGQL = `
-  mutation createFileTask($type: FileTaskType!, $ops: [FileTaskOpInput!]!) {
-    createFileTask(type: $type, ops: $ops, waitForCompletion: true) {
-      status
-      error
-    }
+export const copyFilesGQL = `
+  mutation copyFiles($src: [String!]!, $dst: String!) {
+    copyFiles(src: $src, dst: $dst) { status error completedPaths }
+  }
+`
+
+export const moveFilesGQL = `
+  mutation moveFiles($src: [String!]!, $dst: String!) {
+    moveFiles(src: $src, dst: $dst) { status error completedPaths }
   }
 `
 
@@ -800,25 +803,19 @@ export const deleteBookmarkGroupGQL = `
 
 export const trashFilesGQL = `
   mutation trashFiles($paths: [String!]!) {
-    trashFiles(paths: $paths) { affectedCount }
+    trashFiles(paths: $paths) { status error completedPaths }
   }
 `
 
 export const restoreFilesGQL = `
   mutation restoreFiles($paths: [String!]!) {
-    restoreFiles(paths: $paths) { affectedCount }
+    restoreFiles(paths: $paths) { status error completedPaths }
   }
-`
-
-export const deleteTrashedFilesGQL = `
-  mutation deleteTrashedFiles($paths: [String!]!) { deleteTrashedFiles(paths: $paths) { affectedCount } }
 `
 
 export const deleteFilesGQL = `
   mutation deleteFiles($paths: [String!]!) {
-    deleteFiles(paths: $paths) {
-      affectedCount
-    }
+    deleteFiles(paths: $paths) { status error completedPaths }
   }
 `
 
