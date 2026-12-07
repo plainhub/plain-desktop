@@ -85,7 +85,7 @@ function mountMediaPage(dataType: MediaPageOptions['dataType'], routePath: strin
     pending[request]({ data })
     await vi.advanceTimersByTimeAsync(0)
   }
-  return { app, active, page, first, second, doFetch, push, respond, pending }
+  return { app, active, page, first, second, items, doFetch, push, respond, pending }
 }
 
 const mediaRoutes = [
@@ -172,7 +172,28 @@ it('removes only the affected selection on a targeted media deletion', async () 
   } finally { app.unmount() }
 })
 
-it('retains the selection on reconnect and ignores a reply from before deactivation', async () => {
+it('loads videos once without waiting for or reacting to subscription attachment', async () => {
+  const { app, first, second, items, respond, pending, push } = mountMediaPage(DataType.VIDEO, 'videos')
+  try {
+    await vi.advanceTimersByTimeAsync(0)
+    expect(pending).toHaveLength(1)
+    for (let i = 0; i < 2; i++) {
+      state.attached.forEach((onAttached) => onAttached())
+      await vi.advanceTimersByTimeAsync(0)
+      expect(pending).toHaveLength(1)
+    }
+    await respond(0, [first])
+    expect(items.value).toEqual([first])
+
+    push()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(pending).toHaveLength(2)
+    await respond(1, [second])
+    expect(items.value).toEqual([second])
+  } finally { app.unmount() }
+})
+
+it('ignores a reply from before deactivation and retains the selection on return', async () => {
   const { app, active, page, first, second, pending, push, respond } = mountMediaPage(DataType.IMAGE, 'images')
   try {
     await respond(0, [first, second])
@@ -181,17 +202,11 @@ it('retains the selection on reconnect and ignores a reply from before deactivat
     await vi.advanceTimersByTimeAsync(2000)
     expect(pending).toHaveLength(2)
     active.value = false
-    await nextTick()
-    state.attached.forEach((resnapshot) => resnapshot())
-    expect(pending).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(0)
     active.value = true
     await nextTick()
     await respond(2, [second, first])
     await respond(1, [])
-    expect(page.getQuery()).toBe('ids:second')
-    state.attached.forEach((resnapshot) => resnapshot())
-    expect(pending).toHaveLength(4)
-    await respond(3, [second, first])
     expect(page.getQuery()).toBe('ids:second')
   } finally { app.unmount() }
 })

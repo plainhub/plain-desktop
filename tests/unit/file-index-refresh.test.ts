@@ -64,7 +64,7 @@ it.each([
   expect(content(view.root).includes('retry')).toBe(visible && !!error)
 })
 
-it('queries configuration on mount changes, reconnect and returning Home without media-driven refresh', async () => {
+it('queries configuration on mount changes and returning Home, not on reconnect or media changes', async () => {
   vi.useFakeTimers()
   state.fetch.mockResolvedValue({ data: {
     fileIndexVolumes: [], fileIndexDefaults: { excludedDirs: [], excludedNames: [], excludedProfileDirs: [], mediaExcludedDirSuffixes: [] },
@@ -91,7 +91,7 @@ it('queries configuration on mount changes, reconnect and returning Home without
   expect(state.fetch).toHaveBeenCalledTimes(2)
   for (const listener of state.attached) listener()
   await flush()
-  expect(state.fetch).toHaveBeenCalledTimes(3)
+  expect(state.fetch).toHaveBeenCalledTimes(2)
   mediaChanged()
   visible.value = false
   await flush()
@@ -99,10 +99,10 @@ it('queries configuration on mount changes, reconnect and returning Home without
   for (const listener of state.attached) listener()
   mediaChanged()
   await vi.advanceTimersByTimeAsync(12000)
-  expect(state.fetch).toHaveBeenCalledTimes(3)
+  expect(state.fetch).toHaveBeenCalledTimes(2)
   visible.value = true
   await flush()
-  expect(state.fetch).toHaveBeenCalledTimes(4)
+  expect(state.fetch).toHaveBeenCalledTimes(3)
   view.unmount()
   unmount = undefined
   expect(state.attached.size).toBe(0)

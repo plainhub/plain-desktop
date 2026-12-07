@@ -56,3 +56,40 @@ it('refreshes the view once when Core restores subscriptions on the same handle'
   expect(sent).toHaveLength(2)
   client.stop()
 })
+
+it('delivers only business data to listeners, including after reconnect', async () => {
+  vi.useFakeTimers()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const sent: { id: string }[] = []
+  let callbacks!: NonNullable<typeof mock.callbacks>
+  const client = new SubscriptionClient(value => {
+    callbacks = value
+    return { send: message => sent.push(message as { id: string }), close: vi.fn() }
+  }, () => true)
+  const changes = vi.fn()
+  client.setOperations([{ field: 'mediaUpdated', document: 'subscription { mediaUpdated { types } }', access: [] }])
+  client.subscribe('mediaUpdated', changes)
+  const ready = () => callbacks.message({
+    id: sent.at(-1)!.id, type: 'next', payload: { extensions: { subscriptionReady: true } },
+  })
+  try {
+    client.start()
+    callbacks.opened()
+    ready()
+    expect(changes).not.toHaveBeenCalled()
+    callbacks.message({ id: sent.at(-1)!.id, type: 'next', payload: { data: { mediaUpdated: { types: ['VIDEO'] } } } })
+    expect(changes).toHaveBeenCalledExactlyOnceWith({ types: ['VIDEO'] })
+    callbacks.dropped(new Error('disconnected'))
+    await vi.advanceTimersByTimeAsync(1000)
+    callbacks.opened()
+    ready()
+    expect(changes).toHaveBeenCalledOnce()
+    callbacks.message({ id: sent.at(-1)!.id, type: 'next', payload: { data: { mediaUpdated: { types: ['AUDIO'] } } } })
+    expect(changes).toHaveBeenCalledTimes(2)
+    expect(changes).toHaveBeenLastCalledWith({ types: ['AUDIO'] })
+  } finally {
+    client.stop()
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  }
+})

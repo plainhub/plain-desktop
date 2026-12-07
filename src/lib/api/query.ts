@@ -1,6 +1,5 @@
 import { AccessErrorCode } from '@/lib/api/access-error-code'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
-import { graphqlSubscriptions } from './subscription-client'
 import { ref, watch, nextTick, getCurrentInstance, onActivated, onDeactivated, onUnmounted, type Ref } from 'vue'
 import { GqlError } from './gql-error'
 import { gqlFetch } from './gql-client'
@@ -75,17 +74,14 @@ export interface QueryResponseContext {
 export function initQuery<TResult = any>(params: InitQueryParams<TResult>) {
   const loading = ref(false)
   const result = ref<TResult>()
-  let snapshotVersion = 0
 
   async function execute(vars?: Record<string, any>, fresh = false) {
     if (params.enabled && !params.enabled()) return
-    const version = snapshotVersion
     loading.value = true
     try {
       const v = vars ?? resolveVars(params.variables)
       const document = typeof params.document === 'function' ? params.document() : params.document
       const r = await gqlFetch<TResult>(document, v, { fresh })
-      if (version !== snapshotVersion) return
       if (r.errors?.length) {
         params.handle(r.data, r.errors[0].message)
       } else {
@@ -93,10 +89,10 @@ export function initQuery<TResult = any>(params: InitQueryParams<TResult>) {
         params.handle(r.data, '')
       }
     } catch (e: any) {
-      if (version !== snapshotVersion || (e instanceof GqlError && e.canceled)) return
+      if (e instanceof GqlError && e.canceled) return
       params.handle(undefined as any, getErrorMessage(e))
     } finally {
-      if (version === snapshotVersion) loading.value = false
+      loading.value = false
     }
   }
 
@@ -130,11 +126,6 @@ export function initQuery<TResult = any>(params: InitQueryParams<TResult>) {
     })
   }
 
-  if (inst) {
-    const resnapshot = () => { if (active) { snapshotVersion++; void execute(undefined, true) } }
-    const stopSubscription = graphqlSubscriptions.onAttached(resnapshot)
-    onUnmounted(stopSubscription)
-  }
   return { loading, result, refetch: execute }
 }
 
@@ -146,8 +137,6 @@ export function initLazyQuery<TResult = any>(params: InitQueryParams<TResult>) {
   let activeRegularRequests = 0
   let activeLatestRequest: number | undefined
   let snapshotVersion = 0
-  let active = true
-  let previous: { variables?: Record<string, any>; options: QueryFetchOptions } | undefined
   function invalidateSnapshot() {
     snapshotVersion++
     activeRegularRequests = 0
@@ -156,17 +145,13 @@ export function initLazyQuery<TResult = any>(params: InitQueryParams<TResult>) {
   }
   const instance = getCurrentInstance()
   if (instance) {
-    onActivated(() => { active = true })
-    onDeactivated(() => { active = false; invalidateSnapshot() })
-    const resnapshot = () => { if (active && previous) void doFetch(previous.variables, { ...previous.options, latest: true, force: true }) }
-    const stopSubscription = graphqlSubscriptions.onAttached(resnapshot)
-    onUnmounted(() => { invalidateSnapshot(); stopSubscription() })
+    onDeactivated(invalidateSnapshot)
+    onUnmounted(invalidateSnapshot)
   }
 
   async function doFetch(vars?: Record<string, any>, options: QueryFetchOptions = {}) {
     if (options.force) invalidateSnapshot()
     const version = snapshotVersion
-    previous = { variables: vars, options }
     const requestId = ++requestSequence
     const latestRequestId = options.latest ? ++latestSequence : undefined
     const resolved = vars ?? resolveVars(params.variables)
