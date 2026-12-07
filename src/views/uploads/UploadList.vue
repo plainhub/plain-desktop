@@ -18,7 +18,7 @@
       <VirtualList ref="listItemsRef" class="list-items" :data-key="'id'" :data-sources="visibleTasks" :estimate-size="80">
         <template #item="{ item }">
           <UploadBatchTaskItem v-if="item.kind === 'upload_batch'" :key="item.id" :batch-id="item.batchId" />
-          <FileTaskRow v-else :task="item.task" :remove-task="removeFileTask" />
+          <FileTaskRow v-else :task="item.task" :volumes="storageVolumes" :remove-task="removeFileTask" />
         </template>
       </VirtualList>
 
@@ -32,12 +32,14 @@
 </template>
 
 <script setup lang="ts">
+import { useVolumes } from '@/hooks/files'
 import VirtualList from '@/components/virtualscroll'
 import UploadBatchTaskItem from '@/components/UploadBatchTaskItem.vue'
 import FileTaskRow from './FileTaskRow.vue'
 import { useUploadList } from './upload-list'
 
 const { store, filterType, types, listItemsRef, visibleTasks, chooseFilterType, getLabel, removeFileTask } = useUploadList()
+const { storageVolumes } = useVolumes(false)
 </script>
 
 <style scoped lang="scss">

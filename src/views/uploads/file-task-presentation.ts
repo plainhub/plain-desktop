@@ -1,4 +1,5 @@
-import { getDirFromPath, getFileName } from '@/lib/file-path'
+import { directoryPathKey, getDirFromPath, getFileName } from '@/lib/file-path'
+import type { Volume } from '@/lib/interfaces'
 
 const TRASH_FILE = /^[fd]_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})_(.+)$/i
 
@@ -21,18 +22,17 @@ export function fileTaskDisplayName(path: string) {
   return name.match(TRASH_FILE)?.[2] || name || path
 }
 
-export function fileTaskLocation(path: string) {
-  const parts = path.split(/[/\\]/)
-  if (parts.includes('.plain-trash')) return ''
-  return getFileName(getDirFromPath(path))
+export function fileTaskLocation(path: string, volumes: readonly Pick<Volume, 'mountPoint'>[]) {
+  if (!volumes.length || path.split(/[/\\]/).includes('.plain-trash')) return ''
+  const parent = getDirFromPath(path)
+  const parentKey = directoryPathKey(parent)
+  return volumes.some(volume => volume.mountPoint && directoryPathKey(volume.mountPoint) === parentKey) ? '' : getFileName(parent)
 }
 
-export function fileTaskSummary(paths: string[]) {
+export function fileTaskSummary(paths: string[], volumes: readonly Pick<Volume, 'mountPoint'>[]) {
   const names = paths.map(fileTaskDisplayName)
   return {
-    title: names[0] ?? '',
-    location: paths.length === 1 ? fileTaskLocation(paths[0]) : '',
-    more: names.slice(1, 4),
-    hiddenCount: Math.max(0, names.length - 4),
+    title: names.join(', '),
+    location: paths.length === 1 ? fileTaskLocation(paths[0], volumes) : '',
   }
 }

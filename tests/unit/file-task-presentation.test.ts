@@ -15,10 +15,12 @@ clientTemplate(VIconButton, 'src/components/base/VIconButton.vue')
 clientTemplate(VCircularProgress, 'src/components/base/VCircularProgress.vue')
 afterEach(() => vi.unstubAllGlobals())
 
+const volumes = [{ mountPoint: '/storage/emulated/0' }, { mountPoint: '/data' }]
+
 function mountRow(task: Record<string, unknown>, removeTask = vi.fn().mockResolvedValue(undefined)) {
   vi.stubGlobal('document', new EventTarget())
   vi.stubGlobal('window', Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 600 }))
-  return renderView(FileTaskRow, { task, removeTask }, { VCircularProgress }, element => {
+  return renderView(FileTaskRow, { task, removeTask, volumes }, { VCircularProgress }, element => {
     Object.assign(element, { getBoundingClientRect: () => ({ width: 100, top: 16, right: 100, bottom: 48 }), scrollHeight: 32, offsetHeight: 32, clientHeight: 32 })
   })
 }
@@ -26,18 +28,24 @@ function mountRow(task: Record<string, unknown>, removeTask = vi.fn().mockResolv
 it('uses the restored file name instead of the trash storage name', () => {
   const path = '/data/.plain-trash/data/2026/12/f_019b1f40-5600-7000-8000-000000000001_vacation.jpg'
   expect(fileTaskDisplayName(path)).toBe('vacation.jpg')
-  expect(fileTaskLocation(path)).toBe('')
+  expect(fileTaskLocation(path, volumes)).toBe('')
 })
 
 it('keeps an ordinary file name and its parent folder', () => {
   expect(fileTaskDisplayName('/Pictures/vacation.jpg')).toBe('vacation.jpg')
-  expect(fileTaskLocation('/Pictures/vacation.jpg')).toBe('Pictures')
-  expect(fileTaskSummary(['/Pictures/vacation.jpg'])).toEqual({
+  expect(fileTaskLocation('/Pictures/vacation.jpg', volumes)).toBe('Pictures')
+  expect(fileTaskSummary(['/Pictures/vacation.jpg'], volumes)).toEqual({
     title: 'vacation.jpg',
     location: 'Pictures',
-    more: [],
-    hiddenCount: 0,
   })
+})
+
+it('identifies roots by the volume mount point, not by the directory name', () => {
+  expect(fileTaskLocation('/storage/emulated/0/example.mp4', volumes)).toBe('')
+  expect(fileTaskLocation('/data/example.mp4', volumes)).toBe('')
+  expect(fileTaskLocation('/storage/emulated/0/Download/example.mp4', volumes)).toBe('Download')
+  expect(fileTaskLocation('/storage/emulated/0/Download/0/example.mp4', volumes)).toBe('0')
+  expect(fileTaskLocation('/storage/emulated/0/example.mp4', [])).toBe('')
 })
 
 it('shows the restored file name and uses × instead of a completed badge', async () => {
@@ -76,25 +84,36 @@ it('keeps the full file name in the shared plain title for visual ellipsis and h
   }
 })
 
-it('lists a few additional names and counts the rest', () => {
-  const paths = ['/a/one.txt', '/a/two.txt', '/a/three.txt', '/a/four.txt', '/a/five.txt', '/a/six.txt']
-  expect(fileTaskSummary(paths)).toEqual({
-    title: 'one.txt',
-    location: '',
-    more: ['two.txt', 'three.txt', 'four.txt'],
-    hiddenCount: 2,
-  })
+it('joins every completed file name with comma-space in one title', () => {
+  const completedPaths = ['/a/root.xml', '/a/ui.xml', '/a/boot.img', '/a/notes.txt', '/a/final.txt']
+  const view = mountRow({ id: 'task', type: 'TRASH', status: 'DONE', error: '', completedPaths })
+  try {
+    const title = nodes(view.root).find(node => node.props.class === 'title')
+    expect(content(title!)).toBe('root.xml, ui.xml, boot.img, notes.txt, final.txt')
+    expect(title?.props.title).toBe(content(title!))
+    const subtitle = nodes(view.root).find(node => node.props.class === 'subtitle')
+    expect(content(subtitle!)).toBe('move_to_trash · x_items:5')
+    expect(nodes(subtitle!).some(node => node.tag === 'br')).toBe(false)
+  } finally {
+    view.unmount()
+  }
 })
 
-it('opens and closes the complete task JSON using the leading icon', async () => {
-  const task = { id: 'fixture-task', type: 'RESTORE', status: 'DONE', error: '', completedPaths: ['/Movies/example.mp4'] }
+it('omits the Android storage root and opens task JSON from the subtitle', async () => {
+  const task = { id: 'fixture-task', type: 'TRASH', status: 'DONE', error: '', completedPaths: ['/storage/emulated/0/example.mp4'] }
   const view = mountRow(task)
   try {
     const rawNode = () => nodes(view.portal).find(node => node.tag === 'pre' && node.props.class === 'view-raw')
     expect(rawNode()).toBeUndefined()
-    const trigger = nodes(view.root).find(node => node.tag === 'button' && node.props['aria-label'] === 'session_management.view_raw')
-    expect(trigger).toBeDefined()
-    click(trigger!.parent!)
+    const row = nodes(view.root).find(node => node.tag === 'li')!
+    expect(row.children.some(node => node.props.class === 'start')).toBe(false)
+    const subtitle = row.children.find(node => node.props.class === 'body')?.children.find(node => node.props.class === 'subtitle')
+    expect(subtitle).toBeDefined()
+    expect(content(subtitle!)).toBe('move_to_trash')
+    expect(nodes(subtitle!).some(node => node.tag === 'button')).toBe(false)
+    const trigger = nodes(subtitle!).find(node => node.props['aria-haspopup'] === 'dialog')!
+    expect(trigger.props.style).toBeUndefined()
+    click(trigger.children[0])
     await flush()
     expect(JSON.parse(content(rawNode()!))).toEqual(task)
     fire(rawNode()!, 'onKeydown', { key: 'Escape', stopPropagation() {} })
@@ -109,6 +128,7 @@ it.each([['RUNNING', 'running', false], ['ERROR', 'FAILED', true]])('keeps the %
   const view = mountRow({ id: 'task', type: 'MOVE', status, error: status === 'ERROR' ? 'fixture failure' : '', completedPaths: [] })
   try {
     expect(content(view.root)).toContain(label)
+    expect(content(view.root)).not.toContain('session_management.view_raw')
     expect(nodes(view.root).some(node => node.tag === 'button' && node.props['aria-label'] === 'remove')).toBe(canRemove)
   } finally {
     view.unmount()
