@@ -31,10 +31,10 @@ vi.mock('@/lib/api/mutation', () => ({
   deleteFilesGQL: 'purge', restoreFilesGQL: 'restore', requestAccessGQL: 'requestAccess',
   initMutation: () => ({ loading: ref(false), mutate: state.requestAccess }),
 }))
-vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: async (operation: string, parameters: unknown) => {
+vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: async (operation: string, parameters: unknown, ...options: unknown[]) => {
   if (operation === 'restore') return state.restore(parameters)
   if (operation === 'purge') return state.purge(parameters)
-  if (operation === 'list') state.list(parameters)
+  if (operation === 'list') state.list(parameters, ...options)
   if (operation === 'list' && state.error) return { errors: [{ message: state.error, extensions: { code: state.error } }] }
   return { data: { trashedFiles: state.rows } }
 } }))
@@ -117,7 +117,7 @@ it('ignores media index updates but refreshes after trash content changes', asyn
   const view = mountTrash()
   try {
     await flush()
-    expect(state.list).toHaveBeenCalledTimes(1)
+    expect(state.list).toHaveBeenCalledExactlyOnceWith({ offset: 0, limit: 200 })
 
     state.mediaUpdated({ types: ['VIDEO', 'IMAGE'] })
     state.mediaUpdated({ types: ['VIDEO', 'IMAGE'] })

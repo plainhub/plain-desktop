@@ -90,7 +90,7 @@ async function refresh() {
   try {
     const rows: TrashItem[] = []
     while (request === version) {
-      const response = await gqlFetch<{ trashedFiles: TrashItem[] }>(trashedFilesGQL, { offset: rows.length, limit: 200 }, { fresh: true })
+      const response = await gqlFetch<{ trashedFiles: TrashItem[] }>(trashedFilesGQL, { offset: rows.length, limit: 200 })
       if (response.errors?.length) throw GqlError.fromGraphql(response.errors[0])
       const page = response.data!.trashedFiles
       rows.push(...page)

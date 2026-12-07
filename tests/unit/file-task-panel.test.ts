@@ -30,6 +30,7 @@ it('shows file tasks alongside uploads only in the active task panel', async () 
     expect(visibleTasks.value.map(row => row.kind)).toEqual(['upload_batch', 'file_task'])
     chooseFilterType('completed')
     expect(visibleTasks.value.map(row => row.id)).toEqual(['restored'])
+    expect(mocks.fetch).toHaveBeenCalledExactlyOnceWith('fileTasksGQL', 'fileTasks', { offset: 0, limit: 100 })
     expect(mocks.subscribe).toHaveBeenCalledWith('contentChanged', expect.any(Function))
     const refresh = mocks.subscribe.mock.calls[0][1]
     mocks.fetch.mockResolvedValue({ data: { fileTasks: [{ ...running, status: 'ERROR', error: 'fixture' }, completed] } })

@@ -63,6 +63,30 @@ describe('GraphQL request ownership', () => {
     expect(await first).toEqual(await second)
   })
 
+  it('shares pending restore refreshes but re-queries after they settle', async () => {
+    vi.stubGlobal('__IS_TAURI__', false)
+    target.native = false
+    const tasks = deferred<Awaited<ReturnType<typeof httpRequest>>>()
+    const trash = deferred<Awaited<ReturnType<typeof httpRequest>>>()
+    vi.mocked(httpRequest).mockReturnValueOnce(tasks.promise).mockReturnValueOnce(trash.promise)
+    const refresh = () => Promise.all([
+      gqlFetch('query { fileTasks(offset:0,limit:100) { id } }'),
+      gqlFetch('query { trashedFiles(offset:0,limit:200) { path } }'),
+    ])
+    const first = refresh()
+    const repeated = refresh()
+    expect(httpRequest).toHaveBeenCalledTimes(2)
+    tasks.resolve(response({ fileTasks: [{ id: 'restored' }] }))
+    trash.resolve(response({ trashedFiles: [] }))
+    expect(await repeated).toEqual(await first)
+
+    vi.mocked(httpRequest).mockResolvedValueOnce(response({ fileTasks: [] }))
+      .mockResolvedValueOnce(response({ trashedFiles: [{ path: '/new' }] }))
+    const later = await refresh()
+    expect(httpRequest).toHaveBeenCalledTimes(4)
+    expect(later[1].data).toEqual({ trashedFiles: [{ path: '/new' }] })
+  })
+
   it('does not reuse an old-device request or deliver its response', async () => {
     const reply = deferred<any>()
     vi.mocked(nativeGraphql).mockReturnValueOnce(reply.promise)

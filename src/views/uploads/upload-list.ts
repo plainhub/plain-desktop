@@ -34,7 +34,7 @@ export function useUploadList() {
     const refresh = async () => {
       const current = ++version
       try {
-        const result = await gqlFetchOp('fileTasksGQL', fileTasksGQL, { offset: 0, limit: 100 }, { fresh: true })
+        const result = await gqlFetchOp('fileTasksGQL', fileTasksGQL, { offset: 0, limit: 100 })
         if (active && current === version) fileTasks.value = result.data?.fileTasks ?? []
       } catch {
         if (active && current === version) fileTasks.value = []
