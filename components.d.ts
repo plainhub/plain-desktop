@@ -130,6 +130,7 @@ declare module 'vue' {
     FilesSidebar: typeof import('./src/views/files/FilesSidebar.vue')['default']
     FilesTrashView: typeof import('./src/views/files/FilesTrashView.vue')['default']
     FilesView: typeof import('./src/views/files/FilesView.vue')['default']
+    FileTaskRow: typeof import('./src/views/uploads/FileTaskRow.vue')['default']
     FileThumb: typeof import('./src/components/files/FileThumb.vue')['default']
     FileTrashActions: typeof import('./src/views/files/FileTrashActions.vue')['default']
     FormatDiskConfirm: typeof import('./src/components/storage/FormatDiskConfirm.vue')['default']

@@ -57,16 +57,6 @@ export function useUploadList() {
   const completedCount = computed(() => tasks.value.completed.length)
   const totalCount = computed(() => tasks.value.inProgress.length + tasks.value.completed.length)
 
-  const labels: Record<FileTask['type'], string> = {
-    COPY: 'copy', MOVE: 'move_to_folder', TRASH: 'move_to_trash', DELETE: 'delete', RESTORE: 'restore',
-    CREATE_ZIP: 'file_task_create_zip', EXTRACT_ZIP: 'file_task_extract_zip',
-  }
-  const statusLabels: Record<FileTask['status'], string> = {
-    QUEUED: 'pending', RUNNING: 'running', DONE: 'completed', ERROR: 'FAILED',
-  }
-  const taskLabel = (task: FileTask) => t(labels[task.type])
-  const taskStatus = (task: FileTask) => t(statusLabels[task.status])
-
   function getLabel(type: string) {
     return t(type) + (type === 'completed' ? ` (${completedCount.value})` : ` (${totalCount.value - completedCount.value})`)
   }
@@ -97,5 +87,5 @@ export function useUploadList() {
     },
   )
 
-  return { store, filterType, types, listItemsRef, visibleTasks, chooseFilterType, getLabel, taskLabel, taskStatus }
+  return { store, filterType, types, listItemsRef, visibleTasks, chooseFilterType, getLabel }
 }
