@@ -24,7 +24,9 @@ vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: state.fetch, GqlError: class 
 vi.mock('@/components/toaster', () => ({ default: state.toast }))
 vi.mock('@/components/modal', () => ({ openModal: state.modal }))
 vi.mock('@/components/EditValueModal.vue', () => ({ default: {} }))
-vi.mock('@/components/BucketThumb.vue', () => ({ default: { render: () => h('img') } }))
+vi.mock('@/components/BucketThumb.vue', () => ({
+  default: { render(this: { $slots: { fallback?: () => ReturnType<typeof h>[] } }) { return h('img', this.$slots.fallback?.()) } },
+}))
 import BucketFilter from '@/components/BucketFilter.vue'
 import VDropdown from '@/components/base/VDropdown.vue'
 import VIconButton from '@/components/base/VIconButton.vue'
@@ -53,6 +55,12 @@ function mountBuckets(type: string, selected: string) {
 it.each(['IMAGE', 'VIDEO', 'AUDIO'])('uses XS covers for %s sidebar folders', type => {
   const view = mountBuckets(type, '')
   expect(nodes(view.root).find(node => node.tag === 'img')?.props.size).toBe('XS')
+})
+
+it.each(['IMAGE', 'VIDEO', 'AUDIO'])('only overrides the fallback folder icon for the audio sidebar (%s)', type => {
+  const view = mountBuckets(type, '')
+  const outline = nodes(view.root).find(node => node.tag === 'i-material-symbols:folder-outline-rounded')
+  expect(Boolean(outline)).toBe(type === 'AUDIO')
 })
 
 async function openRename(type = 'IMAGE', selected = '431') {

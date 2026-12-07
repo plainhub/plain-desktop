@@ -51,18 +51,18 @@ it('requests a thumbnail once it enters view and releases unmounted thumbnails',
   first.view.unmount()
 })
 
-it('keeps pending folder covers, removes failures, and retries new versions', async () => {
+it.each([false, true])('keeps and retries folder covers before showing the fallback (custom: %s)', async custom => {
   vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} })
   clientTemplate(MediaThumbnail, 'src/components/media/MediaThumbnail.vue')
   clientTemplate(BucketThumb, 'src/components/BucketThumb.vue')
   const items = ref(['photo.jpg', 'clip.mp4', 'track.mp3', 'second.jpg', 'unused.jpg'].map(path => ({ path, updatedAt: '1', thumbHash: null })))
-  const view = renderView({ setup: () => () => h(BucketThumb, { items: items.value, size: 'XS' }) })
+  const view = renderView({ setup: () => () => h(BucketThumb, { items: items.value, size: 'XS' }, custom ? { fallback: () => h('i-material-symbols:folder-outline-rounded') } : undefined) })
   const images = () => nodes(view.root).filter(node => node.tag === 'img')
-  const folder = () => nodes(view.root).some(node => node.tag === 'i-material-symbols:folder-rounded')
+  const folder = () => nodes(view.root).find(node => node.tag.startsWith('i-material-symbols:folder'))?.tag
   const grid = () => view.root.children[0]!.props.class
   try {
     expect(images()).toHaveLength(4)
-    expect(folder()).toBe(false)
+    expect(folder()).toBeUndefined()
     expect(grid()).toContain('count-4')
 
     fire(images()[0]!, 'onError', undefined)
@@ -72,7 +72,7 @@ it('keeps pending folder covers, removes failures, and retries new versions', as
     expect(images()[0]!.parent!.props.class).toContain('wide')
     fire(images()[1]!, 'onLoad', undefined)
     await flush()
-    expect(folder()).toBe(false)
+    expect(folder()).toBeUndefined()
     expect(images()).toHaveLength(3)
 
     items.value = items.value.map(item => ({ ...item, updatedAt: '2' }))
@@ -83,7 +83,7 @@ it('keeps pending folder covers, removes failures, and retries new versions', as
     for (const image of images()) fire(image, 'onError', undefined)
     await flush()
     expect(images()).toHaveLength(0)
-    expect(folder()).toBe(true)
+    expect(folder()).toBe(custom ? 'i-material-symbols:folder-outline-rounded' : 'i-material-symbols:folder-rounded')
     expect(grid()).toContain('count-0')
   } finally {
     view.unmount()

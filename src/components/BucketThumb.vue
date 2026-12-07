@@ -5,7 +5,9 @@
       :class="{ wide: visibleCovers.length === 3 && index === 0 }"
       :src="cover.src" :thumb-hash="cover.thumbHash" @error="onCoverError(cover.src)"
     />
-    <i-material-symbols:folder-rounded v-if="!visibleCovers.length" />
+    <slot v-if="!visibleCovers.length" name="fallback">
+      <i-material-symbols:folder-rounded />
+    </slot>
   </span>
 </template>
 
