@@ -3,8 +3,8 @@
     <v-checkbox touch-target="wrapper" :checked="allChecked" :indeterminate="!allChecked && checked" @change="toggleAllChecked" />
     <div class="title">{{ selectedIds.length ? $t('x_selected', { count: selectedIds.length }) : $t('trash') }}</div>
     <template v-if="selectedIds.length">
-      <v-icon-button v-tooltip="$t('restore')" :aria-label="$t('restore')" :disabled="busy" @click="apply(selectedIds, false)"><i-material-symbols:restore-from-trash-outline-rounded /></v-icon-button>
-      <v-icon-button id="files-trash-bulk" v-tooltip="$t('delete')" :aria-label="$t('delete')" :disabled="busy" @click="confirm(selectedIds, 'files-trash-bulk', true)"><i-material-symbols:delete-forever-outline-rounded /></v-icon-button>
+      <v-icon-button v-tooltip="$t('restore')" :aria-label="$t('restore')" :disabled="!availableSelection.length" @click="apply(availableSelection, false)"><i-material-symbols:restore-from-trash-outline-rounded /></v-icon-button>
+      <v-icon-button id="files-trash-bulk" v-tooltip="$t('delete')" :aria-label="$t('delete')" :disabled="!availableSelection.length" @click="confirm(availableSelection, 'files-trash-bulk', true)"><i-material-symbols:delete-forever-outline-rounded /></v-icon-button>
     </template>
   </div>
   <div class="scroller-wrapper">
@@ -15,7 +15,7 @@
           :item="item" :index="index" :is-phone="compact" :list="list"
         >
           <template #actions>
-            <FileTrashActions :busy="busy" @restore="apply([item.path], false)" @delete="confirm([item.path], $event)" />
+            <FileTrashActions :busy="busyPaths.has(item.path)" @restore="apply([item.path], false)" @delete="confirm([item.path], $event)" />
           </template>
         </FilePreviewListItem>
       </div>
@@ -23,13 +23,13 @@
     </div>
   </div>
   <delete-confirm-popup
-    :model-value="pending !== null" :anchor="pending?.anchor ?? ''" :count="pending?.paths.length ?? 0" :loading="busy"
+    :model-value="pending !== null" :anchor="pending?.anchor ?? ''" :count="pending?.paths.length ?? 0"
     @update:model-value="!$event && close()" @confirm="purgeConfirmed" />
 </template>
 
 <script setup lang="ts">
 import { useCompactLayout } from '@/hooks/panel-layout'
-import { computed, onActivated, onDeactivated, ref } from 'vue'
+import { computed, onActivated, onDeactivated, reactive, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
 import { AccessErrorCode } from '@/lib/api/access-error-code'
@@ -56,22 +56,31 @@ const items = ref<(IFile & Pick<TrashItem, 'childCount'>)[]>([])
 const { listError, setListError } = useListError(items)
 const list = useFilePreviewList(items, true)
 const { selectedIds, selectedIdSet, checked, allChecked, toggleAllChecked, clearSelection } = list.selection
+const busyPaths = reactive(new Set<string>())
+const availableSelection = computed(() => selectedIds.value.filter((path) => !busyPaths.has(path)))
 const paths = computed(() => new Set(items.value.map((item) => item.path)))
 const { pending, open, close } = useListConfirmation<{ paths: string[]; anchor: string; bulk: boolean }>((target) =>
-  target.paths.every((path) => paths.value.has(path))
-  && (!target.bulk || (target.paths.length === selectedIds.value.length && target.paths.every((path) => selectedIdSet.value.has(path)))),
+  target.paths.every((path) => paths.value.has(path) && !busyPaths.has(path))
+  && (!target.bulk || (target.paths.length === availableSelection.value.length && target.paths.every((path) => selectedIdSet.value.has(path)))),
 )
-const busy = ref(false)
 const loading = ref(true)
 let version = 0
 let release: (() => void)[] = []
 
+function canSubmit(paths: string[]) {
+  return paths.length > 0 && paths.every((path) => !busyPaths.has(path))
+}
+
 function confirm(paths: string[], anchor: string, bulk = false) {
+  if (!canSubmit(paths)) return
   open({ paths: [...paths], anchor, bulk })
 }
 
 function purgeConfirmed() {
-  if (pending.value) return apply(pending.value.paths, true)
+  const target = pending.value
+  if (!target) return
+  close()
+  return apply(target.paths, true)
 }
 
 async function refresh() {
@@ -102,14 +111,15 @@ async function refresh() {
 }
 
 async function apply(paths: string[], purge: boolean) {
-  if (busy.value) return
-  close()
-  busy.value = true
+  if (!canSubmit(paths)) return
+  for (const path of paths) busyPaths.add(path)
   try {
     const response = await gqlFetch(purge ? deleteTrashedFilesGQL : restoreFilesGQL, { paths }, { dedupe: false })
     if (response.errors?.length) throw GqlError.fromGraphql(response.errors[0])
   } catch (error) { showActionError(error) }
-  finally { busy.value = false }
+  finally {
+    for (const path of paths) busyPaths.delete(path)
+  }
 }
 
 onActivated(() => {

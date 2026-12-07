@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
   rows: [] as { path: string; name: string; size: number; updatedAt: string; isDir: boolean }[],
   preview: vi.fn(),
   audio: vi.fn((path: string) => path),
+  restore: vi.fn(),
   purge: vi.fn(),
   requestAccess: vi.fn(),
   error: '',
@@ -31,7 +32,8 @@ vi.mock('@/lib/api/mutation', () => ({
   initMutation: () => ({ loading: ref(false), mutate: state.requestAccess }),
 }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: async (operation: string, parameters: unknown) => {
-  if (operation === 'purge') state.purge(parameters)
+  if (operation === 'restore') return state.restore(parameters)
+  if (operation === 'purge') return state.purge(parameters)
   if (operation === 'list') state.list(parameters)
   if (operation === 'list' && state.error) return { errors: [{ message: state.error, extensions: { code: state.error } }] }
   return { data: { trashedFiles: state.rows } }
@@ -73,7 +75,8 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', { getItem: () => null })
   vi.stubGlobal('window', { getSelection: () => null, addEventListener: vi.fn(), removeEventListener: vi.fn() })
   state.rows = ['a', 'b'].map(key => ({ path: `/disk/.plain-trash/files/f-123-${key}.txt`, name: `${key}.txt`, size: 12, updatedAt: '2026-11-22T00:00:00Z', isDir: false }))
-  state.purge.mockClear()
+  state.restore.mockReset().mockResolvedValue({ data: { restoreFiles: { affectedCount: 1 } } })
+  state.purge.mockReset().mockResolvedValue({ data: { deleteTrashedFiles: { affectedCount: 1 } } })
   state.preview.mockClear()
   state.requestAccess.mockReset().mockResolvedValue({ data: { requestAccess: true } })
   state.error = ''
@@ -160,6 +163,63 @@ it('shows the Files access action when Trash is denied and refreshes when access
     await flush()
     expect(content(view.root)).toContain('no_data')
     expect(settingsButton()).toBeUndefined()
+  } finally { view.unmount() }
+})
+
+it('allows disjoint restore and delete requests without unlocking each other or resending busy items', async () => {
+  const restoring = Promise.withResolvers<unknown>()
+  const deleting = Promise.withResolvers<unknown>()
+  state.restore.mockReturnValueOnce(restoring.promise)
+  state.purge.mockReturnValueOnce(deleting.promise)
+  const view = mountTrash()
+  const byLabel = (label: string) => nodes(view.root).filter(node => node.props['aria-label'] === label)
+  const disabled = (label: string) => byLabel(label).map(node => Boolean(node.props.disabled))
+  try {
+    await flush()
+    click(byLabel('restore')[0]!)
+    await flush()
+    expect(disabled('restore')).toEqual([true, false])
+    expect(disabled('delete')).toEqual([true, false])
+    click(byLabel('restore')[0]!)
+    expect(state.restore).toHaveBeenCalledExactlyOnceWith({ paths: [state.rows[0]!.path] })
+
+    click(byLabel('delete')[1]!)
+    await flush()
+    fire(nodes(view.root).find(node => node.props['data-popup'])!, 'onConfirm', {})
+    await flush()
+    expect(state.purge).toHaveBeenCalledExactlyOnceWith({ paths: [state.rows[1]!.path] })
+    expect(disabled('restore')).toEqual([true, true])
+
+    deleting.reject(new Error('delete failed'))
+    await flush()
+    expect(disabled('delete')).toEqual([true, false])
+    expect(showActionError).toHaveBeenCalledOnce()
+    restoring.resolve({ data: { restoreFiles: { affectedCount: 1 } } })
+    await flush()
+    expect(disabled('restore')).toEqual([false, false])
+  } finally { view.unmount() }
+})
+
+it('confirms and submits only the available paths in a mixed bulk selection', async () => {
+  const restoring = Promise.withResolvers<unknown>()
+  state.restore.mockReturnValueOnce(restoring.promise)
+  const view = mountTrash()
+  const element = (key: string, value: unknown) => nodes(view.root).find(node => node.props[key] === value)!
+  try {
+    await flush()
+    click(element('aria-label', 'restore'))
+    await flush()
+    fire(nodes(view.root).find(node => node.tag === 'input')!, 'onChange', { target: { checked: true } })
+    await flush()
+    const bulk = element('id', 'files-trash-bulk')
+    expect(bulk.props.disabled).toBe(false)
+    click(bulk)
+    await flush()
+    expect(element('data-popup', true).props.count).toBe(1)
+    fire(element('data-popup', true), 'onConfirm', {})
+    expect(state.purge).toHaveBeenCalledExactlyOnceWith({ paths: [state.rows[1]!.path] })
+    restoring.resolve({ data: { restoreFiles: { affectedCount: 1 } } })
+    await flush()
   } finally { view.unmount() }
 })
 
