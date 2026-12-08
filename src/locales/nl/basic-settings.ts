@@ -1,0 +1,23 @@
+export default {
+  basic_settings: {
+    title: "Basisinstellingen",
+    local: "Deze computer",
+    backup_restore: "Back-up en herstel",
+    backup_title: "Maak een back-up van PlainApp",
+    backup_desc: "Slaat de database, instellingen en appgegevens op in een ZIP. Externe bestanden zijn niet inbegrepen.",
+    backup: "Back-up maken",
+    restore_title: "Herstellen vanuit back-up",
+    restore_desc: "Vervangt lokale PlainApp-gegevens nadat je de app afsluit en opnieuw opent.",
+    restore: "Herstellen",
+    storage: "Opslag",
+    cache: "Lokale cache",
+    cache_desc: "Verwijder miniaturen en tijdelijke bestanden zonder de originelen te wissen.",
+    clear_cache: "Cache wissen",
+    confirm_restore: "De back-up vervangt de PlainApp-gegevens op deze computer. Sluit de app af en open deze opnieuw.",
+    restore_ready: "De back-up staat klaar. Sluit PlainApp af en open het opnieuw om te herstellen.",
+    confirm_clear_cache: "Miniaturen worden zo nodig opnieuw gemaakt. Mogelijk moet je onvoltooide uploads opnieuw starten.",
+    share_logs: "Logboeken delen",
+    confirm_clear_logs: "Gewiste logboeken zijn niet terug te halen. Deel ze eerst als je een kopie wilt bewaren.",
+    no_logs: "Er zijn geen logboeken om te delen.",
+  },
+}

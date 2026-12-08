@@ -1,0 +1,23 @@
+export default {
+  basic_settings: {
+    title: "Ajustes básicos",
+    local: "Este equipo",
+    backup_restore: "Copia de seguridad y restauración",
+    backup_title: "Hacer una copia de PlainApp",
+    backup_desc: "Guarda la base de datos, los ajustes y los datos de la app en un ZIP. No incluye archivos externos.",
+    backup: "Hacer copia",
+    restore_title: "Restaurar una copia",
+    restore_desc: "Reemplaza los datos locales de PlainApp. Se aplica al salir y volver a abrir la app.",
+    restore: "Restaurar",
+    storage: "Almacenamiento",
+    cache: "Caché local",
+    cache_desc: "Elimina miniaturas y archivos temporales, no los originales.",
+    clear_cache: "Borrar caché",
+    confirm_restore: "La copia reemplazará los datos de PlainApp de este equipo. Sal y vuelve a abrir la app para aplicarla.",
+    restore_ready: "La copia está lista. Sal y vuelve a abrir PlainApp para restaurarla.",
+    confirm_clear_cache: "Las miniaturas se volverán a generar cuando hagan falta. Quizá tengas que reiniciar las subidas pendientes.",
+    share_logs: "Compartir registros",
+    confirm_clear_logs: "No podrás recuperar los registros borrados. Si quieres conservarlos, compártelos primero.",
+    no_logs: "No hay registros para compartir.",
+  },
+}

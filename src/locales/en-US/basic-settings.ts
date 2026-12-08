@@ -1,0 +1,23 @@
+export default {
+  basic_settings: {
+    title: "Basic settings",
+    local: "This computer",
+    backup_restore: "Backup and restore",
+    backup_title: "Back up PlainApp data",
+    backup_desc: "Save the database, settings, and app data as a ZIP. Files outside PlainApp’s data folder are not included.",
+    backup: "Back up",
+    restore_title: "Restore from a backup",
+    restore_desc: "Replace local PlainApp data with a backup. Takes effect when you quit and reopen the app.",
+    restore: "Restore",
+    storage: "Storage",
+    cache: "Local cache",
+    cache_desc: "Clear thumbnails and temporary files without deleting originals.",
+    clear_cache: "Clear cache",
+    confirm_restore: "This backup will replace PlainApp data on this computer. Quit and reopen PlainApp to apply it.",
+    restore_ready: "Backup is ready to restore. Quit and reopen PlainApp to apply it.",
+    confirm_clear_cache: "Thumbnails will be regenerated as needed. Unfinished uploads may need to be started again.",
+    share_logs: "Share logs",
+    confirm_clear_logs: "Cleared logs cannot be recovered. To keep a copy, share the logs first.",
+    no_logs: "There are no logs to share.",
+  },
+}

@@ -1,0 +1,23 @@
+export default {
+  basic_settings: {
+    title: "Temel ayarlar",
+    local: "Bu bilgisayar",
+    backup_restore: "Yedekleme ve geri yükleme",
+    backup_title: "PlainApp verilerini yedekle",
+    backup_desc: "Veritabanını, ayarları ve uygulama verilerini ZIP olarak kaydeder. Harici dosyaları içermez.",
+    backup: "Yedekle",
+    restore_title: "Yedekten geri yükle",
+    restore_desc: "Uygulamayı kapatıp yeniden açınca yerel PlainApp verileri yedekteki verilerle değiştirilir.",
+    restore: "Geri yükle",
+    storage: "Depolama",
+    cache: "Yerel önbellek",
+    cache_desc: "Küçük resimleri ve geçici dosyaları temizler, özgün dosyalara dokunmaz.",
+    clear_cache: "Önbelleği temizle",
+    confirm_restore: "Bu yedek, bilgisayardaki PlainApp verilerinin yerini alacak. Uygulamayı kapatıp yeniden açın.",
+    restore_ready: "Yedek hazır. Geri yüklemek için PlainApp’i kapatıp yeniden açın.",
+    confirm_clear_cache: "Küçük resimler gerektiğinde yeniden oluşturulur. Bitmemiş yüklemeleri yeniden başlatmanız gerekebilir.",
+    share_logs: "Günlükleri paylaş",
+    confirm_clear_logs: "Silinen günlükler geri getirilemez. Kopyasını saklamak istiyorsanız önce günlükleri paylaşın.",
+    no_logs: "Paylaşılacak günlük yok.",
+  },
+}

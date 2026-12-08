@@ -1,0 +1,23 @@
+export default {
+  basic_settings: {
+    title: "Definições básicas",
+    local: "Este computador",
+    backup_restore: "Cópia de segurança e restauro",
+    backup_title: "Fazer uma cópia do PlainApp",
+    backup_desc: "Guarda a base de dados, as definições e os dados da aplicação num ZIP. Não inclui ficheiros externos.",
+    backup: "Fazer cópia",
+    restore_title: "Restaurar uma cópia",
+    restore_desc: "Substitui os dados locais do PlainApp depois de fechar e voltar a abrir a aplicação.",
+    restore: "Restaurar",
+    storage: "Armazenamento",
+    cache: "Cache local",
+    cache_desc: "Remove miniaturas e ficheiros temporários sem apagar os originais.",
+    clear_cache: "Limpar cache",
+    confirm_restore: "A cópia substituirá os dados do PlainApp neste computador. Feche e volte a abrir a aplicação.",
+    restore_ready: "A cópia está pronta. Feche e volte a abrir o PlainApp para a restaurar.",
+    confirm_clear_cache: "As miniaturas são recriadas quando necessário. Pode ser preciso reiniciar carregamentos incompletos.",
+    share_logs: "Partilhar registos",
+    confirm_clear_logs: "Não é possível recuperar registos apagados. Partilhe-os primeiro se quiser guardar uma cópia.",
+    no_logs: "Não há registos para partilhar.",
+  },
+}

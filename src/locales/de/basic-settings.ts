@@ -1,0 +1,23 @@
+export default {
+  basic_settings: {
+    title: "Grundeinstellungen",
+    local: "Dieser Computer",
+    backup_restore: "Sichern und wiederherstellen",
+    backup_title: "PlainApp-Daten sichern",
+    backup_desc: "Speichert Datenbank, Einstellungen und App-Daten als ZIP. Externe Dateien sind nicht enthalten.",
+    backup: "Sichern",
+    restore_title: "Aus Sicherung wiederherstellen",
+    restore_desc: "Ersetzt lokale PlainApp-Daten. Die Änderung wird nach einem Neustart der App wirksam.",
+    restore: "Wiederherstellen",
+    storage: "Speicher",
+    cache: "Lokaler Cache",
+    cache_desc: "Löscht Vorschaubilder und temporäre Dateien, nicht die Originale.",
+    clear_cache: "Cache leeren",
+    confirm_restore: "Die Sicherung ersetzt die PlainApp-Daten auf diesem Computer. Beende die App und öffne sie erneut.",
+    restore_ready: "Die Sicherung ist bereit. Beende PlainApp und öffne es erneut, um sie wiederherzustellen.",
+    confirm_clear_cache: "Vorschaubilder werden bei Bedarf neu erstellt. Laufende Uploads müssen eventuell neu gestartet werden.",
+    share_logs: "Protokolle teilen",
+    confirm_clear_logs: "Gelöschte Protokolle lassen sich nicht wiederherstellen. Teile sie zuerst, wenn du eine Kopie behalten möchtest.",
+    no_logs: "Keine Protokolle zum Teilen vorhanden.",
+  },
+}

@@ -1,0 +1,23 @@
+export default {
+  basic_settings: {
+    title: "Paramètres de base",
+    local: "Cet ordinateur",
+    backup_restore: "Sauvegarde et restauration",
+    backup_title: "Sauvegarder les données PlainApp",
+    backup_desc: "Enregistre la base, les réglages et les données de l’application dans un ZIP. Les fichiers externes sont exclus.",
+    backup: "Sauvegarder",
+    restore_title: "Restaurer une sauvegarde",
+    restore_desc: "Remplace les données locales de PlainApp après avoir quitté et rouvert l’application.",
+    restore: "Restaurer",
+    storage: "Stockage",
+    cache: "Cache local",
+    cache_desc: "Efface les miniatures et les fichiers temporaires, sans toucher aux originaux.",
+    clear_cache: "Vider le cache",
+    confirm_restore: "La sauvegarde remplacera les données PlainApp de cet ordinateur. Quittez et rouvrez l’application pour l’appliquer.",
+    restore_ready: "La sauvegarde est prête. Quittez et rouvrez PlainApp pour la restaurer.",
+    confirm_clear_cache: "Les miniatures seront recréées si nécessaire. Les envois non terminés devront peut-être être relancés.",
+    share_logs: "Partager les journaux",
+    confirm_clear_logs: "Les journaux effacés ne peuvent pas être récupérés. Partagez-les d’abord pour en garder une copie.",
+    no_logs: "Aucun journal à partager.",
+  },
+}

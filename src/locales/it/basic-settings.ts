@@ -1,0 +1,23 @@
+export default {
+  basic_settings: {
+    title: "Impostazioni di base",
+    local: "Questo computer",
+    backup_restore: "Backup e ripristino",
+    backup_title: "Esegui il backup di PlainApp",
+    backup_desc: "Salva il database, le impostazioni e i dati dell’app in un file ZIP. I file esterni non sono inclusi.",
+    backup: "Esegui il backup",
+    restore_title: "Ripristina da un backup",
+    restore_desc: "Sostituisce i dati locali di PlainApp quando chiudi e riapri l’app.",
+    restore: "Ripristina",
+    storage: "Spazio di archiviazione",
+    cache: "Cache locale",
+    cache_desc: "Elimina miniature e file temporanei senza toccare gli originali.",
+    clear_cache: "Svuota la cache",
+    confirm_restore: "Il backup sostituirà i dati di PlainApp su questo computer. Chiudi e riapri l’app per applicarlo.",
+    restore_ready: "Il backup è pronto. Chiudi e riapri PlainApp per ripristinarlo.",
+    confirm_clear_cache: "Le miniature verranno rigenerate quando servono. Potresti dover riavviare i caricamenti incompleti.",
+    share_logs: "Condividi i log",
+    confirm_clear_logs: "I log eliminati non si possono recuperare. Se vuoi conservarli, condividili prima.",
+    no_logs: "Non ci sono log da condividere.",
+  },
+}

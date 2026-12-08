@@ -1,0 +1,23 @@
+export default {
+  basic_settings: {
+    title: "基本设置",
+    local: "本机",
+    backup_restore: "备份与恢复",
+    backup_title: "备份 PlainApp 数据",
+    backup_desc: "将数据库、设置和应用数据保存为 ZIP，不包含应用数据目录之外的文件。",
+    backup: "备份",
+    restore_title: "从备份恢复",
+    restore_desc: "用备份替换本机 PlainApp 数据，退出并重新打开应用后生效。",
+    restore: "恢复",
+    storage: "存储",
+    cache: "本机缓存",
+    cache_desc: "清理缩略图和临时文件，不会删除原文件。",
+    clear_cache: "清除缓存",
+    confirm_restore: "这份备份将替换本机 PlainApp 数据。退出并重新打开 PlainApp 后生效。",
+    restore_ready: "备份已准备好。退出并重新打开 PlainApp 后生效。",
+    confirm_clear_cache: "需要时会重新生成缩略图，未完成的上传可能需要重传。",
+    share_logs: "分享日志",
+    confirm_clear_logs: "清空后无法找回。如果要保留，请先分享日志。",
+    no_logs: "没有可分享的日志。",
+  },
+}

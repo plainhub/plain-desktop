@@ -3,7 +3,8 @@ import * as Vue from 'vue'
 import { createRenderer, h, nextTick, reactive, ssrContextKey } from 'vue'
 import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 
-const fixture = vi.hoisted(() => ({ target: null as any }))
+const fixture = vi.hoisted(() => ({ target: null as any, local: false }))
+vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => fixture.local }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => fixture.target }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({}) }))
 vi.mock('@/plugins/router', () => ({
@@ -48,8 +49,7 @@ function titles(root: Node): unknown[] {
   return [root.props.title, ...root.children.flatMap(titles)].filter(Boolean)
 }
 
-it('shows logs regardless of developer mode and preserves database and prefs gates', async () => {
-  fixture.target = reactive({ app: { developerMode: false, debug: false } })
+function mountSidebar() {
   const app = renderer.createApp(SettingsSidebar)
   app.component('LeftSidebar', { setup: (_, { slots }) => () => h('aside', slots.body?.()) })
   app.component('SidebarListItem', { props: ['title', 'active'], setup: props => () => h('li', { title: props.title }) })
@@ -57,6 +57,12 @@ it('shows logs regardless of developer mode and preserves database and prefs gat
   app.provide(ssrContextKey, { modules: new Set() })
   const root = node()
   app.mount(root)
+  return { app, root }
+}
+
+it('shows logs regardless of developer mode and preserves database and prefs gates', async () => {
+  fixture.target = reactive({ app: { developerMode: false, debug: false } })
+  const { app, root } = mountSidebar()
   try {
     for (const [enabled, debug] of [[false, false], [false, true], [true, false], [false, false]]) {
       fixture.target.app.developerMode = enabled
@@ -69,6 +75,10 @@ it('shows logs regardless of developer mode and preserves database and prefs gat
         expect(visible.includes(entry)).toBe(enabled || debug)
       }
       expect(visible).toContain('developer.logs')
+      expect(visible).not.toContain('basic_settings.title')
     }
   } finally { app.unmount() }
+  fixture.local = true
+  const { app: localApp, root: localRoot } = mountSidebar()
+  try { expect(titles(localRoot)[0]).toBe('basic_settings.title') } finally { localApp.unmount(); fixture.local = false }
 })

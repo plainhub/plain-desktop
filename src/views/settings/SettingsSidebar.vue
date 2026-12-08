@@ -2,6 +2,9 @@
   <left-sidebar>
     <template #body>
       <ul class="nav">
+        <SidebarListItem v-if="local" :title="$t('basic_settings.title')" :active="activeSection === 'basic'" @click="navigate('/settings/basic')">
+          <template #start><i-lucide:settings-2 /></template>
+        </SidebarListItem>
         <SidebarListItem :title="$t('events')" :active="activeSection === 'events'" @click="navigate('/settings/events')">
           <template #start><i-lucide:history /></template>
         </SidebarListItem>
@@ -43,6 +46,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { isLocalMode } from '@/lib/device/local-mode'
 import router, { replacePath } from '@/plugins/router'
 import { useMainStore } from '@/stores/main'
 import { useTempStore } from '@/stores/temp'
@@ -50,8 +54,14 @@ import { useTempStore } from '@/stores/temp'
 const mainStore = useMainStore()
 const tempStore = useTempStore()
 
+const local = computed(() => {
+  void router.currentRoute.value
+  return isLocalMode()
+})
+
 const activeSection = computed(() => {
   const path = router.currentRoute.value.path
+  if (path === '/settings/basic') return 'basic'
   if (path.startsWith('/settings/events')) return 'events'
   if (path.startsWith('/settings/sessions')) return 'sessions'
   if (path.startsWith('/settings/device-info')) return 'device-info'

@@ -1,0 +1,23 @@
+export default {
+  basic_settings: {
+    title: "基本設定",
+    local: "本機",
+    backup_restore: "備份與還原",
+    backup_title: "備份 PlainApp 資料",
+    backup_desc: "將資料庫、設定和應用程式資料儲存為 ZIP，不包含應用程式資料目錄以外的檔案。",
+    backup: "備份",
+    restore_title: "從備份還原",
+    restore_desc: "使用備份取代本機的 PlainApp 資料。結束並重新開啟應用程式後生效。",
+    restore: "還原",
+    storage: "儲存空間",
+    cache: "本機快取",
+    cache_desc: "清除縮圖和暫存檔，不會刪除原始檔案。",
+    clear_cache: "清除快取",
+    confirm_restore: "這份備份將取代本機的 PlainApp 資料。結束並重新開啟 PlainApp 後生效。",
+    restore_ready: "備份已準備就緒。結束並重新開啟 PlainApp 後生效。",
+    confirm_clear_cache: "系統會視需要重新產生縮圖。尚未完成的上傳可能需要重傳。",
+    share_logs: "分享記錄",
+    confirm_clear_logs: "清除後無法復原。如果要保留，請先分享記錄。",
+    no_logs: "沒有可分享的記錄。",
+  },
+}

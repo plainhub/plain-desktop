@@ -31,13 +31,20 @@ pub async fn save_file_as(
         .map(|n| n.trim().to_string())
         .filter(|n| !n.is_empty())
         .unwrap_or_else(|| display_name(&src));
-    let target = app
-        .dialog()
+    let Some(dest) = select_save_path(&app, &default_name)? else { return Ok(()) };
+    copy_to_selected_path(src, dest).await
+}
+
+pub(crate) fn select_save_path(app: &AppHandle, name: &str) -> Result<Option<PathBuf>, String> {
+    app.dialog()
         .file()
-        .set_file_name(&default_name)
-        .blocking_save_file();
-    let Some(target) = target else { return Ok(()) };
-    let dest = target.into_path().map_err(|e| e.to_string())?;
+        .set_file_name(name)
+        .blocking_save_file()
+        .map(|target| target.into_path().map_err(|error| error.to_string()))
+        .transpose()
+}
+
+pub(crate) async fn copy_to_selected_path(src: PathBuf, dest: PathBuf) -> Result<(), String> {
     tokio::task::spawn_blocking(move || plain_libs::filesystem::export::copy_file(&src, &dest))
         .await
         .map_err(|error| error.to_string())?

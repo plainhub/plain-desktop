@@ -2181,6 +2181,12 @@
           "markdownDescription": "Enables the install_desktop_update command without any pre-configured scope."
         },
         {
+          "description": "Allows regular desktop windows to back up or stage a restore on this computer.",
+          "type": "string",
+          "const": "allow-local-backup",
+          "markdownDescription": "Allows regular desktop windows to back up or stage a restore on this computer."
+        },
+        {
           "description": "Allows loading and reloading trusted local webviews.",
           "type": "string",
           "const": "allow-native-view-lifecycle",

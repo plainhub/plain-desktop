@@ -1,0 +1,23 @@
+export default {
+  basic_settings: {
+    title: "기본 설정",
+    local: "이 컴퓨터",
+    backup_restore: "백업 및 복원",
+    backup_title: "PlainApp 데이터 백업",
+    backup_desc: "데이터베이스, 설정, 앱 데이터를 ZIP으로 저장합니다. 앱 데이터 폴더 밖의 파일은 포함되지 않습니다.",
+    backup: "백업",
+    restore_title: "백업에서 복원",
+    restore_desc: "이 컴퓨터의 PlainApp 데이터를 백업으로 바꿉니다. 앱을 종료한 뒤 다시 열면 적용됩니다.",
+    restore: "복원",
+    storage: "저장 공간",
+    cache: "로컬 캐시",
+    cache_desc: "미리 보기와 임시 파일을 지웁니다. 원본 파일은 삭제되지 않습니다.",
+    clear_cache: "캐시 지우기",
+    confirm_restore: "이 백업으로 현재 PlainApp 데이터가 바뀝니다. 적용하려면 앱을 종료한 뒤 다시 여세요.",
+    restore_ready: "복원 준비가 끝났습니다. PlainApp을 종료한 뒤 다시 여세요.",
+    confirm_clear_cache: "미리 보기는 필요할 때 다시 만들어집니다. 완료하지 못한 업로드는 다시 시작해야 할 수 있습니다.",
+    share_logs: "로그 공유",
+    confirm_clear_logs: "지운 로그는 복구할 수 없습니다. 사본이 필요하면 먼저 로그를 공유하세요.",
+    no_logs: "공유할 로그가 없습니다.",
+  },
+}

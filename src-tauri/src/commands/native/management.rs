@@ -115,3 +115,54 @@ pub async fn native_release_mdns_debug_session(
         .release_mdns_debug_session(token)
         .await
 }
+
+#[tauri::command]
+pub async fn native_export_app_backup(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Arc<ContentServer>>,
+    name: String,
+) -> Result<(), String> {
+    use crate::commands::reveal::{copy_to_selected_path, select_save_path};
+    static EXPORT: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _guard = EXPORT.lock().await;
+    let Some(dest) = select_save_path(&app, &name)? else {
+        return Ok(());
+    };
+    let runtime = core.runtime();
+    validate_backup_destination(&dest, &runtime.directory, runtime.cache.root())?;
+    let _cache = runtime.cache_changes.read().await;
+    let source = std::path::PathBuf::from(core.native_management()?.export_app_backup().await?);
+    let result = copy_to_selected_path(source.clone(), dest).await;
+    let cleanup = tokio::fs::remove_file(source).await;
+    result?;
+    cleanup.map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn native_stage_app_restore(
+    core: tauri::State<'_, Arc<ContentServer>>,
+    path: String,
+) -> Result<bool, String> {
+    core.native_management()?.stage_app_restore(path).await
+}
+
+fn validate_backup_destination(
+    path: &std::path::Path,
+    data: &std::path::Path,
+    cache: &std::path::Path,
+) -> Result<(), String> {
+    let parent = path.parent().ok_or("Backup requires a destination folder")?;
+    let resolve = |path: &std::path::Path| path.canonicalize().map_err(|error| error.to_string());
+    let parent = resolve(parent)?;
+    let data = resolve(data)?;
+    let cache = resolve(cache)?;
+    let protected = |path: &std::path::Path| path.starts_with(&data) || path.starts_with(&cache);
+    if protected(&parent) || path.canonicalize().is_ok_and(|path| protected(&path)) {
+        return Err("Save backups outside PlainApp’s data and cache folders".into());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "../../../tests/unit/commands/native/management.rs"]
+mod tests;

@@ -1,0 +1,6 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop-backup",
+  "windows": ["main", "window-*"],
+  "permissions": ["allow-local-backup"]
+}

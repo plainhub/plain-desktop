@@ -1,0 +1,23 @@
+export default {
+  basic_settings: {
+    title: "基本設定",
+    local: "このコンピューター",
+    backup_restore: "バックアップと復元",
+    backup_title: "PlainApp のデータをバックアップ",
+    backup_desc: "データベース、設定、アプリのデータを ZIP に保存します。アプリのデータフォルダー外のファイルは含まれません。",
+    backup: "バックアップ",
+    restore_title: "バックアップから復元",
+    restore_desc: "このコンピューターの PlainApp データを置き換えます。アプリを終了して開き直すと反映されます。",
+    restore: "復元",
+    storage: "ストレージ",
+    cache: "ローカルキャッシュ",
+    cache_desc: "サムネイルと一時ファイルを削除します。元のファイルは削除されません。",
+    clear_cache: "キャッシュを削除",
+    confirm_restore: "このバックアップで現在の PlainApp データが置き換わります。適用するにはアプリを終了して開き直してください。",
+    restore_ready: "復元の準備ができました。PlainApp を終了して開き直してください。",
+    confirm_clear_cache: "サムネイルは必要に応じて再作成されます。未完了のアップロードはやり直しが必要な場合があります。",
+    share_logs: "ログを共有",
+    confirm_clear_logs: "削除したログは元に戻せません。残しておきたい場合は、先にログを共有してください。",
+    no_logs: "共有できるログはありません。",
+  },
+}

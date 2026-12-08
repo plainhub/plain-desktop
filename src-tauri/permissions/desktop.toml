@@ -111,3 +111,9 @@ commands.allow = [
   "screen_capture_cancel",
   "screen_capture_unavailable",
 ]
+
+
+[[permission]]
+identifier = "allow-local-backup"
+description = "Allows regular desktop windows to back up or stage a restore on this computer."
+commands.allow = ["native_export_app_backup", "native_stage_app_restore"]

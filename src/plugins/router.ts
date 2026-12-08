@@ -213,7 +213,16 @@ const router = createRouter({
         },
         {
           path: 'settings',
-          redirect: '/settings/device-info',
+          redirect: () => isLocalMode() ? '/settings/basic' : '/settings/device-info',
+        },
+        {
+          path: 'settings/basic',
+          beforeEnter: () => isLocalMode() || '/settings/device-info',
+          components: {
+            default: () => import('@/views/settings/SettingsBasicView.vue'),
+            LeftSidebar: () => import('@/views/settings/SettingsSidebar.vue'),
+          },
+          meta: { group: 'settings' },
         },
         {
           path: 'settings/prefs',

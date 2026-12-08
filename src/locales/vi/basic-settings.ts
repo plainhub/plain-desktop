@@ -1,0 +1,23 @@
+export default {
+  basic_settings: {
+    title: "Cài đặt cơ bản",
+    local: "Máy này",
+    backup_restore: "Sao lưu và khôi phục",
+    backup_title: "Sao lưu dữ liệu PlainApp",
+    backup_desc: "Lưu cơ sở dữ liệu, cài đặt và dữ liệu ứng dụng vào tệp ZIP. Không bao gồm tệp bên ngoài thư mục dữ liệu ứng dụng.",
+    backup: "Sao lưu",
+    restore_title: "Khôi phục từ bản sao lưu",
+    restore_desc: "Thay thế dữ liệu PlainApp trên máy này sau khi thoát và mở lại ứng dụng.",
+    restore: "Khôi phục",
+    storage: "Bộ nhớ",
+    cache: "Bộ nhớ đệm cục bộ",
+    cache_desc: "Xóa ảnh thu nhỏ và tệp tạm, không xóa tệp gốc.",
+    clear_cache: "Xóa bộ nhớ đệm",
+    confirm_restore: "Bản sao lưu sẽ thay thế dữ liệu PlainApp trên máy này. Hãy thoát và mở lại ứng dụng.",
+    restore_ready: "Bản sao lưu đã sẵn sàng. Hãy thoát và mở lại PlainApp để khôi phục.",
+    confirm_clear_cache: "Ảnh thu nhỏ sẽ được tạo lại khi cần. Bạn có thể phải tải lên lại các tệp chưa hoàn tất.",
+    share_logs: "Chia sẻ nhật ký",
+    confirm_clear_logs: "Không thể khôi phục nhật ký đã xóa. Nếu muốn giữ bản sao, hãy chia sẻ nhật ký trước.",
+    no_logs: "Không có nhật ký để chia sẻ.",
+  },
+}

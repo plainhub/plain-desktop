@@ -453,6 +453,7 @@ declare module 'vue' {
     SearchDeviceDropdown: typeof import('./src/views/search/SearchDeviceDropdown.vue')['default']
     SendSmsModal: typeof import('./src/views/messages/SendSmsModal.vue')['default']
     SessionCard: typeof import('./src/views/settings/sessions/SessionCard.vue')['default']
+    SettingsBasicView: typeof import('./src/views/settings/SettingsBasicView.vue')['default']
     SettingsCustomizeUIView: typeof import('./src/views/settings/SettingsCustomizeUIView.vue')['default']
     SettingsEventsView: typeof import('./src/views/settings/SettingsEventsView.vue')['default']
     SettingsExcludedDirsView: typeof import('./src/views/settings/SettingsExcludedDirsView.vue')['default']

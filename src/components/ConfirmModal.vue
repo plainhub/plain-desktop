@@ -1,14 +1,16 @@
 <template>
-  <v-modal @close="ok">
+  <v-modal @close="popModal">
     <template #headline>
       {{ title || $t('confirm') }}
     </template>
     <template #content>
-      <pre>{{ message }}</pre>
+      <p v-if="onConfirm" class="message">{{ message }}</p>
+      <pre v-else>{{ message }}</pre>
     </template>
     <template #actions>
-      <v-filled-button @click="ok">
-        {{ $t('confirm') }}
+      <v-text-button v-if="onConfirm" @click="popModal">{{ $t('cancel') }}</v-text-button>
+      <v-filled-button :class="{ danger: onConfirm }" @click="ok">
+        {{ confirmLabel || $t('confirm') }}
       </v-filled-button>
     </template>
   </v-modal>
@@ -16,12 +18,19 @@
 <script setup lang="ts">
 import { popModal } from './modal'
 
-defineProps({
-  title: { type: String, default: '' },
-  message: { type: String, default: '' },
-})
+const props = defineProps<{
+  title?: string
+  message?: string
+  confirmLabel?: string
+  onConfirm?: () => void
+}>()
 
-function ok() {
-  popModal()
+async function ok() {
+  await popModal()
+  props.onConfirm?.()
 }
 </script>
+
+<style scoped>
+.message { margin: 0; }
+</style>

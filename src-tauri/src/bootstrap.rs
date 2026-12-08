@@ -275,6 +275,8 @@ pub fn run() {
             crate::commands::native::management::native_pairing_code,
             crate::commands::native::management::native_logout_peer,
             crate::commands::native::management::native_dlna_receiver,
+            crate::commands::native::management::native_export_app_backup,
+            crate::commands::native::management::native_stage_app_restore,
             crate::commands::native::management::native_acquire_mdns_debug_session,
             crate::commands::native::management::native_release_mdns_debug_session,
             crate::commands::native::resources::native_resource_open,
