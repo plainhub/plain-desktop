@@ -23,8 +23,12 @@
       <h3>{{ $t('basic_settings.storage') }}</h3>
       <div class="card settings-row">
         <i-lucide:trash-2 />
-        <div><strong>{{ $t('basic_settings.cache') }}<template v-if="size !== undefined"> · {{ formatFileSize(size) }}</template></strong><p>{{ $t('basic_settings.cache_desc') }}</p></div>
-        <v-outlined-button :disabled="!!busy || !size" :loading="busy === 'cache'" @click="askClearCache">{{ $t('basic_settings.clear_cache') }}</v-outlined-button>
+        <div><strong>{{ $t('basic_settings.cache') }}<template v-if="size !== undefined"> · {{ formatFileSize(size) }}</template></strong><p>{{ $t(cacheConfirming ? 'basic_settings.confirm_clear_cache' : 'basic_settings.cache_desc') }}</p></div>
+        <div v-if="cacheConfirming" class="cache-actions">
+          <v-outlined-button @click="cacheConfirming = false">{{ $t('cancel') }}</v-outlined-button>
+          <v-filled-button class="danger" :disabled="!!busy" @click="clearCache">{{ $t('confirm') }}</v-filled-button>
+        </div>
+        <v-outlined-button v-else :disabled="!!busy || !size" :loading="busy === 'cache'" @click="cacheConfirming = true">{{ $t('basic_settings.clear_cache') }}</v-outlined-button>
       </div>
     </section>
   </div>
@@ -48,13 +52,14 @@ const { t } = useI18n()
 const size = ref<number>()
 const busy = ref<'backup' | 'restore' | 'cache'>()
 const restoreReady = ref(false)
+const cacheConfirming = ref(false)
 let activation = 0
 let active = false
 onActivated(() => { active = true; activation++; void loadSize() })
 onDeactivated(deactivate)
 onUnmounted(deactivate)
 
-function deactivate() { active = false; activation++ }
+function deactivate() { active = false; activation++; cacheConfirming.value = false }
 function canAct() { return active && isLocalMode() }
 
 async function loadSize() {
@@ -111,21 +116,15 @@ function pickRestore() {
   })
 }
 
-function askClearCache() {
+function clearCache() {
+  if (!cacheConfirming.value) return
+  cacheConfirming.value = false
   const current = activation
-  return pushModal(ConfirmModal, {
-    title: t('basic_settings.clear_cache'),
-    message: t('basic_settings.confirm_clear_cache'),
-    confirmLabel: t('basic_settings.clear_cache'),
-    onConfirm: () => {
-      if (current !== activation) return
-      void run('cache', async () => {
-        const result = await bindGraphqlClient()<{ clearAppCache: boolean }>('mutation { clearAppCache }')
-        if (result.errors?.length) throw GqlError.fromGraphql(result.errors[0])
-        if (!result.data?.clearAppCache) throw new Error('Could not clear cache')
-        if (current === activation) await loadSize()
-      })
-    },
+  return run('cache', async () => {
+    const result = await bindGraphqlClient()<{ clearAppCache: boolean }>('mutation { clearAppCache }')
+    if (result.errors?.length) throw GqlError.fromGraphql(result.errors[0])
+    if (!result.data?.clearAppCache) throw new Error('Could not clear cache')
+    if (current === activation) await loadSize()
   })
 }
 </script>
@@ -142,5 +141,6 @@ h3 { margin-bottom: 8px; }
 .card { padding: 0; margin: 0; background: var(--md-sys-color-surface-container-low); }
 .settings-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 16px; }
 .settings-row > svg:first-child { color: var(--md-sys-color-primary); }
+.cache-actions { display: flex; gap: 8px; }
 p { margin-top: 4px; }
 </style>

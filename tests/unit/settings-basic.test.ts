@@ -1,6 +1,9 @@
+import * as Vue from 'vue'
+import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { createRenderer, h, KeepAlive, nextTick, ref, ssrContextKey } from 'vue'
+import { createRenderer, h, KeepAlive, nextTick, ref, ssrContextKey, type SetupContext } from 'vue'
 import SettingsBasicView from '@/views/settings/SettingsBasicView.vue'
+import basicSource from '@/views/settings/SettingsBasicView.vue?raw'
 import DeveloperLogsView from '@/views/developer/DeveloperLogsView.vue'
 
 const mock = vi.hoisted(() => ({
@@ -27,10 +30,11 @@ vi.mock('@/lib/api/mutation', () => ({ initMutation: () => ({ mutate: mock.clear
 vi.mock('@/hooks/show-action-error', () => ({ showActionError: vi.fn() }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
+const parents = new WeakMap<object, object>()
 const renderer = createRenderer<object, object>({
-  insert: vi.fn(), remove: vi.fn(), createElement: () => ({}), createText: () => ({}),
+  insert: (child, parent) => { parents.set(child, parent) }, remove: vi.fn(), createElement: () => ({}), createText: () => ({}),
   createComment: () => ({}), setText: vi.fn(), setElementText: vi.fn(),
-  parentNode: () => null, nextSibling: () => null, patchProp: vi.fn(),
+  parentNode: child => parents.get(child) ?? null, nextSibling: () => null, patchProp: vi.fn(),
 })
 const tick = async () => { await new Promise(resolve => setTimeout(resolve, 0)); await nextTick() }
 
@@ -68,29 +72,70 @@ it('does not stage if the picker is canceled, and stages only after confirmation
   } finally { unmount() }
 })
 
-it('refreshes cache size after one confirmed clear and never issues a remote cache query or mutation', async () => {
-  const { view, active, unmount } = mount()
+it('confirms cache clearing in the row and drops confirmation when leaving', async () => {
+  const clicks = new Map<string, () => void>()
+  const button = {
+    setup(_: unknown, { attrs, slots }: SetupContext) {
+      return () => {
+        const label = slots.default?.()[0]?.children
+        if (typeof label === 'string' && typeof attrs.onClick === 'function') {
+          clicks.set(label, attrs.onClick as () => void)
+        }
+        return h('button')
+      }
+    },
+  }
+  const { descriptor } = parse(basicSource)
+  const { code } = compileTemplate({
+    source: descriptor.template!.content, filename: 'SettingsBasicView.vue', id: 'settings-basic',
+    compilerOptions: {
+      mode: 'function', prefixIdentifiers: true,
+      bindingMetadata: compileScript(descriptor, { id: 'settings-basic' }).bindings,
+      isCustomElement: tag => /^i-(lucide|material-symbols):/.test(tag),
+    },
+  })
+  const Page = { ...SettingsBasicView, render: new Function('Vue', code)(Vue) }
+  const active = ref(true)
+  const app = renderer.createApp({ render: () => h(KeepAlive, null, () => active.value ? h(Page) : null) })
+  app.component('v-filled-button', button)
+  app.component('v-outlined-button', button)
+  app.config.globalProperties.$t = (key: string) => key
+  app.provide(ssrContextKey, { modules: new Set() })
+  app.mount({})
   try {
     await tick()
+    clicks.get('basic_settings.clear_cache')!()
+    await nextTick()
+    expect(mock.pushModal).not.toHaveBeenCalled()
     expect(mock.request.mock.calls).toEqual([['query { appCacheSize }']])
-    await view.askClearCache()
+    expect(clicks.has('confirm')).toBe(true)
+
+    clicks.get('cancel')!()
+    clicks.clear()
+    await nextTick()
+    expect(clicks.has('basic_settings.clear_cache')).toBe(true)
+    expect(clicks.has('confirm')).toBe(false)
     expect(mock.request).toHaveBeenCalledTimes(1)
-    mock.pushModal.mock.lastCall?.[1].onConfirm()
+    clicks.get('basic_settings.clear_cache')!()
+    await nextTick()
+    const confirm = clicks.get('confirm')!
+    confirm()
+    confirm()
     await tick()
     expect(mock.request.mock.calls).toEqual([['query { appCacheSize }'], ['mutation { clearAppCache }'], ['query { appCacheSize }']])
-    await view.askClearCache()
-    const stale = mock.pushModal.mock.lastCall?.[1].onConfirm
+
+    clicks.get('basic_settings.clear_cache')!()
+    await nextTick()
     active.value = false
     await nextTick()
-    mock.local = false
     active.value = true
-    await nextTick()
-    stale()
-    await view.backup()
     await tick()
-    expect(mock.request).toHaveBeenCalledTimes(3)
-    expect(mock.invoke).not.toHaveBeenCalled()
-  } finally { unmount() }
+    confirm()
+    await tick()
+    expect(mock.request.mock.calls).toEqual([
+      ['query { appCacheSize }'], ['mutation { clearAppCache }'], ['query { appCacheSize }'], ['query { appCacheSize }'],
+    ])
+  } finally { app.unmount() }
 })
 
 
