@@ -11,7 +11,7 @@ import { useMainStore } from '@/stores/main'
 import { useI18n } from 'vue-i18n'
 import { addUploadTask } from '@/lib/upload/upload-queue'
 import { sortByName } from '@/lib/array'
-import { batchCreatedAt, keyOf, partitionBatches } from '@/lib/upload/batch'
+import { batchCreatedAt, keyOf, partitionBatches, removeUploadHistory } from '@/lib/upload/batch'
 import { registerUploadItems, setUploadStatus, uploadBatches } from '@/lib/upload/batch-progress'
 
 export function useUploadList() {
@@ -36,7 +36,7 @@ export function useUploadList() {
     const refresh = async () => {
       const current = ++version
       try {
-        const result = await gqlFetchOp('fileTasksGQL', fileTasksGQL, { offset: 0, limit: 100 })
+        const result = await gqlFetchOp('fileTasksGQL', fileTasksGQL, { query: '', offset: 0, limit: 100 })
         if (active && current === version) fileTasks.value = result.data?.fileTasks ?? []
       } catch {
         if (active && current === version) fileTasks.value = []
@@ -47,15 +47,43 @@ export function useUploadList() {
     void refresh()
   }, { immediate: true })
 
+  async function removeFileTasks(query: string, matches: (task: FileTask) => boolean) {
+    const result = await gqlFetchOp('deleteFileTasksGQL', deleteFileTasksGQL, { query })
+    if (result.data?.deleteFileTasks && fileTasks.value.some(matches)) {
+      version++
+      fileTasks.value = fileTasks.value.filter(task => !matches(task))
+    }
+  }
+
   async function removeFileTask(id: string) {
     try {
-      const result = await gqlFetchOp('deleteFileTasksGQL', deleteFileTasksGQL, { ids: [id] })
-      if (result.data?.deleteFileTasks && fileTasks.value.some(task => task.id === id)) {
-        version++
-        fileTasks.value = fileTasks.value.filter(task => task.id !== id)
-      }
+      await removeFileTasks(`ids:${id}`, task => task.id === id)
     } catch (error) {
       showActionError(error)
+    }
+  }
+
+  const successfulFileTask = (task: FileTask) => task.status === 'DONE'
+  const successfulUploadIds = computed(() => Array.from(uploadBatches)
+    .filter(([, batch]) => batch.totalFiles > 0 && batch.done === batch.totalFiles)
+    .map(([id]) => id))
+  const canClearCompleted = computed(() => filterType.value === 'completed' &&
+    (fileTasks.value.some(successfulFileTask) || successfulUploadIds.value.length > 0))
+  const clearingCompleted = ref(false)
+
+  async function clearCompleted() {
+    if (!canClearCompleted.value || clearingCompleted.value) return
+    const uploads = successfulUploadIds.value
+    clearingCompleted.value = true
+    try {
+      if (fileTasks.value.some(successfulFileTask)) {
+        await removeFileTasks('status:DONE', successfulFileTask)
+      }
+      uploads.forEach(removeUploadHistory)
+    } catch (error) {
+      showActionError(error)
+    } finally {
+      clearingCompleted.value = false
     }
   }
 
@@ -101,5 +129,5 @@ export function useUploadList() {
     },
   )
 
-  return { store, filterType, types, listItemsRef, visibleTasks, chooseFilterType, getLabel, removeFileTask }
+  return { store, filterType, types, listItemsRef, visibleTasks, chooseFilterType, getLabel, removeFileTask, canClearCompleted, clearingCompleted, clearCompleted }
 }

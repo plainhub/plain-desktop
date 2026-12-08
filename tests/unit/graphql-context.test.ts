@@ -70,7 +70,7 @@ describe('GraphQL request ownership', () => {
     const trash = deferred<Awaited<ReturnType<typeof httpRequest>>>()
     vi.mocked(httpRequest).mockReturnValueOnce(tasks.promise).mockReturnValueOnce(trash.promise)
     const refresh = () => Promise.all([
-      gqlFetch('query { fileTasks(offset:0,limit:100) { id } }'),
+      gqlFetch('query { fileTasks(query:"",offset:0,limit:100) { id } }'),
       gqlFetch('query { trashedFiles(offset:0,limit:200) { path } }'),
     ])
     const first = refresh()

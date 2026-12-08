@@ -49,19 +49,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { formatFileSize } from '@/lib/format'
-import { useTempStore, type IUploadItem } from '@/stores/temp'
+import { type IUploadItem } from '@/stores/temp'
 import { useI18n } from 'vue-i18n'
-import { batchStatsFromProgress } from '@/lib/upload/batch'
-import { keyOf, removeUploadBatch, setUploadPausing, uploadBatches, type BatchProgress } from '@/lib/upload/batch-progress'
+import { batchStatsFromProgress, removeUploadHistory } from '@/lib/upload/batch'
+import { setUploadPausing, uploadBatches, type BatchProgress } from '@/lib/upload/batch-progress'
 import { uploadErrorText } from '@/lib/upload/errors'
-import { pauseUploadsByBatch, resumeUploadsByBatch, retryUploadsByBatch, retryUploadTask, removeUploadsByBatch } from '@/lib/upload/upload-queue'
+import { pauseUploadsByBatch, resumeUploadsByBatch, retryUploadsByBatch, retryUploadTask } from '@/lib/upload/upload-queue'
 import UploadFailedList from './UploadFailedList.vue'
 
 const props = defineProps<{
   batchId: string
 }>()
 
-const tempStore = useTempStore()
 const { t } = useI18n()
 
 // Shown for one tick if the batch aggregate is dropped (removal) while the
@@ -148,9 +147,7 @@ function retryBatch() {
 }
 
 function removeBatch() {
-  removeUploadsByBatch(props.batchId)
-  tempStore.uploads = tempStore.uploads.filter((it) => keyOf(it) !== props.batchId)
-  removeUploadBatch(props.batchId)
+  removeUploadHistory(props.batchId)
 }
 </script>
 

@@ -257,6 +257,8 @@ export default {
   modified_at: 'Modificado el',
   path: 'Ruta',
   open: 'Abrir',
+  clear_completed_tasks: 'Borrar completadas',
+  clear_completed_tasks_hint: 'Solo elimina el historial de tareas, no los archivos.',
   no_task: 'Ninguna tarea',
   load_failed: 'Error al cargar {name}',
   NETWORK_ERROR: 'Error de red, no se puede conectar al API',

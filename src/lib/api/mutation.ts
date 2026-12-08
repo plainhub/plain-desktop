@@ -814,8 +814,8 @@ export const restoreFilesGQL = `
 `
 
 export const deleteFileTasksGQL = `
-  mutation deleteFileTasks($ids: [ID!]!) {
-    deleteFileTasks(ids: $ids)
+  mutation deleteFileTasks($query: String!) {
+    deleteFileTasks(query: $query)
   }
 `
 

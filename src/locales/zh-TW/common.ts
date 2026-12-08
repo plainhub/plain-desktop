@@ -257,6 +257,8 @@ export default {
   modified_at: '修改時間',
   path: '路徑',
   open: '開啟',
+  clear_completed_tasks: '清除已完成',
+  clear_completed_tasks_hint: '只清除工作記錄，不刪除檔案。',
   no_task: '無任務',
   load_failed: '載入{name}失敗',
   NETWORK_ERROR: '網路錯誤，無法連線到API',

@@ -14,7 +14,7 @@ vi.mock('@/lib/api/mutation', () => ({ deleteFileTasksGQL: 'deleteFileTasks' }))
 vi.mock('@/hooks/show-action-error', () => ({ showActionError: vi.fn() }))
 vi.mock('@/lib/api/query', () => ({ fileTasksGQL: 'fileTasks' }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: { subscribe: mocks.subscribe } }))
-vi.mock('@/lib/upload/upload-queue', () => ({ addUploadTask: vi.fn() }))
+vi.mock('@/lib/upload/upload-queue', () => ({ addUploadTask: vi.fn(), removeUploadsByBatch: vi.fn() }))
 
 it('shows file tasks alongside uploads only in the active task panel', async () => {
   const scope = effectScope()
@@ -32,7 +32,7 @@ it('shows file tasks alongside uploads only in the active task panel', async () 
     expect(visibleTasks.value.map(row => row.kind)).toEqual(['upload_batch', 'file_task'])
     chooseFilterType('completed')
     expect(visibleTasks.value.map(row => row.id)).toEqual(['restored'])
-    expect(mocks.fetch).toHaveBeenCalledExactlyOnceWith('fileTasksGQL', 'fileTasks', { offset: 0, limit: 100 })
+    expect(mocks.fetch).toHaveBeenCalledExactlyOnceWith('fileTasksGQL', 'fileTasks', { query: '', offset: 0, limit: 100 })
     expect(mocks.subscribe).toHaveBeenCalledWith('contentChanged', expect.any(Function))
     const refresh = mocks.subscribe.mock.calls[0][1]
     mocks.fetch.mockResolvedValue({ data: { fileTasks: [{ ...running, status: 'ERROR', error: 'fixture' }, completed] } })
@@ -68,12 +68,46 @@ it('removes only the selected finished record after success, without another que
     await removeFileTask('first')
     expect(visibleTasks.value.map(row => row.id)).toEqual(['second'])
     expect(mocks.fetch.mock.calls).toEqual([
-      ['fileTasksGQL', 'fileTasks', { offset: 0, limit: 100 }],
-      ['deleteFileTasksGQL', 'deleteFileTasks', { ids: ['first'] }],
-      ['deleteFileTasksGQL', 'deleteFileTasks', { ids: ['first'] }],
+      ['fileTasksGQL', 'fileTasks', { query: '', offset: 0, limit: 100 }],
+      ['deleteFileTasksGQL', 'deleteFileTasks', { query: 'ids:first' }],
+      ['deleteFileTasksGQL', 'deleteFileTasks', { query: 'ids:first' }],
     ])
   } finally {
     scope.stop()
     main.quick = ''
+  }
+})
+
+
+it('clears successful records and uploads without removing failed or active work', async () => {
+  vi.clearAllMocks()
+  const scope = effectScope()
+  const done = { id: 'done', type: 'COPY', status: 'DONE', error: '', completedPaths: [] }
+  const failed = { ...done, id: 'failed', status: 'ERROR', error: 'fixture' }
+  const running = { ...done, id: 'running', status: 'RUNNING' }
+  mocks.fetch.mockResolvedValueOnce({ data: { fileTasks: [done, failed, running] } })
+  registerUploadItems([
+    { id: 'uploaded', batchId: 'uploaded', size: 10, status: 'done' },
+    { id: 'upload-error', batchId: 'upload-error', size: 10, status: 'error' },
+    { id: 'uploading', batchId: 'uploading', size: 10, status: 'uploading' },
+  ] as IUploadItem[])
+  main.quick = 'upload'
+  const panel = scope.run(useUploadList)!
+  try {
+    await nextTick()
+    expect(panel.canClearCompleted.value).toBe(false)
+    panel.chooseFilterType('completed')
+    expect(panel.canClearCompleted.value).toBe(true)
+    mocks.fetch.mockResolvedValueOnce({ data: { deleteFileTasks: true } })
+    await panel.clearCompleted()
+    expect(mocks.fetch).toHaveBeenLastCalledWith('deleteFileTasksGQL', 'deleteFileTasks', { query: 'status:DONE' })
+    expect(panel.visibleTasks.value.map(row => row.id)).toEqual(['upload-error', 'failed'])
+    expect(panel.canClearCompleted.value).toBe(false)
+    panel.chooseFilterType('in_progress')
+    expect(panel.visibleTasks.value.map(row => row.id)).toEqual(['uploading', 'running'])
+  } finally {
+    scope.stop()
+    main.quick = ''
+    uploadBatches.clear()
   }
 })

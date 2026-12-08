@@ -256,6 +256,8 @@ export default {
   modified_at: 'மாற்றப்பட்டது',
   path: 'பாதை',
   open: 'திற',
+  clear_completed_tasks: 'முடிந்த பணிகளை நீக்கு',
+  clear_completed_tasks_hint: 'பணிப் பதிவுகள் மட்டுமே நீக்கப்படும்; கோப்புகள் நீக்கப்படாது.',
   no_task: 'பணி இல்லை',
   load_failed: 'ஏற்றுகின்றது {name} தோல்வி',
   NETWORK_ERROR: 'பிணைய பிழை, பரிந்துரைக்க முடியாது API-க்கு இணையம் கொண்டு போக முடியாது',

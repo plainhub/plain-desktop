@@ -255,6 +255,8 @@ export default {
   modified_at: 'मॉडिफाइड ऍट',
   path: 'जगा',
   open: 'ओपन',
+  clear_completed_tasks: 'पूरे हुए कार्य हटाएँ',
+  clear_completed_tasks_hint: 'सिर्फ़ कार्यों का रिकॉर्ड हटता है, फ़ाइलें नहीं।',
   no_task: 'नो टास्क',
   load_failed: 'लोड {name} फेल्ड',
   NETWORK_ERROR: 'नेटवर्क एरर, API से कनेक्ट नहीं हो सकता है ',

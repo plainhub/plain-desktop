@@ -254,6 +254,8 @@ export default {
   modified_at: 'Aangepast op',
   path: 'Pad',
   open: 'Openen',
+  clear_completed_tasks: 'Voltooide taken wissen',
+  clear_completed_tasks_hint: 'Wist alleen de taakgeschiedenis, niet de bestanden.',
   no_task: 'Geen taak',
   load_failed: 'Laden van {name} mislukt',
   NETWORK_ERROR: 'Netwerkfout, kan geen verbinding maken met de API',

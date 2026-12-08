@@ -1028,7 +1028,7 @@ export const trashedFilesGQL = `
 `
 
 export const fileTasksGQL = `
-  query fileTasks($offset: Int!, $limit: Int!) {
-    fileTasks(offset: $offset, limit: $limit) { id type status error completedPaths }
+  query fileTasks($query: String!, $offset: Int!, $limit: Int!) {
+    fileTasks(query: $query, offset: $offset, limit: $limit) { id type status error completedPaths }
   }
 `

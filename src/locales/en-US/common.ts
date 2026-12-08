@@ -335,6 +335,8 @@ export default {
   modified_at: 'Modified at',
   path: 'Path',
   open: 'Open',
+  clear_completed_tasks: 'Clear completed',
+  clear_completed_tasks_hint: 'Removes task records only, not files.',
   no_task: 'No tasks',
   load_failed: 'Load {name} failed',
   NETWORK_ERROR: 'Network error, can not connnect to the API',

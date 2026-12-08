@@ -255,6 +255,8 @@ export default {
   modified_at: 'Изменено',
   path: 'Путь',
   open: 'Открыть',
+  clear_completed_tasks: 'Очистить завершённые',
+  clear_completed_tasks_hint: 'Удаляются только записи о задачах, а не файлы.',
   no_task: 'Нет задачи',
   load_failed: 'Не удалось загрузить {name}',
   NETWORK_ERROR: 'Ошибка сети, невозможно подключиться к API',

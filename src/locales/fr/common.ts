@@ -259,6 +259,8 @@ export default {
   modified_at: 'Modifié le',
   path: 'Chemin',
   open: 'Ouvrir',
+  clear_completed_tasks: 'Effacer les tâches terminées',
+  clear_completed_tasks_hint: 'Efface uniquement les entrées, pas les fichiers.',
   no_task: 'Pas de tâche',
   load_failed: 'Échec du chargement de {name}',
   NETWORK_ERROR: "Erreur réseau, impossible de se connecter à l'API",

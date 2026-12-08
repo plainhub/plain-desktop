@@ -5,6 +5,10 @@
         <i-material-symbols:arrow-back-rounded />
       </button>
       <div class="title">{{ $t('header_actions.uploads') }}</div>
+      <v-text-button v-if="canClearCompleted" v-tooltip="$t('clear_completed_tasks_hint')"
+        :loading="clearingCompleted" :disabled="clearingCompleted" @click="clearCompleted">
+        {{ $t('clear_completed_tasks') }}
+      </v-text-button>
     </div>
 
     <div class="quick-content-body">
@@ -38,7 +42,7 @@ import UploadBatchTaskItem from '@/components/UploadBatchTaskItem.vue'
 import FileTaskRow from './FileTaskRow.vue'
 import { useUploadList } from './upload-list'
 
-const { store, filterType, types, listItemsRef, visibleTasks, chooseFilterType, getLabel, removeFileTask } = useUploadList()
+const { store, filterType, types, listItemsRef, visibleTasks, chooseFilterType, getLabel, removeFileTask, canClearCompleted, clearingCompleted, clearCompleted } = useUploadList()
 const { storageVolumes } = useVolumes(false)
 </script>
 

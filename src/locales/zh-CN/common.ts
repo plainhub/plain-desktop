@@ -325,6 +325,8 @@ export default {
   modified_at: '修改时间',
   path: '路径',
   open: '打开',
+  clear_completed_tasks: '清空已完成',
+  clear_completed_tasks_hint: '只清除任务记录，不删除文件。',
   no_task: '暂无任务',
   load_failed: '加载{name}失败',
   NETWORK_ERROR: '网络异常，无法连接API',

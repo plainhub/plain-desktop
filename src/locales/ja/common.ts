@@ -255,6 +255,8 @@ export default {
   modified_at: '更新日',
   path: 'パス',
   open: '開く',
+  clear_completed_tasks: '完了済みを消去',
+  clear_completed_tasks_hint: 'タスクの記録だけを消去します。ファイルは削除されません。',
   no_task: 'タスクなし',
   load_failed: '{name}の読み込みに失敗しました',
   NETWORK_ERROR: 'ネットワークエラー、APIに接続できません',

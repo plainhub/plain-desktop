@@ -259,6 +259,8 @@ export default {
   modified_at: 'Modificato il',
   path: 'Percorso',
   open: 'Apri',
+  clear_completed_tasks: 'Cancella completate',
+  clear_completed_tasks_hint: 'Rimuove solo le attività dalla cronologia, non i file.',
   no_task: 'Nessun compito',
   load_failed: 'Caricamento di {name} non riuscito',
   NETWORK_ERROR: "Errore di rete, impossibile connettersi all'API",

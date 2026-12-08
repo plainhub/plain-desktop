@@ -29,7 +29,7 @@ it.each([
   const { root, unmount } = renderView(clientTemplate(View, 'src/views/MainView.vue'), {}, {
     TauriTabBar: empty, AppRail: empty, RouterView: empty, Lightbox: empty,
     VModal: empty, VFilledButton: empty, VIconButton: empty, VCircularProgress: empty,
-    UploadList: empty, AudioPlayer: empty,
+    FileTasks: empty, AudioPlayer: empty,
   })
   try {
     expect(nodes(root).some(node => node.tag === 'input' && node.props.type === 'search')).toBe(visible)

@@ -254,6 +254,8 @@ export default {
   modified_at: 'Değiştirilme tarihi',
   path: 'Yol',
   open: 'Aç',
+  clear_completed_tasks: 'Tamamlananları temizle',
+  clear_completed_tasks_hint: 'Yalnızca görev kayıtlarını kaldırır, dosyaları silmez.',
   no_task: 'Görev yok',
   load_failed: '{name} yüklemesi başarısız oldu',
   NETWORK_ERROR: "Ağ hatası, API'ye bağlanılamıyor",

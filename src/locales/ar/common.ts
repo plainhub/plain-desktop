@@ -331,6 +331,8 @@ export default {
   modified_at: 'آخر تعديل',
   path: 'المسار',
   open: 'فتح',
+  clear_completed_tasks: 'مسح المكتملة',
+  clear_completed_tasks_hint: 'يزيل سجلات المهام فقط، ولا يحذف الملفات.',
   no_task: 'لا توجد مهام',
   load_failed: 'تعذر تحميل {name}',
   NETWORK_ERROR: 'خطأ في الشبكة. تعذر الاتصال بواجهة API.',

@@ -255,6 +255,8 @@ export default {
   modified_at: '수정일',
   path: '경로',
   open: '열기',
+  clear_completed_tasks: '완료된 작업 지우기',
+  clear_completed_tasks_hint: '작업 기록만 지우며 파일은 삭제하지 않습니다.',
   no_task: '작업 없음',
   load_failed: '{name} 로드 실패',
   NETWORK_ERROR: '네트워크 오류, API에 연결할 수 없음',

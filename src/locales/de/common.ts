@@ -258,6 +258,8 @@ export default {
   modified_at: 'Geändert am',
   path: 'Pfad',
   open: 'Öffnen',
+  clear_completed_tasks: 'Erledigte entfernen',
+  clear_completed_tasks_hint: 'Entfernt nur Aufgabeneinträge, keine Dateien.',
   no_task: 'Keine Aufgabe',
   load_failed: 'Laden von {name} fehlgeschlagen',
   NETWORK_ERROR: 'Netzwerkfehler, keine Verbindung zur API möglich',

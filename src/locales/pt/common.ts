@@ -254,6 +254,8 @@ export default {
   modified_at: 'Modificado em',
   path: 'Caminho',
   open: 'Abrir',
+  clear_completed_tasks: 'Limpar concluídas',
+  clear_completed_tasks_hint: 'Remove apenas o histórico das tarefas, não os ficheiros.',
   no_task: 'Sem tarefa',
   load_failed: 'Falha ao carregar {name}',
   NETWORK_ERROR: 'Erro de rede, impossível conectar à API',

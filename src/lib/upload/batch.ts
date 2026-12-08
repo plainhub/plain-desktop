@@ -1,8 +1,16 @@
-import type { IUploadItem } from '@/stores/temp'
+import { useTempStore, type IUploadItem } from '@/stores/temp'
 import { compareLocale } from '@/lib/array'
-import type { BatchProgress } from './batch-progress'
+import { keyOf, removeUploadBatch, type BatchProgress } from './batch-progress'
+import { removeUploadsByBatch } from './upload-queue'
 
 export { keyOf } from './batch-progress'
+
+export function removeUploadHistory(batchId: string) {
+  const store = useTempStore()
+  removeUploadsByBatch(batchId)
+  store.uploads = store.uploads.filter(item => keyOf(item) !== batchId)
+  removeUploadBatch(batchId)
+}
 
 export const batchCreatedAt = (items: IUploadItem[]) => {
   let min = ''

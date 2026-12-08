@@ -254,6 +254,8 @@ export default {
   modified_at: 'Sửa đổi lúc',
   path: 'Đường dẫn',
   open: 'Mở',
+  clear_completed_tasks: 'Xóa mục đã hoàn thành',
+  clear_completed_tasks_hint: 'Chỉ xóa lịch sử tác vụ, không xóa tệp.',
   no_task: 'Không có nhiệm vụ',
   load_failed: 'Tải {name} thất bại',
   NETWORK_ERROR: 'Lỗi mạng, không thể kết nối đến API',

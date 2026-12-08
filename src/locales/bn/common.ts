@@ -258,6 +258,8 @@ export default {
   modified_at: 'সংশোধিত হয়েছে',
   path: 'পাথ',
   open: 'খোলা',
+  clear_completed_tasks: 'সম্পন্ন কাজ মুছুন',
+  clear_completed_tasks_hint: 'শুধু কাজের রেকর্ড মুছে যাবে, ফাইল নয়।',
   no_task: 'কোন কার্য নেই',
   load_failed: '{name} লোড ব্যর্থ হয়েছে',
   NETWORK_ERROR: 'নেটওয়ার্ক ত্রুটি, API-তে সংযুক্ত হতে পারে না',

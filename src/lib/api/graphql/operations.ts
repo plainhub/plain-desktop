@@ -1243,7 +1243,7 @@ export interface GqlOperations {
       deleteFileTasks?: boolean
     }
     variables: {
-      ids: Array<string>
+      query: string
     }
   }
   deleteMediaItemsGQL: {
@@ -1724,6 +1724,7 @@ export interface GqlOperations {
       }>
     }
     variables: {
+      query: string
       offset: number
       limit: number
     }
