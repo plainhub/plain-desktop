@@ -218,6 +218,12 @@ export const useSelectable = (items: Ref<IData[]>) => {
  */
 export const selectAllQuery = (query: string) => query.trim() || 'all:true'
 
+export function selectionQueryForWrite(allSelected: boolean, query: string, ids: readonly string[]): string | undefined {
+  if (allSelected) return query.trim() || undefined
+  if (!ids.length || ids.some(id => !id.trim())) return undefined
+  return `ids:${ids.join(',')}`
+}
+
 export function useListConfirmation<T>(isCurrent: (target: T) => boolean) {
   const pending = shallowRef<T | null>(null)
   const close = () => { pending.value = null }

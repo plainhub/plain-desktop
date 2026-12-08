@@ -5,7 +5,7 @@ import type { IFeedEntry, ITag } from '@/lib/interfaces'
 import type { Ref, ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
-import { useDelete } from '@/hooks/list'
+import { selectionQueryForWrite, useDelete } from '@/hooks/list'
 import { deleteFeedEntriesGQL, initMutation, saveFeedEntriesToNotesGQL, syncFeedsGQL, deleteFeedEntryGQL } from '@/lib/api/mutation'
 import { useFeeds } from '@/hooks/feeds'
 import { useMainStore } from '@/stores/main'
@@ -55,15 +55,12 @@ export function useFeedEntriesActions(opts: UseFeedEntriesActionsOptions) {
   }, showActionError)
 
   function saveFeedsToNotes() {
-    if (!realAllChecked.value) {
-      if (selectedIds.value.length === 0) {
-        toast(t('select_first'), 'error')
-        return
-      }
-      saveToNotes({ query: `ids:${selectedIds.value.join(',')}` })
-    } else {
-      saveToNotes({ query: q.value })
+    const query = selectionQueryForWrite(realAllChecked.value, q.value, selectedIds.value)
+    if (query === undefined) {
+      toast(t('select_first'), 'error')
+      return
     }
+    saveToNotes({ query })
   }
 
   function syncFeeds() {

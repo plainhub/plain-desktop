@@ -41,6 +41,8 @@
 <script setup lang="ts">
 import '@/styles/tag-picker.scss'
 import { showActionError } from '@/hooks/show-action-error'
+import { selectionQueryForWrite } from '@/hooks/list'
+import toast from '@/components/toaster'
 import { computed, ref, type PropType } from 'vue'
 import { addToTagsGQL, removeFromTagsGQL, createTagGQL, initMutation } from '@/lib/api/mutation'
 import type { ITag } from '@/lib/interfaces'
@@ -61,9 +63,11 @@ const props = defineProps({
 const visible = ref(false)
 const search = ref('')
 
-const effectiveQuery = computed(() =>
-  props.realAllChecked ? props.q : `ids:${props.selectedIds.join(',')}`
-)
+function requireSelectionQuery() {
+  const query = selectionQueryForWrite(props.realAllChecked, props.q, props.selectedIds)
+  if (query === undefined) toast(t('select_first'), 'error')
+  return query
+}
 
 const selectedItems = computed(() =>
   props.realAllChecked ? props.items : props.items.filter((i) => props.selectedIds.includes(i.id))
@@ -101,7 +105,8 @@ onRemoved(onDone)
 function toggleTag(tag: ITag) {
   if (adding.value || removing.value) return
   const state = getTagState(tag)
-  const q = effectiveQuery.value
+  const q = requireSelectionQuery()
+  if (q === undefined) return
   if (state === 'all') {
     removeFromTags({ type: props.type, tagIds: [tag.id], query: q })
   } else {
@@ -111,18 +116,22 @@ function toggleTag(tag: ITag) {
 
 function clearTag(tag: ITag) {
   if (adding.value || removing.value) return
-  removeFromTags({ type: props.type, tagIds: [tag.id], query: effectiveQuery.value })
+  const query = requireSelectionQuery()
+  if (query === undefined) return
+  removeFromTags({ type: props.type, tagIds: [tag.id], query })
 }
 
 function createAndAdd() {
   const name = search.value.trim()
   if (!name || creating.value) return
+  const query = requireSelectionQuery()
+  if (query === undefined) return
   createTag({ type: props.type, name })
   onCreated((result: any) => {
     const newTag: ITag = result.data?.createTag
     if (!newTag) return
     emitter.emit('refetch_tags', props.type)
-    addToTags({ type: props.type, tagIds: [newTag.id], query: effectiveQuery.value })
+    addToTags({ type: props.type, tagIds: [newTag.id], query })
     search.value = ''
   })
 }
