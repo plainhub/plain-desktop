@@ -253,7 +253,7 @@ const router = createRouter({
             default: () => import('@/views/developer/DeveloperLogsView.vue'),
             LeftSidebar: () => import('@/views/settings/SettingsSidebar.vue'),
           },
-          meta: { group: 'settings', requiresDeveloperMode: true },
+          meta: { group: 'settings' },
         },
         {
           path: 'settings/device-info',

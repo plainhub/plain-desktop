@@ -48,7 +48,7 @@ function titles(root: Node): unknown[] {
   return [root.props.title, ...root.children.flatMap(titles)].filter(Boolean)
 }
 
-it('shows database and prefs for debug targets and keeps release developer visibility', async () => {
+it('shows logs regardless of developer mode and preserves database and prefs gates', async () => {
   fixture.target = reactive({ app: { developerMode: false, debug: false } })
   const app = renderer.createApp(SettingsSidebar)
   app.component('LeftSidebar', { setup: (_, { slots }) => () => h('aside', slots.body?.()) })
@@ -68,7 +68,7 @@ it('shows database and prefs for debug targets and keeps release developer visib
       for (const entry of ['developer.prefs', 'developer.database']) {
         expect(visible.includes(entry)).toBe(enabled || debug)
       }
-      expect(visible.includes('developer.logs')).toBe(enabled)
+      expect(visible).toContain('developer.logs')
     }
   } finally { app.unmount() }
 })

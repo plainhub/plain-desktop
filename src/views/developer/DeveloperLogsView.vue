@@ -1,10 +1,10 @@
 <template>
   <Teleport v-if="isActive" to="#header-end-slot" defer>
-    <DownloadButton v-if="logPath" @download="downloadLogs" />
-    <v-icon-button v-if="lines.length > 0" v-tooltip="$t('developer.clear_logs')" :loading="clearing" @click="clearLogs">
+    <DownloadButton v-if="canManageLogs && logPath" @download="downloadLogs" />
+    <v-icon-button v-if="canManageLogs && lines.length > 0" v-tooltip="$t('developer.clear_logs')" :loading="clearing" @click="clearLogs">
       <i-lucide:trash-2 />
     </v-icon-button>
-    <v-dropdown v-if="logPath" v-model="pathOpen">
+    <v-dropdown v-if="canManageLogs && logPath" v-model="pathOpen">
       <template #trigger>
         <v-icon-button>
           <i-lucide:info />
@@ -40,7 +40,7 @@
 
 <script setup lang="ts">
 import { showActionError } from '@/hooks/show-action-error'
-import { ref, onMounted, onUnmounted, onActivated, onDeactivated, shallowRef, nextTick } from 'vue'
+import { computed, ref, onMounted, onUnmounted, onActivated, onDeactivated, shallowRef, nextTick } from 'vue'
 import { EditorView, lineNumbers } from '@codemirror/view'
 import { EditorState } from '@codemirror/state'
 import { syntaxHighlighting, defaultHighlightStyle } from '@codemirror/language'
@@ -49,6 +49,7 @@ import emitter from '@/plugins/eventbus'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
 import { useDownload } from '@/hooks/files'
+import { isLocalMode } from '@/lib/device/local-mode'
 import { initQuery, initLazyQuery, appLogsGQL, appLogPathGQL } from '@/lib/api/query'
 import { initMutation, clearAppLogsGQL } from '@/lib/api/mutation'
 
@@ -67,7 +68,8 @@ const clearing = ref(false)
 const editorContainer = ref<HTMLElement>()
 const view = shallowRef<EditorView>()
 
-const { urlTokenKey } = storeToRefs(useTempStore())
+const { app, urlTokenKey } = storeToRefs(useTempStore())
+const canManageLogs = computed(() => isLocalMode() || app.value?.developerMode === true)
 const { downloadFile } = useDownload(urlTokenKey)
 const logPath = ref('')
 const pathOpen = ref(false)
@@ -77,6 +79,7 @@ initQuery({
     if (!error && data?.appLogPath) logPath.value = data.appLogPath
   },
   document: appLogPathGQL,
+  enabled: () => canManageLogs.value,
 })
 
 let isDark = document.documentElement.classList.contains('dark')

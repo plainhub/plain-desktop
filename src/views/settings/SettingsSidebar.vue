@@ -23,7 +23,7 @@
             <i-lucide:database />
           </template>
         </SidebarListItem>
-        <SidebarListItem v-if="tempStore.app?.developerMode" :title="$t('developer.logs')" :active="activeSection === 'logs'" @click="navigate('/settings/logs')">
+        <SidebarListItem :title="$t('developer.logs')" :active="activeSection === 'logs'" @click="navigate('/settings/logs')">
           <template #start>
             <i-lucide:scroll-text />
           </template>
