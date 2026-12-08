@@ -81,7 +81,7 @@
         <div
           v-if="appReady" v-show="store.quick" class="quick-content layout-panel"
           :style="{ width: store.quickContentWidth + 'px' }">
-          <upload-list v-show="store.quick === 'upload'" />
+          <file-tasks v-show="store.quick === 'upload'" />
           <audio-player v-show="store.quick === 'audio'" />
           <p-notifications v-if="!localMode && hasNotifications" v-show="store.quick === 'notification'" />
           <local-notifications v-if="localMode && hasNotifications" v-show="store.quick === 'notification'" />
