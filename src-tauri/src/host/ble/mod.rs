@@ -17,7 +17,7 @@ use plain_rs::features::discovery::advertisement::decode_ble;
 use plain_rs::infrastructure::protocols::ble;
 use plain_server::{host::events::HostEvents, native::management::NativeManagement};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
     sync::{Arc, Mutex, OnceLock},
     time::{Duration, Instant},
 };
@@ -351,43 +351,90 @@ impl Radio {
             .flatten())
     }
 
-    async fn connect(
-        &'static self,
-        client: &str,
-        characteristic: &'static str,
-    ) -> Result<Link, String> {
+    async fn connect(&'static self, client: &str, channel: ble::Channel) -> Result<Link, String> {
         let guard = self.link.lock().await;
         let peer = self
             .locate(client, SIGHTING_LIFETIME)
             .await?
             .ok_or("Bluetooth device is no longer nearby")?;
-        let (sender, frames) = mpsc::channel(128);
+        let (sender, incoming) = mpsc::channel(128);
         let connection = self
             .platform
-            .connect(peer, client.to_owned(), characteristic, sender)
+            .connect(peer, client.to_owned(), channel, sender)
             .await?;
+        let fragmented = connection.fragmented();
+        log::debug!(
+            "Bluetooth transport connected: {}",
+            if fragmented {
+                "GATT fragments"
+            } else {
+                "L2CAP"
+            }
+        );
         Ok(Link {
             connection,
             _guard: guard,
-            frames,
-            assembly: ble::Assembler::default(),
+            incoming,
+            mode: if fragmented {
+                Mode::Fragments(ble::Assembler::default())
+            } else {
+                Mode::Stream(StreamInbox::default())
+            },
         })
+    }
+}
+
+enum Mode {
+    Stream(StreamInbox),
+    Fragments(ble::Assembler),
+}
+
+// Core decodes every complete message in a read. Keep those the caller has not consumed yet.
+#[derive(Default)]
+struct StreamInbox {
+    decoder: ble::Decoder,
+    pending: VecDeque<(ble::Channel, Vec<u8>)>,
+}
+
+impl StreamInbox {
+    fn push(&mut self, bytes: &[u8]) -> Result<(), String> {
+        self.pending.extend(
+            self.decoder
+                .push(bytes)
+                .map_err(|error| error.to_string())?,
+        );
+        Ok(())
+    }
+
+    fn take(&mut self, channel: ble::Channel) -> Option<Vec<u8>> {
+        // One exchange owns the stream and reads only its own channel.
+        while let Some((found, payload)) = self.pending.pop_front() {
+            if found == channel {
+                return Some(payload);
+            }
+        }
+        None
     }
 }
 
 struct Link {
     connection: platform::Connection,
     _guard: tokio::sync::MutexGuard<'static, ()>,
-    frames: mpsc::Receiver<Vec<u8>>,
-    assembly: ble::Assembler,
+    incoming: mpsc::Receiver<Vec<u8>>,
+    mode: Mode,
 }
 
 impl Link {
-    async fn send(&self, request: &[u8]) -> Result<(), String> {
+    async fn send(&mut self, channel: ble::Channel, payload: &[u8]) -> Result<(), String> {
+        if !self.connection.fragmented() {
+            let bytes = ble::encode(channel, payload).map_err(|error| error.to_string())?;
+            return self.connection.write(bytes).await;
+        }
+        // Pairing can resend the same request on the same GATT connection.
+        // Keep its exchange ID so a late confirmation still belongs to it.
         for sequence in 0.. {
-            let Some(frame) =
-                ble::frame(request, 1, sequence, self.connection.write_limit())
-                    .map_err(|error| error.to_string())?
+            let Some(frame) = ble::frame(payload, 1, sequence, self.connection.write_limit())
+                .map_err(|error| error.to_string())?
             else {
                 break;
             };
@@ -396,18 +443,37 @@ impl Link {
         Ok(())
     }
 
-    async fn receive(&mut self, timeout: Duration) -> Result<Option<Vec<u8>>, String> {
+    async fn receive(
+        &mut self,
+        channel: ble::Channel,
+        timeout: Duration,
+    ) -> Result<Option<Vec<u8>>, String> {
+        if let Mode::Stream(inbox) = &mut self.mode {
+            if let Some(payload) = inbox.take(channel) {
+                return Ok(Some(payload));
+            }
+        }
         match tokio::time::timeout(timeout, async {
-            while let Some(frame) = self.frames.recv().await {
-                let message = self
-                    .assembly
-                    .push(&frame)
-                    .map_err(|error| error.to_string())?;
-                if self.assembly.info() != 1 {
-                    return Err("Unexpected Bluetooth response".into());
+            while let Some(bytes) = self.incoming.recv().await {
+                if bytes.is_empty() {
+                    return Err("Bluetooth device disconnected".into());
                 }
-                if message.is_some() {
-                    return Ok(message);
+                match &mut self.mode {
+                    Mode::Stream(inbox) => {
+                        inbox.push(&bytes)?;
+                        if let Some(payload) = inbox.take(channel) {
+                            return Ok(Some(payload));
+                        }
+                    }
+                    Mode::Fragments(assembler) => {
+                        let message = assembler.push(&bytes).map_err(|error| error.to_string())?;
+                        if assembler.info() != 1 {
+                            return Err("Unexpected Bluetooth fragment".into());
+                        }
+                        if let Some(message) = message {
+                            return Ok(Some(message));
+                        }
+                    }
                 }
             }
             Err("Bluetooth device disconnected".into())
@@ -459,16 +525,16 @@ pub async fn exchange(params: Value, nearby: bool) -> Result<Value, String> {
     let request: Request =
         plain_libs::serde_json::from_value(params).map_err(|error| error.to_string())?;
     let bytes = base64_decode_checked(&request.request).map_err(|error| error.to_string())?;
-    let characteristic = if nearby {
-        ble::NEARBY_CHAR_UUID
+    let channel = if nearby {
+        ble::Channel::Nearby
     } else {
-        ble::HTTP_CHAR_UUID
+        ble::Channel::Http
     };
     let timeout = Duration::from_secs(if nearby { 15 } else { 115 });
     let response = tokio::time::timeout(timeout, async {
-        let mut link = radio().connect(&request.client_id, characteristic).await?;
-        link.send(&bytes).await?;
-        link.receive(timeout).await
+        let mut link = radio().connect(&request.client_id, channel).await?;
+        link.send(channel, &bytes).await?;
+        link.receive(channel, timeout).await
     })
     .await
     .map_err(|_| "Bluetooth exchange timed out")??;
@@ -491,7 +557,7 @@ pub async fn pair(method: &str, params: Value) -> Result<Value, String> {
         let client = params["clientId"]
             .as_str()
             .ok_or("Missing Bluetooth device identity")?;
-        let link = radio().connect(client, ble::NEARBY_CHAR_UUID).await?;
+        let link = radio().connect(client, ble::Channel::Nearby).await?;
         *paired = Some((generation.to_owned(), link));
         return Ok(Value::Bool(true));
     }
@@ -514,7 +580,7 @@ pub async fn pair(method: &str, params: Value) -> Result<Value, String> {
                 .as_str()
                 .ok_or("Missing Bluetooth pairing packet")?;
             let packet = base64_decode_checked(packet).map_err(|error| error.to_string())?;
-            link.send(&packet).await?;
+            link.send(ble::Channel::Nearby, &packet).await?;
             Ok(Value::Bool(true))
         }
         "blePairWait" => {
@@ -523,7 +589,7 @@ pub async fn pair(method: &str, params: Value) -> Result<Value, String> {
                 .ok_or("Missing Bluetooth pairing timeout")?
                 .clamp(1, 1000);
             let message = link
-                .receive(Duration::from_millis(timeout))
+                .receive(ble::Channel::Nearby, Duration::from_millis(timeout))
                 .await?
                 .map(nearby_message)
                 .transpose()?;
@@ -532,3 +598,7 @@ pub async fn pair(method: &str, params: Value) -> Result<Value, String> {
         _ => Err("Unknown Bluetooth pairing operation".into()),
     }
 }
+
+#[cfg(test)]
+#[path = "../../../tests/unit/host/ble/stream.rs"]
+mod tests;

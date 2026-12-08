@@ -1,5 +1,6 @@
 use super::server::Characteristic;
 use super::{advertised, advertising_available, radio, scan_active, scan_status};
+use plain_rs::infrastructure::protocols::ble;
 use std::{
     collections::HashMap,
     ffi::{CStr, CString, c_char},
@@ -9,7 +10,7 @@ use std::{
     },
     time::Duration,
 };
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{mpsc, oneshot, watch};
 
 unsafe extern "C" {
     fn plain_macos_ble_start(
@@ -18,8 +19,8 @@ unsafe extern "C" {
         frame: extern "C" fn(u64, *const u8, usize),
         completion: extern "C" fn(u64, usize),
         available: extern "C" fn(bool),
-        subscription: extern "C" fn(u64, *const c_char, *const c_char, usize) -> bool,
-        write: extern "C" fn(*const c_char, *const c_char, *const u8, usize) -> bool,
+        peripheral: extern "C" fn(*const c_char, *const u8, usize),
+        opened: extern "C" fn(*const c_char) -> bool,
     );
     fn plain_macos_ble_stop();
     fn plain_macos_ble_shutdown();
@@ -27,17 +28,26 @@ unsafe extern "C" {
         operation: u64,
         identifier: *const c_char,
         service: *const c_char,
-        characteristic: *const c_char,
+        psm: *const c_char,
+        data: *const c_char,
+    );
+    fn plain_macos_ble_notify(
+        address: *const c_char,
+        uuid: *const c_char,
+        bytes: *const u8,
+        size: usize,
+    ) -> std::ffi::c_int;
+    fn plain_macos_ble_write_limit() -> usize;
+    fn plain_macos_ble_set_gatt(
+        subscribe: extern "C" fn(*const c_char, *const c_char, usize) -> bool,
+        write: extern "C" fn(*const c_char, *const c_char, *const u8, usize) -> bool,
+        unsubscribe: extern "C" fn(*const c_char, *const c_char),
+        ready: extern "C" fn(),
     );
     fn plain_macos_ble_write(operation: u64, bytes: *const u8, size: usize);
+    fn plain_macos_ble_send(operation: u64, address: *const c_char, bytes: *const u8, size: usize);
     fn plain_macos_ble_disconnect(connection: u64);
-    fn plain_macos_ble_advertise(
-        operation: u64,
-        service: *const c_char,
-        nearby: *const c_char,
-        http: *const c_char,
-    );
-    fn plain_macos_ble_notify(operation: u64, subscription: u64, bytes: *const u8, size: usize);
+    fn plain_macos_ble_advertise(operation: u64, service: *const c_char, psm: *const c_char);
 }
 
 #[derive(Default)]
@@ -45,6 +55,7 @@ pub(super) struct Radio {
     next_operation: AtomicU64,
     operations: Mutex<HashMap<u64, oneshot::Sender<usize>>>,
     central: Mutex<Option<(u64, mpsc::Sender<Vec<u8>>)>>,
+    notifications_ready: watch::Sender<()>,
 }
 
 impl Radio {
@@ -58,8 +69,8 @@ impl Radio {
                         received,
                         completed,
                         advertising_available_c,
-                        subscribed,
-                        written,
+                        peripheral_bytes,
+                        channel_opened,
                     );
                 }
             }
@@ -121,30 +132,39 @@ impl Radio {
         &'static self,
         peer: String,
         service: String,
-        characteristic: &'static str,
-        frames: mpsc::Sender<Vec<u8>>,
+        channel: ble::Channel,
+        incoming: mpsc::Sender<Vec<u8>>,
     ) -> Result<Connection, String> {
         let peer = CString::new(peer).map_err(|error| error.to_string())?;
         let service = CString::new(service).map_err(|error| error.to_string())?;
-        let characteristic = CString::new(characteristic).unwrap();
+        let psm = CString::new(ble::PSM_CHAR_UUID).unwrap();
+        let data = CString::new(Characteristic::from_channel(channel).uuid()).unwrap();
         let id = self.operation();
-        *self.central.lock().unwrap() = Some((id, frames));
+        *self.central.lock().unwrap() = Some((id, incoming));
+        on_main(|| unsafe {
+            plain_macos_ble_set_gatt(gatt_subscribe, gatt_write, gatt_unsubscribe, gatt_ready)
+        })?;
         let mut connection = Connection {
             radio: self,
             id,
-            limit: 0,
+            fragmented: false,
+            limit: 512,
         };
-        connection.limit = self
+        connection.fragmented = self
             .perform(id, move |operation| unsafe {
                 plain_macos_ble_connect(
                     operation,
                     peer.as_ptr(),
                     service.as_ptr(),
-                    characteristic.as_ptr(),
+                    psm.as_ptr(),
+                    data.as_ptr(),
                 );
             })
             .await?
-            .min(512);
+            == 2;
+        if connection.fragmented {
+            connection.limit = unsafe { plain_macos_ble_write_limit() };
+        }
         Ok(connection)
     }
 
@@ -155,16 +175,17 @@ impl Radio {
             .map(CString::new)
             .transpose()
             .map_err(|error| error.to_string())?;
-        let nearby = CString::new(Characteristic::Nearby.uuid()).unwrap();
-        let http = CString::new(Characteristic::Http.uuid()).unwrap();
+        let psm = CString::new(ble::PSM_CHAR_UUID).unwrap();
+        on_main(|| unsafe {
+            plain_macos_ble_set_gatt(gatt_subscribe, gatt_write, gatt_unsubscribe, gatt_ready)
+        })?;
         self.perform(self.operation(), move |operation| unsafe {
             plain_macos_ble_advertise(
                 operation,
                 service
                     .as_ref()
                     .map_or(std::ptr::null(), |value| value.as_ptr()),
-                nearby.as_ptr(),
-                http.as_ptr(),
+                psm.as_ptr(),
             );
         })
         .await?;
@@ -175,10 +196,15 @@ impl Radio {
 pub(super) struct Connection {
     radio: &'static Radio,
     id: u64,
+    fragmented: bool,
     limit: usize,
 }
 
 impl Connection {
+    pub(super) fn fragmented(&self) -> bool {
+        self.fragmented
+    }
+
     pub(super) fn write_limit(&self) -> usize {
         self.limit
     }
@@ -248,9 +274,12 @@ extern "C" fn received(id: u64, bytes: *const u8, size: usize) {
     if let Some((current, sender)) = central.as_ref() {
         if *current == id
             && (size == 0
-                || size > 512
                 || sender
-                    .try_send(unsafe { std::slice::from_raw_parts(bytes, size) }.to_vec())
+                    .try_send(if size == 0 {
+                        Vec::new()
+                    } else {
+                        unsafe { std::slice::from_raw_parts(bytes, size) }.to_vec()
+                    })
                     .is_err())
         {
             central.take();
@@ -264,55 +293,136 @@ extern "C" fn completed(id: u64, value: usize) {
     }
 }
 
-extern "C" fn subscribed(
-    token: u64,
-    address: *const c_char,
-    uuid: *const c_char,
-    limit: usize,
-) -> bool {
-    let (address, uuid) = unsafe { (CStr::from_ptr(address), CStr::from_ptr(uuid)) };
-    let (Ok(address), Ok(uuid)) = (address.to_str(), uuid.to_str()) else {
-        return false;
+extern "C" fn peripheral_bytes(address: *const c_char, bytes: *const u8, size: usize) {
+    let Ok(address) = (unsafe { CStr::from_ptr(address) }).to_str() else {
+        return;
     };
-    let Some(characteristic) = Characteristic::from_uuid(uuid) else {
-        return false;
-    };
-    if limit == 0 {
-        radio().server.unsubscribe(address, characteristic);
-        return true;
+    if size == 0 {
+        radio().server.detach(address);
+        return;
     }
-    radio().server.subscribe(
-        address.to_owned(),
-        characteristic,
-        limit,
-        move |frame| async move {
-            let platform = &radio().platform;
-            platform
-                .perform(platform.operation(), move |operation| unsafe {
-                    plain_macos_ble_notify(operation, token, frame.as_ptr(), frame.len());
-                })
-                .await?;
-            Ok(())
-        },
-    )
+    radio()
+        .server
+        .push(address, unsafe { std::slice::from_raw_parts(bytes, size) });
 }
 
-extern "C" fn written(
+fn characteristic_from_uuid(uuid: &str) -> Option<Characteristic> {
+    if uuid.eq_ignore_ascii_case(ble::NEARBY_CHAR_UUID) {
+        Some(Characteristic::Nearby)
+    } else if uuid.eq_ignore_ascii_case(ble::HTTP_CHAR_UUID) {
+        Some(Characteristic::Http)
+    } else {
+        None
+    }
+}
+
+extern "C" fn gatt_subscribe(address: *const c_char, uuid: *const c_char, limit: usize) -> bool {
+    let (Ok(address), Ok(uuid)) = (
+        (unsafe { CStr::from_ptr(address) }).to_str(),
+        (unsafe { CStr::from_ptr(uuid) }).to_str(),
+    ) else {
+        return false;
+    };
+    let Some(characteristic) = characteristic_from_uuid(uuid) else {
+        return false;
+    };
+    let address = address.to_owned();
+    let uuid = uuid.to_owned();
+    radio()
+        .server
+        .subscribe(address.clone(), characteristic, limit, move |frame| {
+            let address = address.clone();
+            let uuid = uuid.clone();
+            async move {
+                let address = CString::new(address).map_err(|error| error.to_string())?;
+                let uuid = CString::new(uuid).map_err(|error| error.to_string())?;
+                let mut ready = radio().platform.notifications_ready.subscribe();
+                tokio::time::timeout(Duration::from_secs(6), async {
+                    loop {
+                        ready.borrow_and_update();
+                        match unsafe {
+                            plain_macos_ble_notify(
+                                address.as_ptr(),
+                                uuid.as_ptr(),
+                                frame.as_ptr(),
+                                frame.len(),
+                            )
+                        } {
+                            1 => return Ok(()),
+                            0 => ready.changed().await.map_err(|error| error.to_string())?,
+                            _ => return Err("Bluetooth subscriber disconnected".into()),
+                        }
+                    }
+                })
+                .await
+                .map_err(|_| "Bluetooth notification timed out".to_owned())?
+            }
+        })
+}
+
+extern "C" fn gatt_ready() {
+    radio().platform.notifications_ready.send_replace(());
+}
+
+extern "C" fn gatt_unsubscribe(address: *const c_char, uuid: *const c_char) {
+    let (Ok(address), Ok(uuid)) = (
+        (unsafe { CStr::from_ptr(address) }).to_str(),
+        (unsafe { CStr::from_ptr(uuid) }).to_str(),
+    ) else {
+        return;
+    };
+    if let Some(characteristic) = characteristic_from_uuid(uuid) {
+        radio().server.unsubscribe(address, characteristic);
+    }
+}
+
+extern "C" fn gatt_write(
     address: *const c_char,
     uuid: *const c_char,
     bytes: *const u8,
     size: usize,
 ) -> bool {
-    let (address, uuid) = unsafe { (CStr::from_ptr(address), CStr::from_ptr(uuid)) };
-    let (Ok(address), Ok(uuid)) = (address.to_str(), uuid.to_str()) else {
+    if address.is_null() || uuid.is_null() || bytes.is_null() || size == 0 || size > 512 {
+        return false;
+    }
+    let (Ok(address), Ok(uuid)) = (
+        (unsafe { CStr::from_ptr(address) }).to_str(),
+        (unsafe { CStr::from_ptr(uuid) }).to_str(),
+    ) else {
         return false;
     };
-    let Some(characteristic) = Characteristic::from_uuid(uuid) else {
+    let Some(characteristic) = characteristic_from_uuid(uuid) else {
         return false;
     };
-    size != 0
-        && size <= 512
-        && radio().server.write(address, characteristic, unsafe {
-            std::slice::from_raw_parts(bytes, size)
-        })
+    let frame = unsafe { std::slice::from_raw_parts(bytes, size) };
+    radio().server.write(address, characteristic, frame)
+}
+
+extern "C" fn channel_opened(address: *const c_char) -> bool {
+    let Ok(address) = (unsafe { CStr::from_ptr(address) }).to_str() else {
+        return false;
+    };
+    let address = address.to_owned();
+    let (outgoing, mut outbound) = mpsc::channel::<Vec<u8>>(4);
+    if !radio().server.attach(address.clone(), outgoing) {
+        return false;
+    }
+    tauri::async_runtime::spawn(async move {
+        while let Some(bytes) = outbound.recv().await {
+            let platform = &radio().platform;
+            let target = address.clone();
+            if platform
+                .perform(platform.operation(), move |operation| unsafe {
+                    let address =
+                        CString::new(target).unwrap_or_else(|_| CString::new("").unwrap());
+                    plain_macos_ble_send(operation, address.as_ptr(), bytes.as_ptr(), bytes.len());
+                })
+                .await
+                .is_err()
+            {
+                break;
+            }
+        }
+    });
+    true
 }

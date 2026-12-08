@@ -1,5 +1,7 @@
 #[path = "linux/gatt.rs"]
 mod gatt;
+#[path = "linux/l2cap.rs"]
+mod l2cap;
 
 use super::{advertised, advertising_available, radio, scan_active, scan_status};
 use gtk::{
@@ -130,8 +132,8 @@ impl Radio {
         &'static self,
         peer: String,
         service: String,
-        characteristic: &'static str,
-        frames: mpsc::Sender<Vec<u8>>,
+        channel: plain_rs::infrastructure::protocols::ble::Channel,
+        incoming: mpsc::Sender<Vec<u8>>,
     ) -> Result<Connection, String> {
         let target = self
             .adapter
@@ -140,15 +142,30 @@ impl Radio {
             .clone()
             .ok_or("Bluetooth adapter unavailable")?;
         let (mut connection, descriptor) =
-            dbus(move || Connection::open(target, peer, service, characteristic)).await?;
-        // The owned descriptor remains nonblocking and open until the registration is dropped.
-        let descriptor =
-            unsafe { AsyncFd::register(descriptor) }.map_err(|error| error.to_string())?;
-        connection.reader = Some(tokio::spawn(async move {
-            if let Err(error) = receive(descriptor, frames).await {
-                log::debug!("Reading Linux Bluetooth notifications failed: {error}");
-            }
-        }));
+            dbus(move || Connection::open(target, peer, service, channel)).await?;
+        if let Some(socket) = connection.socket.clone() {
+            connection.reader = Some(tokio::spawn(async move {
+                let mut buffer = socket.read_buffer();
+                loop {
+                    match socket.read(&mut buffer).await {
+                        Ok(0) | Err(_) => break,
+                        Ok(size) => {
+                            if incoming.send(buffer[..size].to_vec()).await.is_err() {
+                                break;
+                            }
+                        }
+                    }
+                }
+            }));
+        } else if let Some(descriptor) = descriptor {
+            let descriptor =
+                unsafe { AsyncFd::register(descriptor) }.map_err(|error| error.to_string())?;
+            connection.reader = Some(tokio::spawn(async move {
+                if let Err(error) = receive(descriptor, incoming).await {
+                    log::debug!("Reading Linux Bluetooth notifications failed: {error}");
+                }
+            }));
+        }
         Ok(connection)
     }
 }
@@ -415,6 +432,7 @@ pub(super) struct Connection {
     adapter: Adapter,
     peer: String,
     characteristic: String,
+    socket: Option<std::sync::Arc<l2cap::Socket>>,
     owns_connection: bool,
     limit: usize,
     reader: Option<tokio::task::JoinHandle<()>>,
@@ -425,13 +443,14 @@ impl Connection {
         adapter: Adapter,
         peer: String,
         service: String,
-        characteristic: &str,
-    ) -> Result<(Self, OwnedFd), String> {
+        channel: plain_rs::infrastructure::protocols::ble::Channel,
+    ) -> Result<(Self, Option<OwnedFd>), String> {
         let before = properties(&adapter, &peer, DEVICE).await?;
         let mut connection = Self {
             adapter,
             peer,
             characteristic: String::new(),
+            socket: None,
             owns_connection: !boolean(&before, "Connected"),
             limit: 0,
             reader: None,
@@ -456,19 +475,47 @@ impl Connection {
             })
             .ok_or("Bluetooth GATT service missing")?
             .0;
-        let characteristic = objects
-            .iter()
-            .find(|(path, interfaces)| {
-                path.strip_prefix(service.as_str())
-                    .is_some_and(|tail| tail.starts_with('/'))
-                    && interfaces
-                        .get(GATT_CHAR)
-                        .and_then(|properties| properties.get("UUID"))
-                        .and_then(Variant::str)
-                        .is_some_and(|uuid| uuid.eq_ignore_ascii_case(characteristic))
-            })
-            .ok_or("Bluetooth GATT characteristic missing")?
-            .0;
+        use plain_rs::infrastructure::protocols::ble::PSM_CHAR_UUID;
+        if let Some(psm_path) = find_characteristic(&objects, service, PSM_CHAR_UUID) {
+            let psm = adapter
+                .call(
+                    psm_path,
+                    GATT_CHAR,
+                    "ReadValue",
+                    Some(&(Properties::new(),).to_variant()),
+                )
+                .await
+                .ok()
+                .and_then(|value| value.get::<(Vec<u8>,)>())
+                .and_then(|(bytes,)| bytes.try_into().ok())
+                .map(u16::from_le_bytes)
+                .filter(|psm| *psm != 0);
+            if let Some(psm) = psm {
+                let facts = properties(adapter, peer, DEVICE).await?;
+                if let Some(address) = facts.get("Address").and_then(Variant::str) {
+                    let address = address.to_owned();
+                    let random = facts.get("AddressType").and_then(Variant::str) == Some("random");
+                    let attempt = tauri::async_runtime::spawn(async move {
+                        tokio::time::timeout(
+                            std::time::Duration::from_secs(3),
+                            l2cap::Socket::connect(&address, random, psm),
+                        )
+                        .await
+                    })
+                    .await;
+                    match attempt {
+                        Ok(Ok(Ok(socket))) => {
+                            connection.socket = Some(socket);
+                            return Ok((connection, None));
+                        }
+                        _ => log::debug!("L2CAP connection unavailable, using GATT"),
+                    }
+                }
+            }
+        }
+        let data = super::server::Characteristic::from_channel(channel).uuid();
+        let characteristic = find_characteristic(&objects, service, data)
+            .ok_or("Bluetooth data characteristic missing")?;
         let (result, descriptors) = adapter
             .bus
             .call_with_unix_fd_list_future(
@@ -496,7 +543,11 @@ impl Connection {
             .map_err(|error| error.to_string())?;
         connection.characteristic = characteristic.to_string();
         connection.limit = usize::from(mtu).saturating_sub(3).min(512);
-        Ok((connection, fd))
+        Ok((connection, Some(fd)))
+    }
+
+    pub(super) fn fragmented(&self) -> bool {
+        self.socket.is_none()
     }
 
     pub(super) fn write_limit(&self) -> usize {
@@ -504,6 +555,9 @@ impl Connection {
     }
 
     pub(super) async fn write(&self, frame: Vec<u8>) -> Result<(), String> {
+        if let Some(socket) = &self.socket {
+            return socket.write_all(&frame).await;
+        }
         let adapter = self.adapter.clone();
         let characteristic = self.characteristic.clone();
         dbus(move || async move {
@@ -540,6 +594,22 @@ impl Drop for Connection {
             }
         }
     }
+}
+
+fn find_characteristic<'a>(objects: &'a Objects, service: &str, uuid: &str) -> Option<&'a str> {
+    objects.iter().find_map(|(path, interfaces)| {
+        path.strip_prefix(service)
+            .is_some_and(|tail| tail.starts_with('/'))
+            .then_some(())
+            .and_then(|_| {
+                interfaces
+                    .get(GATT_CHAR)
+                    .and_then(|properties| properties.get("UUID"))
+                    .and_then(Variant::str)
+                    .filter(|found| found.eq_ignore_ascii_case(uuid))
+                    .map(|_| path.as_str())
+            })
+    })
 }
 
 async fn wait_for_services(adapter: &Adapter, peer: &str) -> Result<(), String> {
@@ -590,7 +660,7 @@ async fn receive(
                 rustix::io::read(fd, &mut bytes).map_err(Into::into)
             })
             .await?;
-        if size == 0 || frames.try_send(bytes[..size].to_vec()).is_err() {
+        if size == 0 || frames.send(bytes[..size].to_vec()).await.is_err() {
             return Ok(());
         }
     }

@@ -56,6 +56,7 @@ pub(super) struct Advertisement {
     subscribers: Subscribers,
     application_requested: bool,
     advertisement_requested: bool,
+    listener: Option<tokio::task::AbortHandle>,
 }
 
 impl Advertisement {
@@ -64,6 +65,22 @@ impl Advertisement {
         uuid: String,
         revision: u64,
     ) -> Result<Self, String> {
+        let listener = {
+            let runtime = tauri::async_runtime::handle();
+            let _entered = runtime.inner().enter();
+            l2cap::Listener::bind()
+        }
+        .map_err(|error| log::debug!("L2CAP listener unavailable, using GATT: {error}"))
+        .ok();
+        let psm = listener
+            .as_ref()
+            .map(l2cap::Listener::psm)
+            .filter(|psm| *psm != 0);
+        let listener = listener.filter(|_| psm.is_some()).map(|listener| {
+            tauri::async_runtime::spawn(serve_l2cap(listener))
+                .inner()
+                .abort_handle()
+        });
         let application = ObjectPath::try_from(format!("/app/plain/ble_{revision}")).unwrap();
         let service = ObjectPath::try_from(format!("{}/service", application.as_str())).unwrap();
         let address =
@@ -76,6 +93,7 @@ impl Advertisement {
             subscribers: Subscribers::default(),
             application_requested: false,
             advertisement_requested: false,
+            listener,
         };
         let info = gio::DBusNodeInfo::for_xml(XML).map_err(|error| error.to_string())?;
         let service_properties = Properties::from([
@@ -98,6 +116,58 @@ impl Advertisement {
                 );
             },
         )?;
+        if let Some(psm) = psm {
+            let psm = psm.to_le_bytes().to_vec();
+            let path = ObjectPath::try_from(format!("{}/psm", service.as_str())).unwrap();
+            let properties = Properties::from([
+                (
+                    "UUID".into(),
+                    plain_rs::infrastructure::protocols::ble::PSM_CHAR_UUID.to_variant(),
+                ),
+                ("Service".into(), service.to_variant()),
+                ("Flags".into(), vec!["read"].to_variant()),
+            ]);
+            objects.insert(
+                path.clone(),
+                Interfaces::from([(GATT_CHAR.into(), properties.clone())]),
+            );
+            advertisement.export(
+                &info,
+                &path,
+                GATT_CHAR,
+                properties,
+                move |method, params, invocation| {
+                    if method != "ReadValue" {
+                        invocation.return_dbus_error(
+                            "org.bluez.Error.NotSupported",
+                            "Unsupported GATT method",
+                        );
+                        return;
+                    }
+                    let Some((options,)) = params.get::<(Properties,)>() else {
+                        invocation.return_dbus_error(
+                            "org.bluez.Error.InvalidArguments",
+                            "Invalid GATT read",
+                        );
+                        return;
+                    };
+                    if options
+                        .get("offset")
+                        .and_then(Variant::get::<u16>)
+                        .unwrap_or(0)
+                        == 0
+                    {
+                        invocation.return_value(Some(&(psm.clone(),).to_variant()));
+                    } else {
+                        invocation.return_dbus_error(
+                            "org.bluez.Error.InvalidOffset",
+                            "Invalid GATT offset",
+                        );
+                    }
+                },
+            )?;
+        }
+        let bus = advertisement.adapter.bus.clone();
         for (suffix, characteristic) in [
             ("nearby", Characteristic::Nearby),
             ("http", Characteristic::Http),
@@ -221,6 +291,9 @@ impl Advertisement {
 
 impl Drop for Advertisement {
     fn drop(&mut self) {
+        if let Some(listener) = self.listener.take() {
+            listener.abort();
+        }
         clear(&self.subscribers);
         for registration in self.exports.drain(..) {
             if let Err(error) = self.adapter.bus.unregister_object(registration) {
@@ -287,6 +360,51 @@ async fn unregister(
         }
     }
     result
+}
+
+async fn serve_l2cap(listener: l2cap::Listener) {
+    let mut connections = tokio::task::JoinSet::new();
+    loop {
+        tokio::select! {
+            Some(_) = connections.join_next(), if !connections.is_empty() => {},
+            result = listener.accept() => {
+                let Ok((socket, address)) = result else { break };
+                let (outgoing, mut outbound) = mpsc::channel(4);
+                let source = outgoing.downgrade();
+                if !radio().server.attach(address.clone(), outgoing) {
+                    continue;
+                }
+                connections.spawn(async move {
+                    struct Disconnect(String, mpsc::WeakSender<Vec<u8>>);
+                    impl Drop for Disconnect {
+                        fn drop(&mut self) {
+                            if let Some(source) = self.1.upgrade() {
+                                radio().server.detach_from(&self.0, &source);
+                            }
+                        }
+                    }
+                    let connection = Disconnect(address, source);
+                    let mut buffer = socket.read_buffer();
+                    loop {
+                        tokio::select! {
+                            result = socket.read(&mut buffer) => match result {
+                                Ok(size) if size > 0 && connection.1.upgrade().is_some_and(|source| {
+                                    radio().server.push_from(&connection.0, Some(&source), &buffer[..size])
+                                }) => {},
+                                _ => break,
+                            },
+                            bytes = outbound.recv() => match bytes {
+                                Some(bytes) => {
+                                    if socket.write_all(&bytes).await.is_err() { break; }
+                                }
+                                None => break,
+                            },
+                        }
+                    }
+                });
+            }
+        }
+    }
 }
 
 fn handle_characteristic(

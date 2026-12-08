@@ -1,5 +1,6 @@
 use super::server::Characteristic;
 use super::{advertised, advertising_available, radio, scan_active, scan_status};
+use plain_rs::infrastructure::protocols::ble;
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},
@@ -79,12 +80,17 @@ impl Radio {
         &'static self,
         peer: String,
         service: String,
-        characteristic: &'static str,
+        channel: ble::Channel,
         frames: mpsc::Sender<Vec<u8>>,
     ) -> Result<Connection, String> {
-        Connection::open(&peer, &service, characteristic, frames)
-            .await
-            .map_err(|error| error.to_string())
+        Connection::open(
+            &peer,
+            &service,
+            Characteristic::from_channel(channel).uuid(),
+            frames,
+        )
+        .await
+        .map_err(|error| error.to_string())
     }
 
     pub(super) async fn advertise(&self, request: &super::Advertising) -> Result<(), String> {
@@ -314,6 +320,10 @@ impl Connection {
             .await?;
         gatt_success(status)?;
         Ok(connection)
+    }
+
+    pub(super) fn fragmented(&self) -> bool {
+        true
     }
 
     pub(super) fn write_limit(&self) -> usize {
