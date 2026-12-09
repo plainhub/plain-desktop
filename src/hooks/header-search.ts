@@ -1,3 +1,4 @@
+import { mediaPageKey } from '@/lib/media/preview-route'
 import { computed, onMounted, onUnmounted, reactive, ref, watch, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -191,7 +192,7 @@ export function useHeaderSearch(props: {
   }
 
   // Watchers
-  watch(() => router.currentRoute.value.fullPath, () => syncFromRoute(), { immediate: true })
+  watch(() => mediaPageKey(router.currentRoute.value), () => syncFromRoute(), { immediate: true })
   watch(routeGroup, (g) => {
     if (g === 'audios') fetchAudioBucketsTags()
     else if (g === 'videos') fetchVideoBucketsTags()

@@ -15,7 +15,7 @@ interface UseFilesNavigationOptions {
   urlTokenKey: Ref<Uint8Array | null>
   buildQ: (filter: IFileFilter) => string
   clearSelection: () => void
-  view: (items: IFile[], f: IFile) => void
+  view: (file: IFile) => void
   downloadFile: (path: string) => void
   items: Ref<IFile[]>
 }
@@ -51,7 +51,7 @@ export function useFilesNavigation(opts: UseFilesNavigationOptions) {
     },
     openBrowserFile: (item) => openUrl(getFileUrlByPath(urlTokenKey.value, item.path)),
     playAudio: (item) => player.play(item),
-    viewMedia: view,
+    viewMedia: (_items, file) => view(file),
     download: (item) => downloadFile(item.path),
   })
 

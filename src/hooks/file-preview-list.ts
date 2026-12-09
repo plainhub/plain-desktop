@@ -1,16 +1,14 @@
 import { useFileAudio } from '@/hooks/file-audio'
-import { onActivated, onDeactivated, ref, type Ref } from 'vue'
+import { onActivated, onDeactivated, type Ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
 import { getFileUrlByPath } from '@/lib/api/file'
 import { getTextFileId } from '@/lib/api/text-file'
 import { openUrl } from '@/lib/browser'
 import type { IFile } from '@/lib/file'
-import type { ISource } from '@/components/lightbox/types'
-import { useDownload, useView } from '@/hooks/files'
+import { useDownload, useFileLightbox } from '@/hooks/files'
 import { useSelectable } from '@/hooks/list'
 import { useFilesKeyEvents } from '@/hooks/key-events'
-import { useOpenMedia } from '@/hooks/open-media'
 import { useFileOpen } from '@/hooks/file-open'
 
 export function useFilePreviewList(items: Ref<IFile[]>, readOnly = false) {
@@ -27,8 +25,7 @@ export function useFilePreviewList(items: Ref<IFile[]>, readOnly = false) {
     window.removeEventListener('keyup', keyUp)
   })
 
-  const { open } = useOpenMedia()
-  const { view } = useView(ref<ISource[]>([]), (sources, index) => open(index, sources, readOnly))
+  const view = useFileLightbox(items, readOnly)
   const player = useFileAudio()
   const { openFile } = useFileOpen({
     items,
@@ -39,7 +36,7 @@ export function useFilePreviewList(items: Ref<IFile[]>, readOnly = false) {
     },
     openBrowserFile: (item) => window.open(getFileUrlByPath(urlTokenKey.value, item.path), '_blank'),
     playAudio: (item) => player.play(item),
-    viewMedia: view,
+    viewMedia: (_items, file) => view(file),
     download: (item) => downloads.downloadFile(item.path, item.name),
   })
 

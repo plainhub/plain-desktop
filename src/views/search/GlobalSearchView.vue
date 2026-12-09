@@ -72,13 +72,14 @@
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue'
+import { computed, inject } from 'vue'
 import { useRouter } from 'vue-router'
 import MediaGridItem from '@/components/media/MediaGridItem.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import DocListItem from '@/views/docs/DocListItem.vue'
 import Sidebar2ListItem from '@/components/Sidebar2ListItem.vue'
 import { useOpenMedia } from '@/hooks/open-media'
+import { useLightboxSources } from '@/hooks/lightbox-route'
 import { globalSearchKey, searchGroupTotal, type SearchGroup } from '@/hooks/global-search'
 import type { SearchHit } from '@/lib/api/global-search'
 import { download, getFileName } from '@/lib/api/file'
@@ -114,6 +115,24 @@ function entryHref(group: SearchGroup, hit: Extract<SearchHit, { domain: 'feeds'
     : group.device.target === 'local' ? '' : group.device.id)
 }
 
+function mediaResults(group: SearchGroup) {
+  const client = group.client
+  if (!client) return []
+  return group.pages.flatMap(page => page.hits)
+    .filter(entry => entry.domain === 'images' || entry.domain === 'videos')
+    .map(hit => ({
+      hit,
+      source: {
+        previewIdentity: `${group.device.id}:${hit.domain}:${hit.item.id}`,
+        src: client.url(hit), thumbnail: client.thumbnailUrl(hit), path: hit.item.path,
+        name: mediaFileName(hit.item) || hit.item.title, size: hit.item.size,
+        durationMs: hit.domain === 'videos' ? hit.item.durationMs : 0,
+        updatedAt: hit.item.updatedAt,
+      },
+    }))
+}
+useLightboxSources({ sources: computed(() => groups.value.flatMap(group => mediaResults(group).map(entry => entry.source))), readOnly: true })
+
 function open(group: SearchGroup, hit: SearchHit) {
   const client = group.client
   if (!client) return
@@ -140,16 +159,8 @@ function open(group: SearchGroup, hit: SearchHit) {
     else download(client.url(hit, FileAction.Download), name)
     return
   }
-  const media = group.pages.flatMap((page) => page.hits).filter((item) => item.domain === 'images' || item.domain === 'videos')
-  openMedia(media.indexOf(hit), media.map((entry) => ({
-    src: client.url(entry),
-    thumbnail: client.thumbnailUrl(entry),
-    path: entry.item.path,
-    name: mediaFileName(entry.item) || entry.item.title,
-    size: entry.item.size,
-    durationMs: entry.domain === 'videos' ? entry.item.durationMs : 0,
-    updatedAt: entry.item.updatedAt,
-  })), true)
+  const media = mediaResults(group)
+  openMedia(media.findIndex(entry => entry.hit === hit), media.map(entry => entry.source), true)
 }
 </script>
 

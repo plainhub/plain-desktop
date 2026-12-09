@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { canView } from '@/lib/file'
 import { onMounted, onBeforeUnmount, watch } from 'vue'
+import { useOpenMedia } from '@/hooks/open-media'
 import { useTempStore } from '@/stores/temp'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
@@ -13,6 +14,7 @@ import { setWindowDeviceName } from '@/lib/api/tauri-window'
 import { createNativeResourceOwner, isNativeResourceUrl } from '@/hooks/native-resource-url'
 
 const tempStore = useTempStore()
+const { open } = useOpenMedia()
 const { t } = useI18n()
 let active = true
 const resources = createNativeResourceOwner()
@@ -58,7 +60,7 @@ onMounted(async () => {
   try {
     const source = await parseSource()
     if (!source || !active) return
-    tempStore.lightbox = { sources: [source], index: 0, visible: true, readOnly: false }
+    open(0, [source])
     if (inTauri()) await setWindowDeviceName(source.name || 'Preview')
   } catch (error) {
     await resources.dispose()

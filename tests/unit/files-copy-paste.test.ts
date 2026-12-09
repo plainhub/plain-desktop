@@ -11,8 +11,12 @@ vi.mock('@/plugins/eventbus', () => ({ default: { emit: vi.fn() } }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: vi.fn(), GqlError: class extends Error {} }))
 import { gqlFetch } from '@/lib/api/gql-client'
 import toast from '@/components/toaster'
-import { useCopyPaste, useView, useRename } from '@/hooks/files'
+import { useCopyPaste, useFileLightbox, useRename } from '@/hooks/files'
 import type { ISource } from '@/components/lightbox/types'
+const opened = vi.hoisted(() => vi.fn())
+vi.mock('@/hooks/open-media', () => ({ useOpenMedia: (sources: { value: ISource[] }) => ({
+  open: (index: number) => opened(sources.value, index),
+}) }))
 
 const sources = [{ id: 'one', path: '/source/one', name: 'one' }, { id: 'two', path: '/source/two', name: 'two' }] as IFile[]
 function fixture(move = false) {
@@ -83,13 +87,12 @@ it('keeps each preview source attached to its own file and modification timestam
     { id: 'selected', name: 'selected.jpg', path: '/selected.jpg', isDir: false, size: 16044, updatedAt: '2026-01-01T00:00:00.001Z' },
     { id: 'neighbor', name: 'neighbor.mp4', path: '/neighbor.mp4', isDir: false, size: 33, updatedAt: '2026-01-01T00:00:00.002Z' },
   ] as IFile[]
-  const previews = ref<ISource[]>([])
-  const open = vi.fn()
-  useView(previews, open).view([...files, { ...files[0]!, name: 'audio.wav' }], files[0]!)
-  expect(previews.value.map(item => ({ path: item.path, updatedAt: item.updatedAt, itemPath: item.data.path }))).toEqual(
-    files.map(item => ({ path: item.path, updatedAt: item.updatedAt, itemPath: item.path }))
+  useFileLightbox(ref([...files, { ...files[0]!, name: 'audio.wav' }]))(files[0]!)
+  const [previews, index] = opened.mock.lastCall!
+  expect(previews.map((item: ISource) => ({ path: item.path, updatedAt: item.updatedAt, itemPath: item.data.path }))).toEqual(
+    files.map(item => ({ path: item.path, updatedAt: item.updatedAt, itemPath: item.path })),
   )
-  expect(open).toHaveBeenCalledWith(previews.value, 0)
+  expect(index).toBe(0)
 })
 
 it.each([null, '/source/renamed.txt'])('accepts successful rename paths and rejects null results (%s)', async result => {

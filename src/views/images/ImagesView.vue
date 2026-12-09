@@ -106,10 +106,8 @@ import { computed, ref, watch } from 'vue'
 import { useListError } from '@/hooks/list-error'
 import { imagesGQL, initLazyQuery } from '@/lib/api/query'
 import { getFileId, getFileUrl } from '@/lib/api/file'
-import { mediaFileName } from '@/lib/media/file-name'
 import { formatFileSize } from '@/lib/format'
 import type { IImage, IImageItem } from '@/lib/interfaces'
-import type { ISource } from '@/components/lightbox/types'
 import { DataType, Capability } from '@/lib/data'
 import { getImageSortItems, getImageGroupByItems, isImage } from '@/lib/file'
 import { hasFeature, hasMediaMove } from '@/lib/feature'
@@ -126,7 +124,7 @@ import MediaGridItem from '@/components/media/MediaGridItem.vue'
 import MediaToolbar from '@/components/media/MediaToolbar.vue'
 import ImageSearchButton from '@/components/ai/ImageSearchButton.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
-import { useOpenMedia } from '@/hooks/open-media'
+import { useMediaPreviewRoute } from '@/hooks/media-preview-route'
 import { useMoveToFolder } from '@/hooks/media'
 
 const { imageSortBy, imagesCardView, imagesGroupBy, imagesScrollPaging } = storeToRefs(useMainStore())
@@ -201,11 +199,7 @@ const { loading, fetch } = initLazyQuery({
 
 const { moveLoading, onMoveClick } = useMoveToFolder('move-images-picker')
 
-const sources = computed<ISource[]>(() => items.value.map((it: IImageItem) => ({
-  src: getFileUrl(it.fileId), name: mediaFileName(it), durationMs: 0, size: it.size, path: it.path, trashed: !!filter.trash, type: dataType, data: it,
-})) as ISource[])
-const { open: openMedia } = useOpenMedia(sources)
-function view(index: number) { openMedia(index) }
+const view = useMediaPreviewRoute(DataType.IMAGE, items, loading, () => !!filter.trash)
 
 const actionsProps = useMediaPageActions({
   filterTrash: computed(() => !!filter.trash),

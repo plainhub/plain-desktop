@@ -111,9 +111,7 @@ import { useListError } from '@/hooks/list-error'
 import { formatDurationMs, formatSeconds, formatFileSize } from '@/lib/format'
 import { videosGQL, initLazyQuery } from '@/lib/api/query'
 import { getFileId, getFileUrl } from '@/lib/api/file'
-import { mediaFileName } from '@/lib/media/file-name'
 import type { IVideo, IVideoItem } from '@/lib/interfaces'
-import type { ISource } from '@/components/lightbox/types'
 import { DataType, Capability } from '@/lib/data'
 import { getSortItems, getVideoGroupByItems, isVideo } from '@/lib/file'
 import { hasFeature, hasMediaMove } from '@/lib/feature'
@@ -129,7 +127,7 @@ import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
 import MediaGridItem from '@/components/media/MediaGridItem.vue'
 import MediaToolbar from '@/components/media/MediaToolbar.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
-import { useOpenMedia } from '@/hooks/open-media'
+import { useMediaPreviewRoute } from '@/hooks/media-preview-route'
 
 const { videoSortBy, videosCardView, videosGroupBy, videosScrollPaging } = storeToRefs(useMainStore())
 const items = ref<IVideoItem[]>([])
@@ -201,11 +199,7 @@ const { loading, fetch } = initLazyQuery({
   variables: queryVariables,
 })
 
-const sources = computed<ISource[]>(() => items.value.map((it: IVideoItem) => ({
-  src: getFileUrl(it.fileId), name: mediaFileName(it), durationMs: it.durationMs, size: it.size, path: it.path, trashed: !!filter.trash, data: it, type: dataType,
-})) as ISource[])
-const { open: openMedia } = useOpenMedia(sources)
-function view(index: number) { openMedia(index) }
+const view = useMediaPreviewRoute(DataType.VIDEO, items, loading, () => !!filter.trash)
 
 const { moveLoading, onMoveClick } = useMoveToFolder('move-videos-picker')
 

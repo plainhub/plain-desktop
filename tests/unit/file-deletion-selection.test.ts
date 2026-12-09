@@ -33,7 +33,7 @@ vi.mock('@/components/EditValueModal.vue', () => ({ default: {} }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/hooks/files', () => ({
   useDownload: () => ({ downloadFile: vi.fn(), downloadFiles: vi.fn(), downloadDir: vi.fn() }),
-  useView: () => ({ view: vi.fn() }),
+  useFileLightbox: () => vi.fn(),
 }))
 vi.mock('@/hooks/open-media', () => ({ useOpenMedia: () => ({ open: vi.fn() }) }))
 vi.mock('@/hooks/device', () => ({ getIsPhone: () => ref(false) }))

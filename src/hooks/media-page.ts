@@ -235,8 +235,8 @@ export function useMediaPage(options: MediaPageOptions) {
     parseQ(filter, q.value)
     refreshItems()
   }
-  watch(() => route.path === `/${routePath}` ? route.fullPath : null, (path) => {
-    if (isActive.value && path !== null) applyRouteQuery()
+  watch([() => route.path, () => route.query.page, () => route.query.q], ([path]) => {
+    if (isActive.value && path === `/${routePath}`) applyRouteQuery()
   })
   let stopPermissionsUpdated: (() => void) | undefined
 

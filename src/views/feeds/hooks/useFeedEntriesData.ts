@@ -3,6 +3,7 @@ import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { computed, onActivated, onDeactivated, reactive, ref, watch } from 'vue'
 import toast from '@/components/toaster'
 import { feedsTagsGQL, initLazyQuery } from '@/lib/api/query'
+import { mediaPageKey } from '@/lib/media/preview-route'
 import { useRoute } from 'vue-router'
 import { replacePath } from '@/plugins/router'
 import { useMainStore } from '@/stores/main'
@@ -90,7 +91,7 @@ export function useFeedEntriesData(onDelete: () => void) {
     fetch()
   }
 
-  watch(() => route.fullPath, () => { if (isActive.value) applyRouteQuery() })
+  watch(() => mediaPageKey(route), () => { if (isActive.value) applyRouteQuery() })
 
   const feedsFetchedHandler = (data: any) => {
     feedsSyncing.value = false

@@ -58,7 +58,7 @@ vi.mock('pinia', () => ({ storeToRefs: (value: unknown) => value }))
 vi.mock('@/components/OnlinePreviewIcon.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/lib/api/text-file', () => ({ getTextFileId: (_key: unknown, path: string) => path }))
 vi.mock('@/lib/browser', () => ({ openUrl: state.preview }))
-vi.mock('@/hooks/files', () => ({ useDownload: () => ({ downloadFile: vi.fn() }), useView: () => ({ view: vi.fn() }) }))
+vi.mock('@/hooks/files', () => ({ useDownload: () => ({ downloadFile: vi.fn() }), useFileLightbox: () => vi.fn() }))
 vi.mock('@/hooks/open-media', () => ({ useOpenMedia: () => ({ open: vi.fn() }) }))
 
 clientTemplate(FilesTrashView, 'src/views/files/FilesTrashView.vue')

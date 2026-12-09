@@ -1,6 +1,7 @@
 import { useListError } from '@/hooks/list-error'
 import { computed, onActivated, onDeactivated, reactive, ref, watch } from 'vue'
 import { notesGQL, initLazyQuery } from '@/lib/api/query'
+import { mediaPageKey } from '@/lib/media/preview-route'
 import { useRoute } from 'vue-router'
 import { replacePath } from '@/plugins/router'
 import { useMainStore } from '@/stores/main'
@@ -99,7 +100,7 @@ export function useNotesData(onDelete: () => void) {
     }
   }
 
-  watch(() => route.fullPath, () => { if (isActive.value) applyRouteQuery() })
+  watch(() => mediaPageKey(route), () => { if (isActive.value) applyRouteQuery() })
 
   onActivated(() => {
     fetchTags()

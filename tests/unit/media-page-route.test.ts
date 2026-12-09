@@ -261,3 +261,18 @@ it('refreshes the selected Windows album only for uploads within its directory',
     expect(doFetch).toHaveBeenCalledOnce()
   } finally { app.unmount() }
 })
+
+it.each([[DataType.IMAGE, 'images'], [DataType.VIDEO, 'videos']] as const)(
+  '%s opens, advances and closes a URL preview without reloading the list', async (type, routePath) => {
+    const { app, first, second, doFetch, respond } = mountMediaPage(type, routePath)
+    try {
+      await respond(0, [first, second])
+      for (const id of ['first', 'second', '']) {
+        state.route.query = id ? { preview: id } : {}
+        state.route.fullPath = '/' + routePath + (id ? '?preview=' + id : '')
+        await nextTick()
+      }
+      expect(doFetch).toHaveBeenCalledTimes(1)
+    } finally { app.unmount() }
+  },
+)

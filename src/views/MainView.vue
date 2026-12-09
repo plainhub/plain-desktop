@@ -51,7 +51,7 @@
           </router-view>
           <router-view v-slot="{ Component }">
             <keep-alive exclude="NoteEditView,GlobalSearchView" :max="10">
-              <component :is="Component" :key="$route.fullPath" />
+              <component :is="Component" :key="mediaPageKey($route)" />
             </keep-alive>
           </router-view>
         </LayoutPanel>
@@ -98,6 +98,7 @@
 </template>
 
 <script setup lang="ts">
+import { mediaPageKey } from '@/lib/media/preview-route'
 import { provideFileAudio } from '@/hooks/file-audio'
 import { beginFilePlayback } from '@/hooks/audio-player'
 import { resolveFileUrlByPath } from '@/lib/api/file'

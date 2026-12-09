@@ -319,6 +319,7 @@ export function useLightboxNavigation(
     tempStore.lightbox.visible = false
     tempStore.lightbox.index = -1
     imgIndex.value = 0
+    tempStore.lightbox.onNavigate?.()
   }
 
   const resolveSource = (source: ISource) => {
@@ -445,6 +446,7 @@ export function useLightboxNavigation(
     }
     const oldIndex = imgIndex.value
     imgIndex.value = newIndex
+    tempStore.lightbox.onNavigate?.(source)
     const adjacent = neighbours(sources, newIndex)
     const wanted = new Set([source, ...adjacent])
     if (current.value) wanted.add(current.value)

@@ -1,6 +1,6 @@
 import { provideFileAudio } from '@/hooks/file-audio'
 import { FileAction } from '@/lib/api/file-action'
-import { ref, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import { download, getFileExtension } from '@/lib/api/file'
 import { canView } from '@/lib/file'
 import type { ISource } from '@/components/lightbox/types'
@@ -18,8 +18,6 @@ export function useShareActions(
   const player = provideFileAudio(path => getSharedFileUrl(info.value!.urlToken, sharedId.value, path))
   const thumbErrorIds = ref<string[]>([])
   const extErrorIds = ref<string[]>([])
-
-  const { open: openMedia } = useOpenMedia()
 
   function fileUrl(entry: SharedFile, query: string = ''): string {
     return getSharedFileUrl(info.value!.urlToken, sharedId.value, entry.relativePath, query)
@@ -52,6 +50,9 @@ export function useShareActions(
     download(url, entry.isDir ? `${entry.name}.zip` : entry.name)
   }
 
+  const media = computed(() => info.value ? entries.value.filter(it => !it.isDir && canView(it.name)).map(toSource) : [])
+  const { open: openMedia } = useOpenMedia(media, { readOnly: true })
+
   const { openFile } = useFileOpen<SharedFile>({
     items: entries,
     playAudio: entry => player.play({ path: entry.relativePath, name: entry.name, size: entry.size }),
@@ -61,10 +62,7 @@ export function useShareActions(
       openUrl(`/text-file?id=${encodeURIComponent(fileId)}&sid=${encodeURIComponent(sharedId.value)}`)
     },
     openBrowserFile: (entry) => window.open(fileUrl(entry), '_blank', 'noopener'),
-    viewMedia: (list, f) => {
-      const media = list.filter((it) => !it.isDir && canView(it.name)).map(toSource)
-      openMedia(Math.max(0, media.findIndex((s) => s.path === f.relativePath)), media, true)
-    },
+    viewMedia: (_items, file) => openMedia(media.value.findIndex(source => source.path === file.relativePath)),
     download: downloadEntry,
   })
 

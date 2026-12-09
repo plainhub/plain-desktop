@@ -75,15 +75,13 @@ import { getSortItems, isZipPath } from '@/lib/file'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import { refreshVolumeSizesGQL, initMutation } from '@/lib/api/mutation'
 import { showActionError } from '@/hooks/show-action-error'
-import { useCreateDir, useRename, useVolumes, useDownload, useView, useCopyPaste } from '@/hooks/files'
+import { useCreateDir, useRename, useVolumes, useDownload, useFileLightbox, useCopyPaste } from '@/hooks/files'
 import { useDragDropUpload, useFileUpload } from '@/hooks/upload'
 import { useSelectable } from '@/hooks/list'
 import { useFilesKeyEvents } from '@/hooks/key-events'
 import { openModal } from '@/components/modal'
-import { useOpenMedia } from '@/hooks/open-media'
 import KeyboardShortcutsModal from '@/components/KeyboardShortcutsModal.vue'
 import { filesKeyboardShortcuts } from '@/lib/shortcuts/files'
-import type { ISource } from '@/components/lightbox/types'
 import VirtualList from '@/components/virtualscroll'
 import { useVirtualRowCount } from '@/hooks/device'
 import { useFilesData } from './hooks/useFilesData'
@@ -104,7 +102,6 @@ const { app, urlTokenKey, uploads } = storeToRefs(tempStore)
 const { selectedFiles, isCut } = storeToRefs(useFilesStore())
 const { systemFilesExpanded } = storeToRefs(useMainStore())
 const sortItems = getSortItems()
-const sources = ref([])
 
 // --- Data & fetch ---
 const { filter, q, items, listError, loading, firstInit, refreshing, sorting, isActive, rootDir, indexed, fileSortBy, totalRef, buildQ, applyRouteQuery, fetch, route, cancel, searchStatus } = useFilesData()
@@ -128,12 +125,7 @@ const { createPath, createVariables, createMutation } = useCreateDir(urlTokenKey
 const { renameItem, renameDone, renameMutation, renameVariables } = useRename(() => { fetch() })
 const { storageVolumes } = useVolumes()
 const { downloadFile, downloadFileAs, downloadDir, downloadFiles } = useDownload(urlTokenKey)
-const { open: openMedia } = useOpenMedia()
-const { view } = useView(sources, (s: ISource[], index: number) => {
-  const target = s[index]
-  if (!target) return
-  openMedia(index, s)
-})
+const view = useFileLightbox(visibleItems)
 const { loading: pasting, canPaste, copy, cut, paste } = useCopyPaste(items, isCut, selectedFiles, fetch)
 const { input: fileInput, upload: uploadFiles, uploadChanged } = useFileUpload(uploads)
 const { input: dirFileInput, upload: uploadDir, uploadChanged: dirUploadChanged } = useFileUpload(uploads)

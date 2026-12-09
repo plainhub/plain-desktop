@@ -20,7 +20,6 @@ export function useChatFiles(props: { data: any; downloadInfo: any; peer: { id: 
   const activeAudioSrc = ref<string | null>(null)
   const iconErrors = ref<string[]>([])
 
-  const { open: openMedia } = useOpenMedia()
   const { revealFile } = useRevealFile()
 
   const items = computed<ISource[]>(() => {
@@ -44,6 +43,10 @@ export function useChatFiles(props: { data: any; downloadInfo: any; peer: { id: 
       }
     })
   })
+
+  const viewable = computed(() => items.value.filter(item =>
+    !item.path.startsWith('fsid:') && (isImage(item.name) || isVideo(item.name))))
+  const { open: openMedia } = useOpenMedia(viewable)
 
   function getThumb(item: ISource) {
     if (isImage(item.name) || isVideo(item.name)) {
@@ -76,13 +79,12 @@ export function useChatFiles(props: { data: any; downloadInfo: any; peer: { id: 
     } else if (canOpenInBrowser(item.name)) {
       openUrl(item.src)
     } else if (isImage(item.name) || isVideo(item.name)) {
-      const viewable = items.value.filter((it) => !it.path.startsWith('fsid:') && (isImage(it.name) || isVideo(it.name)))
-      const index = viewable.findIndex((it) => it.src === item.src)
+      const index = viewable.value.findIndex(it => it.src === item.src)
       if (index < 0) {
         openMedia(0, [item])
         return
       }
-      openMedia(index, viewable)
+      openMedia(index)
     } else {
       // Unopenable files (zip, apk, …): in local mode the file is on this
       // machine — reveal it instead of downloading it again.

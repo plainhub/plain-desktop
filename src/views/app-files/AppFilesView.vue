@@ -42,7 +42,7 @@ import { useFileAudio } from '@/hooks/file-audio'
 import { useCompactLayout } from '@/hooks/panel-layout'
 import { FileAction } from '@/lib/api/file-action'
 
-import { ref, watch, onActivated, onDeactivated } from 'vue'
+import { computed, ref, watch, onActivated, onDeactivated } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
 import { getFileUrl, getFileId, download } from '@/lib/api/file'
@@ -60,7 +60,6 @@ import { useOpenMedia } from '@/hooks/open-media'
 
 const compact = useCompactLayout()
 const { urlTokenKey } = storeToRefs(useTempStore())
-const { open: openMedia } = useOpenMedia()
 
 const { items, listError, total, loading, firstInit, fetch, loadMore, refresh } = useAppFilesData()
 
@@ -135,15 +134,16 @@ function clickItem(item: IAppFile) {
   }
 }
 
+const sources = computed<ISource[]>(() => items.value
+  .filter(item => canView(item.fileName))
+  .map(item => ({
+    path: getAppFilePath(item), src: getAppFileUrl(item), name: item.fileName, size: item.size, durationMs: 0,
+  })))
+const { open: openMedia } = useOpenMedia(sources)
+
 function viewMedia(item: IAppFile) {
-  const sources = items.value
-    .filter((it) => canView(it.fileName))
-    .map((it) => ({
-      path: getAppFilePath(it), src: getAppFileUrl(it), name: it.fileName, size: it.size, durationMs: 0,
-    })) as ISource[]
   const targetPath = getAppFilePath(item)
-  const index = sources.findIndex((s) => s.path === targetPath)
-  openMedia(index, sources)
+  openMedia(sources.value.findIndex(source => source.path === targetPath))
 }
 
 const isActive = ref(false)

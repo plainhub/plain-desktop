@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { defineComponent, h, provide, ref, type FunctionalComponent } from 'vue'
+import { defineComponent, h, KeepAlive, provide, ref, type FunctionalComponent } from 'vue'
+import { createMemoryHistory, createRouter, routeLocationKey, routerKey, type Router } from 'vue-router'
 import { createPinia, defineStore, setActivePinia } from 'pinia'
 import VideosView from '@/views/videos/VideosView.vue'
 import MediaGridItem from '@/components/media/MediaGridItem.vue'
@@ -14,6 +15,7 @@ import VOutlinedButton from '@/components/base/VOutlinedButton.vue'
 import type { ISource } from '@/components/lightbox/types'
 import { mediaFileName } from '@/lib/media/file-name'
 import { useOpenMedia } from '@/hooks/open-media'
+import { useLightboxRoute } from '@/hooks/lightbox-route'
 import { DataType } from '@/lib/data'
 import { gqlFetch } from '@/lib/api/gql-client'
 import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
@@ -68,7 +70,7 @@ clientTemplate(VOutlinedButton, 'src/components/base/VOutlinedButton.vue')
 
 afterEach(() => vi.unstubAllGlobals())
 
-function mountLightbox(phone: boolean, tablet: boolean, components: Record<string, unknown> = {}, showVideos = false) {
+function mountLightbox(phone: boolean, tablet: boolean, components: Record<string, unknown> = {}, router?: Router) {
   setActivePinia(createPinia())
   fixture.store = defineStore('test-temp', { state: () => ({
     lightbox: { visible: false, sources: [] as ISource[], index: -1, readOnly: false },
@@ -85,11 +87,23 @@ function mountLightbox(phone: boolean, tablet: boolean, components: Record<strin
   Details.props = ['current']
   const Empty = { render: () => null }
   const Sheet: FunctionalComponent = (_, { slots }) => h('div', [slots.default?.(), slots.footer?.()])
+  const Routed = defineComponent({ setup() {
+    useLightboxRoute()
+    return () => [h(KeepAlive, null, () => h(VideosView)), h(Lightbox)]
+  } })
   const Shell = defineComponent({
     setup() {
       provide('isPhone', phone)
       provide('isTablet', tablet)
-      return () => showVideos ? [h(VideosView), h(Lightbox)] : h(Lightbox)
+      if (router) {
+        provide(routerKey, router)
+        provide(routeLocationKey, {
+          ...router.currentRoute.value,
+          get path() { return router.currentRoute.value.path },
+          get query() { return router.currentRoute.value.query },
+        })
+      }
+      return () => router ? h(Routed) : h(Lightbox)
     },
   })
   const view = renderView(Shell, {}, {
@@ -219,7 +233,9 @@ it('exposes both image qualities for a PhotoKit gallery item without a path exte
 it('plays a PhotoKit video selected in Videos even though its asset path has no file extension', async () => {
   vi.stubGlobal('__IS_TAURI__', false)
   fixture.playableVideoUrl.mockResolvedValueOnce({ url: '/fixture/movie-stream', transcoded: false })
-  const view = mountLightbox(false, false, {}, true)
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/videos', component: VideosView, meta: { group: 'videos' } }] })
+  await router.push('/videos')
+  const view = mountLightbox(false, false, {}, router)
   const item = {
     id: 'movie', path: 'ph://synthetic-asset/L0/001', title: 'movie.mov', size: 1000,
     durationMs: 4000, tags: [], updatedAt: '2026-01-01T00:00:00Z',
@@ -230,9 +246,10 @@ it('plays a PhotoKit video selected in Videos even though its asset path has no 
     const tile = nodes(view.root).find(node => node.tag === 'section' && node.props.class === 'media-item')
     expect(tile).toBeDefined()
     click(tile!)
+    await vi.waitFor(() => expect(router.currentRoute.value.query.preview).toBe('movie'))
+    await vi.waitFor(() => expect(fixture.store.lightbox.visible).toBe(true))
+    await vi.waitFor(() => expect(fixture.playableVideoUrl).toHaveBeenCalledWith('/fixture/files/movie', undefined))
     await flush()
-    expect(fixture.store.lightbox.visible).toBe(true)
-    expect(fixture.playableVideoUrl).toHaveBeenCalledWith('/fixture/files/movie', undefined)
     const video = nodes(view.portal).find(node => node.tag === 'video')
     if (video) Object.assign(video, { removeAttribute: vi.fn(), load: vi.fn() })
     expect(video?.props.src).toBe('/fixture/movie-stream')

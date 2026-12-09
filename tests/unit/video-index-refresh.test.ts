@@ -20,7 +20,7 @@ vi.mock('@/lib/feature', () => ({ hasFeature: () => true, hasMediaMove: () => fa
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/hooks/media', () => ({ useMoveToFolder: () => ({}) }))
 vi.mock('@/hooks/media-page-actions', () => ({ useMediaPageActions: () => ({}) }))
-vi.mock('@/hooks/open-media', () => ({ useOpenMedia: () => ({ open: vi.fn() }) }))
+vi.mock('@/hooks/media-preview-route', () => ({ useMediaPreviewRoute: () => vi.fn() }))
 vi.mock('@/hooks/media-page', () => ({
   useMediaPage: (options: any) => {
     const page = ref(1)

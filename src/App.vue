@@ -16,6 +16,7 @@
 </template>
 <script setup lang="ts">
 import { onMounted, onUnmounted, watch } from 'vue'
+import { useLightboxRoute } from '@/hooks/lightbox-route'
 import { useAppSocket } from '@/hooks/app-socket'
 import { useAppSubscriptions } from '@/hooks/app-subscriptions'
 import { openWindow, setWindowDeviceName } from '@/lib/api/tauri-window'
@@ -33,6 +34,8 @@ import WebLoginRequests from '@/components/WebLoginRequests.vue'
 import { useFileIndexSetupPrompt } from '@/hooks/file-index-setup'
 import { managedPeerFailure } from '@/lib/api/gql-client'
 import { pushModal } from '@/components/modal'
+
+useLightboxRoute()
 
 const nativeApp = __IS_TAURI__
 if (nativeApp) useFileIndexSetupPrompt()

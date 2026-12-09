@@ -30,6 +30,7 @@ export interface IUploadItem {
 }
 
 export interface ILightBox {
+  onNavigate?: (source?: ISource) => void
   sources: ISource[]
   visible: boolean
   index: number

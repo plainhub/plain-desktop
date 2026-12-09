@@ -1,3 +1,4 @@
+import { useOpenMedia } from '@/hooks/open-media'
 import { joinPath, normalizeDirectoryPath } from '@/lib/file-path'
 import { showActionError } from '@/hooks/show-action-error'
 import { usePageScope } from '@/hooks/page-scope'
@@ -179,24 +180,15 @@ export const useDownload = (urlTokenKey: Ref<Uint8Array | null>) => {
   }
 }
 
-export const useView = (sources: Ref<ISource[]>, ivView: (sources: ISource[], i: number) => void) => {
-  return {
-    view(items: IFile[], f: IFile) {
-      sources.value = items
-        .filter((it) => !it.isDir && canView(it.name))
-        .map((it) => ({
-          path: it.path,
-          src: '',
-          name: it.name,
-          size: it.size,
-          updatedAt: it.updatedAt,
-          durationMs: 0,
-          data: it,
-        }))
-      const index = sources.value.findIndex((it: ISource) => it.path === f.path)
-      ivView(sources.value, index)
-    },
-  }
+export function useFileLightbox(items: Ref<IFile[]>, readOnly = false) {
+  const sources = computed<ISource[]>(() => items.value
+    .filter(item => !item.isDir && canView(item.name))
+    .map(item => ({
+      path: item.path, src: '', name: item.name, size: item.size,
+      updatedAt: item.updatedAt, durationMs: 0, data: item,
+    })))
+  const { open } = useOpenMedia(sources, { readOnly })
+  return (item: IFile) => open(sources.value.findIndex(source => source.path === item.path))
 }
 
 export const useCopyPaste = (items: Ref<IFile[]>, isCut: Ref<boolean>, selectedFiles: Ref<IFile[]>, refetchFiles: () => void) => {
