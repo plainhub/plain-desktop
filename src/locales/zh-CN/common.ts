@@ -199,7 +199,17 @@ export default {
     clipboard: '剪贴板',
   },
   quick_actions: '快捷操作',
+  terminal: {
+    connecting: "正在连接…",
+    input_full: "输入缓冲区已满，请分段发送。",
+    output: "命令输出",
+    command: "输入命令",
+    exit: "退出码：{code}",
+    start_failed: "无法启动命令。",
+    disconnected: "连接已断开",
+  },
   page_title: {
+    terminal: "终端",
     home: '首页',
     messages: '短信',
     conversations: '会话',

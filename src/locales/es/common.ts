@@ -161,7 +161,17 @@ export default {
   },
   quick_actions: 'Acciones rápidas',
   directory_search_hint: 'Buscar en esta carpeta y sus subcarpetas',
+  terminal: {
+    connecting: "Conectando…",
+    input_full: "El búfer de entrada está lleno. Envía menos texto de una vez.",
+    output: "Salida del comando",
+    command: "Escribe un comando",
+    exit: "Código de salida: {code}",
+    start_failed: "No se pudo iniciar el comando.",
+    disconnected: "Se perdió la conexión",
+  },
   page_title: {
+    terminal: "Terminal",
     home: 'Inicio',
     messages: 'Mensajes',
     contacts: 'Contactos',

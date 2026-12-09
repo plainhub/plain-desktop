@@ -161,7 +161,17 @@ export default {
   },
   quick_actions: 'দ্রুত কার্যক্রম',
   directory_search_hint: 'এই ফোল্ডার ও এর সাবফোল্ডারগুলোতে খুঁজুন',
+  terminal: {
+    connecting: "সংযোগ করা হচ্ছে…",
+    input_full: "ইনপুট বাফার পূর্ণ। অল্প লেখা পাঠান।",
+    output: "কমান্ডের আউটপুট",
+    command: "কমান্ড লিখুন",
+    exit: "প্রস্থান কোড: {code}",
+    start_failed: "কমান্ড শুরু হয়নি।",
+    disconnected: "সংযোগ বিচ্ছিন্ন",
+  },
   page_title: {
+    terminal: "টার্মিনাল",
     home: 'হোম',
     messages: 'মেসেজ',
     contacts: 'যোগাযোগ',

@@ -159,7 +159,17 @@ export default {
   },
   quick_actions: 'Быстрые действия',
   directory_search_hint: 'Поиск в этой папке и её подпапках',
+  terminal: {
+    connecting: "Подключение…",
+    input_full: "Буфер ввода заполнен. Отправляйте текст небольшими частями.",
+    output: "Вывод команды",
+    command: "Введите команду",
+    exit: "Код завершения: {code}",
+    start_failed: "Не удалось запустить команду.",
+    disconnected: "Соединение потеряно",
+  },
   page_title: {
+    terminal: "Терминал",
     home: 'Главная',
     messages: 'Сообщения',
     contacts: 'Контакты',

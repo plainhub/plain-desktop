@@ -159,7 +159,17 @@ export default {
   },
   quick_actions: 'Ações rápidas',
   directory_search_hint: 'Buscar nesta pasta e nas subpastas',
+  terminal: {
+    connecting: "Conectando…",
+    input_full: "O buffer de entrada está cheio. Envie menos texto de cada vez.",
+    output: "Saída do comando",
+    command: "Digite um comando",
+    exit: "Código de saída: {code}",
+    start_failed: "Não foi possível iniciar o comando.",
+    disconnected: "Conexão perdida",
+  },
   page_title: {
+    terminal: "Terminal",
     home: 'Início',
     messages: 'Mensagens',
     contacts: 'Contatos',

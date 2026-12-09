@@ -7,6 +7,7 @@ import { AppFeatureType } from '@/lib/app-feature.generated'
 import { useMainStore } from '@/stores/main'
 import { useHomeFeatureCards } from '@/views/home/useHomeFeatureCards'
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ capabilities: ['TELEPHONY', 'PACKAGES', 'SCREEN_MIRROR'] }), counter: ref({ audios: 3, messages: 2 }) }) }))
+vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => false }))
 import { DEFAULT_RAIL_FEATURES, ALL_FEATURES } from '@/views/app-rail/features'
 import { DEFAULT_HOME_FEATURES } from '@/views/home/feature-list'
 
@@ -23,7 +24,8 @@ it('renders stored feature order with existing routes, counts and file navigatio
   expect(store.railFeatures).toEqual(['FILES', 'AUDIO', 'IMAGES', 'VIDEOS', 'CHAT'])
   store.homeFeatures = [AppFeatureType.SMS, AppFeatureType.AUDIO, AppFeatureType.FILES, AppFeatureType.CALL_PHONE]
   const { homeFeatureCards } = useHomeFeatureCards(computed(() => '/files?q=test'))
-  expect(homeFeatureCards.value.map(({ id, to, count, showStorageInfo }) => ({ id, to, count, showStorageInfo }))).toEqual([
+  expect(homeFeatureCards.value).toHaveLength(4)
+  expect(homeFeatureCards.value).toMatchObject([
     { id: 'SMS', to: '/messages', count: 2, showStorageInfo: false },
     { id: 'AUDIO', to: '/audios', count: 3, showStorageInfo: false },
     { id: 'FILES', to: '/files?q=test', count: undefined, showStorageInfo: true },

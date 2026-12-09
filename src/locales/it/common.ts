@@ -161,7 +161,17 @@ export default {
   },
   quick_actions: 'Azioni rapide',
   directory_search_hint: 'Cerca in questa cartella e nelle sottocartelle',
+  terminal: {
+    connecting: "Connessione in corso…",
+    input_full: "Buffer di input pieno. Invia meno testo alla volta.",
+    output: "Output del comando",
+    command: "Inserisci un comando",
+    exit: "Codice di uscita: {code}",
+    start_failed: "Impossibile avviare il comando.",
+    disconnected: "Connessione persa",
+  },
   page_title: {
+    terminal: "Terminale",
     home: 'Chatta',
     messages: 'Messaggi',
     contacts: 'Contatti',

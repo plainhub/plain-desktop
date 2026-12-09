@@ -10,18 +10,19 @@
         </div>
       </FeatureCard>
 
-      <CallPhoneCard v-else />
+      <CallPhoneCard v-else-if="item.sectionType === 'call_phone'" />
+      <FeatureCard v-else-if="item.sectionType === 'terminal'" to="/terminal" :title="$t('page_title.terminal')">
+        <template #icon><i-lucide:terminal /></template>
+      </FeatureCard>
+      <FileIndexCard v-else-if="item.sectionType === 'file_index'" :storageVolumes="storageVolumes" />
+      <RemoteAccessCard v-else-if="item.sectionType === 'remote_access'" />
     </template>
-    <FileIndexCard v-if="hasFeature(Capability.MEDIA_SCAN, app.capabilities)" :storageVolumes="storageVolumes" />
-    <RemoteAccessCard v-if="showHttpServer" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { formatFileSize } from '@/lib/format'
 import { computed } from 'vue'
-import { useTempStore } from '@/stores/temp'
-import { storeToRefs } from 'pinia'
 import { buildQuery } from '@/lib/search'
 import { encodeBase64 } from '@/lib/strutil'
 import { DriveType } from '@/lib/status'
@@ -31,12 +32,6 @@ import CallPhoneCard from './CallPhoneCard.vue'
 import FeatureCard from './FeatureCard.vue'
 import FileIndexCard from './file-index/FileIndexCard.vue'
 import RemoteAccessCard from './remote-access/RemoteAccessCard.vue'
-import { isLocalMode } from '@/lib/device/local-mode'
-import { Capability } from '@/lib/data'
-import { hasFeature } from '@/lib/feature'
-
-const { app } = storeToRefs(useTempStore())
-const showHttpServer = computed(() => isLocalMode() || hasFeature(Capability.HTTP_SERVER, app.value.capabilities))
 
 const { storageVolumes, storage } = useHomeData()
 

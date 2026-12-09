@@ -209,7 +209,17 @@ export default {
     clipboard: 'Clipboard',
   },
   quick_actions: 'Quick Actions',
+  terminal: {
+    connecting: "Connecting…",
+    input_full: "Input buffer full. Send less text at a time.",
+    output: "Command output",
+    command: "Enter a command",
+    exit: "Exit code: {code}",
+    start_failed: "Could not start the command.",
+    disconnected: "Connection lost",
+  },
   page_title: {
+    terminal: "Terminal",
     home: 'Home',
     messages: 'Messages',
     conversations: 'Conversations',

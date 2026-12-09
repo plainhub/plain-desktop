@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest'
 import { defineComponent, getCurrentInstance, h } from 'vue'
-import { clientTemplate, nodes, renderView } from '../helpers/vue-node-renderer'
+import { clientTemplate, content, nodes, renderView } from '../helpers/vue-node-renderer'
 
 it.each([
   { group: 'screen_mirror', ready: false, pageSearch: false, visible: false },
   { group: 'screen_mirror', ready: true, pageSearch: false, visible: false },
+  { group: 'terminal', ready: true, pageSearch: false, visible: true },
   { group: 'settings', ready: true, pageSearch: false, visible: true },
   { group: 'files', ready: true, pageSearch: true, visible: true },
 ])('header search visibility on $group (ready=$ready)', ({ group, ready, pageSearch, visible }) => {
@@ -33,6 +34,14 @@ it.each([
   })
   try {
     expect(nodes(root).some(node => node.tag === 'input' && node.props.type === 'search')).toBe(visible)
+    const header = nodes(root).find(node => node.tag === 'header')!
+    const title = nodes(header).find(node => node.tag === 'h1')
+    if (group === 'terminal') {
+      expect(content(title!)).toBe('page_title.terminal')
+      expect(nodes(header).some(node => node.tag === 'input' && node.props.type === 'search')).toBe(true)
+    } else {
+      expect(title).toBeUndefined()
+    }
   } finally {
     unmount()
   }

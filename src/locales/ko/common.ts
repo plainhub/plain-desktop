@@ -159,7 +159,17 @@ export default {
   },
   quick_actions: '빠른 작업',
   directory_search_hint: '이 폴더와 하위 폴더에서 검색',
+  terminal: {
+    connecting: "연결 중…",
+    input_full: "입력 버퍼가 가득 찼습니다. 텍스트를 나눠 보내세요.",
+    output: "명령 출력",
+    command: "명령을 입력하세요",
+    exit: "종료 코드: {code}",
+    start_failed: "명령을 시작하지 못했습니다.",
+    disconnected: "연결이 끊겼습니다",
+  },
   page_title: {
+    terminal: "터미널",
     home: '홈',
     messages: '메시지',
     contacts: '연락처',

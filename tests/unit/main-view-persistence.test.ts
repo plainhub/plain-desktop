@@ -1,11 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createRenderer, nextTick, reactive, ref } from 'vue'
 
-const fixture = vi.hoisted(() => ({ store: null as any, remote: null as any, handle: null as any, replace: vi.fn(), requiresDeveloperMode: false, stateKey: 'main_state:test' as string | undefined }))
+const fixture = vi.hoisted(() => ({ store: null as any, remote: null as any, handle: null as any, replace: vi.fn(), requiresDeveloperMode: false, path: '/', stateKey: 'main_state:test' as string | undefined }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => fixture.store }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref(null), urlTokenKey: ref(null) }) }))
 vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }))
-vi.mock('vue-router', () => ({ useRouter: () => ({ currentRoute: ref({ fullPath: '/', path: '/', query: {}, matched: [], meta: { requiresDeveloperMode: fixture.requiresDeveloperMode } }), replace: fixture.replace }) }))
+vi.mock('vue-router', () => ({ useRouter: () => ({ currentRoute: ref({ fullPath: fixture.path, path: fixture.path, query: {}, matched: [], meta: { requiresDeveloperMode: fixture.requiresDeveloperMode } }), replace: fixture.replace }) }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => false }))
 vi.mock('@/lib/api/api', () => ({ setUrlToken: vi.fn() }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: { subscribe: () => vi.fn() } }))
@@ -22,7 +22,7 @@ vi.mock('@/lib/media/library-updates', () => ({ subscribeMediaLibraryUpdates: ()
 vi.mock('@/hooks/remote-prefs', () => ({ useRemotePrefs: () => fixture.remote }))
 import { useMainView } from '@/hooks/main-view'
 
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); fixture.requiresDeveloperMode = false; fixture.replace.mockClear(); fixture.stateKey = 'main_state:test' })
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); fixture.requiresDeveloperMode = false; fixture.path = '/'; fixture.replace.mockClear(); fixture.stateKey = 'main_state:test' })
 
 it.each([false, true])('saves the latest view and sort synchronously on pagehide with remote prefs %s', async remote => {
   vi.useFakeTimers()
@@ -119,3 +119,21 @@ it('ignores upload directories in browser state', () => {
   app.mount({})
   try { expect(fixture.store.$state.uploadDirs).toEqual({}) } finally { app.unmount() }
 })
+
+it.each([['/terminal', false], ['/files', true], ['/images', true]])(
+  'keeps page-specific search on %s only when supported',
+  (path, pageSearch) => {
+    fixture.path = path
+    vi.stubGlobal('window', new EventTarget())
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: vi.fn() })
+    fixture.store = { $state: reactive({}) }
+    fixture.remote = ref(false)
+    const renderer = createRenderer<any, any>({ insert: vi.fn(), remove: vi.fn(), createElement: () => ({}), createText: () => ({}), createComment: () => ({}), setText: vi.fn(), setElementText: vi.fn(), parentNode: () => null, nextSibling: () => null, patchProp: vi.fn() })
+    const app = renderer.createApp({ setup() {
+      expect(useMainView().showHeaderSearch.value).toBe(pageSearch)
+      return () => null
+    } })
+    app.mount({})
+    app.unmount()
+  },
+)

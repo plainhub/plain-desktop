@@ -158,7 +158,17 @@ export default {
   },
   quick_actions: 'Hızlı Eylemler',
   directory_search_hint: 'Bu klasörde ve alt klasörlerinde ara',
+  terminal: {
+    connecting: "Bağlanıyor…",
+    input_full: "Girdi arabelleği dolu. Tek seferde daha az metin gönderin.",
+    output: "Komut çıktısı",
+    command: "Komut girin",
+    exit: "Çıkış kodu: {code}",
+    start_failed: "Komut başlatılamadı.",
+    disconnected: "Bağlantı kesildi",
+  },
   page_title: {
+    terminal: "Terminal",
     home: 'Ana Sayfa',
     messages: 'Mesajlar',
     contacts: 'Kişiler',

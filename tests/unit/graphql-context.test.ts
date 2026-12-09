@@ -516,3 +516,27 @@ it('keeps network diagnostic text from becoming a business failure', async () =>
   await expect(encryptedGqlPost('https://fixture.test/graphql', 'session-a', '{ __typename }'))
     .rejects.toMatchObject({ code: HttpErrorCode.NetworkError, message: 'INVALID_PASSWORD' })
 })
+
+it('does not log terminal commands or replies in native and HTTP debug calls', async () => {
+  window.__PLAIN_LOG__ = true
+  const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    const query = 'mutation terminalInput($id: ID!, $data: String!) { terminalInput(id: $id, data: $data) }'
+    const variables = { id: 'pty-fixture', data: 'cHJpbnRmIHN5bnRoZXRpYy1zZWNyZXQ=' }
+    vi.mocked(nativeGraphql).mockResolvedValueOnce({ data: { terminalInput: true } })
+    expect((await bindGraphqlClient()(query, variables)).data.terminalInput).toBe(true)
+
+    vi.stubGlobal('__IS_TAURI__', false)
+    target.native = false
+    vi.mocked(httpRequest).mockResolvedValueOnce(response({ terminalInput: true }))
+    expect((await bindGraphqlClient()(query, variables)).data.terminalInput).toBe(true)
+    vi.mocked(httpRequest).mockRejectedValueOnce(new Error('sensitive response'))
+    await expect(bindGraphqlClient()(query, variables)).rejects.toThrow()
+    expect(info).not.toHaveBeenCalled()
+    expect(warn).not.toHaveBeenCalled()
+  } finally {
+    info.mockRestore()
+    warn.mockRestore()
+  }
+})

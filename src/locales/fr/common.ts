@@ -161,7 +161,17 @@ export default {
   },
   quick_actions: 'Actions rapides',
   directory_search_hint: 'Rechercher dans ce dossier et ses sous-dossiers',
+  terminal: {
+    connecting: "Connexion en cours…",
+    input_full: "Le tampon de saisie est plein. Envoyez moins de texte à la fois.",
+    output: "Sortie de la commande",
+    command: "Saisir une commande",
+    exit: "Code de sortie : {code}",
+    start_failed: "Impossible de lancer la commande.",
+    disconnected: "Connexion perdue",
+  },
   page_title: {
+    terminal: "Terminal",
     home: 'Accueil',
     messages: 'Messages',
     contacts: 'Contacts',

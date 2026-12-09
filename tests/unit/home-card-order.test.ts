@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { createSSRApp, h, ref } from 'vue'
+import { computed, createSSRApp, h, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 const state = vi.hoisted(() => ({ localMode: true, capabilities: ['MEDIA_SCAN'] }))
@@ -10,19 +10,30 @@ vi.mock('pinia', () => ({ storeToRefs: (value: unknown) => value }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ capabilities: state.capabilities }), counter: ref({ total: 0, free: 0 }) }) }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => state.localMode }))
 vi.mock('@/views/home/home', () => ({ useHomeData: () => ({ storageVolumes: ref([]) }) }))
-vi.mock('@/views/home/useHomeFeatureCards', () => ({ useHomeFeatureCards: () => ({ homeFeatureCards: ref([{ id: 'files', sectionType: 'feature', titleKey: 'files' }, { id: 'images', sectionType: 'feature', titleKey: 'images' }]) }) }))
+vi.mock('@/stores/main', () => ({ useMainStore: () => ({ homeFeatures: ['FILES', 'IMAGES'] }) }))
 vi.mock('@/views/home/FeatureCard.vue', () => ({ default: { props: ['title'], setup: (props: any) => () => h('article', props.title) } }))
 vi.mock('@/views/home/file-index/FileIndexCard.vue', () => ({ default: { render: () => h('section', 'file-index') } }))
 vi.mock('@/views/home/remote-access/RemoteAccessCard.vue', () => ({ default: { render: () => h('section', 'http-server') } }))
 import HomeView from '@/views/home/HomeView.vue'
+import { useHomeFeatureCards } from '@/views/home/useHomeFeatureCards'
+
+it('includes remote access once in the shared home card list', () => {
+  state.capabilities = ['ADB', 'MEDIA_SCAN', 'HTTP_SERVER']
+  const { homeFeatureCards } = useHomeFeatureCards(computed(() => '/files'))
+  expect(homeFeatureCards.value.map(({ id }) => id)).toEqual([
+    'FILES', 'IMAGES', 'terminal', 'file_index', 'remote_access',
+  ])
+})
 
 it('renders feature cards before file indexing and HTTP server', async () => {
+  state.capabilities = ['ADB', 'MEDIA_SCAN']
   const app = createSSRApp(HomeView)
   app.config.globalProperties.$t = (key: string) => key
   const html = await renderToString(app)
-  for (const label of ['files', 'images', 'file-index', 'http-server']) expect(html).toContain(`>${label}<`)
-  expect(html.indexOf('>files<')).toBeLessThan(html.indexOf('>images<'))
-  expect(html.indexOf('>images<')).toBeLessThan(html.indexOf('>file-index<'))
+  for (const label of ['page_title.files', 'page_title.images', 'page_title.terminal', 'file-index', 'http-server']) expect(html).toContain(`>${label}<`)
+  expect(html.indexOf('>page_title.files<')).toBeLessThan(html.indexOf('>page_title.images<'))
+  expect(html.indexOf('>page_title.images<')).toBeLessThan(html.indexOf('>page_title.terminal<'))
+  expect(html.indexOf('>page_title.terminal<')).toBeLessThan(html.indexOf('>file-index<'))
   expect(html.indexOf('>file-index<')).toBeLessThan(html.indexOf('>http-server<'))
 })
 
@@ -38,4 +49,15 @@ it.each([
   app.config.globalProperties.$t = (key: string) => key
   const html = await renderToString(app)
   expect(html.includes('>http-server<')).toBe(visible)
+})
+
+it.each([
+  { capabilities: [], visible: false },
+  { capabilities: ['MEDIA_SCAN'], visible: false },
+  { capabilities: ['ADB'], visible: true },
+])('shows the Terminal card only with ADB ($capabilities)', async ({ capabilities, visible }) => {
+  state.capabilities = capabilities
+  const app = createSSRApp(HomeView)
+  app.config.globalProperties.$t = (key: string) => key
+  expect((await renderToString(app)).includes('>page_title.terminal<')).toBe(visible)
 })

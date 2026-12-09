@@ -3197,6 +3197,41 @@ export interface GqlOperations {
       type: 'DEFAULT' | 'AUDIO' | 'VIDEO' | 'IMAGE' | 'SMS' | 'CONTACT' | 'NOTE' | 'FEED_ENTRY' | 'CALL' | 'PACKAGE' | 'FILE' | 'APP_FILE' | 'DOC'
     }
   }
+  terminalGQL: {
+    result: {
+      terminal: {
+        type: 'OPENED' | 'OUTPUT' | 'RESIZED' | 'REPLAYED' | 'EXITED'
+        id?: string
+        data?: string
+        exitCode?: number
+        cols?: number
+        rows?: number
+      }
+    }
+    variables: {
+      cols: number
+      rows: number
+    }
+  }
+  terminalInputGQL: {
+    result: {
+      terminalInput: boolean
+    }
+    variables: {
+      id: string
+      data: string
+    }
+  }
+  terminalResizeGQL: {
+    result: {
+      terminalResize: boolean
+    }
+    variables: {
+      id: string
+      cols: number
+      rows: number
+    }
+  }
   trashedFilesGQL: {
     result: {
       trashedFiles: Array<{

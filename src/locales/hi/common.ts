@@ -159,7 +159,17 @@ export default {
   },
   quick_actions: 'क्विक एक्शन्स',
   directory_search_hint: 'इस फ़ोल्डर और इसके सबफ़ोल्डर में खोजें',
+  terminal: {
+    connecting: "कनेक्ट हो रहा है…",
+    input_full: "इनपुट बफ़र भर गया है। एक बार में कम टेक्स्ट भेजें।",
+    output: "कमांड का आउटपुट",
+    command: "कमांड लिखें",
+    exit: "एग्ज़िट कोड: {code}",
+    start_failed: "कमांड शुरू नहीं हुआ।",
+    disconnected: "कनेक्शन टूट गया",
+  },
   page_title: {
+    terminal: "टर्मिनल",
     home: 'होम',
     messages: 'मैसेजेस',
     contacts: 'कॉन्टेक्ट्स',

@@ -32,6 +32,10 @@ function operationName(query: string): string {
   return field ? field[1] : '(anonymous)'
 }
 
+function shouldLogOperation(name: string): boolean {
+  return !!window.__PLAIN_LOG__ && name !== 'terminalInput' && name !== 'terminalResize'
+}
+
 export interface GqlResult<T = any> {
   data: T
   errors?: GraphqlFailure[]
@@ -132,7 +136,7 @@ export async function encryptedGqlPost<T = any>(
     }
   })()
   // Vite dev mode and desktop debug builds enable this flag before startup.
-  if (window.__PLAIN_LOG__) {
+  if (shouldLogOperation(op)) {
     console.info(`[gql] → ${op} @${host} ${json}`)
   }
 
@@ -164,7 +168,7 @@ export async function encryptedGqlPost<T = any>(
     const text = decryptGraphqlResponse(key, body, new Uint8Array(arrayBuffer))
     const decryptEndTime = performance.now()
 
-    if (window.__PLAIN_LOG__) {
+    if (shouldLogOperation(op)) {
       console.info(
         `[gql] ← ${op} (${Math.round(apiEndTime - encryptTime)}ms·enc ${Math.round(encryptTime - startTime)}ms·dec ${Math.round(decryptEndTime - apiEndTime)}ms) ${text}`,
       )
@@ -172,7 +176,7 @@ export async function encryptedGqlPost<T = any>(
 
     return JSON.parse(text)
   } catch (e: any) {
-    if (window.__PLAIN_LOG__) {
+    if (shouldLogOperation(op)) {
       console.warn(`[gql] ✗ ${op} @${host} ${e instanceof GqlError ? `${e.message} (${e.status ?? 'network'})` : e.name || e.message}`)
     }
     if (e instanceof GqlError) throw e
@@ -186,14 +190,14 @@ export async function encryptedGqlPost<T = any>(
 // Core resolves the target's identity and credentials; the WebView supplies no URL or key.
 export async function nativeGqlFetch<T = any>(query: string, variables?: Record<string, any>, timeout: number = TIMEOUT, target: NativeTarget = { kind: 'LOCAL' }, beforeDispatch?: () => void): Promise<GqlResult<T>> {
   const op = operationName(query)
-  if (window.__PLAIN_LOG__) {
+  if (shouldLogOperation(op)) {
     console.info(`[gql] → ${op} @native ${JSON.stringify({ query, variables })}`)
   }
 
   const startTime = performance.now()
   try {
     const result = await nativeGraphql<GqlResult<T>>({ query, variables }, timeout, target, beforeDispatch)
-    if (window.__PLAIN_LOG__) {
+    if (shouldLogOperation(op)) {
       console.info(`[gql] ← ${op} (${Math.round(performance.now() - startTime)}ms) ${JSON.stringify(result)}`)
     }
     return result
@@ -201,7 +205,7 @@ export async function nativeGqlFetch<T = any>(query: string, variables?: Record<
     if (e instanceof GqlError) throw e
     const message = e?.message || NativeErrorCode.NativeError
     const code: string = message || NativeErrorCode.NativeError
-    if (window.__PLAIN_LOG__) console.warn(`[gql] ✗ ${op} @native ${message}`)
+    if (shouldLogOperation(op)) console.warn(`[gql] ✗ ${op} @native ${message}`)
     throw new GqlError(message, code === AccessErrorCode.Unauthorized ? 401 : code === AccessErrorCode.RemoteAccessDisabled ? 403 : undefined, code === HttpErrorCode.RequestContextChanged, code)
   }
 }

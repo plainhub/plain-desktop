@@ -205,7 +205,17 @@ export default {
     clipboard: 'الحافظة',
   },
   quick_actions: 'إجراءات سريعة',
+  terminal: {
+    connecting: "جارٍ الاتصال…",
+    input_full: "امتلأ مخزن الإدخال. أرسل نصًا أقصر.",
+    output: "مخرجات الأمر",
+    command: "أدخل أمرًا",
+    exit: "رمز الخروج: {code}",
+    start_failed: "تعذّر بدء الأمر.",
+    disconnected: "انقطع الاتصال",
+  },
   page_title: {
+    terminal: "الطرفية",
     home: 'الرئيسية',
     messages: 'الرسائل',
     conversations: 'المحادثات',

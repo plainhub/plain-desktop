@@ -34,6 +34,12 @@ const router = createRouter({
           meta: { group: 'home' },
         },
         {
+          name: 'terminal',
+          path: 'terminal',
+          component: () => import('@/views/terminal/TerminalView.vue'),
+          meta: { group: 'terminal' },
+        },
+        {
           name: 'search',
           path: 'search',
           components: {

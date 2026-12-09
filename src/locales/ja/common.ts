@@ -159,7 +159,17 @@ export default {
   },
   quick_actions: 'クイックアクション',
   directory_search_hint: 'このフォルダーとサブフォルダーを検索',
+  terminal: {
+    connecting: "接続中…",
+    input_full: "入力バッファがいっぱいです。短いテキストに分けて送信してください。",
+    output: "コマンドの出力",
+    command: "コマンドを入力",
+    exit: "終了コード: {code}",
+    start_failed: "コマンドを開始できませんでした。",
+    disconnected: "接続が切断されました",
+  },
   page_title: {
+    terminal: "ターミナル",
     home: 'ホーム',
     messages: 'メッセージ',
     contacts: '連絡先',

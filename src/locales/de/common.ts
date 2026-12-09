@@ -161,7 +161,17 @@ export default {
   },
   quick_actions: 'Schnellaktionen',
   directory_search_hint: 'Diesen Ordner und seine Unterordner durchsuchen',
+  terminal: {
+    connecting: "Verbindung wird hergestellt…",
+    input_full: "Eingabepuffer voll. Sende weniger Text auf einmal.",
+    output: "Befehlsausgabe",
+    command: "Befehl eingeben",
+    exit: "Exitcode: {code}",
+    start_failed: "Befehl konnte nicht gestartet werden.",
+    disconnected: "Verbindung getrennt",
+  },
   page_title: {
+    terminal: "Terminal",
     home: 'Startseite',
     messages: 'Nachrichten',
     contacts: 'Kontakte',

@@ -158,7 +158,17 @@ export default {
   },
   quick_actions: 'Snelle acties',
   directory_search_hint: 'Zoeken in deze map en submappen',
+  terminal: {
+    connecting: "Verbinding maken…",
+    input_full: "De invoerbuffer is vol. Stuur minder tekst tegelijk.",
+    output: "Opdrachtuitvoer",
+    command: "Voer een opdracht in",
+    exit: "Afsluitcode: {code}",
+    start_failed: "Opdracht kon niet worden gestart.",
+    disconnected: "Verbinding verbroken",
+  },
   page_title: {
+    terminal: "Terminal",
     home: 'Startpagina',
     messages: 'Berichten',
     contacts: 'Contacten',

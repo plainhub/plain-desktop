@@ -158,7 +158,17 @@ export default {
   },
   quick_actions: 'Hành động nhanh',
   directory_search_hint: 'Tìm trong thư mục này và các thư mục con',
+  terminal: {
+    connecting: "Đang kết nối…",
+    input_full: "Bộ đệm đầu vào đã đầy. Hãy chia nhỏ văn bản khi gửi.",
+    output: "Kết quả lệnh",
+    command: "Nhập lệnh",
+    exit: "Mã thoát: {code}",
+    start_failed: "Không thể chạy lệnh.",
+    disconnected: "Mất kết nối",
+  },
   page_title: {
+    terminal: "Thiết bị đầu cuối",
     home: 'Trang chủ',
     messages: 'Tin nhắn',
     contacts: 'Danh bạ',

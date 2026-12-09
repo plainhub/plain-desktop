@@ -161,7 +161,17 @@ export default {
   },
   quick_actions: '快速操作',
   directory_search_hint: '搜尋此資料夾及其子資料夾',
+  terminal: {
+    connecting: "正在連線…",
+    input_full: "輸入緩衝區已滿，請分段傳送。",
+    output: "指令輸出",
+    command: "輸入指令",
+    exit: "結束代碼：{code}",
+    start_failed: "無法啟動指令。",
+    disconnected: "連線已中斷",
+  },
   page_title: {
+    terminal: "終端機",
     home: '首頁',
     messages: '訊息',
     contacts: '聯絡人',

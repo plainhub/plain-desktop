@@ -18,6 +18,7 @@
             <i-material-symbols:left-panel-open-outline-rounded v-if="sidebarCollapsed" />
             <i-material-symbols:left-panel-close-outline-rounded v-else />
           </v-icon-button>
+          <h1 v-if="appReady && route.meta.group === 'terminal'" class="terminal-title">{{ $t('page_title.terminal') }}</h1>
           <div id="header-start-slot"></div>
         </section>
         <section class="end">
@@ -314,6 +315,12 @@ const hasPomodoro = computed(() => quickActions.value.some((action) => action.id
     align-items: center;
     gap: 8px;
     margin-inline-end: 8px;
+  }
+
+  .terminal-title {
+    margin: 0;
+    font-size: 1rem;
+    white-space: nowrap;
   }
 
   #header-start-slot,
