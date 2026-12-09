@@ -12,9 +12,9 @@ export const DEFAULT_HOME_FEATURES = [
   AppFeatureType.CALLS,
   AppFeatureType.CONTACTS,
   AppFeatureType.SCREEN_MIRROR,
+  AppFeatureType.CMD,
   AppFeatureType.IMAGE_EDITOR,
   AppFeatureType.CALL_PHONE,
-  AppFeatureType.CMD,
 ]
 
 export function normalizeHomeFeatures(ids: AppFeatureType[], availableIds: AppFeatureType[]): AppFeatureType[] {

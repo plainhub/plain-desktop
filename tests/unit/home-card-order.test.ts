@@ -74,3 +74,13 @@ it.each([
   expect(html.includes('>page_title.terminal<')).toBe(visible)
   if (visible) expect(html.indexOf('>page_title.terminal<')).toBeLessThan(html.indexOf('>page_title.files<'))
 })
+
+it('places Terminal immediately after screen mirroring in the default home order', () => {
+  state.homeFeatures = []
+  state.capabilities = ['ADB', 'SCREEN_MIRROR', 'TELEPHONY']
+  const { homeFeatureCards } = useHomeFeatureCards(computed(() => '/files'))
+  const ids = homeFeatureCards.value.map(({ id }) => id)
+  const screenMirrorIndex = ids.indexOf('SCREEN_MIRROR')
+  expect(screenMirrorIndex).toBeGreaterThanOrEqual(0)
+  expect(ids[screenMirrorIndex + 1]).toBe('CMD')
+})
