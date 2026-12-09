@@ -168,7 +168,7 @@ export default {
     disconnected: "Mất kết nối",
   },
   page_title: {
-    terminal: "Thiết bị đầu cuối",
+    terminal: "Terminal",
     home: 'Trang chủ',
     messages: 'Tin nhắn',
     contacts: 'Danh bạ',

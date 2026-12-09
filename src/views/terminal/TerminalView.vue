@@ -42,7 +42,14 @@ function measure(element: HTMLElement, instance: Terminal) {
 
 function terminalTheme(element: HTMLElement) {
   const { backgroundColor, color } = getComputedStyle(element)
-  return { background: backgroundColor, foreground: color, cursor: color, cursorAccent: backgroundColor }
+  return {
+    background: backgroundColor,
+    foreground: color,
+    cursor: color,
+    cursorAccent: backgroundColor,
+    selectionBackground: color,
+    selectionForeground: backgroundColor,
+  }
 }
 
 function updateTheme() {

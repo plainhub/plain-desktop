@@ -208,7 +208,7 @@ it('replays output at its recorded size before requesting a live viewport resize
   }
 })
 
-it('updates live terminal colors when the app theme changes without reconnecting', async () => {
+it('keeps selected text legible in both themes without reconnecting', async () => {
   const getStyle = vi.fn(() => ({ backgroundColor: 'rgb(240, 242, 248)', color: 'rgb(25, 28, 32)' }))
   vi.stubGlobal('getComputedStyle', getStyle)
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
@@ -220,6 +220,8 @@ it('updates live terminal colors when the app theme changes without reconnecting
       foreground: 'rgb(25, 28, 32)',
       cursor: 'rgb(25, 28, 32)',
       cursorAccent: 'rgb(240, 242, 248)',
+      selectionBackground: 'rgb(25, 28, 32)',
+      selectionForeground: 'rgb(240, 242, 248)',
     })
     getStyle.mockReturnValue({ backgroundColor: 'rgb(28, 31, 37)', color: 'rgb(223, 227, 235)' })
     emitter.emit('color_mode_changed')
@@ -228,6 +230,8 @@ it('updates live terminal colors when the app theme changes without reconnecting
       foreground: 'rgb(223, 227, 235)',
       cursor: 'rgb(223, 227, 235)',
       cursorAccent: 'rgb(28, 31, 37)',
+      selectionBackground: 'rgb(223, 227, 235)',
+      selectionForeground: 'rgb(28, 31, 37)',
     })
     expect(mock.connect).toHaveBeenCalledOnce()
   } finally {
