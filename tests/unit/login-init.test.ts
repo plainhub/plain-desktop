@@ -9,14 +9,13 @@ vi.mock('@/plugins/router', () => ({ default: {} }))
 vi.mock('@/lib/api/api', () => ({ getApiBaseUrl: vi.fn(), getPendingLoginDevice: vi.fn(), clearPendingLoginDevice: vi.fn() }))
 vi.mock('@/lib/device/current', () => ({ getCurrentAuthToken: mock.token, clearCurrentSession: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/lib/device/login-peers', () => ({ getBrowserIdentity: mock.identity, forgetBrowserIdentity: vi.fn(), replaceBrowserIdentity: vi.fn(), findLoginPeer: vi.fn(), saveBrowserIdentity: vi.fn(), saveBrowserSession: vi.fn(), preloadLoginPeers: vi.fn(), peerHost: vi.fn() }))
-vi.mock('@/lib/device/client-id', () => ({ getDesktopClientId: vi.fn(), getRemoteClientId: vi.fn(), setRemoteClientId: vi.fn() }))
+vi.mock('@/lib/device/client-id', () => ({ getDesktopClientId: vi.fn(), getRemoteClientId: vi.fn() }))
 vi.mock('@/lib/api/http', () => ({ httpRequest: vi.fn() }))
 vi.mock('@/lib/api/login-handshake', () => ({ performLoginHandshake: vi.fn() }))
 vi.mock('@/lib/device/pairing', () => ({ createPairing: vi.fn() }))
 vi.mock('@/lib/api/gql-client', () => ({ bindGraphqlClient: vi.fn() }))
 import { bindGraphqlClient } from '@/lib/api/gql-client'
 import { createPairing, type PairingView } from '@/lib/device/pairing'
-import { setRemoteClientId } from '@/lib/device/client-id'
 import { saveBrowserIdentity, saveBrowserSession, replaceBrowserIdentity, forgetBrowserIdentity } from '@/lib/device/login-peers'
 import { clearCurrentSession } from '../../src/lib/device/current'
 import { performLoginHandshake } from '../../src/lib/api/login-handshake'
@@ -135,7 +134,6 @@ it('repairs B management through A even while selected on B, without replacing t
   await nextTick()
   expect(start).toHaveBeenCalledWith({ peerId: '706c6169-02de-8bc5-8fe4-50bb3e139c1b', mode: 'MANAGE', password: undefined })
   expect(success).toHaveBeenCalledOnce()
-  expect(setRemoteClientId).not.toHaveBeenCalled()
   expect(saveBrowserSession).not.toHaveBeenCalled()
 })
 

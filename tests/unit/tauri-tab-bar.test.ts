@@ -4,7 +4,6 @@ import { createRenderer, defineComponent, h, nextTick, reactive, ssrContextKey }
 import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 import TauriTabBar from '@/components/TauriTabBar.vue'
 import source from '@/components/TauriTabBar.vue?raw'
-import { setRemoteClientId } from '@/lib/device/client-id'
 
 const fixture = vi.hoisted(() => ({
   store: { app: { deviceName: '' } },
@@ -18,7 +17,7 @@ vi.mock('pinia', async () => ({ storeToRefs: (await import('vue')).toRefs }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => fixture.store }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({ tabs: [{ id: 'home' }], activeTabId: 'home' }) }))
 vi.mock('@/lib/device/login-peers', async () => {
-  const peers = [{ id: 'remote', name: 'Remote device' }]
+  const peers = [{ id: '706c6169-8ed4-8fb1-b534-79c532096b42', name: 'Remote device' }]
   return { loginPeers: (await import('vue')).ref(peers), findLoginPeer: (id: string) => peers.find(peer => peer.id === id) }
 })
 vi.mock('@/lib/api/gql-client', () => ({ nativeGqlFetch: fixture.native, gqlFetch: fixture.current }))
@@ -77,11 +76,10 @@ afterEach(() => {
   vi.resetAllMocks()
 })
 
-it.each(['remote', ''])('shows the local name with selected peer "%s"', async (peerId) => {
+it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with selected peer "%s"', async (peerId) => {
   vi.stubGlobal('__IS_TAURI__', true)
-  vi.stubGlobal('window', new EventTarget())
+  vi.stubGlobal('window', Object.assign(new EventTarget(), { location: { pathname: peerId ? `/${peerId}/` : '/' } }))
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  setRemoteClientId(peerId)
   fixture.store = reactive({ app: { deviceName: peerId ? 'Remote device' : 'Local workstation' } })
   fixture.native.mockResolvedValue({ data: { app: { deviceName: 'Local workstation' } } })
   fixture.current.mockResolvedValue({ data: { app: { deviceName: 'Local workstation' } } })

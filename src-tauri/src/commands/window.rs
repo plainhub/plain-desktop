@@ -184,7 +184,10 @@ pub fn create_window(app: &AppHandle, path: String) {
 fn create_window_from(app: &AppHandle, path: String, origin: Option<PhysicalPosition<i32>>) {
     // Reuse an existing window with the same path if one is already open.
     for win in app.webview_windows().values() {
-        if win.url().map(|u| u.path() == path).unwrap_or(false) {
+        if win
+            .url()
+            .is_ok_and(|u| u.join(&path).is_ok_and(|target| target == u))
+        {
             let _ = win.set_focus();
             return;
         }

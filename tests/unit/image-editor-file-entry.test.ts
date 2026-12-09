@@ -18,6 +18,7 @@ it.each(['chooser', 'drop', 'paste'])('waits for Start editing after %s and open
   const listeners = new Map<string, (event: unknown) => void>()
   vi.stubGlobal('document', { addEventListener: (name: string, callback: (event: unknown) => void) => listeners.set(name, callback), removeEventListener: vi.fn() })
   const open = vi.fn()
+  vi.stubGlobal('__IS_TAURI__', false)
   vi.stubGlobal('window', { open })
   const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:fixture-image')
   const stub = defineComponent({ render: () => null })

@@ -1,6 +1,6 @@
 import { invoke } from '@/lib/api/native-invoke'
 import type { ISource } from '@/components/lightbox/types'
-import { getRemoteClientId } from '@/lib/device/client-id'
+import { deviceRoutePath } from '@/lib/device/route'
 import { isNativeResourceUrl, nativeResourceReference } from '@/hooks/native-resource-url'
 
 /**
@@ -10,14 +10,9 @@ import { isNativeResourceUrl, nativeResourceReference } from '@/hooks/native-res
  *
  * Pass a device ID to open on that device, or an empty ID to open locally.
  */
-export async function openWindow(path: string, cid = getRemoteClientId()): Promise<void> {
+export async function openWindow(path: string, cid?: string): Promise<void> {
   if (!__IS_TAURI__) return
-  const sep = path.includes('?') ? '&' : '?'
-  const finalPath =
-    cid
-      ? `${path}${sep}__cid=${encodeURIComponent(cid)}`
-      : path
-  await invoke('open_window', { path: finalPath })
+  await invoke('open_window', { path: deviceRoutePath(path, cid) })
 }
 
 /**
@@ -41,14 +36,23 @@ export async function setWindowDeviceName(name: string): Promise<void> {
 
 export async function openMediaInWindow(source: ISource): Promise<void> {
   if (!__IS_TAURI__) return
-  let peerId = getRemoteClientId()
-  if (isNativeResourceUrl(source.src)) {
-    const reference = nativeResourceReference(source.src)
-    peerId = reference.target.kind === 'PEER' ? reference.target.peerId : ''
-    source = { ...source, path: reference.path, src: '', playbackUrl: undefined, transcoded: undefined }
+  const reference = isNativeResourceUrl(source.src) ? nativeResourceReference(source.src) : undefined
+  const peerId = reference ? (reference.target.kind === 'PEER' ? reference.target.peerId : '') : undefined
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries({
+    src: reference ? '' : source.src,
+    path: reference?.path ?? source.path,
+    name: source.name,
+    size: source.size,
+    durationMs: source.durationMs,
+    fileId: source.fileId,
+    ext: source.extension,
+    thumbnail: source.thumbnail && !isNativeResourceUrl(source.thumbnail) ? source.thumbnail : '',
+    origin: source.viewOriginImage ? '1' : '',
+  })) {
+    if (value) query.set(key, String(value))
   }
-  if (source.thumbnail && isNativeResourceUrl(source.thumbnail)) source = { ...source, thumbnail: undefined }
-  await invoke('media_preview_activate', { source: { ...source, __cid: peerId } })
+  await invoke('media_preview_activate', { path: deviceRoutePath(`/media-preview?${query}`, peerId) })
 }
 
 export async function openImageEditor(source: Pick<ISource, 'src' | 'path' | 'name'>): Promise<void> {
@@ -59,8 +63,6 @@ export async function openImageEditor(source: Pick<ISource, 'src' | 'path' | 'na
     await openWindow(`/image-editor/new?${query}`, reference.target.kind === 'PEER' ? reference.target.peerId : '')
   } else {
     query.set('src', source.src)
-    const peerId = getRemoteClientId()
-    if (__IS_TAURI__ && peerId) query.set('__cid', peerId)
-    window.open(`/image-editor/new?${query}`, '_blank')
+    window.open(deviceRoutePath(`/image-editor/new?${query}`), '_blank')
   }
 }

@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ISource } from '@/components/lightbox/types'
 
-const fixture = vi.hoisted(() => ({ invoke: vi.fn(), remote: vi.fn(), reference: vi.fn() }))
+const fixture = vi.hoisted(() => ({ invoke: vi.fn(), reference: vi.fn() }))
 vi.mock('@/hooks/native-resource-url', () => ({
   isNativeResourceUrl: (url: string) => /^(plain-resource:\/\/file\/|https?:\/\/plain-resource\.file\/)/.test(url),
   nativeResourceReference: fixture.reference,
 }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: fixture.invoke }))
-vi.mock('@/lib/device/client-id', () => ({ getRemoteClientId: fixture.remote }))
 vi.mock('@/lib/api/native-client', () => ({ nativeViewScope: vi.fn() }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => true }))
 
-import { openImageEditor, openMediaInWindow } from '@/lib/api/tauri-window'
+import { openImageEditor, openMediaInWindow, openWindow } from '@/lib/api/tauri-window'
 
+const current = '706c6169-0001-8000-8000-000000000003'
 const source = (src: string, path = 'fid:owned-image'): ISource => ({
   src, path, name: 'image name.png', size: 4, durationMs: 0,
 })
@@ -20,7 +20,7 @@ const source = (src: string, path = 'fid:owned-image'): ISource => ({
 beforeEach(() => {
   vi.resetAllMocks()
   fixture.invoke.mockResolvedValue(undefined)
-  fixture.remote.mockReturnValue('706c6169-0001-8000-8000-000000000003')
+  vi.stubGlobal('window', { location: { pathname: `/${current}/audios` } })
   fixture.reference.mockReturnValue({ path: 'fid:owned-image', target: { kind: 'LOCAL' } })
   vi.stubGlobal('__IS_TAURI__', true)
 })
@@ -30,7 +30,7 @@ it.each(['plain-resource://file/old-owner', 'http://plain-resource.file/old-owne
   const original = { ...source(url), playbackUrl: url, transcoded: true, thumbnail: url }
   await openMediaInWindow(original)
   expect(fixture.invoke).toHaveBeenCalledExactlyOnceWith('media_preview_activate', {
-    source: { ...original, src: '', playbackUrl: undefined, transcoded: undefined, thumbnail: undefined, __cid: '' },
+    path: '/media-preview?path=fid%3Aowned-image&name=image+name.png&size=4',
   })
   expect(original.src).toBe(url)
   expect(fixture.invoke.mock.calls.some(([command]) => command === 'native_resource_close')).toBe(false)
@@ -38,7 +38,7 @@ it.each(['plain-resource://file/old-owner', 'http://plain-resource.file/old-owne
 
 it.each(['plain-resource://file/old-owner', 'https://plain-resource.file/old-owner'])('passes only the original reference to a local image-editor window for %s', async (url) => {
   const popup = vi.fn()
-  vi.stubGlobal('window', { open: popup })
+  vi.stubGlobal('window', { open: popup, location: window.location })
   fixture.reference.mockReturnValue({ path: 'app://images/image name.png', target: { kind: 'LOCAL' } })
   await openImageEditor(source(url, 'app://images/image name.png'))
   const [command, args] = fixture.invoke.mock.calls[0]
@@ -62,24 +62,29 @@ it('refuses an expired native cross-window handoff rather than guessing its targ
 it('preserves the original peer target when a native resource opens another window', async () => {
   fixture.reference.mockReturnValue({ path: '/peer/image.png', target: { kind: 'PEER', peerId: '706c6169-f45a-86eb-9c88-7d09ffcfff20' } })
   await openMediaInWindow(source('plain-resource://file/handle'))
-  expect(fixture.invoke.mock.calls[0][1].source).toMatchObject({ path: '/peer/image.png', src: '', __cid: '706c6169-f45a-86eb-9c88-7d09ffcfff20' })
+  const preview = new URL(fixture.invoke.mock.calls[0][1].path, 'https://fixture.invalid')
+  expect(preview.pathname).toBe('/706c6169-f45a-86eb-9c88-7d09ffcfff20/media-preview')
+  expect(preview.searchParams.get('path')).toBe('/peer/image.png')
+  expect(preview.searchParams.has('src')).toBe(false)
   await openImageEditor(source('plain-resource://file/handle'))
   const route = new URL(fixture.invoke.mock.calls[1][1].path, 'https://fixture.invalid')
   expect(route.searchParams.get('reference')).toBe('/peer/image.png')
-  expect(route.searchParams.get('__cid')).toBe('706c6169-f45a-86eb-9c88-7d09ffcfff20')
+  expect(route.pathname).toBe('/706c6169-f45a-86eb-9c88-7d09ffcfff20/image-editor/new')
 })
 
 it('preserves external and remote source URLs instead of treating their paths as local references', async () => {
   const popup = vi.fn()
-  vi.stubGlobal('window', { open: popup })
+  vi.stubGlobal('window', { open: popup, location: window.location })
   const remote = source('https://device.invalid/fs?id=encrypted&size=LG', '/remote/image.png')
   await openMediaInWindow(remote)
-  expect(fixture.invoke).toHaveBeenCalledExactlyOnceWith('media_preview_activate', { source: { ...remote, __cid: '706c6169-0001-8000-8000-000000000003' } })
+  const preview = new URL(fixture.invoke.mock.calls[0][1].path, 'https://fixture.invalid')
+  expect(preview.pathname).toBe(`/${current}/media-preview`)
+  expect(preview.searchParams.get('src')).toBe(remote.src)
   await openImageEditor(remote)
   const route = new URL(popup.mock.calls[0][0], 'https://fixture.invalid')
   expect(route.searchParams.get('src')).toBe(remote.src)
   expect(route.searchParams.has('reference')).toBe(false)
-  expect(route.searchParams.get('__cid')).toBe('706c6169-0001-8000-8000-000000000003')
+  expect(route.pathname).toBe('/706c6169-0001-8000-8000-000000000003/image-editor/new')
 })
 
 it('does not fetch native media bytes as JSON when HEVC is unavailable', async () => {
@@ -106,10 +111,33 @@ it('retains HTTP codec probing and HEVC transcoding for remote resources', async
 })
 
 
-it('keeps the selected peer in HTTP video preview windows before native media migration', async () => {
-  const video = { ...source('https://device.invalid/fs?id=video', '/peer/movie.mp4'), name: 'movie.mp4' }
+it('encodes the preview’s media fields once and keeps the selected peer', async () => {
+  const video = {
+    ...source('https://device.invalid/fs?id=video&size=LG', '/peer/a + #视频.mp4'),
+    name: 'a + #视频.mp4', extension: 'mp4', durationMs: 30000,
+    fileId: 'file/id', thumbnail: 'https://device.invalid/fs?id=preview', viewOriginImage: true,
+  }
   await openMediaInWindow(video)
-  expect(fixture.invoke).toHaveBeenCalledExactlyOnceWith('media_preview_activate', {
-    source: { ...video, __cid: '706c6169-0001-8000-8000-000000000003' },
+  expect(fixture.invoke).toHaveBeenCalledOnce()
+  const [command, args] = fixture.invoke.mock.calls[0]
+  const preview = new URL(args.path, 'https://fixture.invalid')
+  expect(command).toBe('media_preview_activate')
+  expect(Object.keys(args)).toEqual(['path'])
+  expect(preview.pathname).toBe(`/${current}/media-preview`)
+  expect(Object.fromEntries(preview.searchParams)).toEqual({
+    src: video.src, path: video.path, name: video.name, size: '4', durationMs: '30000',
+    fileId: video.fileId, ext: 'mp4', thumbnail: video.thumbnail, origin: '1',
   })
+})
+
+it('opens the same page on different peers using distinct native window URLs', async () => {
+  const other = '706c6169-f45a-86eb-9c88-7d09ffcfff20'
+  await openWindow('/audios?sort=name')
+  await openWindow(`/${other}/audios?sort=name`)
+  await openWindow('/audios?sort=name', '')
+  expect(fixture.invoke.mock.calls).toEqual([
+    ['open_window', { path: '/706c6169-0001-8000-8000-000000000003/audios?sort=name' }],
+    ['open_window', { path: `/${other}/audios?sort=name` }],
+    ['open_window', { path: '/audios?sort=name' }],
+  ])
 })

@@ -1,7 +1,6 @@
 import {
   getRemoteClientId,
   getDesktopClientId,
-  clearRemoteClientId,
 } from '@/lib/device/client-id'
 import { findLoginPeer, clearLoginPeer, peerHost, getPeerBaseUrl, getBrowserIdentity } from '@/lib/device/login-peers'
 
@@ -26,9 +25,7 @@ export function getCurrentAuthToken(): string {
 
 /** Drops the login of the bound device (401 handler). Keeps the peer row. */
 export function clearCurrentSession(): Promise<void> {
-  const cleared = clearLoginPeer(getRemoteClientId())
-  clearRemoteClientId()
-  return cleared
+  return clearLoginPeer(getRemoteClientId())
 }
 
 export function getMainStateKey(): string | undefined {

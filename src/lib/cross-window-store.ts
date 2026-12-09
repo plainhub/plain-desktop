@@ -12,12 +12,8 @@
  * Semantics:
  *   - Only the keys listed in `syncKeys` are broadcast. Everything else stays
  *     per-window (uploads, lightbox, app config, ...).
- *   - Each BroadcastChannel message carries `{ windowId, clientId, patch }`.
- *     The receiver drops the message when:
- *       - `windowId === getWindowId()` (self-broadcast echo), OR
- *       - `clientId !== getActiveClientId()` (different window identity).
- *     Same-clientId-only filtering means a window bound to device A will not
- *     pick up state from a window bound to device B.
+ *   - BroadcastChannel does not deliver a message to its sender. Recipients
+ *     apply the patch only if they are viewing the same device.
  *   - Remote applications go through `$patch` with a replay guard
  *     (`__cw_replaying`) so the receiver's own `$subscribe` does not echo
  *     the patch back out.
@@ -29,19 +25,18 @@
  */
 import { defineStore, type Store, type _GettersTree, type _ActionsTree } from 'pinia'
 import { toRaw, watch } from 'vue'
-import { getActiveClientId, getWindowId } from '@/lib/device/client-id'
+import { getActiveClientId } from '@/lib/device/client-id'
 
 const CHANNEL_PREFIX = 'plain-web:store:'
 
 interface SyncMessage {
-  windowId: string
   clientId: string
   patch: Record<string, unknown>
 }
 
 interface ChannelEntry {
   bc: BroadcastChannel
-  /** Subscribers receive the raw patch (already filtered for windowId + clientId). */
+  /** Subscribers receive the raw patch (already filtered for clientId). */
   subscribers: Set<(patch: Record<string, unknown>) => void>
 }
 
@@ -57,42 +52,12 @@ function getOrCreateChannel(name: string): ChannelEntry {
   const subscribers = new Set<(p: Record<string, unknown>) => void>()
   bc.onmessage = (ev: MessageEvent<SyncMessage>) => {
     const m = ev.data
-    if (!m || m.windowId === getWindowId()) return
-    if (m.clientId !== getActiveClientId()) return
+    if (!m || m.clientId !== getActiveClientId()) return
     for (const fn of subscribers) fn(m.patch)
   }
   entry = { bc, subscribers }
   channels.set(name, entry)
   return entry
-}
-
-/**
- * Test-only helpers. They expose the internal channel registry so unit tests
- * can simulate peer windows without spawning real BroadcastChannel peers.
- * They use the same windowId / clientId filter as the live message handler.
- */
-export const publishForTest = (
-  name: string,
-  patch: Record<string, unknown>,
-  clientId?: string,
-  windowId?: string,
-) => {
-  const entry = getOrCreateChannel(name)
-  const msg: SyncMessage = {
-    windowId: windowId ?? getWindowId(),
-    clientId: clientId ?? getActiveClientId(),
-    patch,
-  }
-  entry.bc.postMessage(msg)
-}
-
-export const subscribeForTest = (
-  name: string,
-  fn: (patch: Record<string, unknown>) => void,
-): (() => void) => {
-  const entry = getOrCreateChannel(name)
-  entry.subscribers.add(fn)
-  return () => entry.subscribers.delete(fn)
 }
 
 export interface CrossWindowOptions<S> {
@@ -145,7 +110,6 @@ function installSync<S extends object>(
     // nested objects inside `counter`.)
     const patch = JSON.parse(JSON.stringify(raw))
     const msg: SyncMessage = {
-      windowId: getWindowId(),
       clientId: getActiveClientId(),
       patch,
     }

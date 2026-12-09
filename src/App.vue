@@ -20,7 +20,7 @@ import { useAppSocket } from '@/hooks/app-socket'
 import { useAppSubscriptions } from '@/hooks/app-subscriptions'
 import { openWindow, setWindowDeviceName } from '@/lib/api/tauri-window'
 import { updateDocumentTitle } from '@/plugins/router'
-import { loginPeers, peerHost } from '@/lib/device/login-peers'
+import { findLoginPeer, loginPeers, peerHost } from '@/lib/device/login-peers'
 import { getRemoteClientId } from '@/lib/device/client-id'
 import { isLocalMode } from '@/lib/device/local-mode'
 import { useChatStore } from '@/stores/chat'
@@ -79,7 +79,14 @@ watch(
   { immediate: true },
 )
 
-onMounted(() => window.addEventListener('keydown', onKeydown))
+onMounted(async () => {
+  window.addEventListener('keydown', onKeydown)
+  const peerId = nativeApp && getRemoteClientId()
+  if (peerId && !findLoginPeer(peerId)) {
+    const { default: dialog } = await import('@/components/ManagedPeerUnavailable.vue')
+    await pushModal(dialog)
+  }
+})
 onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
 

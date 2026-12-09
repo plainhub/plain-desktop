@@ -3,7 +3,7 @@ use tauri::{
     AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
 
-use plain_libs::utils::query::url_encode;
+use plain_libs::utils::uuid::Uuid;
 
 use crate::commands::{webview_creation, window};
 
@@ -51,53 +51,24 @@ fn build_warm(app: &AppHandle) -> tauri::Result<String> {
     Ok(WARM_LABEL.to_string())
 }
 
-fn build_query(source: &plain_libs::serde_json::Value) -> String {
-    let mut params: Vec<String> = Vec::new();
-    let push_str = |k: &str, params: &mut Vec<String>| {
-        if let Some(v) = source.get(k).and_then(|x| x.as_str())
-            && !v.is_empty()
-        {
-            params.push(format!("{}={}", k, url_encode(v)));
-        }
-    };
-    let push_num = |k: &str, params: &mut Vec<String>| {
-        if let Some(v) = source.get(k).and_then(|x| x.as_i64())
-            && v != 0
-        {
-            params.push(format!("{}={}", k, v));
-        }
-    };
-    let push_bool = |k: &str, params: &mut Vec<String>| {
-        if source.get(k).and_then(|x| x.as_bool()).unwrap_or(false) {
-            params.push(format!("{}={}", k, 1));
-        }
-    };
-
-    push_str("__cid", &mut params);
-    push_str("src", &mut params);
-    push_str("path", &mut params);
-    push_str("name", &mut params);
-    push_num("size", &mut params);
-    push_num("durationMs", &mut params);
-    push_str("fileId", &mut params);
-    push_str("ext", &mut params);
-    push_str("thumbnail", &mut params);
-    push_bool("origin", &mut params);
-
-    if params.is_empty() {
-        String::new()
-    } else {
-        format!("?{}", params.join("&"))
+fn validate_preview_path(path: &str) -> Result<(), String> {
+    let pathname = path.split('?').next().unwrap_or_default();
+    if pathname == "/media-preview"
+        || pathname
+            .strip_prefix('/')
+            .and_then(|path| path.strip_suffix("/media-preview"))
+            .is_some_and(|id| id.len() == 36 && Uuid::parse_str(id).is_ok())
+    {
+        return Ok(());
     }
+    Err("Invalid media preview path".to_owned())
 }
 
 fn activate(
     app: &AppHandle,
-    source: plain_libs::serde_json::Value,
+    visible_path: String,
     origin: Option<PhysicalPosition<i32>>,
 ) -> String {
-    let query = build_query(&source);
-    let visible_path = format!("/media-preview{}", query);
     let state = app.state::<MediaPreviewState>();
 
     // Fast path: a hidden warm window is already waiting. Promote it.
@@ -146,18 +117,10 @@ fn activate(
     }
 }
 
-/// Drive the warm webview from one `/media-preview?src=…` URL to another
-/// without a full reload.
 fn navigate_and_show(win: &tauri::WebviewWindow, visible_path: &str) {
-    // `location.replace` is cleaner than `href=` (no extra history entry)
-    // and it's enough to trigger a vue-router resolution + a re-mount of
-    // `MediaPreviewView` because the path matches the route. We also call
-    // `show()` first so the user never sees a flicker of the warmup state.
     let _ = win.show();
-    let script = format!(
-        "window.location.replace('{}');",
-        visible_path.replace('\'', "\\'")
-    );
+    let encoded = plain_libs::serde_json::to_string(visible_path).expect("string serialization");
+    let script = format!("window.location.replace({encoded});");
     let _ = win.eval(&script);
     let _ = win.set_focus();
 }
@@ -204,12 +167,10 @@ pub async fn media_preview_init(app: AppHandle) {
 }
 
 #[tauri::command]
-pub async fn media_preview_activate(
-    window: WebviewWindow,
-    source: plain_libs::serde_json::Value,
-) -> Result<String, String> {
+pub async fn media_preview_activate(window: WebviewWindow, path: String) -> Result<String, String> {
+    validate_preview_path(&path)?;
     tauri::async_runtime::spawn_blocking(move || {
-        activate(window.app_handle(), source, window.outer_position().ok())
+        activate(window.app_handle(), path, window.outer_position().ok())
     })
     .await
     .map_err(|e| e.to_string())
@@ -217,25 +178,15 @@ pub async fn media_preview_activate(
 
 #[cfg(test)]
 mod tests {
-    use super::build_query;
-    use plain_libs::serde_json::json;
-
-    // The TS side serializes ISource, whose duration field is `durationMs`
-    // (milliseconds). A key mismatch here silently drops the param — that
-    // happened once when ISource was renamed.
-    #[test]
-    fn build_query_passes_duration_ms_through() {
-        let source = json!({"src": "/fs/x", "durationMs": 30000, "size": 9});
-        let q = build_query(&source);
-        assert!(q.contains("durationMs=30000"), "query: {q}");
-        assert!(!q.contains("duration="), "query: {q}");
-    }
+    use super::validate_preview_path;
 
     #[test]
-    fn build_query_omits_zero_and_missing_duration() {
-        let q = build_query(&json!({"src": "/fs/x", "durationMs": 0}));
-        assert!(!q.contains("durationMs"), "query: {q}");
-        let q = build_query(&json!({"src": "/fs/x"}));
-        assert!(!q.contains("durationMs"), "query: {q}");
+    fn only_opens_local_or_peer_preview_pages() {
+        let id = "706c6169-f45a-86eb-9c88-7d09ffcfff20";
+        assert!(validate_preview_path("/media-preview?name=IMG+1.png").is_ok());
+        assert!(validate_preview_path(&format!("/{id}/media-preview?name=IMG+1.png")).is_ok());
+        assert!(validate_preview_path(&format!("/{id}/terminal")).is_err());
+        assert!(validate_preview_path("/not-a-device/media-preview").is_err());
+        assert!(validate_preview_path("https://example.invalid/media-preview").is_err());
     }
 }

@@ -1,8 +1,6 @@
-import { clearRemoteClientId, setRemoteClientId } from './client-id'
+import { deviceRoutePath } from './route'
 
 export function switchDevice(id: string) {
-  if (id) setRemoteClientId(id)
-  else clearRemoteClientId()
-  if (__IS_TAURI__) window.location.href = '/'
-  else window.location.reload()
+  const page = __IS_TAURI__ ? '/' : window.location.pathname + window.location.search + window.location.hash
+  window.location.href = deviceRoutePath(page, id)
 }

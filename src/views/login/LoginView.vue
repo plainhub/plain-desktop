@@ -12,6 +12,8 @@ import LoginForm from './LoginForm.vue'
 import { getApiHost, setPendingLoginDevice } from '@/lib/api/api'
 import { requestInit } from '@/lib/api/init'
 import { DeviceType } from '@/lib/status'
+import { getRemoteClientId } from '@/lib/device/client-id'
+import { findLoginPeer } from '@/lib/device/login-peers'
 
 const loginFormRef = ref<InstanceType<typeof LoginForm> | null>(null)
 
@@ -29,7 +31,10 @@ async function initializeLoginForm() {
   if (!loginFormRef.value) {
     throw new Error('login_form_not_ready')
   }
-  if (__IS_TAURI__) { await loginFormRef.value.startPairing(); return }
+  if (__IS_TAURI__) {
+    if (findLoginPeer(getRemoteClientId())) await loginFormRef.value.startPairing()
+    return
+  }
   const result = await requestInit()
   await loginFormRef.value.init(result)
 }

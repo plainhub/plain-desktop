@@ -10,7 +10,8 @@ import type { InitResult } from '@/lib/api/init'
 import { getCurrentAuthToken, clearCurrentSession } from '@/lib/device/current'
 import { findLoginPeer, saveBrowserSession, saveBrowserIdentity, getBrowserIdentity, replaceBrowserIdentity, forgetBrowserIdentity, preloadLoginPeers } from '@/lib/device/login-peers'
 import { DeviceType } from '@/lib/status'
-import { clearRemoteClientId, getRemoteClientId, setRemoteClientId, getDesktopClientId } from '@/lib/device/client-id'
+import { getRemoteClientId, getDesktopClientId } from '@/lib/device/client-id'
+import { deviceRoutePath } from '@/lib/device/route'
 import { loginErrorMessage } from '@/lib/api/login-error'
 import { performLoginHandshake } from '@/lib/api/login-handshake'
 import { bindGraphqlClient } from '@/lib/api/gql-client'
@@ -71,10 +72,9 @@ export function useLogin(options: UseLoginOptions = {}) {
       if (!managedDeviceId) {
         await preloadLoginPeers()
         if (!nativeActive) return
-        setRemoteClientId(state.deviceId)
         clearPendingLoginDevice()
       }
-      await finishLoginSuccess()
+      await finishLoginSuccess(managedDeviceId ? undefined : state.deviceId)
     }
   })
 
@@ -98,12 +98,12 @@ export function useLogin(options: UseLoginOptions = {}) {
   }
 
 
-  async function finishLoginSuccess() {
+  async function finishLoginSuccess(deviceId?: string) {
     if (options.onSuccess) {
       await options.onSuccess()
     }
     if (redirectOnSuccess) {
-      window.location.href = getSafeRedirect(router.currentRoute.value.query['redirect'])
+      window.location.href = deviceRoutePath(getSafeRedirect(router.currentRoute.value.query['redirect']), deviceId)
     }
   }
 
@@ -204,7 +204,6 @@ export function useLogin(options: UseLoginOptions = {}) {
         saveBrowserIdentity(deviceId, signaturePublicKey, opaquePublicKey)
       }
       saveBrowserSession(token)
-      clearRemoteClientId()
       clearPendingLoginDevice()
       void finishLoginSuccess()
     } catch (e) {

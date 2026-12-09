@@ -50,7 +50,10 @@ it('captures the native peer reference for a popup before releasing the lightbox
   const close = calls.findIndex(([command]) => command === 'native_resource_close')
   expect(activate).toBeGreaterThan(-1)
   expect(close).toBeGreaterThan(activate)
-  expect(calls[activate][1].source).toMatchObject({ path: '/peer/image.png', src: '', __cid: '706c6169-89f1-81c6-8bc7-6b67c2ffa178' })
+  const url = new URL(calls[activate][1].path, 'https://fixture.invalid')
+  expect(url.pathname).toBe('/706c6169-89f1-81c6-8bc7-6b67c2ffa178/media-preview')
+  expect(url.searchParams.get('path')).toBe('/peer/image.png')
+  expect(url.searchParams.has('src')).toBe(false)
 })
 
 it('keeps single-step undo but closes an edited lightbox without prompting', () => {

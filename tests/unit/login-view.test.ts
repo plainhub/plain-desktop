@@ -6,6 +6,7 @@ import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 
 const mock = vi.hoisted(() => ({ init: vi.fn(), startPairing: vi.fn(), requestInit: vi.fn(), push: vi.fn() }))
 vi.mock('@/plugins/router', () => ({ default: { push: mock.push, currentRoute: { value: { query: {} } } } }))
+vi.mock('@/lib/device/login-peers', () => ({ findLoginPeer: (id: string) => id === '706c6169-8ed4-8fb1-b534-79c532096b42' ? { id } : undefined }))
 vi.mock('@/lib/api/init', () => ({ requestInit: mock.requestInit }))
 vi.mock('@/lib/api/api', () => ({ getApiHost: () => 'device.example', getApiBaseUrl: () => 'http://device.example', setPendingLoginDevice: vi.fn() }))
 vi.mock('@/components/AuthShell.vue', () => ({ default: { setup: (_: unknown, { slots }: any) => () => slots.default?.() } }))
@@ -71,14 +72,18 @@ it.each([
   } finally { app.unmount() }
 })
 
-it('starts native pairing without requesting browser initialization', async () => {
+it.each([
+  ['/706c6169-8ed4-8fb1-b534-79c532096b42/login', 1],
+  ['/706c6169-f06a-88a1-8304-c9424749458d/login', 0],
+])('only starts native pairing for a known peer at %s', async (pathname, calls) => {
   vi.stubGlobal('__IS_TAURI__', true)
+  window.location.pathname = pathname
   const app = renderer.createApp(LoginView)
   app.provide(ssrContextKey, { modules: new Set() })
   app.mount(node())
   try {
     await nextTick()
-    expect(mock.startPairing).toHaveBeenCalledOnce()
+    expect(mock.startPairing).toHaveBeenCalledTimes(calls)
     expect(mock.requestInit).not.toHaveBeenCalled()
     expect(mock.init).not.toHaveBeenCalled()
     expect(mock.push).not.toHaveBeenCalled()

@@ -197,7 +197,7 @@ it('does not report a failed editor load after cancellation by unmount', async (
 
 it.each(['clip.mp4', 'clip.png'])('keeps the HTTP media source for %s in the destination preview window', async name => {
   const src = `http://127.0.0.1:8910/proxy/peer/fs?id=sealed&action=PREVIEW`
-  window.location.search = `?src=${encodeURIComponent(src)}&path=${encodeURIComponent('/peer/' + name)}&name=${name}&__cid=peer`
+  window.location.search = `?src=${encodeURIComponent(src)}&path=${encodeURIComponent('/peer/' + name)}&name=${name}`
   mount(MediaPreviewView)
   await flush()
   expect(fixture.open).not.toHaveBeenCalled()

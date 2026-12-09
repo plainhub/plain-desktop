@@ -2,6 +2,7 @@ import { ref, type Ref } from 'vue'
 import type { ImageEditorDoc } from './useImageEditorDoc'
 import type { ProjectStore, ProjectSummary } from '../store/project-store'
 import { generateRecordId } from '@/lib/record-id.generated'
+import { deviceRoutePath } from '@/lib/device/route'
 
 export type { ProjectSummary }
 
@@ -30,9 +31,9 @@ export function useImageEditorPersistence(
 
   function setIdInUrl(id: string) {
     if (typeof window === 'undefined') return
-    const target = `${EDITOR_BASE}/${id}`
+    const target = deviceRoutePath(`${EDITOR_BASE}/${id}`)
     if (!window.location.pathname.endsWith(`/${id}`)) {
-      window.history.replaceState({}, '', target)
+      window.history.replaceState(window.history.state, '', target)
     }
   }
 
@@ -104,7 +105,7 @@ export function useImageEditorPersistence(
     projectId.value = null
     if (typeof window !== 'undefined') {
       window.close()
-      window.location.href = EDITOR_BASE
+      window.location.href = deviceRoutePath(EDITOR_BASE)
     }
   }
 

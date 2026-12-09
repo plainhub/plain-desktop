@@ -65,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import { deviceRoutePath } from '@/lib/device/route'
 import { ref, reactive, onActivated, onDeactivated } from 'vue'
 import { PlainAppProjectStore } from './store/plain-app-store'
 import type { ProjectSummary } from './store/project-store'
@@ -95,15 +96,15 @@ function onFileSelect(file: File) {
 function startEditing() {
   const file = selectedFile.value!
   const url = URL.createObjectURL(file)
-  window.open(`/image-editor/new?src=${encodeURIComponent(url)}&name=${encodeURIComponent(file.name)}`, '_blank')
+  window.open(deviceRoutePath(`/image-editor/new?src=${encodeURIComponent(url)}&name=${encodeURIComponent(file.name)}`), '_blank')
 }
 
 function startBlank() {
-  window.open('/image-editor/new?blank=true', '_blank')
+  window.open(deviceRoutePath('/image-editor/new?blank=true'), '_blank')
 }
 
 function openProject(id: string) {
-  window.open(`/image-editor/${id}`, '_blank')
+  window.open(deviceRoutePath(`/image-editor/${id}`), '_blank')
 }
 
 function openDeleteMenu(p: ProjectSummary) {

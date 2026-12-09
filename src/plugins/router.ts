@@ -8,10 +8,11 @@ import { useMainStore } from '@/stores/main'
 import { useTempStore } from '@/stores/temp'
 import { findLoginPeer } from '@/lib/device/login-peers'
 import { getRemoteClientId } from '@/lib/device/client-id'
+import { deviceRouteBase } from '@/lib/device/route'
 
 const router = createRouter({
   strict: true,
-  history: createWebHistory(),
+  history: createWebHistory(deviceRouteBase() || '/'),
   scrollBehavior(_to, _from, savedPosition) {
     if (savedPosition) {
       return savedPosition
@@ -450,7 +451,7 @@ export default router
 
 export const replacePathNoReload = (store: MainState, fullPath: string) => {
   router.currentRoute.value.fullPath = fullPath
-  window.history.replaceState({}, document.title, fullPath)
+  window.history.replaceState(window.history.state, document.title, router.resolve(fullPath).href)
 }
 
 export const replacePath = (store: MainState, fullPath: string) => {

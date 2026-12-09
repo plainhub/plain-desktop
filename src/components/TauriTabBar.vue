@@ -68,7 +68,8 @@ import { useMainStore } from '@/stores/main'
 import type { AppTab } from '@/stores/main'
 import { loginPeers, findLoginPeer, peerHost } from '@/lib/device/login-peers'
 import { sortByName } from '@/lib/array'
-import { getRemoteClientId, setRemoteClientId, clearRemoteClientId } from '@/lib/device/client-id'
+import { getRemoteClientId } from '@/lib/device/client-id'
+import { switchDevice } from '@/lib/device/switch-device'
 import { useTempStore } from '@/stores/temp'
 import { storeToRefs } from 'pinia'
 import { pushModal } from '@/components/modal'
@@ -155,15 +156,12 @@ function onTabContextMenu(e: MouseEvent, tab: AppTab) {
 
 function switchToSession(clientId: string) {
   homeDeviceMenuOpen.value = false
-  setRemoteClientId(clientId)
-  // Full reload so all stores/sockets re-init against the selected device.
-  window.location.href = '/'
+  switchDevice(clientId)
 }
 
 function switchToLocal() {
   homeDeviceMenuOpen.value = false
-  clearRemoteClientId()
-  window.location.href = '/'
+  switchDevice('')
 }
 
 watch(homeDeviceMenuOpen, async (open, _, onCleanup) => {

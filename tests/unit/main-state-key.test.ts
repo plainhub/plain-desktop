@@ -10,7 +10,6 @@ vi.mock('@/lib/device/client-id', () => ({
   getRemoteClientId: () => fixture.remote,
   getDesktopClientId: () => fixture.desktop,
   getActiveClientId: () => fixture.remote || (__IS_TAURI__ ? fixture.desktop : fixture.browser),
-  clearRemoteClientId: vi.fn(),
 }))
 vi.mock('@/lib/device/login-peers', () => ({ getBrowserIdentity: () => fixture.identity }))
 import { getMainStateKey } from '@/lib/device/current'

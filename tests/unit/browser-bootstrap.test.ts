@@ -2,7 +2,6 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 const io = vi.hoisted(() => ({
   ensureBrowserClientId: vi.fn().mockReturnValue(false),
-  applyUrlClientId: vi.fn(),
   mount: vi.fn(),
 }))
 
@@ -35,7 +34,7 @@ import { bootstrapFullApp } from '@/bootstrap/full-app'
 
 afterEach(() => vi.unstubAllGlobals())
 
-it('storageVolumes the router at the original URL after initializing a browser identity', async () => {
+it('mounts the router at the original URL after initializing a browser identity', async () => {
   const replace = vi.fn()
   vi.stubGlobal('__IS_TAURI__', false)
   vi.stubGlobal('window', { location: { pathname: '/text-file', replace } })
@@ -43,7 +42,6 @@ it('storageVolumes the router at the original URL after initializing a browser i
   await bootstrapFullApp()
 
   expect(io.ensureBrowserClientId).toHaveBeenCalledOnce()
-  expect(io.applyUrlClientId).toHaveBeenCalledOnce()
   expect(io.mount).toHaveBeenCalledExactlyOnceWith('#app')
   expect(replace).not.toHaveBeenCalled()
 })

@@ -10,7 +10,7 @@ import VueRipple from '@/plugins/ripple'
 import { getIsPhone, getIsTablet } from '@/hooks/device'
 import { setLocalServerPort, setUrlToken, setLocalServerHttpsPort } from '@/lib/api/api'
 import { preload as preloadPrefs } from '@/lib/prefs/core'
-import { applyUrlClientId, ensureBrowserClientId, getDesktopClientId, preloadClientIdentity } from '@/lib/device/client-id'
+import { ensureBrowserClientId, getDesktopClientId, preloadClientIdentity } from '@/lib/device/client-id'
 import { preloadLoginPeers } from '@/lib/device/login-peers'
 import { applyMenuLabels } from '@/lib/app-menu'
 import { preventUnhandledFileDrop } from '@/lib/file-drop'
@@ -19,15 +19,12 @@ import { readLocalServer } from '@/lib/api/local-server'
 export async function bootstrapFullApp(): Promise<void> {
   if (!__IS_TAURI__) {
     ensureBrowserClientId()
-    applyUrlClientId()
   }
   if (__IS_TAURI__) {
     document.documentElement.classList.add('tauri')
     preventUnhandledFileDrop()
     await preloadClientIdentity()
     if (!getDesktopClientId()) throw new Error('Missing core client identity')
-    // Resolve child-window device bindings only after loading the local client identity.
-    applyUrlClientId()
     const [server] = await Promise.all([readLocalServer(), preloadLoginPeers()])
     setLocalServerPort(server.httpPort)
     setLocalServerHttpsPort(server.httpsPort)

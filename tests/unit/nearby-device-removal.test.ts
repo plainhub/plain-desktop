@@ -33,7 +33,7 @@ import RequestApprovalSource from '@/components/RequestApproval.vue?raw'
 import RequestVerificationCode from '@/components/RequestVerificationCode.vue'
 import requestVerificationSource from '@/components/RequestVerificationCode.vue?raw'
 
-const io = vi.hoisted(() => ({ request: vi.fn(), probe: vi.fn(), pushModal: vi.fn(), removePref: vi.fn(), clearRemote: vi.fn(), setRemote: vi.fn(), start: vi.fn(), current: '', status: 0, devices: [] as DiscoveredDevice[], self: null as SelfDevice | null }))
+const io = vi.hoisted(() => ({ request: vi.fn(), probe: vi.fn(), pushModal: vi.fn(), removePref: vi.fn(), start: vi.fn(), current: '', status: 0, devices: [] as DiscoveredDevice[], self: null as SelfDevice | null }))
 const bluetooth = vi.hoisted(() => ({ invoke: vi.fn(), supported: false }))
 const notify = vi.hoisted(() => vi.fn())
 vi.mock('@/components/toaster', () => ({ default: notify }))
@@ -64,8 +64,6 @@ vi.mock('@/lib/api/subscription-client', () => ({
 vi.mock('@/lib/api/subscription-connection', () => ({ openNative: vi.fn() }))
 vi.mock('@/lib/device/client-id', () => ({
   getRemoteClientId: () => io.current,
-  clearRemoteClientId: io.clearRemote,
-  setRemoteClientId: io.setRemote,
 }))
 vi.mock('@/lib/device/login-peers', async () => ({
   loginPeers: (await import('vue')).ref([]),
@@ -109,7 +107,7 @@ vi.mock('@/views/chat/NearbyPairOptions.vue', () => ({
   ],
 }))
 
-const peer = { id: 'remote', name: 'Test device', deviceType: DeviceType.PHONE, status: PeerStatus.PAIRED, online: false }
+const peer = { id: '706c6169-8ed4-8fb1-b534-79c532096b42', name: 'Test device', deviceType: DeviceType.PHONE, status: PeerStatus.PAIRED, online: false }
 const discovered: DiscoveredDevice = { id: 'unpaired', name: 'Discovered test device', deviceType: DeviceType.PHONE,
   status: PeerStatus.UNPAIRED, ips: [], remoteAccess: true, port: 8443, version: '', platform: '', lastSeen: '', discoveryMethods: ['LAN'] }
 const self: SelfDevice = { id: 'self', name: 'Local test device', deviceType: DeviceType.COMPUTER, ips: [], host: '', port: 8443, publicKey: '' }
@@ -187,7 +185,8 @@ async function mount(current = '', fail = false, fixtures: { paired?: boolean; d
   io.devices = fixtures.devices ?? []
   io.status = fixtures.status ?? DiscoveryStatus.SEARCHING
   io.self = fixtures.self ?? null
-  const location = { href: '/nearby?q=keep#hash', protocol: fixtures.protocol ?? 'https:', reload: vi.fn() }
+  const pathname = (current ? `/${current}` : '') + '/nearby'
+  const location = { pathname, search: '?q=keep', hash: '#hash', href: '/nearby?q=keep#hash', protocol: fixtures.protocol ?? 'https:', reload: vi.fn() }
   vi.stubGlobal('window', { location })
   vi.stubGlobal('__IS_TAURI__', !fixtures.web)
   let paired = fixtures.paired ?? true
@@ -234,7 +233,7 @@ async function mount(current = '', fail = false, fixtures: { paired?: boolean; d
   }
   const clickText = (label: string) => click((node) => node.props['aria-label'] === label || node.children.some((child) => child.text === label) || node.text === label)
   const openRemoval = async () => {
-    await click((node) => node.props.id === 'nearby-actions-remote')
+    await click((node) => node.props.id === `nearby-actions-${peer.id}`)
     expect(nodes(body).filter((node) => node.props.class === 'dropdown-item').map((node) => node.text)).toContain('Unpair')
     await clickText('Unpair')
   }
@@ -242,7 +241,7 @@ async function mount(current = '', fail = false, fixtures: { paired?: boolean; d
     for (const type of ['keydown', 'keyup']) document.dispatchEvent(Object.assign(new Event(type), { key: 'Escape' }))
     await new Promise<void>((resolve) => setImmediate(resolve))
   }
-  return { location, openRemoval, openActions: () => click(node => node.props.id === 'nearby-actions-remote'), clickText, escape, deviceLists: () => nodes(body).filter((node) => node.props.class === 'card list-items').length,
+  return { location, openRemoval, openActions: () => click(node => node.props.id === `nearby-actions-${peer.id}`), clickText, escape, deviceLists: () => nodes(body).filter((node) => node.props.class === 'card list-items').length,
     text: () => nodes(body).map((node) => node.text || node.props['aria-label'] || '').join(' '), searching: () => nodes(body).some((node) => node.props.role === 'progressbar'),
     hasBackButton: () => nodes(body).some((node) => node.props['aria-label'] === 'Back') }
 }
@@ -270,7 +269,7 @@ it('opens local QR pairing on demand and shows the peer after matching confirmat
   expect(view.text()).not.toContain(code.verificationCode)
 })
 
-it.each([['remote', false], ['', true], ['remote', true]] as const)('hides QR pairing outside local desktop mode (%s, web %s)', async (current, web) => {
+it.each([['706c6169-8ed4-8fb1-b534-79c532096b42', false], ['', true], ['706c6169-8ed4-8fb1-b534-79c532096b42', true]] as const)('hides QR pairing outside local desktop mode (%s, web %s)', async (current, web) => {
   const view = await mount(current, false, { web })
   expect(view.text()).not.toContain(qrLabels.qr_pair_entry)
   expect(bluetooth.invoke).not.toHaveBeenCalled()
@@ -369,7 +368,6 @@ it('keeps a Full Control request active and does not interrupt the next confirma
   await nextTick()
   expect(view.text()).toContain('01234567')
   expect(view.location.href).toBe('/nearby?q=keep#hash')
-  expect(io.setRemote).not.toHaveBeenCalled()
   await view.escape()
   expect(view.deviceLists()).toBe(1)
   expect(view.text()).not.toContain('Waiting for confirmation')
@@ -433,8 +431,6 @@ it.each(['chat', 'control'] as const)('keeps Nearby open and the current device 
   expect(view.text()).toContain('Nearby Devices')
   expect(view.location.href).toBe('/nearby?q=keep#hash')
   expect(view.location.reload).not.toHaveBeenCalled()
-  expect(io.setRemote).not.toHaveBeenCalled()
-  expect(io.clearRemote).not.toHaveBeenCalled()
 })
 
 it.each([
@@ -466,7 +462,6 @@ it('shows one removal action and lets the user cancel before any mutation', asyn
   await view.clickText('Cancel')
   expect(view.text()).toContain('Test device')
   expect(io.request.mock.calls.every(([document]) => document === peersGQL)).toBe(true)
-  expect(io.clearRemote).not.toHaveBeenCalled()
 })
 
 it.each(['', peer.id])('removes the device only after confirmation (current device: %s)', async (current) => {
@@ -477,8 +472,7 @@ it.each(['', peer.id])('removes the device only after confirmation (current devi
   await view.clickText('Unpair')
   await new Promise<void>((resolve) => setImmediate(resolve))
   expect(io.request.mock.calls.filter(([document]) => document === unpairPeerGQL)).toEqual([[unpairPeerGQL, { peerId: peer.id }]])
-  expect(io.removePref).toHaveBeenCalledWith('main_state:remote')
-  expect(io.clearRemote).toHaveBeenCalledTimes(current ? 1 : 0)
+  expect(io.removePref).toHaveBeenCalledWith(`main_state:${peer.id}`)
   expect(view.location.href).toBe(current ? '/' : '/nearby?q=keep#hash')
   if (!current) {
     expect(view.text()).not.toContain('Test device')
@@ -495,21 +489,18 @@ it('toasts a removal error without closing the confirmation or changing sessions
   expect(notify).toHaveBeenCalledExactlyOnceWith(common.NETWORK_ERROR, 'error')
   expect(view.text()).not.toContain(common.NETWORK_ERROR)
   expect(io.removePref).not.toHaveBeenCalled()
-  expect(io.clearRemote).not.toHaveBeenCalled()
 })
 
 
 it.each([
-  ['', 'https:'], ['remote', 'https:'], ['', 'http:'], ['remote', 'http:'],
-] as const)('switches devices without changing the Web URL (current: %s, scheme: %s)', async (current, protocol) => {
+  ['', 'https:'], ['706c6169-8ed4-8fb1-b534-79c532096b42', 'https:'], ['', 'http:'], ['706c6169-8ed4-8fb1-b534-79c532096b42', 'http:'],
+] as const)('switches the Web device by changing the URL prefix (current: %s, scheme: %s)', async (current, protocol) => {
   const view = await mount(current, false, { web: true, self, protocol })
   expect(view.text()).toContain('Nearby Devices')
   expect(io.start).toHaveBeenCalledOnce()
   await view.clickText('Switch')
-  expect(view.location.href).toBe('/nearby?q=keep#hash')
-  expect(view.location.reload).toHaveBeenCalledOnce()
-  if (current) expect(io.clearRemote).toHaveBeenCalledOnce()
-  else expect(io.setRemote).toHaveBeenCalledExactlyOnceWith(peer.id)
+  expect(view.location.href).toBe((current ? '' : `/${peer.id}`) + '/nearby?q=keep#hash')
+  expect(view.location.reload).not.toHaveBeenCalled()
   expect(io.request.mock.calls.every(([document]) => document === peersGQL)).toBe(true)
 })
 
@@ -531,7 +522,6 @@ it('toasts unexpected switch errors without showing an error in the modal or swi
   expect(view.text()).not.toContain(common.NETWORK_ERROR)
   expect(view.text()).not.toContain('Switching…')
   expect(io.pushModal).not.toHaveBeenCalled()
-  expect(io.setRemote).not.toHaveBeenCalled()
   expect(view.location.reload).not.toHaveBeenCalled()
 })
 
@@ -542,14 +532,12 @@ it('does not change target when an online peer fails preflight', async () => {
   await view.clickText('Switch')
   expect(io.probe).toHaveBeenCalledOnce()
   expect(view.text()).toContain('Switching…')
-  expect(io.setRemote).not.toHaveBeenCalled()
   expect(view.location.reload).not.toHaveBeenCalled()
   const { GqlError } = await import('@/lib/api/gql-error')
   reject(new GqlError('NETWORK_ERROR', 502))
   await vi.waitFor(() => expect(io.pushModal).toHaveBeenCalledOnce())
   expect(io.pushModal.mock.calls[0]?.[1]).toEqual({ peerName: peer.name, originName: self.name })
   expect(view.text()).not.toContain('Switching…')
-  expect(io.setRemote).not.toHaveBeenCalled()
   expect(view.location.reload).not.toHaveBeenCalled()
 })
 
@@ -612,7 +600,7 @@ it.each(
     await nextTick()
   }
   if (state.pending) {
-    expect(nodes(root).some(node => node.props.id === 'nearby-actions-remote')).toBe(false)
+    expect(nodes(root).some(node => node.props.id === `nearby-actions-${peer.id}`)).toBe(false)
     await click(controls()[0]!)
     expect(cancel).toHaveBeenCalledOnce()
     return
@@ -627,7 +615,7 @@ it.each(
       expect(connect).toHaveBeenCalledExactlyOnceWith('switch')
     }
   }
-  const more = controls().find(node => node.props.id === 'nearby-actions-remote')!
+  const more = controls().find(node => node.props.id === `nearby-actions-${peer.id}`)!
   await click(more)
   const items = nodes(root).filter(node => String(node.props.class).includes('dropdown-item'))
   const showControl = !state.fullControl && !state.current

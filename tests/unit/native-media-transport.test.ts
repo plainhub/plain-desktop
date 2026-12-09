@@ -82,9 +82,16 @@ it('keeps the existing local non-media native path', async () => {
 it.each([true, false])('passes the selected HTTP media URL and original target into a popup, local=%s', async local => {
   fixture.local = local
   const src = await resolveFileUrlByPath(owner, key, '/fixture/clip.mp4', 4)
+  const base = local ? '' : '/706c6169-89f1-81c6-8bc7-6b67c2ffa178'
+  Object.assign(window, { location: { pathname: `${base}/videos` } })
   const source = { src, path: '/fixture/clip.mp4', name: 'clip.mp4', size: 4, durationMs: 1000 }
   await openMediaInWindow(source)
-  expect(fixture.invoke).toHaveBeenLastCalledWith('media_preview_activate', { source: { ...source, __cid: local ? '' : '706c6169-89f1-81c6-8bc7-6b67c2ffa178' } })
+  const [command, args] = fixture.invoke.mock.lastCall!
+  const url = new URL(args.path, 'https://fixture.invalid')
+  expect(command).toBe('media_preview_activate')
+  expect(url.pathname).toBe(`${base}/media-preview`)
+  expect(url.searchParams.get('src')).toBe(src)
+  expect(url.searchParams.get('durationMs')).toBe('1000')
   expect(src).toMatch(/^http:/)
 })
 
