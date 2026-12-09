@@ -243,7 +243,8 @@ async function mount(current = '', fail = false, fixtures: { paired?: boolean; d
   }
   return { location, openRemoval, openActions: () => click(node => node.props.id === `nearby-actions-${peer.id}`), clickText, escape, deviceLists: () => nodes(body).filter((node) => node.props.class === 'card list-items').length,
     text: () => nodes(body).map((node) => node.text || node.props['aria-label'] || '').join(' '), searching: () => nodes(body).some((node) => node.props.role === 'progressbar'),
-    hasBackButton: () => nodes(body).some((node) => node.props['aria-label'] === 'Back') }
+    hasBackButton: () => nodes(body).some((node) => node.props['aria-label'] === 'Back'),
+    hasQrCode: () => nodes(body).some((node) => node.props.class === 'qr-svg' && typeof node.props.innerHTML === 'string') }
 }
 
 const qrLabels = messages.device_discovery
@@ -254,7 +255,8 @@ it('opens local QR pairing on demand and shows the peer after matching confirmat
   bluetooth.invoke.mockResolvedValue(code)
   expect(bluetooth.invoke).not.toHaveBeenCalled()
   await view.clickText(qrLabels.qr_pair_entry)
-  await vi.waitFor(() => expect(view.text()).toContain(code.verificationCode))
+  await vi.waitFor(() => expect(view.hasQrCode()).toBe(true))
+  expect(view.text()).not.toContain(code.verificationCode)
   expect(bluetooth.invoke).toHaveBeenCalledExactlyOnceWith('native_pairing_code')
   const result = { deviceId: peer.id, deviceName: peer.name, ip: '192.0.2.10', port: 8443, error: '' }
   emitter.emit('PAIRING_COMPLETED', { ...result, requestId: 'other-request' })

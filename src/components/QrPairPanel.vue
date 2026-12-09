@@ -32,7 +32,6 @@
         <ol class="qr-steps">
           <li>{{ $t('device_discovery.qr_pair_step1') }}</li>
           <li>{{ $t('device_discovery.qr_pair_step2') }}</li>
-          <li v-if="code">{{ code.verificationCode }}</li>
         </ol>
       </div>
       <p v-if="paired" class="qr-state qr-state--ok">
