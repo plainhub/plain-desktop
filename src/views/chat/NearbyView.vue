@@ -102,6 +102,7 @@
 
 <script setup lang="ts">
 import { pairingErrorMessage } from '@/lib/api/pairing-error-code'
+import { AccessErrorCode, parseAccessErrorCode } from '@/lib/api/access-error-code'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 
 import { computed, onBeforeUnmount, onMounted, ref, shallowReactive, watch } from 'vue'
@@ -341,7 +342,12 @@ async function switchTo(peer: IPeer) {
     } catch (reason) {
       if (!active) return
       if (!(reason instanceof GqlError) || (reason.status !== undefined && reason.status !== 401 && reason.status !== 502)) {
-        reportFailure(reason)
+        const code = reason instanceof GqlError && parseAccessErrorCode(reason.code)
+        if (code) {
+          const originError = code === AccessErrorCode.OriginRemoteAccessDisabled || code === AccessErrorCode.OriginMismatch
+          const message = t(code === AccessErrorCode.NoPermission ? 'managed_request_no_permission' : code)
+          toast(originError ? message : peer.name + ': ' + message, 'error')
+        } else reportFailure(reason)
         return
       }
       if (reason.status !== 502) {
@@ -349,7 +355,10 @@ async function switchTo(peer: IPeer) {
           const origin = await gqlFetch<{ app?: { clientId: string } }>(document, undefined, { origin: true, timeout: 8000 })
           if (!origin.data?.app || origin.errors?.length) throw reason
         } catch (originError) {
-          if (active) reportFailure(originError)
+          if (active) {
+            if (originError instanceof GqlError && originError.status === 401) toast(t(AccessErrorCode.Unauthorized), 'error')
+            else reportFailure(originError)
+          }
           return
         }
       }

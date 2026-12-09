@@ -1,4 +1,4 @@
-import { AccessErrorCode } from '@/lib/api/access-error-code'
+import { AccessErrorCode, parseAccessErrorCode } from '@/lib/api/access-error-code'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 import { NativeErrorCode } from '@/lib/api/native-error-code'
 import { PeerConnectionErrorCode } from '@/lib/api/peer-connection-error-code'
@@ -155,12 +155,13 @@ export async function encryptedGqlPost<T = any>(
       signal: controller.signal,
     })
 
-    if (response.status === 401) {
-      throw GqlError.fromCode(AccessErrorCode.Unauthorized, 401)
-    } else if (response.status === 403) {
-      throw GqlError.fromCode(AccessErrorCode.RemoteAccessDisabled, 403)
-    } else if (!response.ok) {
-      throw GqlError.fromCode(HttpErrorCode.NetworkError, response.status)
+    if (!response.ok) {
+      const code = [401, 403, 404, 502].includes(response.status)
+        ? parseAccessErrorCode((await response.json().catch(() => null))?.code)
+        : undefined
+      const fallback = response.status === 401 ? AccessErrorCode.Unauthorized
+        : response.status === 403 ? AccessErrorCode.Forbidden : HttpErrorCode.NetworkError
+      throw GqlError.fromCode(code ?? fallback, response.status)
     }
 
     const arrayBuffer = await response.arrayBuffer()

@@ -1,4 +1,3 @@
-import { AccessErrorCode } from '@/lib/api/access-error-code'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 import { ref, watch, nextTick, getCurrentInstance, onActivated, onDeactivated, onUnmounted, type Ref } from 'vue'
 import { GqlError } from './gql-error'
@@ -35,11 +34,7 @@ import {
 // --- Query Wrappers ---
 
 function getErrorMessage(e: any): string {
-  if (e instanceof GqlError) {
-    if (e.status === 403) return AccessErrorCode.RemoteAccessDisabled
-    return e.message
-  }
-  return HttpErrorCode.NetworkError
+  return e instanceof GqlError ? e.message : HttpErrorCode.NetworkError
 }
 
 function resolveVars(variables: any): Record<string, any> | undefined {

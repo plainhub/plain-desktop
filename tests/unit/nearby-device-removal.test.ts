@@ -525,6 +525,20 @@ it('toasts unexpected switch errors without showing an error in the modal or swi
   expect(view.location.reload).not.toHaveBeenCalled()
 })
 
+it.each([
+  ['FORBIDDEN', 'Access denied (403).'],
+  ['NO_PERMISSION', common.managed_request_no_permission],
+  ['REMOTE_ACCESS_DISABLED', common.REMOTE_ACCESS_DISABLED],
+])('shows the switch rejection (%s), not a network error', async (code, message) => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const view = await mount('', false, { web: true, online: true, self })
+  const { GqlError } = await import('@/lib/api/gql-error')
+  io.probe.mockRejectedValue(GqlError.fromCode(code, 403))
+  await view.clickText('Switch')
+  expect(notify).toHaveBeenCalledExactlyOnceWith(peer.name + ': ' + message, 'error')
+  expect(view.location.href).toBe('/nearby?q=keep#hash')
+})
+
 it('does not change target when an online peer fails preflight', async () => {
   const view = await mount('', false, { web: true, online: true, self })
   let reject!: (reason: Error) => void

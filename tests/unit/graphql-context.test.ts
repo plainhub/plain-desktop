@@ -41,7 +41,7 @@ function deferred<T>() {
 }
 
 function response(data: unknown, status = 200) {
-  return { status, ok: status >= 200 && status < 300, arrayBuffer: async () => new TextEncoder().encode(JSON.stringify({ data })).buffer } as unknown as Awaited<ReturnType<typeof httpRequest>>
+  return { status, ok: status >= 200 && status < 300, json: async () => data, arrayBuffer: async () => new TextEncoder().encode(JSON.stringify({ data })).buffer } as unknown as Awaited<ReturnType<typeof httpRequest>>
 }
 
 beforeEach(() => {
@@ -539,4 +539,16 @@ it('does not log terminal commands or replies in native and HTTP debug calls', a
     info.mockRestore()
     warn.mockRestore()
   }
+})
+
+it.each([
+  [{ code: 'REMOTE_ACCESS_DISABLED' }, 'REMOTE_ACCESS_DISABLED'],
+  [{ code: 'ORIGIN_REMOTE_ACCESS_DISABLED' }, 'ORIGIN_REMOTE_ACCESS_DISABLED'],
+  [{ code: 'NO_PERMISSION' }, 'NO_PERMISSION'],
+  [null, 'FORBIDDEN'],
+])('keeps the 403 cause from the gateway (%j)', async (payload, code) => {
+  const { encryptedGqlPost } = await import('@/lib/api/gql-client')
+  vi.mocked(httpRequest).mockResolvedValueOnce(response(payload, 403))
+  await expect(encryptedGqlPost('https://fixture.test/proxy/device/graphql', 'session-a', '{ app { clientId } }'))
+    .rejects.toMatchObject({ code, status: 403 })
 })
