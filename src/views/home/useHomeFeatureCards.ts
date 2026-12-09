@@ -23,7 +23,7 @@ export interface HomeFeatureCard {
   showStorageInfo: boolean
 }
 
-type FixedHomeSection = 'terminal' | 'file_index' | 'remote_access'
+type FixedHomeSection = 'file_index' | 'remote_access'
 type FixedHomeCard = { id: FixedHomeSection; sectionType: FixedHomeSection }
 
 export function useHomeFeatureCards(filesPath: ComputedRef<string>) {
@@ -59,7 +59,6 @@ export function useHomeFeatureCards(filesPath: ComputedRef<string>) {
     )
 
     const capabilities = app.value?.capabilities
-    if (hasFeature(Capability.ADB, capabilities)) cards.push({ id: 'terminal', sectionType: 'terminal' })
     if (hasFeature(Capability.MEDIA_SCAN, capabilities)) cards.push({ id: 'file_index', sectionType: 'file_index' })
     if (isLocalMode() || hasFeature(Capability.HTTP_SERVER, capabilities)) {
       cards.push({ id: 'remote_access', sectionType: 'remote_access' })

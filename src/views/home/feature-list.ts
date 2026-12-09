@@ -14,6 +14,7 @@ export const DEFAULT_HOME_FEATURES = [
   AppFeatureType.SCREEN_MIRROR,
   AppFeatureType.IMAGE_EDITOR,
   AppFeatureType.CALL_PHONE,
+  AppFeatureType.CMD,
 ]
 
 export function normalizeHomeFeatures(ids: AppFeatureType[], availableIds: AppFeatureType[]): AppFeatureType[] {

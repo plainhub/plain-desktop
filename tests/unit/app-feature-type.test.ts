@@ -8,12 +8,12 @@ import { useMainStore } from '@/stores/main'
 import { useHomeFeatureCards } from '@/views/home/useHomeFeatureCards'
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ capabilities: ['TELEPHONY', 'PACKAGES', 'SCREEN_MIRROR'] }), counter: ref({ audios: 3, messages: 2 }) }) }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => false }))
-import { DEFAULT_RAIL_FEATURES, ALL_FEATURES } from '@/views/app-rail/features'
+import { DEFAULT_RAIL_FEATURES, ALL_FEATURES, getAvailableFeatures } from '@/views/app-rail/features'
 import { DEFAULT_HOME_FEATURES } from '@/views/home/feature-list'
 
 it('uses common uppercase feature names independently of route groups', () => {
   expect(DEFAULT_RAIL_FEATURES).toEqual(['FILES', 'AUDIO', 'IMAGES', 'VIDEOS', 'CHAT'])
-  expect(DEFAULT_HOME_FEATURES).toEqual(['AUDIO', 'IMAGES', 'VIDEOS', 'DOCS', 'FILES', 'APPS', 'NOTES', 'FEEDS', 'SMS', 'CALLS', 'CONTACTS', 'SCREEN_MIRROR', 'IMAGE_EDITOR', 'CALL_PHONE'])
+  expect(DEFAULT_HOME_FEATURES).toEqual(['AUDIO', 'IMAGES', 'VIDEOS', 'DOCS', 'FILES', 'APPS', 'NOTES', 'FEEDS', 'SMS', 'CALLS', 'CONTACTS', 'SCREEN_MIRROR', 'IMAGE_EDITOR', 'CALL_PHONE', 'CMD'])
   expect(ALL_FEATURES.find(feature => feature.group === 'audios')?.id).toBe('AUDIO')
   expect(ALL_FEATURES.find(feature => feature.group === 'messages')?.id).toBe('SMS')
 })
@@ -38,4 +38,12 @@ it('keeps the generated TypeScript enum equal to the Rust definition', () => {
     fileURLToPath(new URL('../../../plain-core/scripts/gen-app-features.mjs', import.meta.url)),
     '--target=desktop',
   ])
+})
+
+it('offers Terminal in the sidebar only on ADB-capable devices and leaves it off by default', () => {
+  expect(DEFAULT_RAIL_FEATURES).not.toContain(AppFeatureType.CMD)
+  expect(getAvailableFeatures([])).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: AppFeatureType.CMD })]))
+  expect(getAvailableFeatures(['ADB'])).toContainEqual(expect.objectContaining({
+    id: AppFeatureType.CMD, defaultPath: '/terminal', titleKey: 'page_title.terminal',
+  }))
 })

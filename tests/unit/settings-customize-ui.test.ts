@@ -4,12 +4,7 @@ import { createRenderer, nextTick, reactive, ssrContextKey } from 'vue'
 const fixture = vi.hoisted(() => ({ store: null as any }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => fixture.store }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: {} }) }))
-vi.mock('pinia', () => ({ storeToRefs: () => ({ app: { value: {} } }) }))
-vi.mock('@/views/app-rail/features', () => ({ getAvailableFeatures: () => [{ id: 'FILES' }, { id: 'IMAGES' }] }))
-vi.mock('@/views/home/features', () => ({
-  getAvailableHomeFeatures: () => [{ id: 'FILES' }, { id: 'NOTES' }],
-  normalizeHomeFeatures: (ids: string[], available: string[]) => ids.filter(id => available.includes(id)),
-}))
+vi.mock('pinia', () => ({ storeToRefs: () => ({ app: { value: { capabilities: ['ADB'] } } }) }))
 vi.mock('@/views/app-rail/FeatureSortToggleList.vue', () => ({ default: {} }))
 import SettingsCustomizeUIView from '@/views/settings/SettingsCustomizeUIView.vue'
 
@@ -43,5 +38,16 @@ it('updates the selected customization group and follows later store updates on 
     state.activeTab = 'sidebar'
     await nextTick()
     expect(state.activeEnabledIds).toEqual(['IMAGES', 'FILES'])
+    expect(state.activeFeatures.some((feature: { id: string }) => feature.id === 'CMD')).toBe(true)
+    state.activeEnabledIds = ['CMD', 'IMAGES', 'FILES']
+    await nextTick()
+    expect(fixture.store.homeFeatures).toEqual(['FILES', 'NOTES'])
+    state.activeTab = 'home'
+    await nextTick()
+    expect(state.activeFeatures.some((feature: { id: string }) => feature.id === 'CMD')).toBe(true)
+    state.activeEnabledIds = ['FILES', 'CMD', 'NOTES']
+    await nextTick()
+    expect(fixture.store.homeFeatures).toEqual(['FILES', 'CMD', 'NOTES'])
+    expect(fixture.store.railFeatures).toEqual(['CMD', 'IMAGES', 'FILES'])
   } finally { app.unmount() }
 })

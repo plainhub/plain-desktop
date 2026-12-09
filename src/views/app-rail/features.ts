@@ -16,6 +16,7 @@ import IMaterialSymbolsCallLogOutlineRounded from '~icons/material-symbols/call-
 import ILucideContactRound from '~icons/lucide/contact-round'
 import IMaterialSymbolsScreenRecordRounded from '~icons/material-symbols/screen-record-rounded'
 import ILucidePalette from '~icons/lucide/palette'
+import ILucideTerminal from '~icons/lucide/terminal'
 
 export interface Feature {
   id: AppFeatureType
@@ -42,6 +43,7 @@ export const ALL_FEATURES: Feature[] = [
   { id: AppFeatureType.CONTACTS, group: 'contacts', defaultPath: '/contacts', icon: ILucideContactRound, titleKey: 'page_title.contacts', capability: Capability.TELEPHONY },
   { id: AppFeatureType.SCREEN_MIRROR, group: 'screen_mirror', defaultPath: '/screen-mirror', icon: IMaterialSymbolsScreenRecordRounded, titleKey: 'page_title.screen_mirror', capability: Capability.SCREEN_MIRROR },
   { id: AppFeatureType.IMAGE_EDITOR, group: 'image_editor', defaultPath: '/image-editor', icon: ILucidePalette, titleKey: 'page_title.image_editor' },
+  { id: AppFeatureType.CMD, group: 'terminal', defaultPath: '/terminal', icon: ILucideTerminal, titleKey: 'page_title.terminal', capability: Capability.ADB },
 ]
 
 export const DEFAULT_RAIL_FEATURES = [AppFeatureType.FILES, AppFeatureType.AUDIO, AppFeatureType.IMAGES, AppFeatureType.VIDEOS, AppFeatureType.CHAT]

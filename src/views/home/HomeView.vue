@@ -11,9 +11,6 @@
       </FeatureCard>
 
       <CallPhoneCard v-else-if="item.sectionType === 'call_phone'" />
-      <FeatureCard v-else-if="item.sectionType === 'terminal'" to="/terminal" :title="$t('page_title.terminal')">
-        <template #icon><i-lucide:terminal /></template>
-      </FeatureCard>
       <FileIndexCard v-else-if="item.sectionType === 'file_index'" :storageVolumes="storageVolumes" />
       <RemoteAccessCard v-else-if="item.sectionType === 'remote_access'" />
     </template>
