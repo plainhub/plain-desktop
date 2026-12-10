@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { initQuery, chatItemsGQL } from '@/lib/api/query'
 import { deleteChatItemGQL, updateChatItemGQL, retryChatItemGQL, initMutation } from '@/lib/api/mutation'
 import { editableChatText } from '@/lib/chat/editable-chat-text'
-import { getGraphqlContextKey } from '@/lib/api/gql-client'
+import { gqlFetch, getGraphqlContextKey } from '@/lib/api/gql-client'
+import { GqlError } from '@/lib/api/gql-error'
 import type { GqlResultType } from '@/lib/api/graphql/operations'
 import toast from '@/components/toaster'
 import type { IChatItem } from '@/lib/interfaces'
@@ -13,7 +14,7 @@ import { useTasks } from './chat'
 import { useChatSubscriptions } from './chat-subscriptions'
 import { normalizeChatItem } from './chat-subscriptions'
 
-export function useChatMessages(chatId: ComputedRef<string>) {
+export function useChatMessages(chatId: ComputedRef<string>, messageId?: ComputedRef<string>) {
   const { t } = useI18n()
   const scrollContainer = ref<HTMLDivElement>()
   // shallowRef: items are treated as immutable — every mutation replaces the
@@ -22,13 +23,14 @@ export function useChatMessages(chatId: ComputedRef<string>) {
   const chatItems = shallowRef<IChatItem[]>([])
   const { cancel, cancelByChatId } = useTasks()
   const deleteId = ref('')
+  let olderOffset = 0
   let initialized = false
   let isMounted = true
 
   function scrollBottom() {
     const div = scrollContainer.value
     if (!div) return
-    setTimeout(() => { div.scrollTop = div.scrollHeight }, 100)
+    setTimeout(() => { if (!messageId?.value) div.scrollTop = div.scrollHeight }, 100)
   }
 
   const { loading, refetch } = initQuery({
@@ -36,13 +38,29 @@ export function useChatMessages(chatId: ComputedRef<string>) {
       if (error) {
         toast(t(error), 'error')
       } else if (data) {
+        olderOffset = data.chatItems.length === 200 ? 200 : 0
         chatItems.value = data.chatItems.map(normalizeChatItem).reverse()
-        if (!initialized) { scrollBottom(); initialized = true }
+        if (!initialized) { if (!messageId?.value) scrollBottom(); initialized = true }
       }
     },
     document: chatItemsGQL,
     variables: () => ({ query: chatId.value }),
   })
+
+  async function loadThroughMessage(id: string, active: () => boolean) {
+    const target = chatId.value
+    const context = getGraphqlContextKey()
+    const current = () => active() && chatId.value === target && getGraphqlContextKey() === context
+    while (current() && olderOffset > 0 && !chatItems.value.some(item => item.id === id)) {
+      const result = await gqlFetch<GqlResultType<'chatItemsGQL'>>(chatItemsGQL, { query: target, offset: olderOffset, limit: 200 })
+      if (!current()) return
+      if (result.errors?.length) throw GqlError.fromGraphql(result.errors[0])
+      const older = result.data.chatItems
+      olderOffset = older.length === 200 ? olderOffset + older.length : 0
+      const existing = new Set(chatItems.value.map(item => item.id))
+      chatItems.value = [...older.filter(item => !existing.has(item.id)).map(normalizeChatItem).reverse(), ...chatItems.value]
+    }
+  }
 
   const { mutate: deleteItem, loading: deleteLoading, onDone: deleteDone } = initMutation({
     document: deleteChatItemGQL,
@@ -106,6 +124,7 @@ export function useChatMessages(chatId: ComputedRef<string>) {
   watch(chatId, () => {
     if (!isMounted) return
     initialized = false
+    olderOffset = 0
     chatItems.value = []
     scrollBottom()
   })
@@ -116,7 +135,7 @@ export function useChatMessages(chatId: ComputedRef<string>) {
 
   return {
     chatItems, loading, deleteLoading,
-    scrollContainer, scrollBottom,
+    scrollContainer, scrollBottom, loadThroughMessage,
     retryMessage, deleteMessage, editMessage, clearMessages, refetch,
   }
 }

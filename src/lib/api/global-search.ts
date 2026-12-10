@@ -7,13 +7,14 @@ import { getFileId, tokenToKey } from './file'
 import { gqlFetch, nativeGqlFetch, type GqlResult } from './gql-client'
 import { gqlFetchPeer } from './peer-client'
 import { managedFileUrl, managedGraphql } from './managed-proxy'
-import { appGQL, docsGQL, feedEntriesGQL, imagesGQL, notesGQL, videosGQL } from './query'
+import { appGQL, chatSearchGQL, docsGQL, feedEntriesGQL, imagesGQL, notesGQL, videosGQL } from './query'
 import type { GqlResultType, GqlVariablesType } from './graphql/operations'
+import { encryptChatId } from '@/lib/chat/chat-route-id'
 import { buildTextFilter } from '@/lib/search'
 import type { LoginPeer } from '@/lib/device/login-peers'
 import type { AccessFeature } from '@/lib/interfaces'
 
-export const searchDomains = ['images', 'videos', 'docs', 'feeds', 'notes'] as const
+export const searchDomains = ['images', 'videos', 'docs', 'feeds', 'notes', 'chat'] as const
 export type SearchDomain = (typeof searchDomains)[number]
 type Image = GqlResultType<'imagesGQL'>['images'][number]
 type Video = GqlResultType<'videosGQL'>['videos'][number]
@@ -22,7 +23,11 @@ export type FileSearchHit =
   | { domain: 'images'; item: Image }
   | { domain: 'videos'; item: Video }
   | { domain: 'docs'; item: Doc }
-export type SearchHit = FileSearchHit
+export type ChatSearchHit = {
+  domain: 'chat'
+  item: { id: string; createdAt: string; text: string; conversation: string; isLocalChat: boolean; path: string }
+}
+export type SearchHit = FileSearchHit | ChatSearchHit
   | { domain: 'feeds'; item: GqlResultType<'feedEntriesGQL'>['items'][number] }
   | { domain: 'notes'; item: GqlResultType<'notesGQL'>['notes'][number] }
 
@@ -61,15 +66,41 @@ export async function loadSearchClient(device: SearchDevice, sessionUrlToken = '
   const url = (hit: FileSearchHit, action = FileAction.Preview, query = '') => managed
     ? managedFileUrl(device.id, key, { type: 'MEDIA', id: hit.item.id }, action, query)
     : fileUrl(fileId(hit), query)
+  let conversationNames: Map<string, string> | undefined
+  const canSearchChat = !managed && key.length === 32
   const thumbnails = new WeakMap<FileSearchHit['item'], string>()
   return {
     name: app.deviceName || device.name,
-    canSearch: (domain: SearchDomain) => domain === 'feeds' || domain === 'notes'
+    canSearch: (domain: SearchDomain) => domain === 'chat' ? canSearchChat : domain === 'feeds' || domain === 'notes'
       ? !managed
       : app.access.includes(access[domain]),
     async page(domain: SearchDomain, text: string, offset: number): Promise<{ hits: SearchHit[]; total: number }> {
       const query = buildTextFilter(text)
       const paging = { offset, limit: searchPageSize }
+      if (domain === 'chat') {
+        if (!canSearchChat || !query) return { hits: [], total: 0 }
+        const data = await execute<GqlResultType<'chatSearchGQL'>>(chatSearchGQL, { ...paging, query, names: !conversationNames })
+        conversationNames ??= new Map([
+          ...(data.peers ?? []).map(peer => [`peer:${peer.id}`, peer.name] as const),
+          ...(data.chatChannels ?? []).map(channel => [`channel:${channel.id}`, channel.name] as const),
+        ])
+        const textFilter = text.trim().toLowerCase()
+        const hits = data.chatItems.map(({ id, fromId, toId, channelId, createdAt, content }): ChatSearchHit => {
+          const peer = fromId === 'me' ? toId : fromId
+          const conversationId = channelId ? `channel:${channelId}` : `peer:${peer || 'local'}`
+          const text = content.__typename === 'ChatShareContent' ? content.name
+            : content.text || content.items.map(item => item.attachment.fileName).filter(Boolean).join(', ')
+          const match = text.toLowerCase().indexOf(textFilter)
+          const start = Math.max(0, match - 32)
+          const snippet = (start ? '…' : '') + text.slice(start, start + 160) + (text.length > start + 160 ? '…' : '')
+          return { domain, item: {
+            id, createdAt, text: snippet, conversation: conversationNames?.get(conversationId) || channelId || peer,
+            isLocalChat: conversationId === 'peer:local',
+            path: `/chat?${new URLSearchParams({ id: encryptChatId(conversationId, key), message: id })}`,
+          } }
+        })
+        return { hits, total: data.chatCount }
+      }
       if (domain === 'feeds') {
         const data = await execute<GqlResultType<'feedEntriesGQL'>>(feedEntriesGQL, { ...paging, query })
         return { hits: data.items.map((item) => ({ domain, item })), total: data.total }

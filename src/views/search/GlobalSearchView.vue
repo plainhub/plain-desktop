@@ -42,14 +42,17 @@
             <template v-else>
               <template v-for="(hit, index) in page.hits" :key="hit.item.id">
                 <Sidebar2ListItem
-                  v-if="hit.domain === 'feeds' || hit.domain === 'notes'"
+                  v-if="hit.domain === 'feeds' || hit.domain === 'notes' || hit.domain === 'chat'"
                   :item="hit.item" :index="index" :href="entryHref(group, hit)" :selectable="false"
                   @item-click="open(group, hit)"
                 >
-                  <template #title>{{ hit.item.title || $t(hit.domain === 'notes' ? 'meta_no_title' : 'no_content') }}</template>
+                  <template #title>{{ hit.domain === 'chat'
+                    ? hit.item.isLocalChat ? $t('page_title.local_chat') : hit.item.conversation
+                    : hit.item.title || $t(hit.domain === 'notes' ? 'meta_no_title' : 'no_content') }}</template>
                   <template #info>
+                    <span v-if="hit.domain === 'chat'" class="search-chat-snippet" :title="hit.item.text">{{ hit.item.text || $t('no_content') }}</span>
                     <span v-if="hit.domain === 'feeds' && hit.item.author">{{ hit.item.author }}</span>
-                    <span>{{ formatTimeAgo(hit.domain === 'feeds' ? hit.item.publishedAt : hit.item.updatedAt) }}</span>
+                    <span>{{ formatTimeAgo(hit.domain === 'chat' ? hit.item.createdAt : hit.domain === 'feeds' ? hit.item.publishedAt : hit.item.updatedAt) }}</span>
                   </template>
                 </Sidebar2ListItem>
               </template>
@@ -104,12 +107,13 @@ function showBrokenThumbnail(event: Event) {
   if (!img.src.endsWith('/broken-image.png')) img.src = '/broken-image.png'
 }
 
-function entryPath(hit: Extract<SearchHit, { domain: 'feeds' | 'notes' }>) {
+function entryPath(hit: Extract<SearchHit, { domain: 'feeds' | 'notes' | 'chat' }>) {
+  if (hit.domain === 'chat') return hit.item.path
   const id = encodeURIComponent(hit.item.id)
   return hit.domain === 'feeds' ? `/feeds/${encodeURIComponent(hit.item.feedId)}/entries/${id}` : `/notes/${id}`
 }
 
-function entryHref(group: SearchGroup, hit: Extract<SearchHit, { domain: 'feeds' | 'notes' }>) {
+function entryHref(group: SearchGroup, hit: Extract<SearchHit, { domain: 'feeds' | 'notes' | 'chat' }>) {
   const path = entryPath(hit)
   return deviceRoutePath(path, group.device.target === 'current' ? undefined
     : group.device.target === 'local' ? '' : group.device.id)
@@ -136,7 +140,7 @@ useLightboxSources({ sources: computed(() => groups.value.flatMap(group => media
 function open(group: SearchGroup, hit: SearchHit) {
   const client = group.client
   if (!client) return
-  if (hit.domain === 'feeds' || hit.domain === 'notes') {
+  if (hit.domain === 'feeds' || hit.domain === 'notes' || hit.domain === 'chat') {
     const path = entryPath(hit)
     if (group.device.target === 'current') void router.push(path)
     else if (__IS_TAURI__) void openWindow(path, group.device.target === 'local' ? '' : group.device.id)
@@ -180,6 +184,14 @@ function open(group: SearchGroup, hit: SearchHit) {
 
 .search-device-loading > .sm {
   flex-shrink: 0;
+}
+
+.search-chat-snippet {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .search-page-loading {

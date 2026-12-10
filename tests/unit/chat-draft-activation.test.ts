@@ -3,7 +3,8 @@ import { h, KeepAlive, provide, reactive } from 'vue'
 import { routeLocationKey, type RouteLocationNormalizedLoaded } from 'vue-router'
 import { flush, renderView } from '../helpers/vue-node-renderer'
 import { useChatDraft } from '@/views/chat/hooks/chat-draft'
-import { encryptChatId, useChatRouteId } from '@/views/chat/hooks/chat-route'
+import { encryptChatId } from '@/lib/chat/chat-route-id'
+import { useChatRouteId } from '@/views/chat/hooks/chat-route'
 
 const io = vi.hoisted(() => ({ fetch: vi.fn() }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: io.fetch }))

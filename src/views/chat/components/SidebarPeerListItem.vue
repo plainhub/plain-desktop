@@ -49,7 +49,7 @@ import { replacePath } from '@/plugins/router'
 import { deletePeerGQL, initMutation } from '@/lib/api/mutation'
 import { clearChatMessages, useTasks } from '../hooks/chat'
 import { formatDateTime, formatTimeAgo } from '@/lib/format'
-import { decryptChatId } from '../hooks/chat-route'
+import { decryptChatId } from '@/lib/chat/chat-route-id'
 
 const props = defineProps<{
   peer: Pick<IPeer, 'id' | 'name' | 'deviceType' | 'managed'>

@@ -20,7 +20,7 @@ import { popModal } from '@/components/modal'
 import { initMutation, createChatChannelGQL } from '@/lib/api/mutation'
 import { useChatStore } from '@/stores/chat'
 import { useTempStore } from '@/stores/temp'
-import { encryptChatId } from './hooks/chat-route'
+import { encryptChatId } from '@/lib/chat/chat-route-id'
 import type { IChatChannel } from '@/lib/interfaces'
 
 const router = useRouter()

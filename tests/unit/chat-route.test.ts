@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest'
 vi.mock('@/stores/main', () => ({ useMainStore: vi.fn() }))
 vi.mock('@/stores/temp', () => ({ useTempStore: vi.fn() }))
 vi.mock('@/plugins/router', () => ({ replacePath: vi.fn() }))
-import { decryptChatId, encryptChatId } from '@/views/chat/hooks/chat-route'
+import { decryptChatId, encryptChatId } from '@/lib/chat/chat-route-id'
 
 it.each(['channel:test-channel', 'peer:test-peer', 'channel:中文频道'])('opens the requested chat from its generated route: %s', id => {
   const key = new Uint8Array(32).fill(7)

@@ -19,6 +19,7 @@
         v-for="(chatItem, index) of visibleItems"
         :key="chatItem.id"
         :data="chatItem"
+        :data-message-id="chatItem.id"
         :show-date="dateVisible(chatItem, index)"
         :sender-name="getSenderName(chatItem)"
         :sending-status="sendingText(chatItem.id)"
@@ -40,6 +41,7 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, watch, onActivated, onDeactivated, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { showActionError } from '@/hooks/show-action-error'
 import { useChatDraft } from './hooks/chat-draft'
 import { useChatFolderShare } from './hooks/chat-folder-share'
 import { formatDate } from '@/lib/format'
@@ -61,7 +63,7 @@ import toast from '@/components/toaster'
 import type { ChatCaptureTarget } from '@/lib/screen-capture/tauri-capture-adapter'
 
 const { t } = useI18n()
-const { chatId, peerId, channelId, isChannel, appDir, openFolder } = useChatRouteId()
+const { chatId, peerId, channelId, isChannel, appDir, messageId, openFolder } = useChatRouteId()
 const { peer, channel, pageTitle, getSenderName } = useChatData(chatId, peerId, isChannel, channelId)
 
 const notAllowChat = computed(() => {
@@ -83,7 +85,7 @@ const noticeText = computed(() => {
 
 const chatText = useChatDraft(chatId)
 
-const { chatItems, loading, deleteLoading, scrollContainer, scrollBottom, retryMessage, deleteMessage, editMessage, refetch } = useChatMessages(chatId)
+const { chatItems, loading, deleteLoading, scrollContainer, scrollBottom, loadThroughMessage, retryMessage, deleteMessage, editMessage, refetch } = useChatMessages(chatId, messageId)
 
 const { messages, sendMessage, retrySend, sendingText, downloadProgress, handleDownloadAction } = useChatUpload(chatId, channelId, appDir, scrollBottom, chatItems)
 type Draft = { items: DraftAttachment[]; format: ChatTextFormat }
@@ -177,19 +179,49 @@ async function handleCaptureRequest() {
 const INITIAL_VISIBLE = 60
 const VISIBLE_BATCH = 60
 const visibleCount = ref(INITIAL_VISIBLE)
-const visibleItems = computed(() =>
-  messages.value.length > visibleCount.value ? messages.value.slice(-visibleCount.value) : messages.value,
-)
+const visibleEnd = ref<number>()
+const visibleItems = computed(() => {
+  const end = visibleEnd.value ?? messages.value.length
+  return messages.value.slice(Math.max(0, end - visibleCount.value), end)
+})
 
 function onBodyScroll() {
   const div = scrollContainer.value
   if (!div) return
-  if (visibleCount.value < messages.value.length && div.scrollTop < 80) {
+  const end = visibleEnd.value ?? messages.value.length
+  if (visibleCount.value < end && div.scrollTop < 80) {
     const prevHeight = div.scrollHeight
     visibleCount.value += VISIBLE_BATCH
-    nextTick(() => { if (div) div.scrollTop += div.scrollHeight - prevHeight })
+    nextTick(() => { div.scrollTop += div.scrollHeight - prevHeight })
+  } else if (visibleEnd.value !== undefined && div.scrollHeight - div.scrollTop - div.clientHeight < 80) {
+    const next = Math.min(messages.value.length, end + VISIBLE_BATCH)
+    visibleEnd.value = next < messages.value.length ? next : undefined
+    visibleCount.value += next - end
   }
 }
+
+watch([chatId, messageId, loading, isActive], async ([, id, fetching, active], _, onCleanup) => {
+  if (!id || fetching || !active) return
+  let current = true
+  onCleanup(() => { current = false })
+  try {
+    await loadThroughMessage(id, () => current)
+    if (!current) return
+    const index = messages.value.findIndex(item => item.id === id)
+    if (index < 0) {
+      toast(t('search_no_results'), 'error')
+      return
+    }
+    const end = index + INITIAL_VISIBLE / 2
+    visibleEnd.value = end < messages.value.length ? end : undefined
+    visibleCount.value = INITIAL_VISIBLE
+    await nextTick()
+    if (!current) return
+    scrollContainer.value?.querySelector(`[data-message-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' })
+  } catch (error) {
+    if (current) showActionError(error)
+  }
+}, { flush: 'post' })
 
 function dateVisible(item: IChatItem, index: number): boolean {
   if (index === 0) return true
@@ -249,8 +281,9 @@ watch([chatId, channelId, notAllowChat], () => {
     void activateCaptureTarget(captureActivation)
   }
 })
-watch(chatId, () => {
+watch([chatId, messageId], () => {
   visibleCount.value = INITIAL_VISIBLE
+  visibleEnd.value = undefined
 })
 onUnmounted(() => {
   captureDisposed = true

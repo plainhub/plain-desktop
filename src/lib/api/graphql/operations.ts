@@ -840,6 +840,46 @@ export interface GqlOperations {
     }
     variables: {
       query: string
+      offset: number
+      limit: number
+    }
+  }
+  chatSearchGQL: {
+    result: {
+      chatItems: Array<{
+        id: string
+        fromId: string
+        toId: string
+        channelId?: string
+        createdAt: string
+        content: {
+          __typename: "ChatMessageContent"
+          text?: string
+          items: Array<{
+            attachment: {
+              fileName: string
+            }
+          }>
+        } | {
+          __typename: "ChatShareContent"
+          name: string
+        }
+      }>
+      chatCount: number
+      peers: Array<{
+        id: string
+        name: string
+      }>
+      chatChannels: Array<{
+        id: string
+        name: string
+      }>
+    }
+    variables: {
+      query: string
+      offset: number
+      limit: number
+      names: boolean
     }
   }
   clearAppLogsGQL: {

@@ -4,8 +4,9 @@ import { useGlobalSearch } from '@/hooks/global-search'
 import { loadSearchClient } from '@/lib/api/global-search'
 import { GqlError } from '@/lib/api/gql-error'
 import { FileAction } from '@/lib/api/file-action'
-import { appGQL, docsGQL, feedEntriesGQL, imagesGQL, notesGQL, videosGQL } from '@/lib/api/query'
+import { appGQL, chatSearchGQL, docsGQL, feedEntriesGQL, imagesGQL, notesGQL, videosGQL } from '@/lib/api/query'
 import { filePathFromResourceId } from '@/lib/api/resource-link'
+import { decryptChatId } from '@/lib/chat/chat-route-id'
 import { chachaDecrypt } from '@/lib/api/crypto'
 import { loginPeers, type LoginPeer } from '@/lib/device/login-peers'
 import type { IApp } from '@/lib/interfaces'
@@ -164,17 +165,19 @@ it('keeps failures isolated by device and searches notes and feeds with authoriz
     .mockResolvedValueOnce({ data: { items: [doc], total: 1 } })
     .mockResolvedValueOnce({ data: { items: [{ id: 'entry', title: 'Feed result' }], total: 3 } })
     .mockResolvedValueOnce({ data: { notes: [{ id: 'note', title: 'Note result' }], noteCount: 7 } })
+    .mockResolvedValueOnce({ data: { chatItems: [], chatCount: 0, peers: [], chatChannels: [] } })
   transport.remote.mockRejectedValue(new GqlError('unreachable'))
   const search = scope.run(() => useGlobalSearch(ref(current), () => 'Local'))!
   search.submit('result')
   await vi.waitFor(() => expect(search.groups.value.map((group) => group.status)).toEqual(['ready', 'offline']))
   await vi.waitFor(() => expect(search.total.value).toBe(11))
-  expect(search.groups.value[0].pages.map((page) => [page.domain, page.hits[0].item.id]))
-    .toEqual([['docs', 'doc'], ['feeds', 'entry'], ['notes', 'note']])
+  expect(search.groups.value[0].pages.map((page) => [page.domain, page.hits[0]?.item.id]))
+    .toEqual([['docs', 'doc'], ['feeds', 'entry'], ['notes', 'note'], ['chat', undefined]])
   expect(transport.current.mock.calls.slice(1)).toEqual([
     [docsGQL, { query: 'result trash:false', offset: 0, limit: 24, sortBy: 'UPDATED_AT_DESC' }],
     [feedEntriesGQL, { query: 'result', offset: 0, limit: 24 }],
     [notesGQL, { query: 'result trash:false', offset: 0, limit: 24 }],
+    [chatSearchGQL, { query: 'result', offset: 0, limit: 24, names: true }],
   ])
 })
 
@@ -196,7 +199,7 @@ it('limits each search to its selected type until All is selected', async () => 
   transport.current.mockClear()
   search.domain.value = 'all'
   search.submit('travel')
-  await vi.waitFor(() => expect(transport.current.mock.calls.map(([document]) => document)).toEqual([appGQL, imagesGQL, docsGQL, feedEntriesGQL, notesGQL]))
+  await vi.waitFor(() => expect(transport.current.mock.calls.map(([document]) => document)).toEqual([appGQL, imagesGQL, docsGQL, feedEntriesGQL, notesGQL, chatSearchGQL]))
 })
 
 it('searches both devices and uses the sole remaining device when the other is removed', async () => {
@@ -330,4 +333,59 @@ it('keeps an explicit device selection and prevents an old query replacing the n
   search.reset()
   await nextTick()
   expect(search.groups.value).toEqual([])
+})
+
+
+it('searches chat on the authorized device, reuses conversation names, and seals the selected destination', async () => {
+  const item = { id: 'message-1', fromId: 'me', toId: '', channelId: 'group', createdAt: '2026-01-01T00:00:00Z',
+    content: { __typename: 'ChatMessageContent', text: 'Launch notes', items: [] } }
+  transport.current.mockResolvedValueOnce({ data: { app } })
+    .mockResolvedValueOnce({ data: { chatItems: [item], chatCount: 25, peers: [], chatChannels: [{ id: 'group', name: 'Release planning' }] } })
+    .mockResolvedValueOnce({ data: { chatItems: [{ ...item, id: 'message-2' }], chatCount: 25 } })
+  const client = await loadSearchClient({ id: 'current', name: 'Current', target: 'current' })
+  const { hits, total } = await client.page('chat', 'Launch notes', 0)
+  expect(total).toBe(25)
+  expect(hits[0]).toMatchObject({ domain: 'chat', item: { text: 'Launch notes', conversation: 'Release planning' } })
+  const hit = hits[0]
+  if (hit.domain !== 'chat') throw new Error('Expected a chat result')
+  const url = new URL(hit.item.path, 'https://device.example.test')
+  expect(url.pathname).toBe('/chat')
+  expect(url.searchParams.get('message')).toBe('message-1')
+  expect(decryptChatId(url.searchParams.get('id')!, key)).toBe('channel:group')
+  const next = await client.page('chat', 'Launch notes', 24)
+  expect(next.hits[0]).toMatchObject({ item: { conversation: 'Release planning' } })
+  expect(transport.current.mock.calls.slice(1)).toEqual([
+    [chatSearchGQL, { query: 'Launch\\ notes', offset: 0, limit: 24, names: true }],
+    [chatSearchGQL, { query: 'Launch\\ notes', offset: 24, limit: 24, names: false }],
+  ])
+})
+
+it('uses a logged-in peer’s route key and does not search chats over managed media access', async () => {
+  vi.stubGlobal('__IS_TAURI__', true)
+  const peerKey = new Uint8Array(32).fill(17)
+  const peerApp = { ...app, urlToken: btoa(String.fromCharCode(...peerKey)) }
+  transport.local.mockResolvedValueOnce({ data: { app: peerApp } })
+    .mockResolvedValueOnce({ data: {
+      chatItems: [{ id: 'peer-message', fromId: 'sender', toId: 'me', createdAt: '2026-01-01T00:00:00Z',
+        content: { __typename: 'ChatMessageContent', text: 'Older peer message', items: [] } }],
+      chatCount: 1, peers: [{ id: 'sender', name: 'Sender' }], chatChannels: [],
+    } })
+  const client = await loadSearchClient({ id: peer.id, name: peer.name, target: 'peer', peer })
+  const { hits } = await client.page('chat', 'Older', 0)
+  const hit = hits[0]
+  if (hit.domain !== 'chat') throw new Error('Expected a chat result')
+  const result = new URL(hit.item.path, 'https://device.example.test')
+  const routeId = result.searchParams.get('id')!
+  expect(decryptChatId(routeId, peerKey)).toBe('peer:sender')
+  expect(decryptChatId(routeId, key)).not.toBe('peer:sender')
+  expect(result.searchParams.get('message')).toBe('peer-message')
+  expect(transport.local.mock.calls[1][3]).toEqual({ kind: 'PEER', peerId: peer.id })
+
+  vi.stubGlobal('__IS_TAURI__', false)
+  transport.authToken = 'browser-session'
+  transport.remote.mockResolvedValueOnce({ data: { app: { deviceName: 'Managed', access: ['DOCS'] } } })
+  const managed = await loadSearchClient({ id: 'managed', name: 'Managed', target: 'managed', online: true }, app.urlToken)
+  expect(managed.canSearch('chat')).toBe(false)
+  expect(await managed.page('chat', 'Older', 0)).toEqual({ hits: [], total: 0 })
+  expect(transport.remote).toHaveBeenCalledTimes(1)
 })

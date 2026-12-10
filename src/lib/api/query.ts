@@ -190,12 +190,28 @@ export function initLazyQuery<TResult = any>(params: InitQueryParams<TResult>) {
 // --- GraphQL Query Definitions ---
 
 export const chatItemsGQL = `
-  query ($query: String!) {
-    chatItems(query: $query, offset: 0, limit: 200, sortBy: NEWEST_FIRST) {
+  query ($query: String!, $offset: Int! = 0, $limit: Int! = 200) {
+    chatItems(query: $query, offset: $offset, limit: $limit, sortBy: NEWEST_FIRST) {
       ...ChatItemFragment
     }
   }
   ${chatItemFragment}
+`
+
+export const chatSearchGQL = `
+  query chatSearch($query: String!, $offset: Int!, $limit: Int!, $names: Boolean!) {
+    chatItems(query: $query, offset: $offset, limit: $limit, sortBy: NEWEST_FIRST) {
+      id fromId toId channelId createdAt
+      content {
+        __typename
+        ... on ChatMessageContent { text items { attachment { fileName } } }
+        ... on ChatShareContent { name }
+      }
+    }
+    chatCount(query: $query)
+    peers @include(if: $names) { id name }
+    chatChannels @include(if: $names) { id name }
+  }
 `
 
 export const chatItemGQL = `

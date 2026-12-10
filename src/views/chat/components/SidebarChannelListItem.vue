@@ -60,7 +60,7 @@ import { formatDateTime, formatTimeAgo } from '@/lib/format'
 import { clearChatMessages, useTasks } from '../hooks/chat'
 import RenameChannelModal from '@/views/chat/RenameChannelModal.vue'
 import type { IChatChannel } from '@/lib/interfaces'
-import { decryptChatId } from '../hooks/chat-route'
+import { decryptChatId } from '@/lib/chat/chat-route-id'
 
 const props = defineProps<{
   channel: IChatChannel

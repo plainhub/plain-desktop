@@ -11,6 +11,7 @@
             <i-lucide:video v-else-if="kind === 'videos'" />
             <i-lucide:file-text v-else-if="kind === 'docs'" />
             <i-lucide:rss v-else-if="kind === 'feeds'" />
+            <i-lucide:message-circle v-else-if="kind === 'chat'" />
             <i-lucide:notebook-pen v-else />
           </template>
         </SidebarListItem>

@@ -46,7 +46,7 @@ it('requests the newest chat page and displays it oldest first without changing 
   try {
     await flush()
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringMatching(/chatItems\(query: \$query, offset: 0, limit: 200, sortBy: NEWEST_FIRST\)/),
+      expect.stringMatching(/chatItems\(query: \$query, offset: \$offset, limit: \$limit, sortBy: NEWEST_FIRST\)/),
       { query: 'peer:local' },
       { fresh: false },
     )
@@ -155,7 +155,7 @@ it.each([true, false])('displays one server message with creation event first = 
 
 const destination = ref('peer:first')
 vi.mock('@/views/chat/hooks/chat-route', () => ({
-  useChatRouteId: () => ({ chatId: destination, channelId: ref(''), isChannel: ref(false), appDir: '/fixture' }),
+  useChatRouteId: () => ({ chatId: destination, channelId: ref(''), isChannel: ref(false), messageId: ref(''), appDir: '/fixture' }),
 }))
 vi.mock('@/views/chat/hooks/chat-data', () => ({
   useChatData: () => ({ peer: ref(null), channel: ref(null), pageTitle: 'Chat', getSenderName: () => 'Me' }),
@@ -397,6 +397,28 @@ it('edits the existing message without deleting attachments or reloading the con
     expect(fetch.mock.calls.filter(([document]) => document.includes('chatItems(query:'))).toHaveLength(1)
     expect(fetch).toHaveBeenCalledWith(expect.stringContaining('mutation updateChatItem'), { id: 'editable', content: { message: { text: saved.content.text, format: original.content.format, items: original.content.items } } }, { dedupe: false })
     expect(model.chatItems.value).toMatchObject([saved, received])
+  } finally {
+    view.unmount()
+  }
+})
+
+
+it('loads older pages in the same conversation to reach the selected search message', async () => {
+  const rows = Array.from({ length: 200 }, (_, i) => ({ id: `recent-${i}` }))
+  fetch.mockReset().mockResolvedValueOnce({ data: { chatItems: rows } })
+    .mockResolvedValueOnce({ data: { chatItems: [{ id: 'recent-199' }, { id: 'older' }] } })
+  let model!: ReturnType<typeof useChatMessages>
+  const view = renderView({ setup() {
+    model = useChatMessages(computed(() => 'peer:local'))
+    return () => h('section')
+  } })
+  try {
+    await flush()
+    await model.loadThroughMessage('older', () => true)
+    expect(fetch.mock.calls[1][1]).toEqual({ query: 'peer:local', offset: 200, limit: 200 })
+    expect(model.chatItems.value.map(item => item.id).slice(0, 3)).toEqual(['older', 'recent-199', 'recent-198'])
+    await model.loadThroughMessage('missing', () => true)
+    expect(fetch).toHaveBeenCalledTimes(2)
   } finally {
     view.unmount()
   }
