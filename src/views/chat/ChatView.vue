@@ -33,13 +33,14 @@
     </template>
   </div>
   <div v-if="notAllowChat" class="chat-notice">{{ noticeText }}</div>
-  <ChatInput v-else :key="chatId" v-model="chatText" :create-loading="sending" :attachments="activeDraft.items" :format="activeDraft.format" @send-message="handleSend" @stage-attachments="stageAttachments" @remove-attachment="removeAttachment" @toggle-format="toggleFormat" @request-capture="handleCaptureRequest" />
+  <ChatInput v-else :key="chatId" v-model="chatText" :create-loading="sending || sharingFolder" :attachments="activeDraft.items" :format="activeDraft.format" @send-message="handleSend" @stage-attachments="stageAttachments" @remove-attachment="removeAttachment" @toggle-format="toggleFormat" @request-capture="handleCaptureRequest" @share-folder="shareFolder" />
 </template>
 
 <script setup lang="ts">
 import { ref, computed, nextTick, watch, onActivated, onDeactivated, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useChatDraft } from './hooks/chat-draft'
+import { useChatFolderShare } from './hooks/chat-folder-share'
 import { formatDate } from '@/lib/format'
 import ChatInput from './ChatInput.vue'
 import ChatMessageItem from './ChatMessageItem.vue'
@@ -86,6 +87,7 @@ const plainDraft: Draft = { items: [], format: 'PLAIN' }
 const drafts = ref(new Map<string, Draft>())
 const activeDraft = computed(() => drafts.value.get(chatId.value) ?? plainDraft)
 const sending = ref(false)
+const { sharingFolder, shareFolder } = useChatFolderShare(chatId)
 function stageAttachments(items: DraftAttachment[], target = chatId.value) {
   if (!items.length) return
   const draft = drafts.value.get(target) ?? plainDraft

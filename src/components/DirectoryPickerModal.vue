@@ -5,7 +5,7 @@
     </template>
 
     <template #content>
-      <div class="picker">
+      <div class="directory-picker">
         <p class="subtle">{{ description || $t('folder_picker_hint') }}</p>
         <DirectoryBrowser
           :volumes="volumes"
@@ -28,7 +28,7 @@
 
     <template #actions>
       <v-text-button value="cancel" @click="cancel">{{ $t('cancel') }}</v-text-button>
-      <v-filled-button :disabled="loadingVolumes || listing || !!listingError || !rootPath" value="ok" @click="chooseCurrent">
+      <v-filled-button :disabled="!canSelect" value="ok" @click="chooseCurrent">
         {{ $t('select_this_folder') }}
       </v-filled-button>
     </template>
@@ -36,6 +36,8 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { directoryPathKey } from '@/lib/file-path'
 import { Modal } from '@/components/modal'
 import DirectoryBrowser from '@/components/DirectoryBrowser.vue'
 import { useDirectoryPicker, type DirectoryPickerVolume } from '@/hooks/directory-picker'
@@ -46,11 +48,13 @@ const props = withDefaults(defineProps<{
   description?: string
   initialPath?: string
   volume?: DirectoryPickerVolume
+  allowRoot?: boolean
 }>(), {
   title: '',
   description: '',
   initialPath: '',
   volume: undefined,
+  allowRoot: true,
 })
 
 const emit = defineEmits<{
@@ -61,7 +65,15 @@ const { volumes, loadingVolumes, rootPath, currentDir, listing, listingError, di
 
 const { recentDirs, remember } = useRecentSelectedDirs()
 
+const canSelect = computed(() => {
+  if (loadingVolumes.value || listing.value || listingError.value || !rootPath.value) return false
+  if (props.allowRoot) return true
+  const path = directoryPathKey(currentDir.value)
+  return path !== directoryPathKey(rootPath.value) && !volumes.value.some(volume => directoryPathKey(volume.mountPoint) === path)
+})
+
 function chooseCurrent() {
+  if (!canSelect.value) return
   const path = currentDir.value
   void remember(path)
   emit(Modal.EVENT_PROMPT, path)
@@ -70,9 +82,26 @@ function cancel() { emit(Modal.EVENT_PROMPT, undefined) }
 </script>
 
 <style scoped>
-.picker {
+.directory-picker {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+@media (min-width: 704px) {
+  :global(.v-modal-body:has(> .directory-picker)) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .directory-picker {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .directory-picker > p {
+    flex-shrink: 0;
+  }
 }
 </style>

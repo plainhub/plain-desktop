@@ -28,6 +28,9 @@
               <v-icon-button @click="sendFiles">
                 <i-material-symbols:folder-outline-rounded />
               </v-icon-button>
+              <v-icon-button v-tooltip="$t('share_folder')" :aria-label="$t('share_folder')" :disabled="createLoading" @click="$emit('share-folder')">
+                <i-lucide:folders />
+              </v-icon-button>
               <div v-if="isTauri" class="capture-split">
                 <button
                   v-tooltip="captureTooltip"
@@ -118,6 +121,7 @@ interface Emits {
   (e: 'remove-attachment', index: number): void
   (e: 'toggle-format'): void
   (e: 'request-capture'): void
+  (e: 'share-folder'): void
 }
 
 const props = defineProps<Props>()

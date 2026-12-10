@@ -22,5 +22,14 @@
     "license-blob": "https://api.github.com/repos/google/material-design-icons/git/blobs/7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
     "icons": 131,
     "license-file": "public/licenses/material-symbols.txt"
+  },
+  {
+    "package": "@iconify-json/lucide",
+    "version": "1.2.45",
+    "yarn-cache-sha512": "532e6b961a479f3c0585215024023a4e07190c02df585520268f81ceb75a9b3da1548f9fa1663f5d643dc487cea8480e55b1dae9b12387e462a2ad81eace9a86",
+    "upstream": "https://github.com/lucide-icons/lucide",
+    "license": "ISC",
+    "icons": 1,
+    "license-file": "public/licenses/lucide.txt"
   }
 ]

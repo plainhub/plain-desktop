@@ -12,14 +12,16 @@ import { click, clientTemplate, content, fire, flush, nodes, renderView } from '
 type ChatEvent = {
   [Field in 'messagesCreated' | 'messagesUpdated' | 'messagesDeleted']: (data: SubscriptionResults[Field]) => void
 }
-const { fetch, subscriptions, upload, getUploads, toast } = vi.hoisted(() => ({
+const { fetch, subscriptions, upload, getUploads, toast, prompt, graphqlContext } = vi.hoisted(() => ({
   fetch: vi.fn(),
   subscriptions: {} as Partial<ChatEvent>,
   upload: vi.fn(),
   getUploads: vi.fn(),
   toast: vi.fn(),
+  prompt: vi.fn(),
+  graphqlContext: vi.fn(() => 'fixture-device'),
 }))
-vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: fetch }))
+vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: fetch, getGraphqlContextKey: graphqlContext }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {
   onAttached: () => () => {},
   subscribe: <Field extends keyof ChatEvent>(field: Field, handle: ChatEvent[Field]) => {
@@ -160,7 +162,7 @@ vi.mock('@/views/chat/hooks/chat-data', () => ({
 }))
 vi.mock('@/views/chat/ForwardMessageModal.vue', () => ({ default: {} }))
 vi.mock('@/views/chat/components/CaptureShortcutModal.vue', () => ({ default: { render: () => null } }))
-vi.mock('@/components/modal', () => ({ openModal: vi.fn() }))
+vi.mock('@/components/modal', () => ({ openModal: vi.fn(), promptModal: prompt, Modal: { EVENT_PROMPT: 'prompt' } }))
 vi.mock('@/views/chat/ChatMessageItem.vue', () => ({ default: {
   props: ['data', 'sendingStatus'],
   emits: ['retry', 'delete'],
@@ -288,5 +290,84 @@ it('reuses uploaded files across retries and releases previews when the failed m
   } finally {
     view.unmount()
     revoke.mockRestore()
+  }
+})
+
+it.each(['send', 'picker-cancel', 'share-cancel', 'switch-chat', 'switch-device', 'reselect', 'reselect-cancel', 'reselect-switch-device'])('shares a folder from ChatInput: %s', async action => {
+  vi.stubGlobal('__IS_TAURI__', false)
+  vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-01-01T00:00:00Z'))
+  destination.value = 'peer:first'
+  graphqlContext.mockReturnValue('fixture-device')
+  const picker = Promise.withResolvers<string | undefined>()
+  const confirm = Promise.withResolvers<{ type: 'send' | 'reselect'; name: string; expiryHours: number } | undefined>()
+  const reselect = Promise.withResolvers<string | undefined>()
+  const sendAgain = Promise.withResolvers<{ type: 'send'; name: string; expiryHours: number }>()
+  prompt.mockReset().mockReturnValueOnce(picker.promise).mockReturnValueOnce(confirm.promise)
+    .mockReturnValueOnce(reselect.promise).mockReturnValueOnce(sendAgain.promise)
+  fetch.mockReset().mockImplementation(document => document.includes('mutation sendFolderShare')
+    ? { data: { sendFolderShare: [{ id: 'share-message' }] } }
+    : { data: { chatItems: [], downloads: [], keyValue: '' } })
+  const view = renderView(ChatView, {}, {
+    EmojiTextField: { props: ['modelValue'], setup(props, { slots, emit }) {
+      return () => h('section', [h('textarea', { value: props.modelValue, onInput: value => emit('update:modelValue', value) }), slots.footer?.()])
+    } },
+    VIconButton: { setup: (_, { slots }) => () => h('button', slots.default?.()) },
+    VDropdown: { render: () => null },
+    VCircularProgress: { render: () => null },
+  })
+  const sends = () => fetch.mock.calls.filter(([document]) => document.includes('mutation sendFolderShare'))
+  const textarea = () => nodes(view.root).find(node => node.tag === 'textarea')!
+  try {
+    await flush()
+    fire(textarea(), 'onInput', 'Unsent text')
+    const share = nodes(view.root).find(node => node.props['aria-label'] === 'share_folder')!
+    expect(nodes(share).map(node => node.tag)).toContain('i-lucide:folders')
+    click(share)
+    click(share)
+    expect(prompt).toHaveBeenCalledExactlyOnceWith(expect.any(Object), { allowRoot: false })
+    expect(sends()).toHaveLength(0)
+    picker.resolve(action === 'picker-cancel' ? undefined : '/media/fixture/Reports')
+    await flush()
+    expect(sends()).toHaveLength(0)
+    if (action === 'picker-cancel') {
+      expect(prompt).toHaveBeenCalledTimes(1)
+    } else {
+      expect(prompt.mock.calls[1][1]).toEqual({ path: '/media/fixture/Reports', initialName: undefined, initialExpiryHours: undefined })
+      if (action === 'switch-chat') destination.value = 'peer:second'
+      if (action === 'switch-device') graphqlContext.mockReturnValue('another-device')
+      confirm.resolve(action === 'share-cancel' ? undefined : { type: action.startsWith('reselect') ? 'reselect' : 'send', name: 'Team Reports', expiryHours: 168 })
+      await flush()
+      if (action.startsWith('reselect')) {
+        expect(sends()).toHaveLength(0)
+        expect(prompt.mock.calls[2][1]).toEqual({ allowRoot: false, initialPath: '/media/fixture/Reports' })
+        if (action === 'reselect-switch-device') graphqlContext.mockReturnValue('another-device')
+        reselect.resolve(action === 'reselect-cancel' ? undefined : '/media/fixture/Photos')
+        await flush()
+        expect(sends()).toHaveLength(0)
+        if (action === 'reselect-switch-device') {
+          expect(prompt).toHaveBeenCalledTimes(3)
+        } else {
+          expect(prompt.mock.calls[3][1]).toEqual(action === 'reselect-cancel'
+            ? { path: '/media/fixture/Reports', initialName: 'Team Reports', initialExpiryHours: 168 }
+            : { path: '/media/fixture/Photos', initialName: undefined, initialExpiryHours: 168 })
+          sendAgain.resolve({ type: 'send', name: action === 'reselect-cancel' ? 'Team Reports' : 'Photos', expiryHours: 168 })
+          await flush()
+        }
+      }
+    }
+    if (['send', 'reselect', 'reselect-cancel'].includes(action)) {
+      expect(sends()).toHaveLength(1)
+      expect(sends()[0][1]).toEqual({
+        targets: ['peer:first'], path: action === 'reselect' ? '/media/fixture/Photos' : '/media/fixture/Reports',
+        name: action === 'reselect' ? 'Photos' : 'Team Reports', expiresAt: '2026-01-08T00:00:00.000Z',
+      })
+    } else {
+      expect(sends()).toHaveLength(0)
+    }
+    if (action !== 'switch-chat') expect(textarea().props.value).toBe('Unsent text')
+  } finally {
+    view.unmount()
+    vi.mocked(Date.now).mockRestore()
+    vi.unstubAllGlobals()
   }
 })

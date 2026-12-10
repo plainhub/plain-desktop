@@ -2911,6 +2911,19 @@ export interface GqlOperations {
       content: Input_ChatContentInput
     }
   }
+  sendFolderShareGQL: {
+    result: {
+      sendFolderShare: Array<{
+        id: string
+      }>
+    }
+    variables: {
+      targets: Array<string>
+      path: string
+      name: string
+      expiresAt?: string | null
+    }
+  }
   sendSmsGQL: {
     result: {
       sendSms: {

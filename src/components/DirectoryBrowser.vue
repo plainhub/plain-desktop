@@ -271,18 +271,28 @@ function volumeCount(m: Volume): string {
 @media (min-width: 704px) {
   .browser {
     flex-direction: row;
-    align-items: stretch;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: min(480px, 58vh);
   }
 
   .browser-sidebar {
     width: 224px;
     flex-shrink: 0;
-    max-height: min(480px, 58vh);
+    max-height: none;
   }
 
   .browser-main {
     flex: 1;
     min-width: 0;
+  }
+
+  .selection {
+    flex-shrink: 0;
+  }
+
+  .list {
+    min-height: 0;
   }
 }
 </style>

@@ -35,7 +35,7 @@ beforeEach(() => {
   }
 })
 
-async function view(recentDirs: string[] = [], volume?: DirectoryPickerVolume) {
+async function view(recentDirs: string[] = [], volume?: DirectoryPickerVolume, allowRoot?: boolean) {
   let bindings!: { chooseCurrent(): void; cancel(): void; selectDirectory(path: string): void }
   const selected = vi.fn()
   const component = DirectoryPickerModal as any
@@ -43,7 +43,7 @@ async function view(recentDirs: string[] = [], volume?: DirectoryPickerVolume) {
   const app = createSSRApp({ ...component, setup(props: unknown, context: unknown) {
     bindings = component.setup(props, context)
     return bindings
-  } }, { volume, onPrompt: selected })
+  } }, { volume, allowRoot, onPrompt: selected })
   app.config.globalProperties.$t = (key: string) => key
   app.use(tooltip)
   app.component('VModal', VModal)
@@ -192,4 +192,26 @@ it('uses the supplied fixed-volume display name and filters outside recent direc
   const { html } = await view(['/media/archive/Reports', '/media/other/Outside'], { mountPoint: '/media/archive', name: 'My archive' })
   expect(html).toContain('My archive/Reports')
   expect(html).not.toContain('Outside')
+})
+
+it.each([
+  { root: '/media/archive', current: '/media/archive', child: '/media/archive/Reports' },
+  { root: '/', current: '/media/archive/', child: '/media/archive/Reports' },
+  { root: 'C:/', current: 'c:\\', child: 'C:/Reports' },
+])('blocks selecting $current for chat but still allows its child', async ({ root, current, child }) => {
+  mock.picker.rootPath.value = root
+  mock.picker.currentDir.value = current
+  const standard = await view()
+  expect(standard.html.match(/<button[^>]*value="ok"[^>]*>/)?.[0]).not.toContain('disabled')
+  standard.bindings.chooseCurrent()
+  expect(standard.selected).toHaveBeenCalledExactlyOnceWith(current)
+  mock.remember.mockClear()
+  const chat = await view([], undefined, false)
+  expect(chat.html.match(/<button[^>]*value="ok"[^>]*>/)?.[0]).toContain('disabled')
+  chat.bindings.chooseCurrent()
+  expect(chat.selected).not.toHaveBeenCalled()
+  expect(mock.remember).not.toHaveBeenCalled()
+  mock.picker.currentDir.value = child
+  chat.bindings.chooseCurrent()
+  expect(chat.selected).toHaveBeenCalledExactlyOnceWith(child)
 })
