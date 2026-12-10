@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createRenderer, nextTick, reactive, ref } from 'vue'
 
+const queue = vi.hoisted(() => ({ refetch: vi.fn(), stop: vi.fn(), subscribe: vi.fn() }))
 const fixture = vi.hoisted(() => ({ store: null as any, remote: null as any, handle: null as any, replace: vi.fn(), requiresDeveloperMode: false, path: '/', stateKey: 'main_state:test' as string | undefined }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => fixture.store }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref(null), urlTokenKey: ref(null) }) }))
@@ -8,14 +9,18 @@ vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ currentRoute: ref({ fullPath: fixture.path, path: fixture.path, query: {}, matched: [], meta: { requiresDeveloperMode: fixture.requiresDeveloperMode } }), replace: fixture.replace }) }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => false }))
 vi.mock('@/lib/api/api', () => ({ setUrlToken: vi.fn() }))
-vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: { subscribe: () => vi.fn() } }))
+vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: { subscribe: (field: string, ...args: unknown[]) => {
+  if (field !== 'audioQueueChanged') return vi.fn()
+  queue.subscribe(...args)
+  return queue.stop
+} } }))
 vi.mock('@/lib/api/query', () => ({ appGQL: '', initQuery: (options: any) => { fixture.handle = options.handle; return { refetch: vi.fn() } } }))
 vi.mock('@/lib/api/file', () => ({ tokenToKey: vi.fn() }))
 vi.mock('@/plugins/eventbus', () => ({ default: { on: vi.fn(), off: vi.fn() } }))
 vi.mock('@/hooks/sidebar', () => ({ useRightSidebarResize: () => ({ resizeWidth: 0 }) }))
 vi.mock('@/lib/device/current', () => ({ getMainStateKey: () => fixture.stateKey }))
 vi.mock('@/lib/upload/batch-progress', () => ({ hasActiveUploadBatches: () => false }))
-vi.mock('@/hooks/audio-playlist-store', () => ({ useAudioPlaylistStore: () => ({ refetch: vi.fn() }) }))
+vi.mock('@/hooks/audio-playlist-store', () => ({ useAudioPlaylistStore: () => ({ refetch: queue.refetch }) }))
 vi.mock('@/components/modal', () => ({ openModal: vi.fn() }))
 vi.mock('@/views/chat/PairingRequestModal.vue', () => ({ default: {} }))
 vi.mock('@/lib/media/library-updates', () => ({ subscribeMediaLibraryUpdates: () => vi.fn() }))
@@ -23,6 +28,27 @@ vi.mock('@/hooks/remote-prefs', () => ({ useRemotePrefs: () => fixture.remote })
 import { useMainView } from '@/hooks/main-view'
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); fixture.requiresDeveloperMode = false; fixture.path = '/'; fixture.replace.mockClear(); fixture.stateKey = 'main_state:test' })
+
+it('refreshes the shared queue on attachment, push and reconnect and releases it on unmount', () => {
+  fixture.stateKey = undefined
+  vi.stubGlobal('window', new EventTarget())
+  fixture.store = { $state: reactive({}) }
+  fixture.remote = ref(false)
+  const renderer = createRenderer<any, any>({ insert: vi.fn(), remove: vi.fn(), createElement: () => ({}), createText: () => ({}), createComment: () => ({}), setText: vi.fn(), setElementText: vi.fn(), parentNode: () => null, nextSibling: () => null, patchProp: vi.fn() })
+  const app = renderer.createApp({ setup() { useMainView(); return () => null } })
+  app.mount({})
+  try {
+    const [changed, , attached] = queue.subscribe.mock.calls.at(-1)!
+    expect(queue.refetch).not.toHaveBeenCalled()
+    attached()
+    changed(true)
+    attached()
+    expect(queue.refetch).toHaveBeenCalledTimes(3)
+  } finally {
+    app.unmount()
+  }
+  expect(queue.stop).toHaveBeenCalledTimes(1)
+})
 
 it.each([false, true])('saves the latest view and sort synchronously on pagehide with remote prefs %s', async remote => {
   vi.useFakeTimers()

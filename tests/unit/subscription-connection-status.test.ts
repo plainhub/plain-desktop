@@ -35,10 +35,10 @@ it('refreshes the view once when Core restores subscriptions on the same handle'
   })
   const refresh = vi.fn()
   client.onAttached(refresh)
-  client.subscribe('contentChanged', vi.fn())
+  client.subscribe('peersChanged', vi.fn())
   client.subscribe('mediaUpdated', vi.fn())
   client.setOperations([
-    { field: 'contentChanged', document: 'subscription { contentChanged }' },
+    { field: 'peersChanged', document: 'subscription { peersChanged }' },
     { field: 'mediaUpdated', document: 'subscription { mediaUpdated { types } }' },
   ])
   client.start()

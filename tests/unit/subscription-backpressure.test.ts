@@ -10,12 +10,12 @@ afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks() })
 it('does not reattach existing consumers when another operation starts on the same connection', () => {
   const client = new SubscriptionClient()
   client.setOperations([
-    { field: 'contentChanged', document: 'subscription { contentChanged }', access: [] },
+    { field: 'peersChanged', document: 'subscription { peersChanged }', access: [] },
     { field: 'mediaUpdated', document: 'subscription { mediaUpdated { types } }', access: [] },
   ])
   const attached = vi.fn()
   client.onAttached(attached)
-  client.subscribe('contentChanged', vi.fn())
+  client.subscribe('peersChanged', vi.fn())
   client.start()
   mock.callbacks.opened()
   const first = mock.send.mock.calls.at(-1)![0]
@@ -31,11 +31,11 @@ it('resynchronizes only the lagged operation and preserves the socket and other 
   vi.spyOn(console, 'error').mockImplementation(() => {})
   const client = new SubscriptionClient()
   client.setOperations([
-    { field: 'contentChanged', document: 'subscription { contentChanged }', access: [] },
+    { field: 'peersChanged', document: 'subscription { peersChanged }', access: [] },
     { field: 'mediaUpdated', document: 'subscription { mediaUpdated { types } }', access: [] },
   ])
   const content = vi.fn(), media = vi.fn(), attached = vi.fn(), status = vi.fn()
-  client.subscribe('contentChanged', content)
+  client.subscribe('peersChanged', content)
   const stopMedia = client.subscribe('mediaUpdated', media)
   client.onAttached(attached)
   client.onConnectionChange(status)
@@ -52,7 +52,7 @@ it('resynchronizes only the lagged operation and preserves the socket and other 
   expect(replacement.payload.query).toBe(second.payload.query)
   mock.callbacks.message({ id: second.id, type: 'next', payload: { data: { mediaUpdated: { types: ['AUDIO'] } } } })
   expect(media).not.toHaveBeenCalled()
-  mock.callbacks.message({ id: first.id, type: 'next', payload: { data: { contentChanged: true } } })
+  mock.callbacks.message({ id: first.id, type: 'next', payload: { data: { peersChanged: true } } })
   expect(content).toHaveBeenCalledWith(true)
   mock.callbacks.message({ id: replacement.id, type: 'next', payload: { extensions: { subscriptionReady: true } } })
   expect(attached).toHaveBeenCalledTimes(2)

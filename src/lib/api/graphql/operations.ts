@@ -663,6 +663,12 @@ export interface GqlOperations {
       query: string
     }
   }
+  audioQueueChangedSubscription: {
+    result: {
+      audioQueueChanged: boolean
+    }
+    variables: undefined
+  }
   audioQueueGQL: {
     result: {
       items: Array<Fragment_AudioItemFragment>
@@ -942,12 +948,6 @@ export interface GqlOperations {
         name: string
         type: string
       }>
-    }
-    variables: undefined
-  }
-  contentChangedSubscription: {
-    result: {
-      contentChanged: boolean
     }
     variables: undefined
   }

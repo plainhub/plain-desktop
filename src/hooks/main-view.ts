@@ -96,6 +96,7 @@ export function useMainView() {
   const currentPath = ref(router.currentRoute.value.fullPath)
   watch(() => router.currentRoute.value.fullPath, (v: string) => { currentPath.value = v })
 
+  let stopQueueUpdates: (() => void) | undefined
   let stopLibraryUpdates: (() => void) | undefined
   const refetchAppHandler = () => refetchApp(undefined, true)
   const mediaItemsActionedHandler = (event: IMediaItemsActionedEvent) => {
@@ -113,6 +114,7 @@ export function useMainView() {
   let stopPreferencesUpdated: (() => void) | undefined
 
   onMounted(() => {
+    stopQueueUpdates = graphqlSubscriptions.subscribe('audioQueueChanged', audioPlaylist.refetch, undefined, audioPlaylist.refetch)
     stopLibraryUpdates = subscribeMediaLibraryUpdates(DataType.AUDIO, () => { void audioPlaylist.refetch() })
     emitter.on('refetch_app', refetchAppHandler)
     stopPermissionsUpdated = graphqlSubscriptions.subscribe('accessUpdated', refetchAppHandler)
@@ -123,6 +125,7 @@ export function useMainView() {
   })
 
   onUnmounted(() => {
+    stopQueueUpdates?.()
     stopLibraryUpdates?.()
     emitter.off('refetch_app', refetchAppHandler)
     stopPermissionsUpdated?.()

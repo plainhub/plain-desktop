@@ -40,7 +40,6 @@ export interface SubscriptionResults {
   imageModelsUpdated: IImageSearchStatus & { version: number }
   deviceNameUpdated: string
   accessUpdated: boolean
-  contentChanged: boolean
   fileTasksChanged: GqlResultType<'fileTasksChangedSubscription'>['fileTasksChanged']
   volumeChanged: Volume[]
   screenMirrorState: { running: boolean }
@@ -54,6 +53,7 @@ export interface SubscriptionResults {
   messagesUpdated: ChatSubscriptionItem[]
   messagesDeleted: string
   actionFinished: GqlResultType<'actionFinishedSubscription'>['actionFinished']
+  audioQueueChanged: boolean
   mediaUpdated: GqlResultType<'mediaUpdatedSubscription'>['mediaUpdated']
   fileIndexScanProgressUpdated: IFileIndexScanProgress
   bookmarksUpdated: Bookmark[]
