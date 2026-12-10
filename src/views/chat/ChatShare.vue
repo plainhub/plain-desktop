@@ -17,6 +17,9 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getApiBaseUrl } from '@/lib/api/api'
+import { readLocalAddresses } from '@/lib/api/local-server'
+import { isLocalMode } from '@/lib/device/local-mode'
+import toast from '@/components/toaster'
 import { openUrl } from '@/lib/browser'
 import { httpsPageUrl } from '@/lib/http-security'
 import { useTempStore } from '@/stores/temp'
@@ -68,13 +71,24 @@ const subtitle = computed(() => {
   return parts.join(' · ')
 })
 
-function open() {
+async function open() {
   const { shareId, urlToken, peerInfo } = share.value
   if (!shareId || !urlToken || !peerInfo) return
   const path = `/s/${shareId}#${urlToken}`
   const { clientId, httpsPort } = tempStore.app
   if (peerInfo.id === clientId) {
-    const url = httpsPageUrl(getApiBaseUrl() + path, httpsPort)
+    let origin: string
+    if (isLocalMode()) {
+      const [address] = await readLocalAddresses().catch(() => [])
+      if (!address) {
+        toast(t('remote_access_addresses_unavailable'), 'error')
+        return
+      }
+      origin = `https://${address}`
+    } else {
+      origin = getApiBaseUrl()
+    }
+    const url = httpsPageUrl(origin + path, httpsPort)
     if (url) openUrl(url)
     return
   }
