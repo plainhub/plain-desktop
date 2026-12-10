@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import type { IFile } from '@/lib/file'
 import toast from '@/components/toaster'
+import { waitForFileTask } from '@/lib/api/file-tasks'
 
 export const FILE_TRASH_COLLAPSE_MS = 220
 
@@ -24,14 +25,19 @@ export function useFilesTrash(opts: UseFilesTrashOptions) {
     const ids = files.map((f) => f.id)
     trashingIds.value = [...trashingIds.value, ...ids]
     let result: any
+    let done = false
     try {
       result = await opts.mutate({ paths: files.map((it) => it.path) })
+      const receipt = result?.data?.trashFiles
+      if (receipt) {
+        const task = await waitForFileTask(receipt)
+        done = task.status === 'DONE' && task.completedPaths.length === files.length
+      }
     } catch {
-      result = undefined
     } finally {
       if (options?.bulk) bulkTrashing.value = false
     }
-    if (result?.data?.trashFiles?.status === 'DONE' && result.data.trashFiles.completedPaths.length === files.length) {
+    if (done) {
       collapsingIds.value = [...collapsingIds.value, ...ids]
       trashingIds.value = trashingIds.value.filter((id) => !ids.includes(id))
       setTimeout(() => {

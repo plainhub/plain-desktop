@@ -41,6 +41,7 @@ export interface SubscriptionResults {
   deviceNameUpdated: string
   accessUpdated: boolean
   contentChanged: boolean
+  fileTasksChanged: GqlResultType<'fileTasksChangedSubscription'>['fileTasksChanged']
   volumeChanged: Volume[]
   screenMirrorState: { running: boolean }
   screenMirrorVideoCodec: { annexB: string } | null

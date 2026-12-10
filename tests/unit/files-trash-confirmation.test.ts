@@ -22,7 +22,8 @@ const state = vi.hoisted(() => ({
   error: '',
   list: vi.fn(),
   mediaUpdated: (_change: { types: string[] }) => {},
-  refresh: () => {},
+  tasks: (_rows: unknown[]) => {},
+  attached: () => {},
   accessUpdated: () => {},
 }))
 
@@ -39,13 +40,16 @@ vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: async (operation: string, par
   return { data: { trashedFiles: state.rows } }
 } }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {
-  subscribe: (event: string, refresh: (change?: { types: string[] }) => void) => {
-    if (event === 'contentChanged') state.refresh = refresh
+  subscribe: (event: string, refresh: (change?: unknown) => void, _end?: () => void, ready?: () => void) => {
+    if (event === 'fileTasksChanged') {
+      state.attached = ready!
+      state.tasks = refresh as typeof state.tasks
+      state.tasks([])
+    }
     if (event === 'accessUpdated') state.accessUpdated = refresh
     if (event === 'mediaUpdated') state.mediaUpdated = refresh
     return () => {}
   },
-  onAttached: () => () => {},
 } }))
 vi.mock('@/hooks/show-action-error', () => ({ showActionError: vi.fn() }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
@@ -120,14 +124,27 @@ it('ignores media index updates but refreshes after trash content changes', asyn
     expect(state.list).toHaveBeenCalledExactlyOnceWith({ offset: 0, limit: 200 })
 
     state.mediaUpdated({ types: ['VIDEO', 'IMAGE'] })
-    state.mediaUpdated({ types: ['VIDEO', 'IMAGE'] })
+    state.tasks([{ id: 'copy', type: 'COPY', status: 'DONE' }])
+    state.tasks([{ id: 'other', type: 'RESTORE', status: 'RUNNING' }])
+    state.tasks([{ id: 'failed', type: 'TRASH', status: 'ERROR', completedPaths: [] }])
     await flush()
     expect(state.list).toHaveBeenCalledTimes(1)
 
     state.rows = [state.rows[1]!]
-    state.refresh()
+    state.tasks([{ id: 'other', type: 'RESTORE', status: 'DONE', completedPaths: ['/trash/a'] }])
+    await flush()
+    state.tasks([{ id: 'other', type: 'RESTORE', status: 'DONE', completedPaths: ['/trash/a'] }])
     await flush()
     expect(state.list).toHaveBeenCalledTimes(2)
+    const partial = [{ id: 'partial', type: 'DELETE', status: 'ERROR', completedPaths: ['/trash/b'] }]
+    state.tasks(partial)
+    state.tasks(partial)
+    await flush()
+    expect(state.list).toHaveBeenCalledTimes(3)
+    state.attached()
+    state.tasks(partial)
+    await flush()
+    expect(state.list).toHaveBeenCalledTimes(4)
     expect(content(view.root)).not.toContain('a.txt')
     expect(content(view.root)).toContain('b.txt')
   } finally { view.unmount() }
@@ -241,7 +258,7 @@ it('requires a new permanent-delete confirmation if selected Trash paths disappe
     const staleConfirm = original.props.onConfirm
 
     state.rows = [state.rows[1]]
-    state.refresh()
+    state.tasks([{ id: 'other', type: 'RESTORE', status: 'DONE', completedPaths: ['/trash/a'] }])
     await flush()
     expect(element('data-popup', true).props['model-value']).toBe(false)
     await staleConfirm()

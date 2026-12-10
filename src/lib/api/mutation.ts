@@ -244,13 +244,13 @@ export const copyFileToDirectoryGQL = `
 
 export const copyFilesGQL = `
   mutation copyFiles($src: [String!]!, $dst: String!) {
-    copyFiles(src: $src, dst: $dst) { status error completedPaths }
+    copyFiles(src: $src, dst: $dst) { id status error completedPaths }
   }
 `
 
 export const moveFilesGQL = `
   mutation moveFiles($src: [String!]!, $dst: String!) {
-    moveFiles(src: $src, dst: $dst) { status error completedPaths }
+    moveFiles(src: $src, dst: $dst) { id status error completedPaths }
   }
 `
 
@@ -816,13 +816,13 @@ export const deleteBookmarkGroupGQL = `
 
 export const trashFilesGQL = `
   mutation trashFiles($paths: [String!]!) {
-    trashFiles(paths: $paths) { status error completedPaths }
+    trashFiles(paths: $paths) { id status error completedPaths }
   }
 `
 
 export const restoreFilesGQL = `
   mutation restoreFiles($paths: [String!]!) {
-    restoreFiles(paths: $paths) { status error completedPaths }
+    restoreFiles(paths: $paths) { id status error completedPaths }
   }
 `
 
@@ -834,7 +834,7 @@ export const deleteFileTasksGQL = `
 
 export const deleteFilesGQL = `
   mutation deleteFiles($paths: [String!]!) {
-    deleteFiles(paths: $paths) { status error completedPaths }
+    deleteFiles(paths: $paths) { id status error completedPaths }
   }
 `
 

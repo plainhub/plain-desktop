@@ -37,6 +37,7 @@ import { GqlError } from '@/lib/api/gql-error'
 import { gqlFetch } from '@/lib/api/gql-client'
 import { trashedFilesGQL } from '@/lib/api/query'
 import { restoreFilesGQL, deleteFilesGQL } from '@/lib/api/mutation'
+import { waitForFileTask } from '@/lib/api/file-tasks'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { useListConfirmation } from '@/hooks/list'
 import { useListError } from '@/hooks/list-error'
@@ -116,8 +117,11 @@ async function apply(paths: string[], purge: boolean) {
   try {
     const response = await gqlFetch(purge ? deleteFilesGQL : restoreFilesGQL, { paths }, { dedupe: false })
     if (response.errors?.length) throw GqlError.fromGraphql(response.errors[0])
-    const task = purge ? response.data?.deleteFiles : response.data?.restoreFiles
-    if (task?.status === 'ERROR') throw new Error(task.error)
+    const receipt = purge ? response.data?.deleteFiles : response.data?.restoreFiles
+    if (receipt) {
+      const task = await waitForFileTask(receipt)
+      if (task.status === 'ERROR') throw new Error(task.error)
+    }
   } catch (error) { showActionError(error) }
   finally {
     for (const path of paths) busyPaths.delete(path)
@@ -125,12 +129,21 @@ async function apply(paths: string[], purge: boolean) {
 }
 
 onActivated(() => {
+  let previous: Set<string> | undefined
   release = [
-    graphqlSubscriptions.subscribe('contentChanged', refresh),
+    graphqlSubscriptions.subscribe('fileTasksChanged', tasks => {
+      const finished = new Set(tasks.filter(task =>
+        (task.type === 'TRASH' || task.type === 'RESTORE' || task.type === 'DELETE') &&
+        (task.status === 'DONE' || (task.status === 'ERROR' && task.completedPaths.length > 0)),
+      ).map(task => task.id))
+      const last = previous
+      const changed = !last || [...finished].some(id => !last.has(id))
+      previous = finished
+      if (changed) void refresh()
+    }, undefined, () => { previous = undefined }),
     graphqlSubscriptions.subscribe('accessUpdated', refresh),
-    graphqlSubscriptions.onAttached(refresh),
   ]
-  void refresh()
+  if (!app.value.access.includes('FILES')) void refresh()
 })
 onDeactivated(() => {
   version++

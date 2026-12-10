@@ -13,7 +13,13 @@ export const clipboardHistoryChanged: SubscriptionOperation = {
   field: 'clipboardHistoryChanged', document: 'subscription { clipboardHistoryChanged }',
   access: ['CLIPBOARD'], capability: Capability.CLIPBOARD,
 }
+export const fileTasksChanged: SubscriptionOperation = {
+  field: 'fileTasksChanged',
+  document: 'subscription { fileTasksChanged { id type status error completedPaths } }',
+  access: ['FILES'],
+}
 export const subscriptionOperations: readonly SubscriptionOperation[] = [
+  fileTasksChanged,
   { field: 'httpServerChanged', document: 'subscription { httpServerChanged { state { revision restarting httpPort httpsPort error } addresses onlineClients remoteAccess mdnsHostname } }', access: [], capability: Capability.HTTP_SERVER },
   {field: 'pairingRequested', document: 'subscription { pairingRequested { fromId fromName fromIp deviceType verificationCode identityChanged } }', access: []},
   {field: 'pairingStarted', document: 'subscription { pairingStarted { deviceId deviceName error verificationCode } }', access: []},

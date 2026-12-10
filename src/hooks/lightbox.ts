@@ -22,6 +22,7 @@ import { download, getFileName } from '@/lib/api/file'
 import { useDeleteMediaItem } from '@/hooks/media'
 import { DataType } from '@/lib/data'
 import { deleteFilesGQL, initMutation } from '@/lib/api/mutation'
+import { waitForFileTask } from '@/lib/api/file-tasks'
 import EditValueModal from '@/components/EditValueModal.vue'
 
 export function useLightboxState(isPhone: boolean) {
@@ -583,9 +584,16 @@ export function useLightboxFileActions(
     if (type === DataType.VIDEO || type === DataType.IMAGE) {
       return deleteItem(type, item)
     }
-    const result = await deleteFiles({ paths: [path] })
-    if (result?.data.deleteFiles.status === 'ERROR') showActionError(new Error(result.data.deleteFiles.error))
-    if (!result?.data?.deleteFiles?.completedPaths.includes(path)) return false
+    const receipt = (await deleteFiles({ paths: [path] }))?.data.deleteFiles
+    if (!receipt) return false
+    try {
+      const task = await waitForFileTask(receipt)
+      if (task.status === 'ERROR') showActionError(new Error(task.error))
+      if (!task.completedPaths.includes(path)) return false
+    } catch (error) {
+      showActionError(error)
+      return false
+    }
     emitter.emit('file_deleted', { item })
     return true
   }

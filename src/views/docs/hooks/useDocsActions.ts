@@ -7,6 +7,7 @@ import { useFileOpen } from '@/hooks/file-open'
 import { openModal } from '@/components/modal'
 import EditValueModal from '@/components/EditValueModal.vue'
 import { initMutation, copyFileToDirectoryGQL, deleteFilesGQL } from '@/lib/api/mutation'
+import { waitForFileTask } from '@/lib/api/file-tasks'
 import { useDownload, useRename } from '@/hooks/files'
 import { getFileUrlByPath, getFileName } from '@/lib/api/file'
 import { getTextFileId } from '@/lib/api/text-file'
@@ -41,9 +42,16 @@ export function useDocsActions(
   onDeleteError(refreshItems)
 
   async function deleteItem(item: IDoc): Promise<boolean> {
-    const task = (await deleteFiles({ paths: [item.path] }))?.data.deleteFiles
-    if (task?.status === 'ERROR') showActionError(new Error(task.error))
-    if (!task?.completedPaths.includes(item.path)) return false
+    const receipt = (await deleteFiles({ paths: [item.path] }))?.data.deleteFiles
+    if (!receipt) return false
+    try {
+      const task = await waitForFileTask(receipt)
+      if (task.status === 'ERROR') showActionError(new Error(task.error))
+      if (!task.completedPaths.includes(item.path)) return false
+    } catch (error) {
+      showActionError(error)
+      return false
+    }
     arrayRemove(items.value, (it) => it.id === item.id)
     return true
   }

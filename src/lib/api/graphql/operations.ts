@@ -954,6 +954,7 @@ export interface GqlOperations {
   copyFilesGQL: {
     result: {
       copyFiles: {
+        id: string
         status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
         error: string
         completedPaths: Array<string>
@@ -1282,6 +1283,7 @@ export interface GqlOperations {
   deleteFilesGQL: {
     result: {
       deleteFiles: {
+        id: string
         status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
         error: string
         completedPaths: Array<string>
@@ -1766,6 +1768,18 @@ export interface GqlOperations {
       sortBy: 'UPDATED_AT_ASC' | 'UPDATED_AT_DESC' | 'SIZE_ASC' | 'SIZE_DESC' | 'NAME_ASC' | 'NAME_DESC'
     }
   }
+  fileTasksChangedSubscription: {
+    result: {
+      fileTasksChanged: Array<{
+        id: string
+        type: 'COPY' | 'MOVE' | 'TRASH' | 'DELETE' | 'RESTORE' | 'CREATE_ZIP' | 'EXTRACT_ZIP'
+        status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
+        error: string
+        completedPaths: Array<string>
+      }>
+    }
+    variables: undefined
+  }
   fileTasksGQL: {
     result: {
       fileTasks: Array<{
@@ -2230,6 +2244,7 @@ export interface GqlOperations {
   moveFilesGQL: {
     result: {
       moveFiles: {
+        id: string
         status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
         error: string
         completedPaths: Array<string>
@@ -2791,6 +2806,7 @@ export interface GqlOperations {
   restoreFilesGQL: {
     result: {
       restoreFiles: {
+        id: string
         status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
         error: string
         completedPaths: Array<string>
@@ -3305,6 +3321,7 @@ export interface GqlOperations {
   trashFilesGQL: {
     result: {
       trashFiles: {
+        id: string
         status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
         error: string
         completedPaths: Array<string>

@@ -10,6 +10,7 @@ import { isLocalMode } from '@/lib/device/local-mode'
 import type { NativeTarget } from '@/lib/api/native-client'
 import { computed, onUnmounted, ref, shallowRef, type Ref } from 'vue'
 import { copyFilesGQL, moveFilesGQL, createDirGQL, initMutation, renameFileGQL } from '@/lib/api/mutation'
+import { waitForFileTask } from '@/lib/api/file-tasks'
 import { canView, enrichFile, isAudio, isImage, isVideo, type IFile } from '@/lib/file'
 import { initQuery, favoriteFoldersGQL } from '@/lib/api/query'
 import { useI18n } from 'vue-i18n'
@@ -194,7 +195,7 @@ export function useFileLightbox(items: Ref<IFile[]>, readOnly = false) {
 export const useCopyPaste = (items: Ref<IFile[]>, isCut: Ref<boolean>, selectedFiles: Ref<IFile[]>, refetchFiles: () => void) => {
   const copyTask = initMutation({ document: copyFilesGQL }, showActionError)
   const moveTask = initMutation({ document: moveFilesGQL }, showActionError)
-  const loading = computed(() => copyTask.loading.value || moveTask.loading.value)
+  const loading = ref(false)
   const { t } = useI18n()
 
   return {
@@ -212,19 +213,27 @@ export const useCopyPaste = (items: Ref<IFile[]>, isCut: Ref<boolean>, selectedF
     },
     async paste(dir: string) {
       const selection = selectedFiles.value
-      if (!selection.length) return
+      if (!selection.length || loading.value) return
       const variables = { src: selection.map(file => file.path), dst: dir }
-      const task = isCut.value
-        ? (await moveTask.mutate(variables))?.data.moveFiles
-        : (await copyTask.mutate(variables))?.data.copyFiles
-      if (task) {
-        if (task.status === 'ERROR') toast(t(task.error))
-        if (selectedFiles.value === selection) {
-          const completed = new Set(task.completedPaths)
-          selectedFiles.value = selection.filter(file => !completed.has(file.path))
+      loading.value = true
+      try {
+        const receipt = isCut.value
+          ? (await moveTask.mutate(variables))?.data.moveFiles
+          : (await copyTask.mutate(variables))?.data.copyFiles
+        if (receipt) {
+          const task = await waitForFileTask(receipt)
+          if (task.status === 'ERROR') toast(t(task.error))
+          if (selectedFiles.value === selection) {
+            const completed = new Set(task.completedPaths)
+            selectedFiles.value = selection.filter(file => !completed.has(file.path))
+          }
         }
+      } catch (error) {
+        showActionError(error)
+      } finally {
+        loading.value = false
+        refetchFiles()
       }
-      refetchFiles()
     },
   }
 }

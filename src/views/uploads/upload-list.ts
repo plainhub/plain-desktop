@@ -3,9 +3,9 @@ import { computed, ref, watch } from 'vue'
 import { deleteFileTasksGQL } from '@/lib/api/mutation'
 import { showActionError } from '@/hooks/show-action-error'
 import { isFinishedFileTask } from './file-task-presentation'
-import { fileTasksGQL } from '@/lib/api/query'
-import { gqlFetchOp } from '@/lib/api/gql-client'
-import type { GqlResultType } from '@/lib/api/graphql/operations'
+import { getGraphqlContextKey, gqlFetchOp } from '@/lib/api/gql-client'
+import { GqlError } from '@/lib/api/gql-error'
+import type { FileTask } from '@/lib/api/file-tasks'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { useMainStore } from '@/stores/main'
 import { useI18n } from 'vue-i18n'
@@ -27,37 +27,21 @@ export function useUploadList() {
     if (listItemsRef.value) listItemsRef.value.scrollTop = 0
   }
 
-  type FileTask = GqlResultType<'fileTasksGQL'>['fileTasks'][number]
   const fileTasks = ref<FileTask[]>([])
-  let version = 0
-  watch(() => store.quick, (quick, _, onCleanup) => {
+  watch([() => store.quick, getGraphqlContextKey], ([quick], _, onCleanup) => {
     if (quick !== 'upload') return
-    let active = true
-    const refresh = async () => {
-      const current = ++version
-      try {
-        const result = await gqlFetchOp('fileTasksGQL', fileTasksGQL, { query: '', offset: 0, limit: 100 })
-        if (active && current === version) fileTasks.value = result.data?.fileTasks ?? []
-      } catch {
-        if (active && current === version) fileTasks.value = []
-      }
-    }
-    const unsubscribe = graphqlSubscriptions.subscribe('contentChanged', refresh)
-    onCleanup(() => { active = false; unsubscribe(); fileTasks.value = [] })
-    void refresh()
+    const unsubscribe = graphqlSubscriptions.subscribe('fileTasksChanged', tasks => { fileTasks.value = tasks.slice(0, 100) })
+    onCleanup(() => { unsubscribe(); fileTasks.value = [] })
   }, { immediate: true })
 
-  async function removeFileTasks(query: string, matches: (task: FileTask) => boolean) {
+  async function removeFileTasks(query: string) {
     const result = await gqlFetchOp('deleteFileTasksGQL', deleteFileTasksGQL, { query })
-    if (result.data?.deleteFileTasks && fileTasks.value.some(matches)) {
-      version++
-      fileTasks.value = fileTasks.value.filter(task => !matches(task))
-    }
+    if (result.errors?.length) throw GqlError.fromGraphql(result.errors[0])
   }
 
   async function removeFileTask(id: string) {
     try {
-      await removeFileTasks(`ids:${id}`, task => task.id === id)
+      await removeFileTasks(`ids:${id}`)
     } catch (error) {
       showActionError(error)
     }
@@ -77,7 +61,7 @@ export function useUploadList() {
     clearingCompleted.value = true
     try {
       if (fileTasks.value.some(successfulFileTask)) {
-        await removeFileTasks('status:DONE', successfulFileTask)
+        await removeFileTasks('status:DONE')
       }
       uploads.forEach(removeUploadHistory)
     } catch (error) {

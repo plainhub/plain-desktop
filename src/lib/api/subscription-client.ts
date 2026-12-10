@@ -13,6 +13,7 @@ interface Message {
 interface SubscriptionConsumer {
   next: (data: unknown) => void | Promise<unknown>
   onEnd?: () => void
+  onReady?: () => void
 }
 
 export class SubscriptionClient {
@@ -28,6 +29,7 @@ export class SubscriptionClient {
   private retry: ReturnType<typeof setTimeout> | undefined
   private failures = 0
   private generation = 0
+  private fileTasks?: SubscriptionResults['fileTasksChanged']
   private consumers = new Map<SubscriptionField, Set<SubscriptionConsumer>>()
   private available: readonly SubscriptionOperation[] = []
   private attachments = new Set<() => void>()
@@ -36,12 +38,13 @@ export class SubscriptionClient {
     this.connectionListeners.add(listener)
     return () => { this.connectionListeners.delete(listener) }
   }
-  subscribe<K extends SubscriptionField>(field: K, next: (data: SubscriptionResults[K]) => void | Promise<unknown>, onEnd?: () => void): () => void {
+  subscribe<K extends SubscriptionField>(field: K, next: (data: SubscriptionResults[K]) => void | Promise<unknown>, onEnd?: () => void, onReady?: () => void): () => void {
     const consumers = this.consumers.get(field) ?? new Set<SubscriptionConsumer>()
     this.consumers.set(field, consumers)
-    const consume = { next: (data: unknown) => next(data as SubscriptionResults[K]), onEnd }
+    const consume = { next: (data: unknown) => next(data as SubscriptionResults[K]), onEnd, onReady }
     consumers.add(consume)
     this.updateOperations()
+    if (field === 'fileTasksChanged' && this.fileTasks) consume.next(this.fileTasks)
     return () => {
       if (!consumers.delete(consume)) return
       if (!consumers.size) this.consumers.delete(field)
@@ -65,6 +68,7 @@ export class SubscriptionClient {
     }
   }
   private deliver(operation: SubscriptionOperation, data: unknown) {
+    if (operation.field === 'fileTasksChanged') this.fileTasks = data as SubscriptionResults['fileTasksChanged']
     const consumers = this.consumers.get(operation.field)
     if (!consumers) return
     for (const consumer of [...consumers]) {
@@ -84,6 +88,7 @@ export class SubscriptionClient {
     const desired = new Map<string, SubscriptionOperation>(this.available.filter(operation => this.consumers.has(operation.field)).map(operation => [operation.field, operation]))
     for (const id of this.operations.keys()) {
       if (!desired.has(id)) {
+        if (id === 'fileTasksChanged') this.fileTasks = undefined
         for (const [operationId, field] of this.ids) {
           if (field !== id) continue
           if (this.acknowledged) this.connection?.send({ id: operationId, type: 'complete' })
@@ -130,6 +135,8 @@ export class SubscriptionClient {
     if (message.type === 'next') {
       if (!message.payload || Array.isArray(message.payload)) throw new Error('Invalid subscription result')
       if (message.payload.extensions?.subscriptionReady) {
+        if (operation.field === 'fileTasksChanged') this.fileTasks = undefined
+        for (const consumer of this.consumers.get(operation.field) ?? []) consumer.onReady?.()
         // Core can reattach the active operations without replacing the native handle.
         if (!this.attaching && !this.pending.size) {
           this.attaching = true
@@ -141,6 +148,7 @@ export class SubscriptionClient {
       if (message.payload.data && Object.hasOwn(message.payload.data, operation.field)) this.deliver(operation, message.payload.data[operation.field])
       return
     }
+    if (operation.field === 'fileTasksChanged') this.fileTasks = undefined
     if (message.type === 'error') {
       if (!Array.isArray(message.payload)) throw new Error('Invalid subscription error')
       console.error('GraphQL subscription failed', operation.field, message.payload)
@@ -168,6 +176,7 @@ export class SubscriptionClient {
     this.generation++
     this.connection?.close()
     this.acknowledged = false
+    this.fileTasks = undefined
     for (const listener of this.connectionListeners) listener(false)
     this.connection = undefined
     this.pending.clear()
@@ -182,6 +191,7 @@ export class SubscriptionClient {
     clearTimeout(this.retry)
     this.retry = undefined
     this.acknowledged = false
+    this.fileTasks = undefined
     this.connection?.close()
     this.connection = undefined
     this.pending.clear()
