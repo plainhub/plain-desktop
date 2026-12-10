@@ -11,7 +11,7 @@
   </Teleport>
   <left-sidebar>
     <template #body>
-      <ul class="nav">
+      <ul class="nav local-chat-nav">
         <SidebarLocalListItem
           :active="currentChatId === 'peer:local'" :title="$t('page_title.local_chat')"
           :subtitle="getLatestChatPreview('peer:local')" :time="getLatestChatCreatedAt('peer:local')"
@@ -32,7 +32,7 @@
             @click="openChat(getChannelChatRouteId(channel.id))"
             @info="openInfo(`channel:${channel.id}`)" />
         </ul>
-        <ul v-if="allPeers.length > 0" class="nav">
+        <ul v-if="allPeers.length > 0" class="nav peer-nav">
           <SidebarPeerListItem
             v-for="peer in allPeers" :key="peer.id" :peer="peer" :active="isPeerActive(peer.id)"
             :online="!!peer.online" :subtitle="getLatestChatPreview(`peer:${peer.id}`) || peer.ip"
@@ -147,6 +147,10 @@ onDeactivated(() => { isActive.value = false })
 </script>
 
 <style lang="scss" scoped>
+.local-chat-nav + .peer-nav {
+  margin-block-start: 8px;
+}
+
 .sidebar-loading {
   display: flex;
   justify-content: center;
