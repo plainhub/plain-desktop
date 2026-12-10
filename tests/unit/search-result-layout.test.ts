@@ -6,7 +6,7 @@ import DocListItem from '@/views/docs/DocListItem.vue'
 import Sidebar2ListItem from '@/components/Sidebar2ListItem.vue'
 import GlobalSearchView from '@/views/search/GlobalSearchView.vue'
 import { globalSearchKey, type GlobalSearch } from '@/hooks/global-search'
-import { clientTemplate, nodes, renderView } from '../helpers/vue-node-renderer'
+import { clientTemplate, content, nodes, renderView } from '../helpers/vue-node-renderer'
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ resolve: ({ path }: { path: string }) => ({ href: path }) }) }))
 vi.mock('@/hooks/open-media', () => ({ useOpenMedia: () => ({ open: vi.fn() }) }))
@@ -18,8 +18,9 @@ vi.mock('@/components/media/MediaGridItem.vue', () => ({ default: defineComponen
 vi.mock('@/components/base/VListItem.vue', () => ({ default: defineComponent({ setup: () => () => h('li') }) }))
 
 const filename = 'src/views/search/GlobalSearchView.vue'
+const docFilename = 'src/views/docs/DocListItem.vue'
 clientTemplate(GlobalSearchView, filename)
-clientTemplate(DocListItem, 'src/views/docs/DocListItem.vue')
+clientTemplate(DocListItem, docFilename)
 clientTemplate(Sidebar2ListItem, 'src/components/Sidebar2ListItem.vue')
 
 it('spaces visible search groups consistently and reuses the document and sidebar result components', async () => {
@@ -67,6 +68,19 @@ it('spaces visible search groups consistently and reuses the document and sideba
     expect(code).toMatch(/\.search-page-loading\[data-v-search\]\s*\{\s*justify-content:\s*center/)
     expect(code).toMatch(/\.search-device-loading\s+\.title\[data-v-search\]\s*\{\s*flex:\s*0 1 auto/)
     expect(all.filter(node => String(node.props.class).includes('doc-item') && String(node.props.class).includes('read-only'))).toHaveLength(1)
+    const row = all.find(node => node.tag === 'section' && String(node.props.class).includes('doc-item'))!
+    const lines = row.children.filter(node => node.tag === 'div').slice(1)
+    expect(lines.map(node => node.props.class)).toEqual(['title', 'doc-path', 'subtitle nowrap'])
+    expect(content(lines[0]!).trim()).toBe('docs')
+    expect(content(lines[1]!)).toBe('/docs')
+    expect(lines[2]!.children.filter(node => node.tag === 'span')).toHaveLength(2)
+    const docStyles = parse(readFileSync(new URL(`../../${docFilename}`, import.meta.url), 'utf8')).descriptor.styles[0]!
+    const { code: docCss, errors } = compileStyle({
+      filename: docFilename, id: 'data-v-doc', source: docStyles.content, preprocessLang: 'scss',
+    })
+    expect(errors).toEqual([])
+    expect(docCss).toMatch(/\.doc-item\.read-only \{[^}]*grid-template-areas: "icon title" "icon path" "icon subtitle"/)
+    expect(docCss).toMatch(/\.doc-item\.read-only \.doc-path \{[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/)
     expect(all.filter(node => String(node.props.class).includes('sidebar2-item'))).toHaveLength(2)
     expect(all.filter(node => node.tag === 'a').map(node => node.props.href)).toEqual(['/feeds/feed/entries/feeds', '/notes/notes'])
     expect(all.some(node => node.tag === 'input' || node.props['data-doc-actions'])).toBe(false)

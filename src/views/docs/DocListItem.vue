@@ -22,11 +22,12 @@
       <OnlinePreviewIcon :name="getFileName(item.path)" />
     </div>
 
-    <div class="subtitle">
+    <div v-if="readOnly" class="doc-path">{{ item.path }}</div>
+
+    <div class="subtitle" :class="{ nowrap: readOnly }">
       <span>{{ formatFileSize(item.size) }}</span>
       <span v-tooltip="formatDateTimeFull(item.updatedAt)">{{ formatTimeAgo(item.updatedAt) }}</span>
-      <span v-if="readOnly" class="doc-path">{{ item.path }}</span>
-      <template v-else>
+      <template v-if="!readOnly">
         <a v-if="bucketsMap?.[item.bucketId]" @click.stop.prevent="viewBucket?.(mainStore, item.bucketId)">{{ bucketsMap[item.bucketId]?.name }}</a>
         <item-tags :tags="item.tags" :type="dataType" :only-links="true" />
       </template>
@@ -112,13 +113,23 @@ function onIconError(e: Event) {
   align-items: center;
 
   &.read-only {
-    grid-template-areas: 'icon title' 'icon subtitle';
+    grid-template-areas:
+      'icon title'
+      'icon path'
+      'icon subtitle';
     grid-template-columns: 40px minmax(0, 1fr);
     padding-inline: 12px;
-  }
 
-  .doc-path {
-    overflow-wrap: anywhere;
+    .title,
+    .doc-path {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .doc-path {
+      grid-area: path;
+    }
   }
 
   &:hover { cursor: pointer; }
@@ -136,12 +147,16 @@ function onIconError(e: Event) {
     padding-block-start: 8px;
   }
 
+  .doc-path,
+  .subtitle {
+    color: var(--md-sys-color-secondary);
+    font-size: 0.85rem;
+  }
+
   .subtitle {
     grid-area: subtitle;
     display: flex;
     gap: 12px;
-    color: var(--md-sys-color-secondary);
-    font-size: 0.85rem;
     margin-block-end: 8px;
   }
 }
