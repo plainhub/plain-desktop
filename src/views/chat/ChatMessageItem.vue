@@ -88,6 +88,7 @@ const props = defineProps<{
   showDate: boolean
   senderName: string
   sendingStatus: string
+  localOutgoing?: boolean
   deleteLoading: boolean
   downloadInfo: { downloaded: number; total: number; speed: number; status: string } | null
   peer: IPeer | null
@@ -111,8 +112,7 @@ const errorAnchorId = computed(() => `msg-error-${props.data.id}`)
 
 const showSending = computed(() => {
   if (props.data.fromId !== 'me') return false
-  if (props.data.status === ChatStatus.PENDING) return true
-  return props.data.id.startsWith('new_') && props.data.status !== ChatStatus.FAILED
+  return props.data.status === ChatStatus.PENDING
 })
 
 const message = computed(() => props.data.content.__typename === 'ChatMessageContent' ? props.data.content : undefined)
@@ -143,11 +143,11 @@ const menuItems = computed<MenuItem[]>(() => {
   const items: MenuItem[] = []
   if (isText.value) {
     items.push({ label: String(t('copy_text')), icon: ILucideCopy, onClick: copyText })
-    if (editableChatText(props.data)) {
+    if (!props.localOutgoing && editableChatText(props.data)) {
       items.push({ label: String(t('edit_text')), icon: ILucidePencil, onClick: () => emit('edit', props.data) })
     }
   }
-  if (!props.data.id.startsWith('new_')) {
+  if (!props.localOutgoing) {
     items.push({ label: String(t('forward_message')), icon: ILucideForward, onClick: () => emit('forward', props.data) })
   }
   items.push(deleteEntry(items.length > 0))

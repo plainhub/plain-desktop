@@ -17,9 +17,10 @@ const activeTasks = new Map<string, IChatTask>()
 export const useTasks = () => {
   function cancel(id: string) {
     const task = activeTasks.get(id)
-    if (!task) return
+    if (!task) return false
     activeTasks.delete(id)
     task.dispose()
+    return true
   }
 
   return {
@@ -43,11 +44,11 @@ export const useTasks = () => {
       })
       if (!onUploaded()) return
       const res = await gqlFetch<GqlResultType<'sendChatItemsGQL'>>(sendChatItemsGQL, {
-        targets: [item.toId],
+        id: item.id, targets: [item.toId],
         content: chatContentInput({ ...content, items }),
       }, { dedupe: false })
       const sent = res.data?.sendChatItems?.[0]
-      if (!sent) throw new Error('sendChatItems returned no message')
+      if (sent?.id !== item.id) throw new Error('sendChatItems did not confirm the message ID')
       return sent
     },
     cancel,

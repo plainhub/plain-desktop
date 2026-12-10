@@ -47,7 +47,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { closeById, getCurrentModal, modalQueue } from '@/components/modal'
 import DeviceTypeIcon from '@/components/DeviceTypeIcon.vue'
 import { bindGraphqlClient } from '@/lib/api/gql-client'
-import { forwardChatItemsGQL } from '@/lib/api/mutation'
+import { forwardChatItemGQL } from '@/lib/api/mutation'
 import { useChatStore } from '@/stores/chat'
 import type { IChatItem } from '@/lib/interfaces'
 import { ChatStatus } from '@/lib/status'
@@ -93,10 +93,10 @@ async function doForward() {
     let rows: IChatItem[] = []
     try {
       const request = bindGraphqlClient()
-      const result = await request<{ forwardChatItems: IChatItem[] }>(forwardChatItemsGQL, {
+      const result = await request<{ forwardChatItem: IChatItem[] }>(forwardChatItemGQL, {
         id: props.message.id, targets: recipients, ...(draft ? { note: draft } : {}),
       })
-      rows = result.data?.forwardChatItems ?? []
+      rows = result.data?.forwardChatItem ?? []
     } catch {
       // Transport failure may have followed a committed mutation.
     }

@@ -44,7 +44,7 @@ function mount() {
   return { ...view, list, row, send, note, addEventListener }
 }
 
-const received = (items: Array<{ channelId?: string; toId?: string; status: string }>) => ({ data: { forwardChatItems: items } })
+const received = (items: Array<{ channelId?: string; toId?: string; status: string }>) => ({ data: { forwardChatItem: items } })
 
 it('renders a flat eligible list and sends the original plus optional note in one batch', async () => {
   let resolve!: (response: unknown) => void

@@ -78,7 +78,7 @@ it('replaces an attachment upload with one server message when the creation even
   const view = renderView({ setup() {
     model = useChatMessages(chatId)
     attachments = useChatUpload(chatId, channelId, '/fixture', () => {}, model.chatItems)
-    return () => h('section', attachments.messages.value.map(item => h('div', { key: item.id }, item.id.startsWith('new_') ? 'uploading' : item.status)))
+    return () => h('section', attachments.messages.value.map(item => h('div', { key: item.id }, attachments.isLocalOutgoing(item.id) ? 'uploading' : item.status)))
   } })
   let sent: Promise<void> | undefined
   try {
@@ -89,7 +89,7 @@ it('replaces an attachment upload with one server message when the creation even
     const temporary = attachments.messages.value[0]!
     uploaded.resolve()
     await flush()
-    const server = { ...temporary, id: 'sent-attachment', toId: 'fixture-peer', status: ChatStatus.PENDING }
+    const server = { ...temporary, id: temporary.id, toId: 'fixture-peer', status: ChatStatus.PENDING }
     subscriptions.messagesCreated!([server])
     await flush()
     expect(content(view.root)).toBe(ChatStatus.PENDING)
@@ -98,7 +98,7 @@ it('replaces an attachment upload with one server message when the creation even
     subscriptions.messagesUpdated!([delivered])
     response.resolve({ data: { sendChatItems: [delivered] } })
     await sent
-    expect(model.chatItems.value.map(item => item.id)).toEqual(['sent-attachment'])
+    expect(model.chatItems.value.map(item => item.id)).toEqual([temporary.id])
     expect(content(view.root)).toBe(ChatStatus.SENT)
   } finally {
     uploaded.resolve()
@@ -130,6 +130,7 @@ it.each([true, false])('displays one server message with creation event first = 
     await flush()
     const sent = attachments.sendMessage([], 'Fixture text', 'PLAIN')
     await flush()
+    item.id = attachments.messages.value[0]!.id
     const delivered = { ...item, status: ChatStatus.SENT }
     if (eventFirst) {
       subscriptions.messagesCreated!([item])
@@ -142,11 +143,11 @@ it.each([true, false])('displays one server message with creation event first = 
     if (!eventFirst) subscriptions.messagesCreated!([item])
     await flush()
     expect(content(view.root)).toBe(ChatStatus.SENT)
-    expect(model.chatItems.value.map(item => item.id)).toEqual(['sent-message'])
+    expect(model.chatItems.value.map(item => item.id)).toEqual([item.id])
     expect(fetch.mock.calls.filter(([document]) => document.includes('mutation sendChatItems'))).toHaveLength(1)
 
     subscriptions.messagesCreated!([{ ...delivered, id: 'another-message-with-the-same-text' }])
-    expect(model.chatItems.value.map(item => item.id)).toEqual(['sent-message', 'another-message-with-the-same-text'])
+    expect(model.chatItems.value.map(item => item.id)).toEqual([item.id, 'another-message-with-the-same-text'])
   } finally {
     response.resolve({ data: { sendChatItems: [] } })
     view.unmount()
@@ -186,9 +187,9 @@ it.each(['text', 'upload', 'submit'])('clears the composer and retries a failed 
   getUploads.mockImplementation((_dir, files: File[]) => files.map(file => ({ file, id: 'fixture-upload' })))
   upload.mockReset().mockImplementation(async item => { item.fileHash = 'uploaded' })
   if (failure === 'upload') upload.mockImplementationOnce(() => blocked.promise)
-  const submit = vi.fn().mockResolvedValue({ data: { sendChatItems: [{
-    id: 'saved', status: 'SENT', content: { __typename: 'ChatMessageContent', text: 'first', items: [] },
-  }] } })
+  const submit = vi.fn().mockImplementation(({ id }) => ({ data: { sendChatItems: [{
+    id, status: 'SENT', content: { __typename: 'ChatMessageContent', text: 'first', items: [] },
+  }] } }))
   if (failure !== 'upload') submit.mockImplementationOnce(() => blocked.promise)
   fetch.mockReset().mockImplementation((query, variables) => query.includes('mutation sendChatItems')
     ? submit(variables) : { data: { chatItems: [], downloads: [], keyValue: '' } })
@@ -238,7 +239,7 @@ it.each(['text', 'upload', 'submit'])('clears the composer and retries a failed 
     expect(content(view.root)).toContain(next.name)
     expect(upload).toHaveBeenCalledTimes(failure === 'text' ? 0 : failure === 'upload' ? 2 : 1)
     expect(submit).toHaveBeenCalledTimes(failure === 'upload' ? 1 : 2)
-    expect(submit).toHaveBeenLastCalledWith({ targets: ['peer:first'], content: { message: {
+    expect(submit).toHaveBeenLastCalledWith({ id: expect.stringMatching(/-7[0-9a-f]{3}-/), targets: ['peer:first'], content: { message: {
       text: 'first', format: 'PLAIN', items: failure === 'text' ? [] : [{ type: 'FILE', attachment: expect.objectContaining({ fileName: file.name, uri: 'fid:uploaded' }) }],
     } } })
   } finally {
@@ -304,9 +305,11 @@ it.each(['send', 'picker-cancel', 'share-cancel', 'switch-chat', 'switch-device'
   const sendAgain = Promise.withResolvers<{ type: 'confirm'; name: string; expiryHours: number }>()
   prompt.mockReset().mockReturnValueOnce(picker.promise).mockReturnValueOnce(confirm.promise)
     .mockReturnValueOnce(reselect.promise).mockReturnValueOnce(sendAgain.promise)
-  fetch.mockReset().mockImplementation(document => document.includes('mutation sendFolderShare')
-    ? { data: { sendFolderShare: [{ id: 'share-message' }] } }
-    : { data: { chatItems: [], downloads: [], keyValue: '' } })
+  fetch.mockReset().mockImplementation((document, variables) => {
+    if (document.includes('mutation createShare')) return { data: { createShare: { id: 'fixture-share' } } }
+    if (document.includes('mutation sendChatItems')) return { data: { sendChatItems: [{ id: variables.id }] } }
+    return { data: { chatItems: [], downloads: [], keyValue: '' } }
+  })
   const view = renderView(ChatView, {}, {
     EmojiTextField: { props: ['modelValue'], setup(props, { slots, emit }) {
       return () => h('section', [h('textarea', { value: props.modelValue, onInput: value => emit('update:modelValue', value) }), slots.footer?.()])
@@ -315,7 +318,7 @@ it.each(['send', 'picker-cancel', 'share-cancel', 'switch-chat', 'switch-device'
     VDropdown: { render: () => null },
     VCircularProgress: { render: () => null },
   })
-  const sends = () => fetch.mock.calls.filter(([document]) => document.includes('mutation sendFolderShare'))
+  const sends = () => fetch.mock.calls.filter(([document]) => document.includes('mutation sendChatItems'))
   const textarea = () => nodes(view.root).find(node => node.tag === 'textarea')!
   try {
     await flush()
@@ -358,9 +361,16 @@ it.each(['send', 'picker-cancel', 'share-cancel', 'switch-chat', 'switch-device'
     if (['send', 'reselect', 'reselect-cancel'].includes(action)) {
       expect(sends()).toHaveLength(1)
       expect(sends()[0][1]).toEqual({
-        targets: ['peer:first'], path: action === 'reselect' ? '/media/fixture/Photos' : '/media/fixture/Reports',
-        name: action === 'reselect' ? 'Photos' : 'Team Reports', expiresAt: '2026-01-08T00:00:00.000Z',
+        id: expect.stringMatching(/-7[0-9a-f]{3}-/), targets: ['peer:first'], content: { share: { shareId: 'fixture-share' } },
       })
+      const create = fetch.mock.calls.filter(([document]) => document.includes('mutation createShare'))
+      expect(create).toHaveLength(1)
+      const folder = action === 'reselect' ? 'Photos' : 'Reports'
+      expect(create[0][1]).toEqual({ input: {
+        name: action === 'reselect' ? 'Photos' : 'Team Reports', expiresAt: '2026-01-08T00:00:00.000Z',
+        password: '', readOnly: true, data: [{ virtualPath: '/' + folder, realPath: '/media/fixture/' + folder, isDir: true }],
+      } })
+
     } else {
       expect(sends()).toHaveLength(0)
     }

@@ -23,6 +23,7 @@
         :show-date="dateVisible(chatItem, index)"
         :sender-name="getSenderName(chatItem)"
         :sending-status="sendingText(chatItem.id)"
+        :local-outgoing="isLocalOutgoing(chatItem.id)"
         :delete-loading="deleteLoading"
         :download-info="downloadProgress[chatItem.id] ?? null"
         :peer="peer"
@@ -87,7 +88,7 @@ const chatText = useChatDraft(chatId)
 
 const { chatItems, loading, deleteLoading, scrollContainer, scrollBottom, loadThroughMessage, retryMessage, deleteMessage, editMessage, refetch } = useChatMessages(chatId, messageId)
 
-const { messages, sendMessage, retrySend, sendingText, downloadProgress, handleDownloadAction } = useChatUpload(chatId, channelId, appDir, scrollBottom, chatItems)
+const { messages, isLocalOutgoing, sendMessage, retrySend, sendingText, downloadProgress, handleDownloadAction } = useChatUpload(chatId, channelId, appDir, scrollBottom, chatItems)
 type Draft = { items: DraftAttachment[]; format: ChatTextFormat }
 const plainDraft: Draft = { items: [], format: 'PLAIN' }
 const drafts = ref(new Map<string, Draft>())
@@ -244,7 +245,7 @@ async function handleSend() {
 }
 
 function handleRetry(id: string) {
-  if (id.startsWith('new_')) void retrySend(id)
+  if (isLocalOutgoing(id)) void retrySend(id)
   else void retryMessage(id)
 }
 
@@ -253,7 +254,7 @@ function handleForward(item: IChatItem) {
 }
 
 function handleEdit(item: IChatItem) {
-  const text = editableChatText(item)
+  const text = isLocalOutgoing(item.id) ? undefined : editableChatText(item)
   if (!text) return
   const target = chatId.value
   const context = getGraphqlContextKey()

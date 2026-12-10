@@ -20,9 +20,7 @@ export type Input_ChatMessageAttachmentInput = { type: 'IMAGE' | 'FILE'; attachm
 
 export type Input_ChatMessageInput = { text?: string | null; format?: 'PLAIN' | 'MARKDOWN'; items?: Array<Input_ChatMessageAttachmentInput> }
 
-export type Input_ChatShareInput = { shareId: string; urlToken: string; peerInfo: Input_ChatSharePeerInput; name: string; itemCount?: number; totalSize?: number; expiresAt?: string | null }
-
-export type Input_ChatSharePeerInput = { id: string; ip: string; port: number }
+export type Input_ChatShareInput = { shareId: string }
 
 export type Input_ContactAddressInput = { value: string; type: 'CUSTOM' | 'HOME' | 'WORK' | 'OTHER'; label: string }
 
@@ -1058,6 +1056,7 @@ export interface GqlOperations {
   createShareGQL: {
     result: {
       createShare: {
+        id: string
         url: string
       }
     }
@@ -1791,9 +1790,9 @@ export interface GqlOperations {
       id: string
     }
   }
-  forwardChatItemsGQL: {
+  forwardChatItemGQL: {
     result: {
-      forwardChatItems: Array<Fragment_ChatItemFragment>
+      forwardChatItem: Array<Fragment_ChatItemFragment>
     }
     variables: {
       id: string
@@ -2961,21 +2960,9 @@ export interface GqlOperations {
       sendChatItems: Array<Fragment_ChatItemFragment>
     }
     variables: {
+      id: string
       targets: Array<string>
       content: Input_ChatContentInput
-    }
-  }
-  sendFolderShareGQL: {
-    result: {
-      sendFolderShare: Array<{
-        id: string
-      }>
-    }
-    variables: {
-      targets: Array<string>
-      path: string
-      name: string
-      expiresAt?: string | null
     }
   }
   sendSmsGQL: {

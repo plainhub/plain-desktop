@@ -87,9 +87,9 @@ export const updateDeviceNameGQL = `
 
 // --- GraphQL Mutation Definitions ---
 
-export const forwardChatItemsGQL = `
-  mutation forwardChatItems($id: ID!, $targets: [String!]!, $note: String) {
-    forwardChatItems(id: $id, targets: $targets, note: $note) {
+export const forwardChatItemGQL = `
+  mutation forwardChatItem($id: ID!, $targets: [String!]!, $note: String) {
+    forwardChatItem(id: $id, targets: $targets, note: $note) {
       ...ChatItemFragment
     }
   }
@@ -98,19 +98,13 @@ export const forwardChatItemsGQL = `
 
 export const createShareGQL = `
   mutation createShare($input: ShareInput!) {
-    createShare(input: $input) { url }
-  }
-`
-
-export const sendFolderShareGQL = `
-  mutation sendFolderShare($targets: [String!]!, $path: String!, $name: String!, $expiresAt: Instant) {
-    sendFolderShare(targets: $targets, path: $path, name: $name, expiresAt: $expiresAt) { id }
+    createShare(input: $input) { id url }
   }
 `
 
 export const sendChatItemsGQL = `
-  mutation sendChatItems($targets: [String!]!, $content: ChatContentInput!) {
-    sendChatItems(targets: $targets, content: $content) {
+  mutation sendChatItems($id: ID!, $targets: [String!]!, $content: ChatContentInput!) {
+    sendChatItems(id: $id, targets: $targets, content: $content) {
       ...ChatItemFragment
     }
   }

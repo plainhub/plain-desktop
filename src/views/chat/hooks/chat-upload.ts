@@ -32,15 +32,6 @@ type OutgoingMessage = IChatItem & {
 interface OutgoingTask {
   item: OutgoingMessage
   uploads: IUploadItem[]
-  existingIds?: Set<string>
-}
-
-function matchesOutgoing(row: IChatItem, item: OutgoingMessage) {
-  const saved = row.content
-  const local = item.content
-  return row.fromId === 'me' && saved.__typename === 'ChatMessageContent'
-    && (saved.text ?? '') === (local.text ?? '') && saved.format === local.format && saved.items.length === local.items.length
-    && saved.items.every(({ attachment }, index) => attachment.id === local.items[index]!.attachment.id)
 }
 
 export function useChatUpload(chatId: ComputedRef<string>, channelId: ComputedRef<string>, appDir: string, scrollBottom: () => void, chatItems: Ref<IChatItem[]>) {
@@ -55,10 +46,9 @@ export function useChatUpload(chatId: ComputedRef<string>, channelId: ComputedRe
   const messages = computed(() => {
     const stored = chatItems.value
     let rows = stored
-    for (const { item, existingIds } of outgoing.values()) {
+    for (const { item } of outgoing.values()) {
       if (item.toId !== chatId.value) continue
-      // A creation event can render the server row before the mutation returns its ID.
-      if (existingIds && stored.some(row => !existingIds.has(row.id) && matchesOutgoing(row, item))) continue
+      if (stored.some(row => row.id === item.id)) continue
       if (rows === stored) rows = [...stored]
       const createdAt = Date.parse(item.createdAt)
       const index = rows.findIndex(row => Date.parse(row.createdAt) > createdAt)
@@ -87,7 +77,7 @@ export function useChatUpload(chatId: ComputedRef<string>, channelId: ComputedRe
       attachment: { id, fileName: file.name, uri: file.name, size: file.size, durationMs: 0, width: 0, height: 0, summary: '', thumbnail: '' },
     }))
     const item: OutgoingMessage = {
-      id: 'new_' + generateRecordId(),
+      id: generateRecordId(),
       fromId: 'me',
       toId: chatId.value,
       channelId: channelId.value,
@@ -149,12 +139,7 @@ export function useChatUpload(chatId: ComputedRef<string>, channelId: ComputedRe
         if (!attachment.thumbnail) attachment.thumbnail = URL.createObjectURL(file)
       }
       if (uploads.length) outgoing.set(id, { item: { ...item }, uploads })
-      sent = await tasks.enqueue(item, uploads, () => {
-        if (!outgoing.has(id)) return false
-        const existingIds = new Set(chatItems.value.map(row => row.id))
-        outgoing.set(id, { item, uploads, existingIds })
-        return true
-      })
+      sent = await tasks.enqueue(item, uploads, () => outgoing.has(id))
     } catch {
       if (outgoing.has(id)) outgoing.set(id, { item: { ...item, status: ChatStatus.FAILED }, uploads })
       return
@@ -215,7 +200,7 @@ export function useChatUpload(chatId: ComputedRef<string>, channelId: ComputedRe
     chatItems,
     (items) => {
       for (const item of items) {
-        if (item.id.startsWith('new_')) continue
+        if (outgoing.has(item.id)) continue
         if (downloadProgress[item.id]) continue
         if (!messageNeedsDownload(item)) continue
         const peerId = getPeerIdForItem(item)
@@ -284,5 +269,5 @@ export function useChatUpload(chatId: ComputedRef<string>, channelId: ComputedRe
     for (const id of outgoing.keys()) tasks.cancel(id)
   })
 
-  return { messages, sendMessage, retrySend, sendingText, downloadProgress, handleDownloadAction }
+  return { isLocalOutgoing: (id: string) => outgoing.has(id) && !chatItems.value.some(row => row.id === id), messages, sendMessage, retrySend, sendingText, downloadProgress, handleDownloadAction }
 }

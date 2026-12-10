@@ -101,10 +101,7 @@ export function useChatMessages(chatId: ComputedRef<string>, messageId?: Compute
   }
 
   function deleteMessage(id: string) {
-    if (id.startsWith('new_')) {
-      cancel(id)
-      return
-    }
+    if (!chatItems.value.some(row => row.id === id) && cancel(id)) return
     deleteId.value = id
     deleteItem({ id })
   }

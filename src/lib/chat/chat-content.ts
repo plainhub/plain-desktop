@@ -10,7 +10,7 @@ export function chatContentInput(content: IChatItem['content']): GqlVariablesTyp
         type, attachment: { id, uri, size, durationMs, width, height, summary, fileName },
       })),
     } }
-    case 'ChatShareContent': return { share: { shareId: content.shareId, urlToken: content.urlToken, peerInfo: content.peerInfo, name: content.name, itemCount: content.itemCount, totalSize: content.totalSize, expiresAt: content.expiresAt } }
+    case 'ChatShareContent': return { share: { shareId: content.shareId } }
   }
 }
 
