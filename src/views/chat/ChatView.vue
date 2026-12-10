@@ -27,6 +27,7 @@
         :peer="peer"
         @delete="deleteMessage"
         @forward="handleForward"
+        @edit="handleEdit"
         @retry="handleRetry"
         @download-action="handleDownloadAction"
       />
@@ -44,6 +45,9 @@ import { useChatFolderShare } from './hooks/chat-folder-share'
 import { formatDate } from '@/lib/format'
 import ChatInput from './ChatInput.vue'
 import ChatMessageItem from './ChatMessageItem.vue'
+import EditChatTextModal from './components/EditChatTextModal.vue'
+import { editableChatText } from '@/lib/chat/editable-chat-text'
+import { getGraphqlContextKey } from '@/lib/api/gql-client'
 import ForwardMessageModal from './ForwardMessageModal.vue'
 import { openModal } from '@/components/modal'
 import { useChatRouteId } from './hooks/chat-route'
@@ -79,7 +83,7 @@ const noticeText = computed(() => {
 
 const chatText = useChatDraft(chatId)
 
-const { chatItems, loading, deleteLoading, scrollContainer, scrollBottom, retryMessage, deleteMessage, refetch } = useChatMessages(chatId)
+const { chatItems, loading, deleteLoading, scrollContainer, scrollBottom, retryMessage, deleteMessage, editMessage, refetch } = useChatMessages(chatId)
 
 const { messages, sendMessage, retrySend, sendingText, downloadProgress, handleDownloadAction } = useChatUpload(chatId, channelId, appDir, scrollBottom, chatItems)
 type Draft = { items: DraftAttachment[]; format: ChatTextFormat }
@@ -214,6 +218,18 @@ function handleRetry(id: string) {
 
 function handleForward(item: IChatItem) {
   openModal(ForwardMessageModal, { message: item, excludeChatId: chatId.value })
+}
+
+function handleEdit(item: IChatItem) {
+  const text = editableChatText(item)
+  if (!text) return
+  const target = chatId.value
+  const context = getGraphqlContextKey()
+  void openModal(EditChatTextModal, {
+    text,
+    onSave: (next: string) => isActive.value && chatId.value === target && getGraphqlContextKey() === context
+      ? editMessage(item.id, next) : Promise.resolve(false),
+  })
 }
 
 onActivated(() => {

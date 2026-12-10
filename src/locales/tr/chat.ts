@@ -36,6 +36,7 @@ export default {
   forward_unconfirmed: "Onaylanmadı",
   forward_failed_hint: "Gönderilemeyen mesajları ilgili sohbetlerde yeniden gönderin.",
   forward_unconfirmed_hint: "Tekrar iletmeden önce ilgili sohbetleri kontrol edin.",
+  edit_text: 'Metni düzenle',
   copy_text: 'Metni kopyala',
   delete_message: 'Mesajı sil',
   chat_info: 'Sohbet Bilgisi',

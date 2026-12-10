@@ -44,6 +44,7 @@ export default {
   forward_unconfirmed: "未確認",
   forward_failed_hint: "請在對應的聊天室重試傳送失敗的訊息。",
   forward_unconfirmed_hint: "再次轉寄前，請先查看對應的聊天室。",
+  edit_text: '編輯文字',
   copy_text: '複製文字',
   delete_message: '刪除訊息',
   chat_info: '聊天資訊',

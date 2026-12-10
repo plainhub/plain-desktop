@@ -96,6 +96,7 @@ declare module 'vue' {
     DocsView: typeof import('./src/views/docs/DocsView.vue')['default']
     DownloadButton: typeof import('./src/components/DownloadButton.vue')['default']
     EditBookmarkModal: typeof import('./src/views/bookmarks/EditBookmarkModal.vue')['default']
+    EditChatTextModal: typeof import('./src/views/chat/components/EditChatTextModal.vue')['default']
     EditContactModal: typeof import('./src/components/EditContactModal.vue')['default']
     EditValueModal: typeof import('./src/components/EditValueModal.vue')['default']
     EmojiTextField: typeof import('./src/components/EmojiTextField.vue')['default']

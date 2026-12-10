@@ -2,7 +2,10 @@ import { showActionError } from '@/hooks/show-action-error'
 import { ref, shallowRef, watch, onUnmounted, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { initQuery, chatItemsGQL } from '@/lib/api/query'
-import { deleteChatItemGQL, retryChatItemGQL, initMutation } from '@/lib/api/mutation'
+import { deleteChatItemGQL, updateChatItemGQL, retryChatItemGQL, initMutation } from '@/lib/api/mutation'
+import { editableChatText } from '@/lib/chat/editable-chat-text'
+import { getGraphqlContextKey } from '@/lib/api/gql-client'
+import type { GqlResultType } from '@/lib/api/graphql/operations'
 import toast from '@/components/toaster'
 import type { IChatItem } from '@/lib/interfaces'
 import { ChatStatus } from '@/lib/status'
@@ -63,6 +66,22 @@ export function useChatMessages(chatId: ComputedRef<string>) {
     }
   }
 
+  const { mutate: saveText } = initMutation({ document: updateChatItemGQL }, showActionError)
+  async function editMessage(id: string, text: string): Promise<boolean> {
+    const item = chatItems.value.find((row) => row.id === id)
+    if (!item || item.content.__typename !== 'ChatMessageContent' || !editableChatText(item) || !text.trim()) return false
+    const target = chatId.value
+    const context = getGraphqlContextKey()
+    const result: { data?: GqlResultType<'updateChatItemGQL'> } | undefined = await saveText({ id, content: { message: { text, format: item.content.format, items: item.content.items } } })
+    const edit = result?.data?.updateChatItem
+    if (!edit) return false
+    if (isMounted && chatId.value === target && getGraphqlContextKey() === context) {
+      const updated = normalizeChatItem(edit)
+      chatItems.value = chatItems.value.map((row) => row.id === id ? updated : row)
+    }
+    return true
+  }
+
   function deleteMessage(id: string) {
     if (id.startsWith('new_')) {
       cancel(id)
@@ -98,6 +117,6 @@ export function useChatMessages(chatId: ComputedRef<string>) {
   return {
     chatItems, loading, deleteLoading,
     scrollContainer, scrollBottom,
-    retryMessage, deleteMessage, clearMessages, refetch,
+    retryMessage, deleteMessage, editMessage, clearMessages, refetch,
   }
 }

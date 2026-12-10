@@ -3373,6 +3373,15 @@ export interface GqlOperations {
       name: string
     }
   }
+  updateChatItemGQL: {
+    result: {
+      updateChatItem: Fragment_ChatItemFragment
+    }
+    variables: {
+      id: string
+      content: Input_ChatContentInput
+    }
+  }
   updateContactGQL: {
     result: {
       updateContact: Fragment_ContactFragment

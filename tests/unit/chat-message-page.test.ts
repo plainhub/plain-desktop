@@ -371,3 +371,33 @@ it.each(['send', 'picker-cancel', 'share-cancel', 'switch-chat', 'switch-device'
     vi.unstubAllGlobals()
   }
 })
+
+it('edits the existing message without deleting attachments or reloading the conversation', async () => {
+  const original = {
+    id: 'editable', fromId: 'me', toId: 'local', status: ChatStatus.SENT,
+    content: { __typename: 'ChatMessageContent', text: 'Before', format: 'PLAIN', items: [
+      { type: 'FILE', attachment: { id: 'fixture-attachment' } },
+    ], linkPreviews: [] },
+  }
+  const received = { ...original, id: 'received', fromId: 'fixture-peer' }
+  const saved = { ...original, content: { ...original.content, text: 'After\nSecond line' } }
+  fetch.mockReset().mockImplementation((document: string) => document.includes('mutation updateChatItem')
+    ? { data: { updateChatItem: saved } } : { data: { chatItems: [received, original] } })
+  let model!: ReturnType<typeof useChatMessages>
+  const view = renderView({ setup() {
+    model = useChatMessages(computed(() => 'peer:local'))
+    return () => h('section')
+  } })
+  try {
+    await flush()
+    expect(await model.editMessage('received', 'Cannot edit')).toBe(false)
+    expect(await model.editMessage('editable', '   ')).toBe(false)
+    expect(await model.editMessage('editable', saved.content.text)).toBe(true)
+    expect(fetch.mock.calls.filter(([document]) => document.includes('mutation updateChatItem'))).toHaveLength(1)
+    expect(fetch.mock.calls.filter(([document]) => document.includes('chatItems(query:'))).toHaveLength(1)
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('mutation updateChatItem'), { id: 'editable', content: { message: { text: saved.content.text, format: original.content.format, items: original.content.items } } }, { dedupe: false })
+    expect(model.chatItems.value).toMatchObject([saved, received])
+  } finally {
+    view.unmount()
+  }
+})

@@ -36,6 +36,7 @@ export default {
   forward_unconfirmed: "未確認",
   forward_failed_hint: "失敗したメッセージは該当するチャットで再送してください。",
   forward_unconfirmed_hint: "もう一度転送する前に該当するチャットを確認してください。",
+  edit_text: 'テキストを編集',
   copy_text: 'テキストをコピー',
   delete_message: 'メッセージを削除',
   chat_info: 'チャット情報',

@@ -36,6 +36,7 @@ export default {
   forward_unconfirmed: "Chưa xác nhận",
   forward_failed_hint: "Hãy gửi lại tin nhắn lỗi trong cuộc trò chuyện tương ứng.",
   forward_unconfirmed_hint: "Kiểm tra các cuộc trò chuyện liên quan trước khi chuyển tiếp lại.",
+  edit_text: 'Chỉnh sửa văn bản',
   copy_text: 'Sao chép văn bản',
   delete_message: 'Xóa tin nhắn',
   chat_info: 'Thông tin chat',

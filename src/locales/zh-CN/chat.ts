@@ -34,6 +34,7 @@ export default {
   forward_unconfirmed: "未确认",
   forward_failed_hint: "请在对应聊天中重试发送失败的消息。",
   forward_unconfirmed_hint: "再次转发前，请先查看对应聊天。",
+  edit_text: '编辑文本',
   copy_text: '复制文字',
   delete_message: '删除消息',
   chat_info: '聊天信息',

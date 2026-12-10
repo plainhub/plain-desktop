@@ -36,6 +36,7 @@ export default {
   forward_unconfirmed: "Не подтверждено",
   forward_failed_hint: "Повторите отправку неудачных сообщений в соответствующих чатах.",
   forward_unconfirmed_hint: "Перед повторной пересылкой проверьте эти чаты.",
+  edit_text: 'Редактировать текст',
   copy_text: 'Копировать текст',
   delete_message: 'Удалить сообщение',
   chat_info: 'Сведения о чате',

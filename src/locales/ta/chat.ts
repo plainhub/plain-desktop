@@ -36,6 +36,7 @@ export default {
   forward_unconfirmed: "உறுதிப்படுத்தப்படவில்லை",
   forward_failed_hint: "அனுப்ப முடியாத செய்திகளை அந்த அரட்டைகளில் மீண்டும் அனுப்பவும்.",
   forward_unconfirmed_hint: "மீண்டும் பகிர்வதற்கு முன் தொடர்புடைய அரட்டைகளைப் பார்க்கவும்.",
+  edit_text: 'உரையைத் திருத்து',
   copy_text: 'உரையை நகலெடு',
   delete_message: 'செய்தி நீக்கு',
   chat_info: 'சாட் தகவல்',

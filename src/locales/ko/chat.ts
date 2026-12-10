@@ -36,6 +36,7 @@ export default {
   forward_unconfirmed: "확인되지 않음",
   forward_failed_hint: "실패한 메시지는 해당 채팅에서 다시 보내세요.",
   forward_unconfirmed_hint: "다시 전달하기 전에 해당 채팅을 확인하세요.",
+  edit_text: '텍스트 편집',
   copy_text: '텍스트 복사',
   delete_message: '메시지 삭제',
   chat_info: '체팅 정보',

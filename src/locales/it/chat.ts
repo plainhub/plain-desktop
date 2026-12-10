@@ -36,6 +36,7 @@ export default {
   forward_unconfirmed: "Non confermato",
   forward_failed_hint: "Riprova a inviare i messaggi non consegnati nelle rispettive chat.",
   forward_unconfirmed_hint: "Controlla le chat interessate prima di inoltrare di nuovo.",
+  edit_text: 'Modifica testo',
   copy_text: 'Copia testo',
   delete_message: 'Elimina messaggio',
   chat_info: 'Info chat',

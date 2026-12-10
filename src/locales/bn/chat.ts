@@ -36,6 +36,7 @@ export default {
   forward_unconfirmed: "নিশ্চিত নয়",
   forward_failed_hint: "যে বার্তাগুলো পাঠানো যায়নি, সংশ্লিষ্ট চ্যাটে আবার চেষ্টা করুন।",
   forward_unconfirmed_hint: "আবার ফরওয়ার্ড করার আগে সংশ্লিষ্ট চ্যাটগুলো দেখুন।",
+  edit_text: 'টেক্সট সম্পাদনা করুন',
   copy_text: 'টেক্সট কপি করুন',
   delete_message: 'মেসেজ মুছুন',
   chat_info: 'চ্যাট তথ্য',

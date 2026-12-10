@@ -111,6 +111,13 @@ export const sendChatItemsGQL = `
   ${chatItemFragment}
 `
 
+export const updateChatItemGQL = `
+  mutation updateChatItem($id: ID!, $content: ChatContentInput!) {
+    updateChatItem(id: $id, content: $content) { ...ChatItemFragment }
+  }
+  ${chatItemFragment}
+`
+
 export const deleteChatItemGQL = `
   mutation deleteChatItem($id: ID!) {
     deleteChatItem(id: $id)

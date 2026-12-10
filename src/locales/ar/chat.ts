@@ -37,6 +37,7 @@ export default {
   forward_unconfirmed: 'غير مؤكَّد',
   forward_failed_hint: 'أعد إرسال الرسائل التي تعذر تسليمها من محادثاتها.',
   forward_unconfirmed_hint: 'راجع المحادثات المعنية قبل إعادة التوجيه.',
+  edit_text: 'تعديل النص',
   copy_text: 'نسخ النص',
   delete_message: 'حذف الرسالة',
   chat_info: 'معلومات الدردشة',

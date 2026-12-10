@@ -69,6 +69,8 @@ import { addLinksToURLs } from '@/lib/strutil'
 import { selectedTextWithin } from '@/lib/dom'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import ILucideCopy from '~icons/lucide/copy'
+import { editableChatText } from '@/lib/chat/editable-chat-text'
+import ILucidePencil from '~icons/lucide/pencil'
 import ILucideForward from '~icons/lucide/forward'
 import ILucideTrash2 from '~icons/lucide/trash-2'
 import { contextmenu } from '@/components/contextmenu'
@@ -91,7 +93,7 @@ const props = defineProps<{
   peer: IPeer | null
 }>()
 
-const emit = defineEmits<{ delete: [id: string]; forward: [item: IChatItem]; retry: [id: string, deliveryResults?: DeliveryResult[]]; 'download-action': [id: string, action: 'pause' | 'resume' | 'retry'] }>()
+const emit = defineEmits<{ delete: [id: string]; forward: [item: IChatItem]; edit: [item: IChatItem]; retry: [id: string, deliveryResults?: DeliveryResult[]]; 'download-action': [id: string, action: 'pause' | 'resume' | 'retry'] }>()
 const statusMenuOpen = ref(false)
 const rawOpen = ref(false)
 const { t } = useI18n()
@@ -141,6 +143,9 @@ const menuItems = computed<MenuItem[]>(() => {
   const items: MenuItem[] = []
   if (isText.value) {
     items.push({ label: String(t('copy_text')), icon: ILucideCopy, onClick: copyText })
+    if (editableChatText(props.data)) {
+      items.push({ label: String(t('edit_text')), icon: ILucidePencil, onClick: () => emit('edit', props.data) })
+    }
   }
   if (!props.data.id.startsWith('new_')) {
     items.push({ label: String(t('forward_message')), icon: ILucideForward, onClick: () => emit('forward', props.data) })

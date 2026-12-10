@@ -36,6 +36,7 @@ export default {
   forward_unconfirmed: "पुष्टि नहीं हुई",
   forward_failed_hint: "जिन संदेशों को नहीं भेजा जा सका, उन्हें उनकी चैट में फिर से भेजें।",
   forward_unconfirmed_hint: "दोबारा फ़ॉरवर्ड करने से पहले संबंधित चैट देखें।",
+  edit_text: 'टेक्स्ट संपादित करें',
   copy_text: 'टेक्स्ट कॉपी करें',
   delete_message: 'डिलीट मैसेज',
   chat_info: 'चैट जानकारी',

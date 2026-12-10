@@ -36,6 +36,7 @@ export default {
   forward_unconfirmed: "Non confirmé",
   forward_failed_hint: "Réessayez d’envoyer les messages en échec dans leurs discussions.",
   forward_unconfirmed_hint: "Vérifiez les discussions concernées avant de transférer à nouveau.",
+  edit_text: 'Modifier le texte',
   copy_text: 'Copier le texte',
   delete_message: 'Supprimer le message',
   chat_info: 'Infos du chat',
