@@ -13,6 +13,7 @@ export default {
   file: 'கோப்பு',
   message: 'செய்தி',
   shared_folder: 'பகிரப்பட்ட கோப்புறை',
+  share_link: 'பகிர்வு இணைப்பு',
   share_folder: "கோப்புறையைப் பகிர்",
   share_expiry: "காலாவதி",
   share_expiry_never: "ஒருபோதும் இல்லை",

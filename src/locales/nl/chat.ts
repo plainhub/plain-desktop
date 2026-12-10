@@ -13,6 +13,7 @@ export default {
   file: 'Bestand',
   message: 'Bericht',
   shared_folder: 'Gedeelde map',
+  share_link: 'Deellink',
   share_folder: "Map delen",
   share_expiry: "Vervaldatum",
   share_expiry_never: "Nooit",

@@ -13,6 +13,7 @@ export default {
   file: 'Datei',
   message: 'Nachricht',
   shared_folder: 'Geteilter Ordner',
+  share_link: 'Freigabelink',
   share_folder: "Ordner teilen",
   share_expiry: "Ablauf",
   share_expiry_never: "Nie",

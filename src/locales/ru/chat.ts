@@ -13,6 +13,7 @@ export default {
   file: 'Файл',
   message: 'Сообщение',
   shared_folder: 'Общая папка',
+  share_link: 'Ссылка для доступа',
   share_folder: "Поделиться папкой",
   share_expiry: "Срок действия",
   share_expiry_never: "Никогда",

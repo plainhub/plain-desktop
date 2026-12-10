@@ -50,7 +50,7 @@
           :deleting="trashingIds.includes(item.id)" :collapsing="collapsingIds.includes(item.id)"
           @download-dir="downloadDir" @download-file="downloadFile" @save-as="downloadFileAs" @upload-files="uploadFilesClick"
           @upload-dir="uploadDirClick" @trash-item="trashItem" @duplicate-item="duplicateItem" @cut-item="cutItem"
-          @copy-item="copyItem" @paste-item="pasteItem" @copy-link="copyLinkItem" @rename-item="renameItemClick"
+          @copy-item="copyItem" @paste-item="pasteItem" @copy-link="copyLinkItem" @share-link="shareLinkItem" @rename-item="renameItemClick"
           @add-to-favorites="addToFavoritesClick" />
         </div>
       </template>
@@ -164,7 +164,7 @@ const {
   downloadLoading, downloadSelectedItem, downloadEachItems, downloadZipItems, trashItems, trashItem,
   trashingIds, collapsingIds, bulkTrashing,
   copyItems, cutItems, pasteDir,
-  duplicateItem, cutItem, copyItem, pasteItem, copyLinkItem, renameItemClick, createDir,
+  duplicateItem, cutItem, copyItem, pasteItem, copyLinkItem, shareLinkItem, renameItemClick, createDir,
   addToFavoritesClick, onDeleted,
 } = useFilesActions({
   items, total: totalRef, selectedIds, clearSelection, filter, rootDir, urlTokenKey, t,

@@ -21,6 +21,7 @@ export default {
   file: '檔案',
   message: '訊息',
   shared_folder: '共享資料夾',
+  share_link: '共享連結',
   share_folder: "分享資料夾",
   share_expiry: "有效期限",
   share_expiry_never: "永不過期",

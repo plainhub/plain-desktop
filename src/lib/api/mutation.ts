@@ -96,6 +96,12 @@ export const forwardChatItemsGQL = `
   ${chatItemFragment}
 `
 
+export const createShareGQL = `
+  mutation createShare($input: ShareInput!) {
+    createShare(input: $input) { url }
+  }
+`
+
 export const sendFolderShareGQL = `
   mutation sendFolderShare($targets: [String!]!, $path: String!, $name: String!, $expiresAt: Instant) {
     sendFolderShare(targets: $targets, path: $path, name: $name, expiresAt: $expiresAt) { id }

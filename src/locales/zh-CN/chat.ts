@@ -10,6 +10,7 @@ export default {
   file: '文件',
   message: '消息',
   shared_folder: '共享文件夹',
+  share_link: '共享链接',
   share_folder: "分享文件夹",
   share_expiry: "有效期",
   share_expiry_never: "永久",

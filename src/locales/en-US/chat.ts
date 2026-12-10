@@ -13,6 +13,7 @@ export default {
   files: 'Files',
   message: 'Message',
   shared_folder: 'Shared folder',
+  share_link: 'Share link',
   share_folder: "Share Folder",
   share_expiry: "Expiry",
   share_expiry_never: "Never",

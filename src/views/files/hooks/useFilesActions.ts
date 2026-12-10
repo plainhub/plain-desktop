@@ -2,11 +2,14 @@ import { showActionError } from '@/hooks/show-action-error'
 import type { Ref, ComputedRef } from 'vue'
 import { fileNameError, isZipPath, type IFile } from '@/lib/file'
 import type { IFileFilter } from '@/lib/interfaces'
-import { openModal } from '@/components/modal'
+import { openModal, promptModal } from '@/components/modal'
 import EditValueModal from '@/components/EditValueModal.vue'
+import ShareOptionsModal, { type ShareOptionsDecision } from '@/components/ShareOptionsModal.vue'
+import { getGraphqlContextKey } from '@/lib/api/gql-client'
+import { shareExpiresAt } from '@/lib/share-options'
 import { generateRecordId } from '@/lib/record-id.generated'
 import { getFileUrlByPath } from '@/lib/api/file'
-import { initMutation, setTempValueGQL, addFavoriteFolderGQL, trashFilesGQL } from '@/lib/api/mutation'
+import { initMutation, setTempValueGQL, addFavoriteFolderGQL, createShareGQL, trashFilesGQL } from '@/lib/api/mutation'
 import { useFilesTrash } from './useFilesTrash'
 import emitter from '@/plugins/eventbus'
 import toast from '@/components/toaster'
@@ -115,10 +118,28 @@ export function useFilesActions(opts: UseFilesActionsOptions) {
   const copyItem = (item: IFile) => { copy([item.id]) }
   const pasteItem = (item: IFile) => { paste(item.path) }
 
-  const copyLinkItem = async (item: IFile) => {
-    const url = getFileUrlByPath(urlTokenKey.value, item.path)
+  const copyLink = async (url: string) => {
     const ok = await copyTextToClipboard(url)
     toast(ok ? t('link_copied') : t('copy_failed'), ok ? undefined : 'error')
+  }
+
+  const copyLinkItem = (item: IFile) => copyLink(getFileUrlByPath(urlTokenKey.value, item.path))
+
+  const { mutate: createShare } = initMutation({ document: createShareGQL }, showActionError)
+  const shareLinkItem = async (item: IFile) => {
+    const context = getGraphqlContextKey()
+    const draft = await promptModal<ShareOptionsDecision | undefined>(ShareOptionsModal, { path: item.path, file: true })
+    if (draft?.type !== 'confirm' || context !== getGraphqlContextKey()) return
+    const result = await createShare({
+      input: {
+        name: draft.name,
+        password: '',
+        expiresAt: shareExpiresAt(draft.expiryHours),
+        readOnly: true,
+        data: [{ virtualPath: `/${item.name}`, realPath: item.path, isDir: false }],
+      },
+    })
+    if (result?.data?.createShare?.url) await copyLink(result.data.createShare.url)
   }
 
   const renameItemClick = (item: IFile) => {
@@ -149,6 +170,6 @@ export function useFilesActions(opts: UseFilesActionsOptions) {
     downloadLoading, downloadSelectedItem, downloadEachItems, downloadZipItems, trashItems, trashItem,
     trashingIds, collapsingIds, bulkTrashing, isTrashing,
     copyItems, cutItems, pasteDir, duplicateItem, cutItem, copyItem, pasteItem,
-    copyLinkItem, renameItemClick, createDir, addToFavoritesClick, onDeleted,
+    copyLinkItem, shareLinkItem, renameItemClick, createDir, addToFavoritesClick, onDeleted,
   }
 }

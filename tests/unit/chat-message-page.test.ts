@@ -299,9 +299,9 @@ it.each(['send', 'picker-cancel', 'share-cancel', 'switch-chat', 'switch-device'
   destination.value = 'peer:first'
   graphqlContext.mockReturnValue('fixture-device')
   const picker = Promise.withResolvers<string | undefined>()
-  const confirm = Promise.withResolvers<{ type: 'send' | 'reselect'; name: string; expiryHours: number } | undefined>()
+  const confirm = Promise.withResolvers<{ type: 'confirm' | 'reselect'; name: string; expiryHours: number } | undefined>()
   const reselect = Promise.withResolvers<string | undefined>()
-  const sendAgain = Promise.withResolvers<{ type: 'send'; name: string; expiryHours: number }>()
+  const sendAgain = Promise.withResolvers<{ type: 'confirm'; name: string; expiryHours: number }>()
   prompt.mockReset().mockReturnValueOnce(picker.promise).mockReturnValueOnce(confirm.promise)
     .mockReturnValueOnce(reselect.promise).mockReturnValueOnce(sendAgain.promise)
   fetch.mockReset().mockImplementation(document => document.includes('mutation sendFolderShare')
@@ -335,7 +335,7 @@ it.each(['send', 'picker-cancel', 'share-cancel', 'switch-chat', 'switch-device'
       expect(prompt.mock.calls[1][1]).toEqual({ path: '/media/fixture/Reports', initialName: undefined, initialExpiryHours: undefined })
       if (action === 'switch-chat') destination.value = 'peer:second'
       if (action === 'switch-device') graphqlContext.mockReturnValue('another-device')
-      confirm.resolve(action === 'share-cancel' ? undefined : { type: action.startsWith('reselect') ? 'reselect' : 'send', name: 'Team Reports', expiryHours: 168 })
+      confirm.resolve(action === 'share-cancel' ? undefined : { type: action.startsWith('reselect') ? 'reselect' : 'confirm', name: 'Team Reports', expiryHours: 168 })
       await flush()
       if (action.startsWith('reselect')) {
         expect(sends()).toHaveLength(0)
@@ -350,7 +350,7 @@ it.each(['send', 'picker-cancel', 'share-cancel', 'switch-chat', 'switch-device'
           expect(prompt.mock.calls[3][1]).toEqual(action === 'reselect-cancel'
             ? { path: '/media/fixture/Reports', initialName: 'Team Reports', initialExpiryHours: 168 }
             : { path: '/media/fixture/Photos', initialName: undefined, initialExpiryHours: 168 })
-          sendAgain.resolve({ type: 'send', name: action === 'reselect-cancel' ? 'Team Reports' : 'Photos', expiryHours: 168 })
+          sendAgain.resolve({ type: 'confirm', name: action === 'reselect-cancel' ? 'Team Reports' : 'Photos', expiryHours: 168 })
           await flush()
         }
       }

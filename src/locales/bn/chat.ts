@@ -13,6 +13,7 @@ export default {
   file: 'ফাইল',
   message: 'বার্তা',
   shared_folder: 'শেয়ার করা ফোল্ডার',
+  share_link: 'শেয়ার লিঙ্ক',
   share_folder: "ফোল্ডার শেয়ার করুন",
   share_expiry: "মেয়াদ",
   share_expiry_never: "কখনো না",

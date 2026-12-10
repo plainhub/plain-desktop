@@ -13,6 +13,7 @@ export default {
   file: 'Arquivo',
   message: 'Mensagem',
   shared_folder: 'Pasta compartilhada',
+  share_link: 'Link de compartilhamento',
   share_folder: "Compartilhar pasta",
   share_expiry: "Validade",
   share_expiry_never: "Nunca",

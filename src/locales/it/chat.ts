@@ -13,6 +13,7 @@ export default {
   file: 'File',
   message: 'Messaggio',
   shared_folder: 'Cartella condivisa',
+  share_link: 'Link di condivisione',
   share_folder: "Condividi cartella",
   share_expiry: "Scadenza",
   share_expiry_never: "Mai",

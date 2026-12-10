@@ -5,9 +5,8 @@ import { showActionError } from '@/hooks/show-action-error'
 import { getGraphqlContextKey } from '@/lib/api/gql-client'
 import { initMutation, sendFolderShareGQL } from '@/lib/api/mutation'
 import { directoryPathKey } from '@/lib/file-path'
-import FolderShareModal from '../components/FolderShareModal.vue'
-
-export type FolderShareDecision = { type: 'send' | 'reselect'; name: string; expiryHours: number }
+import ShareOptionsModal, { type ShareOptionsDecision } from '@/components/ShareOptionsModal.vue'
+import { shareExpiresAt } from '@/lib/share-options'
 
 export function useChatFolderShare(chatId: Readonly<Ref<string>>) {
   const sharingFolder = ref(false)
@@ -24,10 +23,10 @@ export function useChatFolderShare(chatId: Readonly<Ref<string>>) {
       let initialName: string | undefined
       let initialExpiryHours: number | undefined
       while (path && sameChat()) {
-        const draft = await promptModal<FolderShareDecision | undefined>(FolderShareModal, { path, initialName, initialExpiryHours })
+        const draft = await promptModal<ShareOptionsDecision | undefined>(ShareOptionsModal, { path, initialName, initialExpiryHours })
         if (!draft || !sameChat()) return
-        if (draft.type === 'send') {
-          const expiresAt = draft.expiryHours ? new Date(Date.now() + draft.expiryHours * 3_600_000).toISOString() : null
+        if (draft.type === 'confirm') {
+          const expiresAt = shareExpiresAt(draft.expiryHours)
           await mutate({ targets: [target], path, name: draft.name, expiresAt })
           return
         }

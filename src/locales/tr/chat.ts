@@ -13,6 +13,7 @@ export default {
   file: 'Dosya',
   message: 'Mesaj',
   shared_folder: 'Paylaşılan klasör',
+  share_link: 'Paylaşım bağlantısı',
   share_folder: "Klasörü Paylaş",
   share_expiry: "Son kullanma",
   share_expiry_never: "Hiçbir zaman",

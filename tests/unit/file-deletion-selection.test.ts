@@ -13,7 +13,7 @@ vi.mock('@/lib/api/query', () => ({
   },
 }))
 vi.mock('@/lib/api/mutation', () => ({
-  setTempValueGQL: 'setTempValue', addFavoriteFolderGQL: 'favorite', trashFilesGQL: 'delete',
+  setTempValueGQL: 'setTempValue', addFavoriteFolderGQL: 'favorite', trashFilesGQL: 'delete', createShareGQL: 'share',
   initMutation: (options: { document: string }) => ({
     mutate: options.document === 'delete' ? state.remove : vi.fn(), onDone: vi.fn(), loading: ref(false),
   }),

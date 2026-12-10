@@ -48,7 +48,7 @@ vi.mock('@/lib/api/mutation', async () => {
   const { ref } = await import('vue')
   return { refreshVolumeSizesGQL: 'refreshVolumeSizes',
     initMutation: ({ document }: { document: string }) => ({ loading: ref(false), mutate: document === 'refreshVolumeSizes' ? state.refresh : vi.fn(), onDone: vi.fn() }),
-    setTempValueGQL: '', addFavoriteFolderGQL: '', trashFilesGQL: '' }
+    setTempValueGQL: '', addFavoriteFolderGQL: '', trashFilesGQL: '', createShareGQL: '' }
 })
 vi.mock('@/views/files/hooks/useFilesTrash', async () => {
   const { ref } = await import('vue')

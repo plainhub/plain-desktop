@@ -13,6 +13,7 @@ export default {
   file: 'Tệp',
   message: 'Tin nhắn',
   shared_folder: 'Thư mục được chia sẻ',
+  share_link: 'Liên kết chia sẻ',
   share_folder: "Chia sẻ thư mục",
   share_expiry: "Thời hạn",
   share_expiry_never: "Không bao giờ",

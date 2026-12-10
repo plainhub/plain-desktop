@@ -52,6 +52,10 @@ export type Input_PairPeerInput = { mode: 'CHAT' | 'MANAGE'; password?: string |
 
 export type Input_ResourceDownloadInput = { urls: Array<string>; targetDir: string; zipName?: string | null }
 
+export type Input_ShareInput = { name: string; password: string; expiresAt?: string | null; readOnly: boolean; data: Array<Input_SharePathInput> }
+
+export type Input_SharePathInput = { virtualPath: string; realPath: string; isDir: boolean }
+
 export interface Fragment_AppFragment {
   clientId: string
   urlToken: string
@@ -1009,6 +1013,16 @@ export interface GqlOperations {
     }
     variables: {
       input: Input_NoteInput
+    }
+  }
+  createShareGQL: {
+    result: {
+      createShare: {
+        url: string
+      }
+    }
+    variables: {
+      input: Input_ShareInput
     }
   }
   createTagGQL: {

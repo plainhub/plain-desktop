@@ -6,6 +6,7 @@
     :class="{ deleting, collapsing }"
     @click="handleItemClick($event, item, index, () => clickItem(item))"
     @mouseenter="handleMouseOver($event, index)"
+    @contextmenu="shareMenu"
     @checkbox-click="toggleSelect($event, item, index)"
   >
     <template #image>
@@ -52,6 +53,8 @@ import { fileThumbUrl, type IFile } from '@/lib/file'
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
+import { useI18n } from 'vue-i18n'
+import { contextmenu } from '@/components/contextmenu'
 
 // Extend IFile to include childCount property for directories
 interface IFileWithChildren extends IFile {
@@ -82,6 +85,7 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const { t } = useI18n()
 
 const { urlTokenKey } = storeToRefs(useTempStore())
 const thumbUrl = computed(() => fileThumbUrl(urlTokenKey.value, props.item))
@@ -98,9 +102,21 @@ const emit = defineEmits<{
   copyItem: [item: IFile]
   pasteItem: [item: IFile]
   copyLink: [item: IFile]
+  shareLink: [item: IFile]
   renameItem: [item: IFile]
   addToFavorites: [item: IFile]
 }>()
+
+function shareMenu(event: MouseEvent) {
+  const { item } = props
+  if (!__IS_TAURI__ || item.isDir || props.inZip || props.selectedIds.length > 1 || event.defaultPrevented) return
+  event.preventDefault()
+  contextmenu({
+    x: event.clientX,
+    y: event.clientY,
+    items: [{ label: t('share_link'), onClick: () => emit('shareLink', item) }],
+  })
+}
 
 function downloadDir(path: string) {
   emit('downloadDir', path)

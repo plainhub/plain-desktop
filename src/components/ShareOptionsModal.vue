@@ -1,11 +1,11 @@
 <template>
   <v-modal @close="cancel">
-    <template #headline>{{ $t('share_folder') }}</template>
+    <template #headline>{{ $t(file ? 'share_link' : 'share_folder') }}</template>
     <template #content>
       <div class="share-form">
-        <ul class="share-folder">
+        <ul v-if="!file" class="share-folder">
           <v-list-item
-            :title="folderName"
+            :title="itemName"
             :subtitle="path"
             :aria-label="$t('select_folder')"
             :aria-description="path"
@@ -38,7 +38,7 @@
     </template>
     <template #actions>
       <v-text-button @click="cancel">{{ $t('cancel') }}</v-text-button>
-      <v-filled-button @click="confirm">{{ $t('send_to_chat') }}</v-filled-button>
+      <v-filled-button @click="confirm">{{ $t(file ? 'create' : 'send_to_chat') }}</v-filled-button>
     </template>
   </v-modal>
 </template>
@@ -48,14 +48,15 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Modal } from '@/components/modal'
 import { getFileName } from '@/lib/file-path'
-import type { FolderShareDecision } from '../hooks/chat-folder-share'
 
-const props = defineProps<{ path: string; initialName?: string; initialExpiryHours?: number }>()
-const emit = defineEmits<{ (e: typeof Modal.EVENT_PROMPT, draft?: FolderShareDecision): void }>()
+export type ShareOptionsDecision = { type: 'confirm' | 'reselect'; name: string; expiryHours: number }
+
+const props = defineProps<{ path: string; file?: boolean; initialName?: string; initialExpiryHours?: number }>()
+const emit = defineEmits<{ (e: typeof Modal.EVENT_PROMPT, draft?: ShareOptionsDecision): void }>()
 const { t } = useI18n()
-const folderName = getFileName(props.path) || props.path
-const name = ref(props.initialName ?? folderName)
-const expiryHours = ref(props.initialExpiryHours ?? 7 * 24)
+const itemName = getFileName(props.path) || props.path
+const name = ref(props.initialName ?? itemName)
+const expiryHours = ref(props.initialExpiryHours ?? (props.file ? 0 : 7 * 24))
 const options = computed(() => [
   { value: 0, label: t('share_expiry_never') },
   { value: 1, label: t('share_expiry_1h') },
@@ -73,7 +74,7 @@ function reselect() {
 }
 
 function confirm() {
-  emit(Modal.EVENT_PROMPT, { type: 'send', name: name.value.trim() || folderName, expiryHours: expiryHours.value })
+  emit(Modal.EVENT_PROMPT, { type: 'confirm', name: name.value.trim() || itemName, expiryHours: expiryHours.value })
 }
 </script>
 

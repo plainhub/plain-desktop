@@ -1,0 +1,118 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { computed, h, ref } from 'vue'
+import FileListItem from '@/views/files/FileListItem.vue'
+import { useFilesActions } from '@/views/files/hooks/useFilesActions'
+import type { IFile } from '@/lib/file'
+import { clientTemplate, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
+
+const mocks = vi.hoisted(() => ({
+  menu: vi.fn(), prompt: vi.fn(), create: vi.fn(), copy: vi.fn(), toast: vi.fn(), context: 'device-one',
+}))
+vi.mock('@/components/contextmenu', () => ({ contextmenu: mocks.menu }))
+vi.mock('@/components/modal', () => ({ openModal: vi.fn(), promptModal: mocks.prompt, Modal: { EVENT_PROMPT: 'prompt' } }))
+vi.mock('@/lib/api/gql-client', () => ({ getGraphqlContextKey: () => mocks.context }))
+vi.mock('@/lib/api/mutation', () => ({
+  setTempValueGQL: 'temp', addFavoriteFolderGQL: 'favorite', createShareGQL: 'share', trashFilesGQL: 'trash',
+  initMutation: ({ document }: { document: string }) => ({ mutate: document === 'share' ? mocks.create : vi.fn(), onDone: vi.fn() }),
+}))
+vi.mock('@/lib/api/file', () => ({ getFileUrlByPath: () => 'https://device.test/fs?id=private' }))
+vi.mock('@/lib/file', async (original) => ({ ...await original<typeof import('@/lib/file')>(), fileThumbUrl: () => '' }))
+vi.mock('@/lib/clipboard', () => ({ copyTextToClipboard: mocks.copy }))
+vi.mock('@/components/toaster', () => ({ default: mocks.toast }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ urlTokenKey: ref(null) }) }))
+vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }))
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
+
+clientTemplate(FileListItem, 'src/views/files/FileListItem.vue')
+
+const file = { id: 'report', name: 'report.txt', path: '/fixtures/report.txt', isDir: false } as IFile
+const publicLink = 'https://device.test/s/share-id#share-key'
+const noop = () => {}
+const filter = { parent: '/fixtures' } as Parameters<typeof useFilesActions>[0]['filter']
+
+function mountRow(overrides: Record<string, unknown> = {}) {
+  const view = renderView({
+    setup() {
+      const actions = useFilesActions({
+        items: ref([file]), total: ref(1), selectedIds: ref([]), clearSelection: noop,
+        filter, rootDir: computed(() => '/fixtures'), urlTokenKey: ref(null), t: key => key,
+        fetch: noop, copy: noop, cut: noop, paste: noop, downloadFile: noop, downloadDir: noop,
+        downloadFiles: noop, createPath: ref(''), createVariables: noop, createMutation: noop,
+        renameItem: ref(), renameMutation: noop, renameVariables: noop, renameDone: () => true,
+      })
+      return () => h(FileListItem, {
+        item: file, index: 0, selectedIds: [], shiftEffectingIds: [], shouldSelect: false,
+        isPhone: false, imageErrorIds: [], extensionImageErrorIds: [], canPaste: false,
+        handleItemClick: noop, handleMouseOver: noop, toggleSelect: noop, onImageError: noop,
+        onExtensionImageError: noop, viewItem: noop, clickItem: noop,
+        onShareLink: actions.shareLinkItem, onCopyLink: actions.copyLinkItem, ...overrides,
+      })
+    },
+  }, {}, { FileItemLayout: { render: () => h('article') }, VCircularProgress: {}, FileThumb: {}, FileActionButtons: {} })
+  const row = nodes(view.root).find(node => node.tag === 'article')!
+  return { view, row }
+}
+
+function rightClick(row: ReturnType<typeof mountRow>['row']) {
+  const preventDefault = vi.fn()
+  fire(row, 'onContextmenu', { clientX: 10, clientY: 15, defaultPrevented: false, preventDefault })
+  return preventDefault
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.stubGlobal('__IS_TAURI__', true)
+  mocks.context = 'device-one'
+  mocks.copy.mockResolvedValue(true)
+  mocks.create.mockResolvedValue({ data: { createShare: { url: publicLink } } })
+})
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
+
+it('creates and copies a read-only link for the right-clicked file only after confirmation', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-12-10T01:00:00Z'))
+  mocks.prompt.mockResolvedValue({ type: 'confirm', name: 'Report', expiryHours: 1 })
+  const { row, view } = mountRow()
+  try {
+    expect(rightClick(row)).toHaveBeenCalledOnce()
+    expect(mocks.menu.mock.calls[0][0].items[0].label).toBe('share_link')
+    expect(mocks.create).not.toHaveBeenCalled()
+    mocks.menu.mock.calls[0][0].items[0].onClick()
+    await flush()
+    expect(mocks.prompt.mock.calls[0][1]).toEqual({ path: file.path, file: true })
+    expect(mocks.create).toHaveBeenCalledExactlyOnceWith({
+      input: {
+        name: 'Report', password: '', expiresAt: '2026-12-10T02:00:00.000Z', readOnly: true,
+        data: [{ virtualPath: '/report.txt', realPath: file.path, isDir: false }],
+      },
+    })
+    expect(mocks.copy).toHaveBeenCalledExactlyOnceWith(publicLink)
+  } finally { view.unmount() }
+})
+
+it.each(['cancel', 'device changed', 'request failed'])('does not copy anything when %s', async (scenario) => {
+  mocks.prompt.mockImplementationOnce(async () => {
+    if (scenario === 'cancel') return undefined
+    if (scenario === 'device changed') mocks.context = 'device-two'
+    return { type: 'confirm', name: file.name, expiryHours: 0 }
+  })
+  if (scenario === 'request failed') mocks.create.mockResolvedValueOnce(undefined)
+  const { row, view } = mountRow()
+  try {
+    rightClick(row)
+    mocks.menu.mock.calls[0][0].items[0].onClick()
+    await flush()
+    expect(mocks.create).toHaveBeenCalledTimes(scenario === 'request failed' ? 1 : 0)
+    expect(mocks.copy).not.toHaveBeenCalled()
+  } finally { view.unmount() }
+})
+
+it.each([
+  { item: { ...file, isDir: true } }, { inZip: true }, { selectedIds: ['report', 'other'] },
+])('does not replace the context menu outside the single-file scope (%j)', overrides => {
+  const { row, view } = mountRow(overrides)
+  try {
+    expect(rightClick(row)).not.toHaveBeenCalled()
+    expect(mocks.menu).not.toHaveBeenCalled()
+  } finally { view.unmount() }
+})

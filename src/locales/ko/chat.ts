@@ -13,6 +13,7 @@ export default {
   file: '파일',
   message: '메시지',
   shared_folder: '공유 폴더',
+  share_link: '공유 링크',
   share_folder: "폴더 공유",
   share_expiry: "만료 기한",
   share_expiry_never: "만료 없음",

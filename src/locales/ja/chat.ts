@@ -13,6 +13,7 @@ export default {
   file: 'ファイル',
   message: 'メッセージ',
   shared_folder: '共有フォルダ',
+  share_link: '共有リンク',
   share_folder: "フォルダを共有",
   share_expiry: "有効期限",
   share_expiry_never: "無期限",

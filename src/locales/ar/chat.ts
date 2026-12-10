@@ -13,6 +13,7 @@ export default {
   files: 'الملفات',
   message: 'الرسالة',
   shared_folder: 'مجلد مشترك',
+  share_link: 'رابط المشاركة',
   share_folder: "مشاركة مجلد",
   share_expiry: "انتهاء الصلاحية",
   share_expiry_never: "بلا تاريخ انتهاء",
