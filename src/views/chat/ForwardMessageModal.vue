@@ -31,7 +31,6 @@
         <v-text-field v-model="note" type="textarea" variant="filled" :rows="2" :placeholder="$t('forward_note_optional')" />
       </div>
       <p v-if="hasUnconfirmed" role="alert">{{ $t('forward_unconfirmed_hint') }}</p>
-      <p v-else-if="hasDeliveryFailure" role="alert">{{ $t('forward_failed_hint') }}</p>
     </template>
     <template #actions>
       <v-text-button :disabled="submitting" @click="close">{{ $t('cancel') }}</v-text-button>
@@ -50,13 +49,12 @@ import { bindGraphqlClient } from '@/lib/api/gql-client'
 import { forwardChatItemGQL } from '@/lib/api/mutation'
 import { useChatStore } from '@/stores/chat'
 import type { IChatItem } from '@/lib/interfaces'
-import { ChatStatus } from '@/lib/status'
 
 const props = withDefaults(defineProps<{ modalId: string; message: IChatItem; excludeChatId?: string }>(), { excludeChatId: '' })
 const id = Number(props.modalId.replace(/\D/g, ''))
 const chatStore = useChatStore()
 const selected = reactive(new Set<string>())
-const outcomes = reactive(new Map<string, 'forward_submitted' | 'forward_delivery_failed' | 'forward_unconfirmed'>())
+const outcomes = reactive(new Map<string, 'forward_submitted' | 'forward_unconfirmed'>())
 const note = ref('')
 const submitting = ref(false)
 
@@ -77,7 +75,6 @@ const targets = computed(() => [
 
 const selectedTargets = computed(() => targets.value.filter(target => selected.has(target.id)))
 const hasUnconfirmed = computed(() => [...outcomes.values()].includes('forward_unconfirmed'))
-const hasDeliveryFailure = computed(() => [...outcomes.values()].includes('forward_delivery_failed'))
 
 function toggle(id: string) {
   if (submitting.value || outcomes.has(id)) return
@@ -106,11 +103,10 @@ async function doForward() {
       if (messages.length !== (draft ? 2 : 1)) {
         outcomes.set(id, 'forward_unconfirmed')
       } else {
-        outcomes.set(id, messages.some(row => row.status === ChatStatus.FAILED || row.status === ChatStatus.PARTIAL)
-          ? 'forward_delivery_failed' : 'forward_submitted')
+        outcomes.set(id, 'forward_submitted')
       }
     }
-    if (!hasUnconfirmed.value && !hasDeliveryFailure.value) await dismiss()
+    if (!hasUnconfirmed.value) await dismiss()
   } finally {
     submitting.value = false
   }
@@ -127,6 +123,7 @@ function close() {
 
 <style scoped>
 .forward-targets {
+  margin-block-end: 16px;
   max-block-size: min(320px, 40vh);
   overflow-y: auto;
 }

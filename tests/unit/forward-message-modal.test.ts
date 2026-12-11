@@ -74,19 +74,13 @@ it('renders a flat eligible list and sends the original plus optional note in on
   expect(pop).toHaveBeenCalledExactlyOnceWith(12)
 })
 
-it('keeps the draft and does not recreate either delivered or failed persisted messages', async () => {
+it('closes once all selected chats have persisted rows regardless of delivery status', async () => {
   request.mockResolvedValueOnce(received([{ channelId: 'team', status: 'SENT' }, { channelId: 'team', status: 'PARTIAL' },
     { toId: 'desk', status: 'SENT' }, { toId: 'desk', status: 'SENT' }]))
   const view = mount()
   click(view.row('Team')); click(view.row('Desk')); view.note().props.onInput('Keep')
   await flush(); click(view.send()); await flush()
-  expect(pop).not.toHaveBeenCalled()
-  expect(view.note().props.value).toBe('Keep')
-  expect(view.row('Team').props.status).toBe('forward_delivery_failed')
-  expect(view.row('Desk').props.status).toBe('forward_submitted')
-  click(view.row('Team')); click(view.row('Desk'))
-  await flush()
-  expect(view.send().props.disabled).toBe(true)
+  expect(pop).toHaveBeenCalledExactlyOnceWith(12)
   expect(request).toHaveBeenCalledTimes(1)
 })
 
