@@ -118,12 +118,6 @@ export const updateChatItemGQL = `
   ${chatItemFragment}
 `
 
-export const deleteChatItemGQL = `
-  mutation deleteChatItem($id: ID!) {
-    deleteChatItem(id: $id)
-  }
-`
-
 export const deleteChatItemsGQL = `
   mutation deleteChatItems($query: String!) {
     deleteChatItems(query: $query) {

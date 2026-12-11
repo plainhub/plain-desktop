@@ -2,7 +2,8 @@ import { showActionError } from '@/hooks/show-action-error'
 import { ref, shallowRef, watch, onUnmounted, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { initQuery, chatItemsGQL } from '@/lib/api/query'
-import { deleteChatItemGQL, updateChatItemGQL, retryChatItemGQL, initMutation } from '@/lib/api/mutation'
+import { deleteChatItemsGQL, updateChatItemGQL, retryChatItemGQL, initMutation } from '@/lib/api/mutation'
+import { buildQuery } from '@/lib/search'
 import { editableChatText } from '@/lib/chat/editable-chat-text'
 import { gqlFetch, getGraphqlContextKey } from '@/lib/api/gql-client'
 import { GqlError } from '@/lib/api/gql-error'
@@ -22,7 +23,6 @@ export function useChatMessages(chatId: ComputedRef<string>, messageId?: Compute
   // reactivity proxy cost.
   const chatItems = shallowRef<IChatItem[]>([])
   const { cancel, cancelByChatId } = useTasks()
-  const deleteId = ref('')
   let olderOffset = 0
   let initialized = false
   let isMounted = true
@@ -62,12 +62,18 @@ export function useChatMessages(chatId: ComputedRef<string>, messageId?: Compute
     }
   }
 
-  const { mutate: deleteItem, loading: deleteLoading, onDone: deleteDone } = initMutation({
-    document: deleteChatItemGQL,
+  const { mutate: deleteItem, loading: deleteLoading } = initMutation({
+    document: deleteChatItemsGQL,
   }, showActionError)
-  deleteDone(() => {
-    chatItems.value = chatItems.value.filter((i) => i.id !== deleteId.value)
-  })
+  async function deleteSelected(ids: string[]) {
+    if (!ids.length || ids.some(id => !id.trim() || id.includes(','))) return
+    const query = buildQuery([{ name: 'ids', op: '=', value: ids.join(',') }])
+    const result = await deleteItem({ query })
+    if (result?.data?.deleteChatItems) {
+      const removed = new Set(ids)
+      chatItems.value = chatItems.value.filter(item => !removed.has(item.id))
+    }
+  }
 
   const { mutate: retryMutate } = initMutation({ document: retryChatItemGQL }, showActionError)
 
@@ -102,17 +108,13 @@ export function useChatMessages(chatId: ComputedRef<string>, messageId?: Compute
 
   function deleteMessage(id: string) {
     if (!chatItems.value.some(row => row.id === id) && cancel(id)) return
-    deleteId.value = id
-    deleteItem({ id })
+    return deleteSelected([id])
   }
 
   async function clearMessages() {
     cancelByChatId(chatId.value)
     const ids = chatItems.value.map((i) => i.id)
-    for (const id of ids) {
-      deleteId.value = id
-      await deleteItem({ id })
-    }
+    await deleteSelected(ids)
   }
 
   // Real-time event bus handlers for message CRUD

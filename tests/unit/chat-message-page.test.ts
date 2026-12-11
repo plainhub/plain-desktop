@@ -57,6 +57,30 @@ it('requests the newest chat page and displays it oldest first without changing 
   }
 })
 
+it('deletes the selected chat IDs through the same mutation for one or several messages', async () => {
+  fetch.mockReset().mockResolvedValueOnce({ data: { chatItems: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] } })
+  let model!: ReturnType<typeof useChatMessages>
+  const view = renderView({ setup() {
+    model = useChatMessages(computed(() => 'peer:local'))
+    return () => h('section')
+  } })
+  try {
+    await flush()
+    fetch.mockClear().mockResolvedValueOnce({ data: { deleteChatItems: { affectedCount: 1 } } })
+    await model.deleteMessage('b')
+    expect(model.chatItems.value.map(row => row.id)).toEqual(['c', 'a'])
+    fetch.mockResolvedValueOnce({ data: { deleteChatItems: { affectedCount: 2 } } })
+    await model.clearMessages()
+    expect(model.chatItems.value).toEqual([])
+    expect(fetch.mock.calls.map(([document, variables]) => [document.includes('deleteChatItems(query: $query)'), variables])).toEqual([
+      [true, { query: 'ids:=b' }],
+      [true, { query: 'ids:=c,a' }],
+    ])
+  } finally {
+    view.unmount()
+  }
+})
+
 it('replaces an attachment upload with one server message when the creation event arrives first', async () => {
   const uploaded = Promise.withResolvers<void>()
   const response = Promise.withResolvers<unknown>()

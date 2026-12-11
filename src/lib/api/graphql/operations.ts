@@ -1185,14 +1185,6 @@ export interface GqlOperations {
       id: string
     }
   }
-  deleteChatItemGQL: {
-    result: {
-      deleteChatItem: boolean
-    }
-    variables: {
-      id: string
-    }
-  }
   deleteChatItemsGQL: {
     result: {
       deleteChatItems: {
