@@ -58,7 +58,7 @@ function mount(count = 100) {
       status = reactive({ loading: false, loadError: false, dragging: false, gesturing: false })
       loop = ref(false)
       nav = useLightboxNavigation(fixture.store, ref(0), ref(), reactive({}) as any,
-        status, new Map(), vi.fn(), vi.fn(), vi.fn(), loop, vi.fn(), quality)
+        status, loop, vi.fn(), quality)
       return () => nav.videoLoad.value ? h('video', nav.videoLoad.value) : null
     },
   }))

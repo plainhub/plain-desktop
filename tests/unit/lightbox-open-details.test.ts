@@ -20,15 +20,19 @@ import { DataType } from '@/lib/data'
 import { gqlFetch } from '@/lib/api/gql-client'
 import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
-const fixture = vi.hoisted(() => ({ store: undefined as any, main: undefined as any, resolveFileUrlByPath: vi.fn(), respondVideos: undefined as any, playableVideoUrl: vi.fn() }))
+const fixture = vi.hoisted(() => ({ store: undefined as any, main: undefined as any, resolveFileUrlByPath: vi.fn(), respondVideos: undefined as any, playableVideoUrl: vi.fn(), useRealDetailQueries: false }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => fixture.store }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => fixture.main }))
 vi.mock('@/lib/api/file', () => ({ resolveFileUrlByPath: fixture.resolveFileUrlByPath, download: vi.fn(), getFileName: (path: string) => path.split('/').at(-1), getFileId: (_: unknown, _path: string, id: string) => id, getFileUrl: (id: string) => '/fixture/files/' + id }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn(), toastWithAction: vi.fn() }))
-vi.mock('@/lib/api/query', () => ({ initLazyQuery: ({ document, handle }: any) => {
-  if (document === 'videos') fixture.respondVideos = handle
-  return { loading: ref(false), fetch: vi.fn() }
-}, videosGQL: 'videos', fileInfoGQL: '', tagRelationsGQL: '', tagsGQL: '' }))
+vi.mock('@/lib/api/query', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/api/query')>()
+  return { initLazyQuery: (params: any) => {
+    if (params.document === 'videos') fixture.respondVideos = params.handle
+    if (fixture.useRealDetailQueries && params.document !== 'videos') return actual.initLazyQuery(params)
+    return { loading: ref(false), fetch: vi.fn() }
+  }, videosGQL: 'videos', fileInfoGQL: 'fileInfo', tagRelationsGQL: 'tagRelations', tagsGQL: 'tags' }
+})
 vi.mock('@/lib/video-codec', () => ({ ensurePlayableVideoUrl: fixture.playableVideoUrl }))
 vi.mock('@/hooks/media-page', () => ({ useMediaPage: () => ({
   dataType: 'VIDEO', page: ref(1), limit: ref(2), q: ref(''), filter: {}, total: ref(0), sorting: ref(false),
@@ -68,7 +72,11 @@ clientTemplate(VDropdownMenu, 'src/components/base/VDropdownMenu.vue')
 clientTemplate(VFilledButton, 'src/components/base/VFilledButton.vue')
 clientTemplate(VOutlinedButton, 'src/components/base/VOutlinedButton.vue')
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  fixture.useRealDetailQueries = false
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 function mountLightbox(phone: boolean, tablet: boolean, components: Record<string, unknown> = {}, router?: Router) {
   setActivePinia(createPinia())
@@ -80,11 +88,13 @@ function mountLightbox(phone: boolean, tablet: boolean, components: Record<strin
   fixture.main = defineStore('test-main', { state: () => ({ lightboxInfoVisible: true, imageViewQuality: 'fast', videoSortBy: 'NAME_ASC', videosCardView: false, videosGroupBy: '', videosScrollPaging: false }) })()
   vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() })
   const detailSources = vi.fn()
-  const Details: FunctionalComponent<{ current?: ISource }> = props => {
+  const detailInfo = vi.fn()
+  const Details: FunctionalComponent<{ current?: ISource; fileInfo?: unknown }> = props => {
     detailSources(props.current?.path)
+    detailInfo(props.fileInfo)
     return null
   }
-  Details.props = ['current']
+  Details.props = ['current', 'fileInfo']
   const Empty = { render: () => null }
   const Sheet: FunctionalComponent = (_, { slots }) => h('div', [slots.default?.(), slots.footer?.()])
   const Routed = defineComponent({ setup() {
@@ -111,7 +121,7 @@ function mountLightbox(phone: boolean, tablet: boolean, components: Record<strin
     ItemTags: Empty, BulkTagDropdown: Empty, VideoListItem: Empty, ImageVideoListSkeleton: Empty, VPagination: Empty, VCheckbox: Empty, VCheckCircle: Empty, BottomSheet: Sheet, VCircularProgress: Empty, LightboxQualityDropdown: Empty, LightboxFileActionButtons: Empty,
     ...components,
   })
-  return { ...view, detailSources }
+  return { ...view, detailSources, detailInfo }
 }
 
 it.each([
@@ -201,6 +211,64 @@ it('keeps the mounted video when minimizing and restoring, and unloads it on clo
     expect(player.load).toHaveBeenCalledOnce()
   } finally {
     view.unmount()
+  }
+})
+
+it('loads video details only for the open panel and ignores a previous selection response', async () => {
+  vi.stubGlobal('__IS_TAURI__', false)
+  vi.useFakeTimers()
+  fixture.useRealDetailQueries = true
+  const view = mountLightbox(false, false, { LightboxHeader })
+  fixture.main.lightboxInfoVisible = false
+  const sources = ['first.mov', 'second.mp4'].map((name, index) => ({
+    name, path: '/' + name, src: '/' + name, playbackUrl: '/' + name, size: 1, durationMs: 1000,
+    type: DataType.VIDEO, data: { id: String(index), name, path: '/' + name },
+  } satisfies ISource))
+  const query = vi.mocked(gqlFetch)
+  let resolveFirst!: (value: any) => void
+  query.mockClear().mockImplementation(async (document, variables) => {
+    if (document === 'fileInfo' && variables?.path === '/first.mov') return new Promise(resolve => { resolveFirst = resolve })
+    return { data: { fileInfo: { path: variables?.path }, tags: [], tagRelations: [] } }
+  })
+  const find = (cssClass: string) => nodes(view.portal).find(node => String(node.props.class ?? '').split(' ').includes(cssClass))!
+  async function settle() {
+    await flush()
+    await vi.advanceTimersByTimeAsync(0)
+    await flush()
+    const player = nodes(view.portal).find(node => node.tag === 'video')
+    if (player) Object.assign(player, { removeAttribute: vi.fn(), load: vi.fn() })
+    return player
+  }
+  try {
+    useOpenMedia().open(0, sources)
+    expect((await settle())?.props.src).toBe('/first.mov')
+    expect(query).not.toHaveBeenCalled()
+
+    click(find('info-btn'))
+    await settle()
+    expect(query.mock.calls.map(([document, variables]) => [document, variables])).toEqual(expect.arrayContaining([
+      ['fileInfo', { path: '/first.mov' }], ['tagRelations', { type: 'VIDEO', keys: ['0'] }], ['tags', { type: 'VIDEO' }],
+    ]))
+    expect(query).toHaveBeenCalledTimes(3)
+
+    click(find('btn-next'))
+    expect((await settle())?.props.src).toBe('/second.mp4')
+    expect(query.mock.calls.slice(3).map(([document, variables]) => [document, variables])).toEqual(expect.arrayContaining([
+      ['fileInfo', { path: '/second.mp4' }], ['tagRelations', { type: 'VIDEO', keys: ['1'] }],
+    ]))
+    expect(query).toHaveBeenCalledTimes(5)
+    expect(view.detailInfo).toHaveBeenLastCalledWith({ path: '/second.mp4' })
+    resolveFirst({ data: { fileInfo: { path: '/first.mov' } } })
+    await settle()
+    expect(view.detailInfo).toHaveBeenLastCalledWith({ path: '/second.mp4' })
+
+    click(find('info-btn'))
+    click(find('btn-prev'))
+    expect((await settle())?.props.src).toBe('/first.mov')
+    expect(query).toHaveBeenCalledTimes(5)
+  } finally {
+    view.unmount()
+    query.mockReset()
   }
 })
 

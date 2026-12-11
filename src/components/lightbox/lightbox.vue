@@ -175,20 +175,24 @@ const {
   imgWrapperState, status, imgWrapperStyle,
 } = useLightboxState(isPhone)
 
-const { loadInfo, refetchInfo, tagsMap, loadTags, itemTags, loadItemTags } =
-  useLightboxQueries(current, fileInfo)
-
 const { zoomIn, zoomOut, rotateLeft, rotateRight, resize, onDblclick, onWheel } =
   useLightboxTransform(imgWrapperState, imgState, status)
 
 const { imgSrc, videoLoad, closeDialog, changeIndex, onNext, onPrev } =
-  useLightboxNavigation(tempStore, imgIndex, current, imgWrapperState, status, tagsMap, loadTags, loadInfo, loadItemTags, toRef(props, 'loop'), emit as (event: string, ...args: any[]) => void, imageViewQuality)
+  useLightboxNavigation(tempStore, imgIndex, current, imgWrapperState, status, toRef(props, 'loop'), emit as (event: string, ...args: any[]) => void, imageViewQuality)
 
 const miniPlayer = ref(false)
 const fullPreview = computed(() => tempStore.lightbox.visible && !miniPlayer.value)
 watch(videoLoad, () => { miniPlayer.value = false })
 
 const readOnly = computed(() => tempStore.lightbox.readOnly)
+const detailSource = computed(() => {
+  const source = current.value
+  if (!source || !tempStore.lightbox.visible) return undefined
+  if (isVideo(source.name) && (!lightboxInfoVisible.value || miniPlayer.value)) return undefined
+  return source
+})
+const { refetchInfo, tagsMap, itemTags } = useLightboxQueries(detailSource, fileInfo, readOnly)
 
 const showMoveToFolders = computed(
   () => !readOnly.value && current.value?.type === DataType.IMAGE && !isTrashedMediaPath(current.value?.path),

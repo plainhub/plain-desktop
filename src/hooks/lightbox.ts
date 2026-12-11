@@ -90,53 +90,63 @@ export function useLightboxState(isPhone: boolean) {
 }
 
 export function useLightboxQueries(
-  current: Ref<ISource | undefined>,
+  activeSource: Readonly<Ref<ISource | undefined>>,
   fileInfo: Ref<any>,
+  readOnly: Readonly<Ref<boolean>>,
 ) {
   const {
     fetch: loadInfo,
   } = initLazyQuery({
-    handle: (data: any, error: string) => {
-      if (!error && data) {
+    handle: (data: any, error: string, context) => {
+      if (!error && data && context?.meta === activeSource.value) {
         fileInfo.value = data.fileInfo
       }
     },
     document: fileInfoGQL,
-    variables: () => ({
-      path: current.value?.path ?? '',
-    }),
   })
 
-  // The file's own applied tags — lazy-loaded via tagRelations and joined
-  // against tagsMap, instead of being shipped inside fileInfo.
   const itemTags = ref<{ tagId: string; key: string }[]>([])
   const { fetch: loadItemTags } = initLazyQuery({
-    handle: (data: any, error: string) => {
-      if (!error && data) {
+    handle: (data: any, error: string, context) => {
+      if (!error && data && context?.meta === activeSource.value) {
         itemTags.value = data.tagRelations ?? []
       }
     },
     document: tagRelationsGQL,
-    variables: () => ({
-      type: current.value?.type ?? '',
-      keys: [current.value?.data?.id ?? ''],
-    }),
   })
 
-  const tagsMap = new Map<string, ITag[]>()
+  const tagsMap = reactive(new Map<string, ITag[]>())
   const { fetch: loadTags } = initLazyQuery({
-    handle: (data: any, _error: string) => {
-      if (data) {
-        tagsMap.set(current.value?.type ?? '', data.tags)
+    handle: (data: any, error: string, context) => {
+      const source = activeSource.value
+      if (!error && data && source?.type && context?.meta === source) {
+        tagsMap.set(source.type, data.tags)
       }
     },
     document: tagsGQL,
-    variables: () => ({
-      type: current.value?.type ?? '',
-    }),
   })
 
-  return { loadInfo, refetchInfo: () => { loadInfo(); loadItemTags() }, tagsMap, loadTags, itemTags, loadItemTags }
+  function refetchInfo() {
+    const source = activeSource.value
+    if (!source || readOnly.value) return
+    const options = { latest: true, meta: source }
+    void loadInfo({ path: source.path }, options)
+    if (source.type && source.data?.id) {
+      void loadItemTags({ type: source.type, keys: [source.data.id] }, options)
+    }
+  }
+
+  watch(activeSource, source => {
+    fileInfo.value = null
+    itemTags.value = []
+    if (!source) return
+    if (source.type && !tagsMap.has(source.type)) {
+      void loadTags({ type: source.type }, { latest: true, meta: source })
+    }
+    refetchInfo()
+  }, { flush: 'post', immediate: true })
+
+  return { refetchInfo, tagsMap, itemTags }
 }
 
 export function useLightboxTransform(
@@ -202,10 +212,6 @@ export function useLightboxNavigation(
   current: Ref<ISource | undefined>,
   imgWrapperState: IImgWrapperState,
   status: { loadError: boolean; loading: boolean; dragging: boolean; gesturing: boolean },
-  tagsMap: Map<string, ITag[]>,
-  loadTags: () => void,
-  loadInfo: () => void,
-  loadItemTags: () => void,
   loop: Ref<boolean>,
   emit: (event: string, ...args: any[]) => void,
   imageViewQuality: Ref<'fast' | 'original'>,
@@ -470,12 +476,6 @@ export function useLightboxNavigation(
         onWebkitpresentationmodechanged: onPresentationChange,
         onVnodeUnmounted: unloadVideo,
       }
-      setTimeout(() => {
-        if (!active()) return
-        const type = source.type ?? ''
-        if (type && !tagsMap.has(type)) loadTags()
-        if (!tempStore.lightbox.readOnly) { loadInfo(); loadItemTags() }
-      }, 0)
       schedulePreloads(source, adjacent)
       if (oldIndex !== newIndex) {
         if (actions) {
