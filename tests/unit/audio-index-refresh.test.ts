@@ -27,7 +27,7 @@ vi.mock('@/hooks/media-page', () => ({ useMediaPage: (options: any) => {
 vi.mock('@/components/media/MediaToolbar.vue', () => ({ default: defineComponent({ render: () => h('header') }) }))
 vi.mock('@/components/media/MediaPageActions.vue', () => ({ default: defineComponent({ render: () => null }) }))
 vi.mock('@/components/NoDataPlaceholder.vue', () => ({ default: defineComponent({ props: ['loading'], setup: (props) => () => h('div', { class: 'empty', 'data-loading': String(props.loading) }) }) }))
-vi.mock('@/views/audios/AudioListItem.vue', () => ({ default: defineComponent({ props: ['item'], setup: (props) => () => h('div', { class: 'audio', 'data-id': props.item.id }) }) }))
+vi.mock('@/views/audios/AudioListItem.vue', () => ({ default: defineComponent({ props: ['item', 'showUpdatedAt'], setup: (props) => () => h('div', { class: 'audio', 'data-id': props.item.id, 'data-updated-at': String(props.showUpdatedAt) }) }) }))
 vi.mock('@/views/audios/AudioSkeletonItem.vue', () => ({ default: defineComponent({ render: () => h('div', { class: 'skeleton' }) }) }))
 import AudiosView from '@/views/audios/AudiosView.vue'
 async function render(beforeRender?: () => void) {
@@ -69,4 +69,15 @@ it('replaces the loaded audio window on index refresh and appends only actual ne
   expect(html.match(/class="audio"/g)).toHaveLength(2)
   expect(html).not.toContain('data-id="second"')
   expect(html).not.toContain('class="skeleton"')
+})
+
+it.each([
+  ['UPDATED_AT_ASC', true], ['UPDATED_AT_DESC', true],
+  ['TITLE_ASC', false], ['TITLE_DESC', false], ['SIZE_ASC', false], ['SIZE_DESC', false],
+])('shows updated time only for date sorting (%s)', async (sortBy, showUpdatedAt) => {
+  const html = await render(() => {
+    state.store.audioSortBy = sortBy
+    state.handle({ items: [{ id: 'track', path: '/sample.ogg' }], total: 1 }, '', { variables: { offset: 0, limit: 50 } })
+  })
+  expect(html).toContain(`data-id="track" data-updated-at="${showUpdatedAt}"`)
 })

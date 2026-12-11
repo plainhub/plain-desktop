@@ -2,6 +2,7 @@ import { createApp, defineComponent, h, ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createPinia } from 'pinia'
 import LayoutPanel from '@/components/LayoutPanel.vue'
+import { formatTimeAgo } from '@/lib/format'
 import { DataType } from '@/lib/data'
 import AudioListItem from '@/views/audios/AudioListItem.vue'
 import FileItemLayout, { fileRowEstimate } from '@/views/files/FileItemLayout.vue'
@@ -31,11 +32,12 @@ const start = '2026-01-01T00:00:00Z'
 const song = {
   id: 'track', title: 'Sample track', artist: 'Sample artist', durationMs: 195_000,
   fileId: '/ficons/mp3.svg', path: '/sample.mp3', extension: 'mp3', size: 1024,
-  bucketId: '', albumFileId: '', updatedAt: start, createdAt: start, tags: [],
+  bucketId: '', albumFileId: '', updatedAt: start, createdAt: '2025-01-01T00:00:00Z', tags: [],
 }
 const noop = () => {}
+const showUpdatedAt = ref(true)
 const audioRow = (compact: boolean, index: number) => h(AudioListItem, {
-  item: { ...song, id: String(index) }, index, isPhone: compact, selectedIds: [], shiftEffectingIds: [],
+  item: { ...song, id: String(index) }, index, isPhone: compact, showUpdatedAt: showUpdatedAt.value, selectedIds: [], shiftEffectingIds: [],
   shouldSelect: false, imageErrorIds: [], bucketsMap: {}, filter: { tagIds: [] },
   dataType: DataType.AUDIO, tags: [], animatingIds: [], playLoading: false, playPath: '', mainStore: {},
   handleItemClick: noop, handleMouseOver: noop, toggleSelect: noop, onImageError: noop,
@@ -90,22 +92,32 @@ for (const width of [320, 400, 480, 481, 640, 400]) {
   }
 }
 const audios = document.querySelector<HTMLElement>('.audio-list')!
-for (const width of [720, 641, 640, 520, 320, 720]) {
-  audios.style.width = width + 'px'
-  await settleLayout()
-  for (const [index, row] of [...audios.querySelectorAll<HTMLElement>('section')].entries()) {
-    const actions = row.querySelector<HTMLElement>('.actions')!
-    const buttons = [...actions.querySelectorAll('button.btn-icon')]
-    if (row.matches('.list-item-phone') !== (width <= 640) ||
-        row.scrollWidth > row.clientWidth ||
-        row.querySelector('.subtitle .artist')?.textContent !== song.artist ||
-        row.querySelector('.subtitle .duration')?.textContent?.trim() !== '03:15' ||
-        buttons.length !== 4 + index) {
-      throw new Error('Audio row does not fit or show the correct metadata and controls at ' + width + 'px')
-    }
-    if (width > 640 && actions.getBoundingClientRect().width !== 240) {
-      document.body.dataset.result = 'audio-actions-width'
-      throw new Error('Wide audio rows must keep a 240px actions column')
+for (const showTime of [true, false, true]) {
+  showUpdatedAt.value = showTime
+  for (const width of [720, 641, 640, 520, 320, 720]) {
+    audios.style.width = width + 'px'
+    await settleLayout()
+    for (const [index, row] of [...audios.querySelectorAll<HTMLElement>('section')].entries()) {
+      const time = row.querySelector('.time')
+      if ((time?.textContent?.trim() ?? null) !== (showTime ? formatTimeAgo(song.updatedAt) : null)) {
+        throw new Error('Audio row must show only the updated time when requested at ' + width + 'px')
+      }
+      if (width > 640 && getComputedStyle(row).gridTemplateColumns.split(' ').length !== (showTime ? 5 : 4)) {
+        throw new Error('Wide audio row must not reserve a hidden time column')
+      }
+      const actions = row.querySelector<HTMLElement>('.actions')!
+      const buttons = [...actions.querySelectorAll('button.btn-icon')]
+      if (row.matches('.list-item-phone') !== (width <= 640) ||
+          row.scrollWidth > row.clientWidth ||
+          row.querySelector('.subtitle .artist')?.textContent !== song.artist ||
+          row.querySelector('.subtitle .duration')?.textContent?.trim() !== '03:15' ||
+          buttons.length !== 4 + index) {
+        throw new Error('Audio row does not fit or show the correct metadata and controls at ' + width + 'px')
+      }
+      if (width > 640 && actions.getBoundingClientRect().width !== 240) {
+        document.body.dataset.result = 'audio-actions-width'
+        throw new Error('Wide audio rows must keep a 240px actions column')
+      }
     }
   }
 }

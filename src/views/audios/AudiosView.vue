@@ -35,7 +35,7 @@
     <div v-show="dropping" class="drag-mask" @drop.stop.prevent="dropFiles2" @dragleave.stop.prevent="fileDragLeave">{{ $t('release_to_send_files') }}</div>
     <LayoutPanel v-slot="{ compact }" as="div" :compact-width="640" class="main-list audio-list" :class="{ 'select-mode': checked }">
       <AudioListItem
-        v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact"
+        v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact" :show-updated-at="showUpdatedAt"
         :selected-ids="selectedIds" :shift-effecting-ids="shiftEffectingIds" :should-select="shouldSelect"
         :image-error-ids="imageErrorIds" :buckets-map="bucketsMap" :filter="filter" :data-type="dataType" :tags="tags"
         :animating-ids="animatingIds" :play-loading="playLoading" :play-path="playPath" :main-store="mainStore"
@@ -46,7 +46,7 @@
         :is-audio-playing="isAudioPlaying" :is-in-playlist="isInPlaylist"
         :restore-loading="restoreLoading" :trash-loading="trashLoading" />
       <template v-if="loading && !loaded && items.length === 0">
-        <AudioSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" />
+        <AudioSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" :show-updated-at="showUpdatedAt" />
       </template>
     </LayoutPanel>
     <NoDataPlaceholder v-if="(loaded || !loading) && items.length === 0" :loading="loading && !loaded" :access="app.access" :placeholder-key="listError" feature="AUDIO" />
@@ -85,6 +85,7 @@ import AudioSkeletonItem from './AudioSkeletonItem.vue'
 const mainStoreLocal = useMainStore()
 const tempStoreLocal = useTempStore()
 const { audioSortBy, audiosScrollPaging } = storeToRefs(mainStoreLocal)
+const showUpdatedAt = computed(() => audioSortBy.value === 'UPDATED_AT_ASC' || audioSortBy.value === 'UPDATED_AT_DESC')
 const { audioPlaying } = storeToRefs(tempStoreLocal)
 const items = ref<IAudioWithFileId[]>([])
 const loaded = ref(false)

@@ -42,7 +42,7 @@
       :restore-loading="restoreLoading"
       :trash-loading="trashLoading"
     />
-    <div class="time">
+    <div v-if="showUpdatedAt" class="time">
       <span v-tooltip="formatDateTime(item.updatedAt)">
         {{ formatTimeAgo(item.updatedAt) }}
       </span>
@@ -79,8 +79,8 @@
         <a @click.stop.prevent="viewBucket(mainStore, item.bucketId)">{{ bucketsMap[item.bucketId]?.name }}</a>
         <item-tags :tags="item.tags" :type="dataType" :only-links="true" />
       </div>
-      <div class="subtitle">
-        <span class="time">{{ formatTimeAgo(item.createdAt) }}</span>
+      <div v-if="showUpdatedAt" class="subtitle">
+        <span class="time" v-tooltip="formatDateTime(item.updatedAt)">{{ formatTimeAgo(item.updatedAt) }}</span>
       </div>
     </template>
 
@@ -122,6 +122,7 @@ interface Props {
   shiftEffectingIds: string[]
   shouldSelect: boolean
   isPhone: boolean
+  showUpdatedAt: boolean
   imageErrorIds: string[]
   bucketsMap: Record<string, IBucket>
   filter: IFilter

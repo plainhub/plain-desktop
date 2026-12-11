@@ -138,6 +138,12 @@
     'start image title actions time'
     'start image subtitle actions time';
   grid-template-columns: 48px 50px minmax(0, 1fr) 240px minmax(140px, auto);
+  &:not(:has(> .time)) {
+    grid-template-areas:
+      'start image title actions'
+      'start image subtitle actions';
+    grid-template-columns: 48px 50px minmax(0, 1fr) 240px;
+  }
   .artist {
     overflow-wrap: anywhere;
   }
