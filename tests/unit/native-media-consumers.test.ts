@@ -110,6 +110,17 @@ it('retains HTTP codec probing and HEVC transcoding for remote resources', async
   expect(result).toEqual({ url: 'https://device.invalid/fs?id=video&action=TRANSCODE', transcoded: true })
 })
 
+it('does not fetch a video from a direct URL as JSON before handing it to the player', async () => {
+  const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
+  vi.stubGlobal('fetch', fetch)
+  vi.stubGlobal('document', { createElement: () => ({ canPlayType: () => '' }) })
+  const { ensurePlayableVideoUrl } = await import('@/lib/video-codec')
+  for (const url of ['https://fixture.invalid/video.mp4', 'blob:https://fixture.invalid/video']) {
+    expect(await ensurePlayableVideoUrl(url)).toEqual({ url, transcoded: false })
+  }
+  expect(fetch).not.toHaveBeenCalled()
+})
+
 
 it('encodes the preview’s media fields once and keeps the selected peer', async () => {
   const video = {

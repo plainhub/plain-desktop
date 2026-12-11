@@ -26,18 +26,18 @@ export function browserSupportsHevc(): boolean {
 const codecCache = new Map<string, string>()
 
 /** Ask the server (`action=probe`) which codec the video track uses. */
-async function fetchVideoCodec(src: string, chat: boolean): Promise<string> {
-  const cached = codecCache.get(src)
+async function fetchVideoCodec(probeUrl: string): Promise<string> {
+  const cached = codecCache.get(probeUrl)
   if (cached !== undefined) return cached
   let codec = ''
   try {
-    const res = await fetch(withFileAction(src, FileAction.Probe, chat))
+    const res = await fetch(probeUrl)
     if (res.ok) codec = ((await res.json()) as { codec?: string }).codec ?? ''
   } catch {
     // A failed probe falls back to the original URL; the <video> error path
     // still catches hard failures.
   }
-  codecCache.set(src, codec)
+  codecCache.set(probeUrl, codec)
   return codec
 }
 
@@ -50,7 +50,9 @@ async function fetchVideoCodec(src: string, chat: boolean): Promise<string> {
 export async function ensurePlayableVideoUrl(src: string, chat = false): Promise<{ url: string; transcoded: boolean }> {
   // Native handles expose bytes, not the HTTP codec probe or transcode actions.
   if (isNativeResourceUrl(src) || browserSupportsHevc()) return { url: src, transcoded: false }
-  const codec = await fetchVideoCodec(src, chat)
+  const probeUrl = withFileAction(src, FileAction.Probe, chat)
+  if (probeUrl === src) return { url: src, transcoded: false }
+  const codec = await fetchVideoCodec(probeUrl)
   if (codec === 'hvc1' || codec === 'hev1') {
     return { url: withFileAction(src, FileAction.Transcode, chat), transcoded: true }
   }
