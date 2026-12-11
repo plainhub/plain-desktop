@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { createRenderer, h, KeepAlive, reactive, ref } from 'vue'
+import { computed, createRenderer, h, KeepAlive, reactive, ref } from 'vue'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { DataType } from '@/lib/data'
 import { mediaPageKey } from '@/lib/media/preview-route'
@@ -7,6 +7,7 @@ import { useLightboxRoute } from '@/hooks/lightbox-route'
 import { useFileLightbox } from '@/hooks/files'
 import { useOpenMedia } from '@/hooks/open-media'
 import { useMediaPreviewRoute } from '@/hooks/media-preview-route'
+import { useShareNavigation } from '@/views/share/hooks/useShareNavigation'
 import type { IImageItem } from '@/lib/interfaces'
 import type { ILightBox } from '@/stores/temp'
 
@@ -30,6 +31,7 @@ async function mount(kind: DataType.IMAGE | DataType.VIDEO | 'files' | 'share', 
   const items = ref([row('a'), row('b')].map(item => ({ ...item, name: item.title, isDir: false })))
   const loading = ref(pending)
   let select!: (index: number) => void
+  let navigate!: (path: string) => void
   const setups = vi.fn()
   const View = { setup() {
     setups()
@@ -37,7 +39,11 @@ async function mount(kind: DataType.IMAGE | DataType.VIDEO | 'files' | 'share', 
       const open = useFileLightbox(items as any)
       select = index => open(items.value[index] as any)
     } else if (kind === 'share') {
-      select = useOpenMedia(ref([{ path: 'private.jpg', name: 'private.jpg', src: '/guest?id=opaque-credential', durationMs: 0, size: 32 }]), { readOnly: true }).open
+      const { currentPath, navigateTo } = useShareNavigation(ref('Share'))
+      navigate = navigateTo
+      select = useOpenMedia(computed(() => [{
+        path: currentPath.value + '/private.jpg', name: 'private.jpg', src: '/guest?id=opaque-credential', durationMs: 0, size: 32,
+      }]), { readOnly: true }).open
     } else select = useMediaPreviewRoute(kind, items, loading, () => false)
     return () => null
   } }
@@ -53,7 +59,7 @@ async function mount(kind: DataType.IMAGE | DataType.VIDEO | 'files' | 'share', 
   await router.isReady()
   app.mount({})
   unmount = () => app.unmount()
-  return { router, loading, setups, path, open: (index: number) => select(index) }
+  return { router, loading, setups, path, open: (index: number) => select(index), navigate: (path: string) => navigate(path) }
 }
 
 it.each([DataType.IMAGE, DataType.VIDEO] as const)('%s keeps the device, filter and mounted list through open, next, close and forward', async kind => {
@@ -128,4 +134,20 @@ it('updates a shared preview without exposing resource credentials or overwritin
   expect(router.currentRoute.value.hash).toBe('#share-token')
   expect(router.currentRoute.value.fullPath).not.toMatch(/private|opaque-credential/)
   expect(mock.store.lightbox.readOnly).toBe(true)
+})
+
+it('restores a nested share directory and its open image on a fresh load', async () => {
+  const { router, open, navigate } = await mount('share', '#share-token')
+  navigate('/fixture/subfolder')
+  await vi.waitFor(() => expect(router.currentRoute.value.query.dir).toBe('/fixture/subfolder'))
+  open(0)
+  await vi.waitFor(() => expect(mock.store.lightbox.visible).toBe(true))
+  await vi.waitFor(() => expect(router.currentRoute.value.query.preview).toBeTruthy())
+  const url = router.currentRoute.value.fullPath.slice('/s/share'.length)
+  unmount?.()
+  await mount('share', url)
+  await vi.waitFor(() => {
+    expect(mock.store.lightbox.visible).toBe(true)
+    expect(mock.store.lightbox.sources[mock.store.lightbox.index]?.path).toBe('/fixture/subfolder/private.jpg')
+  })
 })

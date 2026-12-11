@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { h, reactive } from 'vue'
 import VBreadcrumb from '@/components/base/VBreadcrumb.vue'
 import ListItemPhone from '@/components/base/ListItemPhone.vue'
 import FileItemLayout from '@/views/files/FileItemLayout.vue'
@@ -14,7 +14,11 @@ vi.mock('@/lib/api/guest', () => ({
   sharedTokenToKey: () => new Uint8Array(32),
   getSharedFileUrl: () => '/fixture-thumbnail',
 }))
-vi.mock('vue-router', () => ({ useRoute: () => ({ params: { sharedId: 'fixture' }, hash: '#fixture' }) }))
+const route = reactive({ path: '/s/fixture', params: { sharedId: 'fixture' }, hash: '#fixture', query: {} as Record<string, string> })
+vi.mock('vue-router', () => ({
+  useRoute: () => route,
+  useRouter: () => ({ push: ({ query }: { query: Record<string, string> }) => { route.query = query } }),
+}))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/hooks/open-media', () => ({ useOpenMedia: () => ({ open: vi.fn() }) }))
 vi.mock('@/lib/prefs/appearance', () => ({ get: () => 'en-US' }))
@@ -29,6 +33,7 @@ const nested: SharedFile = { ...folder, name: 'Reports', relativePath: '/Samples
 const photo: SharedFile = { name: 'Sample.png', relativePath: '/Sample.png', isDir: false, size: 128, mimeType: 'image/png', hasThumb: true }
 
 it.each([false, true])('renders share status, file rows, and directory navigation (compact: %s)', async (compact) => {
+  route.query = {}
   const info: SharedInfo = {
     name: 'Archive', readOnly: true, expiresAt: '2030-06-20T18:00:00Z',
     requiresPassword: false, urlToken: 'fixture-token', entries: [folder, photo],

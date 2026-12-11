@@ -72,7 +72,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, watch } from 'vue'
 import VBreadcrumb from '@/components/base/VBreadcrumb.vue'
 import { useRoute } from 'vue-router'
 import { formatFileSize, formatDateTime } from '@/lib/format'
@@ -86,13 +86,13 @@ const sharedId = computed(() => String(route.params.sharedId || ''))
 const sharedToken = computed(() => route.hash.replace(/^#/, ''))
 
 const { state, errorCode, info, entries, shareTitle, errorTitle, errorTip, load } = useShareData(sharedId, sharedToken)
-const { currentPath, breadcrumbs, navigateTo, goUp } = useShareNavigation(shareTitle, load)
+const { currentPath, breadcrumbs, navigateTo, goUp } = useShareNavigation(shareTitle)
 const { player, thumbErrorIds, extErrorIds, entryExt, thumbSrc, onThumbError, onExtError, downloadEntry, onItemClick } =
   useShareActions(sharedId, info, entries, navigateTo)
 
 const audioElement = player.element
-onMounted(() => load(currentPath.value))
-watch(() => [sharedId.value, sharedToken.value], () => { player.reset(); void load(currentPath.value) })
+watch([sharedId, sharedToken], () => player.reset())
+watch([sharedId, sharedToken, currentPath], ([, , path]) => { void load(path) }, { immediate: true })
 </script>
 
 <style lang="scss" scoped>

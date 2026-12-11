@@ -29,6 +29,7 @@ export function useShareData(sharedId: Ref<string>, sharedToken: Ref<string>) {
   const errorCode = ref<ShareErrorCode>('error')
   const info = ref<SharedInfo | null>(null)
   const entries = ref<SharedFile[]>([])
+  let loadVersion = 0
 
   const key = computed(() => {
     try {
@@ -43,6 +44,8 @@ export function useShareData(sharedId: Ref<string>, sharedToken: Ref<string>) {
   const errorTip = computed(() => t(`share_error_${errorCode.value.toLowerCase()}_tip`))
 
   async function load(relativePath: string) {
+    const version = ++loadVersion
+    entries.value = []
     if (!key.value) {
       errorCode.value = 'invalid_link'
       state.value = 'error'
@@ -56,6 +59,7 @@ export function useShareData(sharedId: Ref<string>, sharedToken: Ref<string>) {
         sharedInfoGQL,
         { relativePath: relativePath === '/' ? null : relativePath },
       )
+      if (version !== loadVersion) return
       if (result.errors?.length) {
         errorCode.value = mapGraphqlError(result.errors[0].message)
         state.value = 'error'
@@ -70,6 +74,7 @@ export function useShareData(sharedId: Ref<string>, sharedToken: Ref<string>) {
       entries.value = info.value.entries
       state.value = 'ready'
     } catch (e: any) {
+      if (version !== loadVersion) return
       const msg = e?.message || ''
       if (msg === 'UNAUTHORIZED') errorCode.value = 'UNAUTHORIZED'
       else if (msg === 'FORBIDDEN') errorCode.value = 'FORBIDDEN'
