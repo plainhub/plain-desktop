@@ -127,8 +127,8 @@ export default {
   desktop_notification_permission_grant_message: '1. 点击地址栏中的挂锁图标。\n2. 打开"站点设置"或"权限"。\n3. 找到"通知"并将其更改为"允许"。',
   sort: '排序',
   sort_by: {
-    title_asc: '标题（升序）',
-    title_desc: '标题（降序）',
+    title_asc: '按标题（A 到 Z）',
+    title_desc: '按标题（Z 到 A）',
     date_asc: '最旧日期优先',
     date_desc: '最新日期优先',
     size_asc: '最小优先',
