@@ -1,26 +1,28 @@
 <template>
-  <LightboxFileInfoItem v-if="sortedBuckets.length" :label="$t('move_to_folder')">
-    <ul class="folder-grid">
-      <li v-for="bucket in visibleBuckets" :key="bucket.id" class="folder-item" @click="onPick(bucket)">
+  <LightboxFileInfoItem v-if="sortedBuckets.length">
+    <template #label>
+      <button type="button" class="folder-toggle" :aria-expanded="expanded" @click="expanded = !expanded">
+        {{ $t('move_to_folder') }}
+        <i-lucide:chevron-down v-if="expanded" aria-hidden="true" />
+        <i-lucide:chevron-right v-else aria-hidden="true" />
+      </button>
+    </template>
+    <ul v-if="expanded" class="folder-grid">
+      <li v-for="bucket in sortedBuckets" :key="bucket.id" class="folder-item" @click="onPick(bucket)">
         <BucketThumb size="SM" :items="bucket.coverItems" />
         <span class="name">{{ bucket.name }}</span>
       </li>
     </ul>
-    <a v-if="sortedBuckets.length > foldCount" href="#" class="show-more" @click.prevent="showAll = !showAll">
-      {{ showAll ? $t('show_less') : $t('show_more') }}
-    </a>
   </LightboxFileInfoItem>
 </template>
 
 <script setup lang="ts">
-import { isTrashedMediaPath } from '@/lib/media/trash-path'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { initQuery, mediaBucketsGQL } from '@/lib/api/query'
 import type { IBucket, IMediaItemsActionedEvent } from '@/lib/interfaces'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
 import emitter from '@/plugins/eventbus'
-import { isZipPath } from '@/lib/file'
 import { directoryPathKey, getDirFromPath } from '@/lib/file-path'
 import { useMoveItems } from '@/hooks/media'
 import { useOrganizeUndo } from '@/hooks/organize-undo'
@@ -42,11 +44,8 @@ const emit = defineEmits(['moved'])
 const { t } = useI18n()
 
 const mediaBuckets = ref<IBucket[]>([])
-const showAll = ref(false)
-const foldCount = 8
+const expanded = ref(false)
 
-const isTrashed = computed(() => isTrashedMediaPath(props.current?.path))
-const inZip = computed(() => isZipPath(props.current?.path ?? ''))
 const currentDir = computed(() => getDirFromPath(props.current?.path ?? ''))
 const currentBucketId = computed(() => props.current?.data?.bucketId as string | undefined)
 
@@ -63,10 +62,6 @@ const sortedBuckets = computed(() =>
   ),
 )
 
-const visibleBuckets = computed(() =>
-  showAll.value ? sortedBuckets.value : sortedBuckets.value.slice(0, foldCount),
-)
-
 function onPick(bucket: IBucket) {
   const source = props.current
   if (!source?.data?.id || !source.type) return
@@ -78,7 +73,7 @@ function onPick(bucket: IBucket) {
   record({ kind: 'move', type: source.type as DataType, query: q, origDir: currentDir.value })
 }
 
-const { moveLoading, moveItems, doMoveItems } = useMoveItems()
+const { moveItems, doMoveItems } = useMoveItems()
 const { record } = useOrganizeUndo()
 
 const { refetch } = initQuery({
@@ -114,6 +109,19 @@ onUnmounted(() => {
 </script>
 
 <style lang="scss" scoped>
+.folder-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 .folder-grid {
   list-style: none;
   margin: 0;
@@ -146,16 +154,4 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 
-.show-more {
-  display: inline-block;
-  margin-top: 8px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--md-sys-color-primary);
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
 </style>
