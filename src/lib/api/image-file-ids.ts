@@ -1,22 +1,22 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
-import { resourceId } from './resource-link'
+import { resourceId, resourcePrefix, type ResourceScope } from './resource-link'
 
 const LIMIT = 4000
-const BATCH_SIZE = 50
-const SLOT_COUNT = LIMIT / BATCH_SIZE
-const storageKey = (slot: number) => `image-file-ids:${slot}`
+const BATCH_SIZE = 100
+const INDEX_KEY = 'image-file-ids:index'
 
 type Entry = [mediaId: string, fileId: string]
-type Batch = { session: string; sequence: number; entries: Entry[] }
+type Index = { session: string; ids: string[] }
 type Cache = {
   session: string
-  scopeId: string
+  scope: ResourceScope
+  prefix: string
   key: Uint8Array
-  entries: Map<string, string>
+  entries: Map<string, string | null>
   pending: Entry[]
-  stale: number[]
-  sequence: number
+  storedIds: Set<string>
+  stale: string[]
   storage?: Storage
   writeTask?: ReturnType<typeof setTimeout>
 }
@@ -33,6 +33,16 @@ export function clearBrowserSessionStorage() {
   try { sessionStorage.clear() } catch { /* Browser storage can be disabled. */ }
 }
 
+function readIndex(storage: Storage): Index | undefined {
+  try {
+    const raw = storage.getItem(INDEX_KEY)
+    if (raw === null) return
+    const index = JSON.parse(raw) as Index | null
+    if (typeof index?.session === 'string' && Array.isArray(index.ids)
+      && index.ids.length <= LIMIT && index.ids.every(id => typeof id === 'string' && id !== INDEX_KEY)) return index
+  } catch { /* Invalid cache metadata is disposable. */ }
+}
+
 export function prepareImageFileIds(deviceId: string, scopeId: string, key: Uint8Array) {
   const session = bytesToHex(sha256(new TextEncoder().encode(JSON.stringify([deviceId, scopeId, bytesToHex(key)]))))
   if (active?.session === session) {
@@ -40,38 +50,31 @@ export function prepareImageFileIds(deviceId: string, scopeId: string, key: Uint
     return
   }
   stopWrites()
-  const cache: Cache = { session, scopeId, key, entries: new Map(), pending: [], stale: [], sequence: 0 }
+  const scope: ResourceScope = { mode: 'c', id: scopeId }
+  const cache: Cache = {
+    session, scope, prefix: resourcePrefix(scope), key,
+    entries: new Map(), pending: [], storedIds: new Set(), stale: [],
+  }
   active = cache
 
-  const batches: Batch[] = []
-  const prefix = `c.${scopeId}.`
   try {
     const storage = sessionStorage
-    for (let slot = 0; slot < SLOT_COUNT; slot++) {
-      const raw = storage.getItem(storageKey(slot))
-      if (raw === null) continue
-      try {
-        const batch = JSON.parse(raw) as Batch
-        if (batch?.session === session && Number.isSafeInteger(batch.sequence) && batch.sequence % SLOT_COUNT === slot
-          && Array.isArray(batch.entries) && batch.entries.length === BATCH_SIZE
-          && batch.entries.every(entry => Array.isArray(entry) && entry.length === 2 && typeof entry[0] === 'string'
-            && typeof entry[1] === 'string' && entry[1].startsWith(prefix))) {
-          batches.push(batch)
-          continue
-        }
-      } catch { /* Invalid cache entries are disposable. */ }
-      cache.stale.push(slot)
+    const index = readIndex(storage)
+    if (index?.session === session) {
+      for (const id of index.ids) {
+        cache.entries.set(id, null)
+        cache.storedIds.add(id)
+      }
+    } else if (index) {
+      cache.stale.push(...index.ids, INDEX_KEY)
+    } else {
+      for (let i = 0; i < storage.length; i++) {
+        const id = storage.key(i)
+        if (id && /^image-file-ids:\d+$/.test(id)) cache.stale.push(id)
+      }
     }
     cache.storage = storage
   } catch { /* The in-memory cache also works without browser storage. */ }
-
-  for (const batch of batches.sort((a, b) => a.sequence - b.sequence)) {
-    for (const [id, fileId] of batch.entries) {
-      cache.entries.delete(id)
-      cache.entries.set(id, fileId)
-    }
-    cache.sequence = batch.sequence + 1
-  }
   scheduleWrite(cache)
 }
 
@@ -81,11 +84,22 @@ function scheduleWrite(cache: Cache) {
   cache.writeTask = setTimeout(() => {
     cache.writeTask = undefined
     try {
-      for (const slot of cache.stale.splice(0)) storage.removeItem(storageKey(slot))
+      for (const id of cache.stale.splice(0)) storage.removeItem(id)
       if (cache.pending.length >= BATCH_SIZE) {
-        const batch: Batch = { session: cache.session, sequence: cache.sequence, entries: cache.pending.splice(0, BATCH_SIZE) }
-        storage.setItem(storageKey(batch.sequence % SLOT_COUNT), JSON.stringify(batch))
-        cache.sequence++
+        const batch = cache.pending.splice(0, BATCH_SIZE).filter(([id, fileId]) => cache.entries.get(id) === fileId)
+        for (const [id] of batch) {
+          cache.storedIds.delete(id)
+          cache.storedIds.add(id)
+        }
+        while (cache.storedIds.size > LIMIT) {
+          const oldest = cache.storedIds.values().next().value!
+          storage.removeItem(oldest)
+          cache.storedIds.delete(oldest)
+        }
+        if (batch.length) {
+          storage.setItem(INDEX_KEY, JSON.stringify({ session: cache.session, ids: [...cache.storedIds] }))
+          for (const [id, fileId] of batch) storage.setItem(id, fileId.slice(cache.prefix.length))
+        }
       }
     } catch {
       cache.storage = undefined
@@ -99,13 +113,19 @@ export function getCachedImageFileId(key: Uint8Array, mediaId: string): string |
   const cache = active
   if (cache?.key !== key) return
   const cached = cache.entries.get(mediaId)
-  if (cached !== undefined) return cached
-  const fileId = resourceId(key, { mode: 'c', id: cache.scopeId }, { type: 'MEDIA', id: mediaId })
+  if (typeof cached === 'string') return cached
+  if (cached === null) {
+    const payload = cache.storage?.getItem(mediaId)
+    if (payload && /^[\w-]+$/.test(payload)) {
+      const fileId = cache.prefix + payload
+      cache.entries.set(mediaId, fileId)
+      return fileId
+    }
+    cache.entries.delete(mediaId)
+  }
+  const fileId = resourceId(key, cache.scope, { type: 'MEDIA', id: mediaId })
   cache.entries.set(mediaId, fileId)
   if (cache.entries.size > LIMIT) cache.entries.delete(cache.entries.keys().next().value!)
-  if (cache.storage) {
-    cache.pending.push([mediaId, fileId])
-    scheduleWrite(cache)
-  }
+  if (cache.storage && cache.pending.push([mediaId, fileId]) === BATCH_SIZE) scheduleWrite(cache)
   return fileId
 }

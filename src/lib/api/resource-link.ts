@@ -4,6 +4,10 @@ import { chachaDecrypt, chachaEncryptBytes } from './crypto'
 export type Resource = { type: 'MEDIA' | 'APP_FILE' | 'FILE' | 'PACKAGE_ICON' | 'SHARED_FILE'; id: string }
 export type ResourceScope = { mode: 'c' | 's'; id: string }
 
+export function resourcePrefix(scope: ResourceScope): string {
+  return `${scope.mode}.${scope.id}.`
+}
+
 function resourceAad(scope: ResourceScope, purpose: ResourcePurpose): Uint8Array {
   return new TextEncoder().encode(`${purpose}.${scope.mode}.${scope.id}`)
 }
@@ -14,7 +18,7 @@ export function encryptResourcePayload(key: Uint8Array, scope: ResourceScope, pu
   const aad = resourceAad(scope, purpose)
   const bytes = chachaEncryptBytes(key, new TextEncoder().encode(plain), aad)
   const payload = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-  const envelope = `${scope.mode}.${owner}.${payload}`
+  const envelope = resourcePrefix(scope) + payload
   if (new TextEncoder().encode(owner).length > 4096 || new TextEncoder().encode(envelope).length > 32768) throw new Error('Resource URL too long')
   return envelope
 }
