@@ -105,7 +105,7 @@ v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="com
 import { computed, ref, watch } from 'vue'
 import { useListError } from '@/hooks/list-error'
 import { imagesGQL, initLazyQuery } from '@/lib/api/query'
-import { getFileId, getFileUrl } from '@/lib/api/file'
+import { getFileUrl, getImageFileId } from '@/lib/api/file'
 import { formatFileSize } from '@/lib/format'
 import type { IImage, IImageItem } from '@/lib/interfaces'
 import { DataType, Capability } from '@/lib/data'
@@ -184,7 +184,7 @@ const { loading, fetch } = initLazyQuery({
     mp.sorting.value = false
     setListError(error)
     if (!error && data) {
-      const list = data.images.map((it) => ({ ...it, fileId: getFileId(urlTokenKey.value, it.path, it.id) }))
+      const list = data.images.map((it) => ({ ...it, fileId: getImageFileId(urlTokenKey.value, it.path, it.id) }))
       if (scrollMode.value && Number(context?.variables?.offset ?? 0) > 0) {
         const existingIds = new Set(items.value.map((i) => i.id))
         items.value = items.value.concat(list.filter((i) => !existingIds.has(i.id)))

@@ -15,7 +15,7 @@ vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: { subscr
   return queue.stop
 } } }))
 vi.mock('@/lib/api/query', () => ({ appGQL: '', initQuery: (options: any) => { fixture.handle = options.handle; return { refetch: vi.fn() } } }))
-vi.mock('@/lib/api/file', () => ({ tokenToKey: vi.fn() }))
+vi.mock('@/lib/api/file', () => ({ prepareBrowserImageFileIds: vi.fn(), tokenToKey: vi.fn() }))
 vi.mock('@/plugins/eventbus', () => ({ default: { on: vi.fn(), off: vi.fn() } }))
 vi.mock('@/hooks/sidebar', () => ({ useRightSidebarResize: () => ({ resizeWidth: 0 }) }))
 vi.mock('@/lib/device/current', () => ({ getMainStateKey: () => fixture.stateKey }))

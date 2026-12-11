@@ -14,7 +14,7 @@ vi.mock('@/lib/api/query', () => ({
     return { loading: ref(false), fetch: state.fetch }
   },
 }))
-vi.mock('@/lib/api/file', () => ({ getFileId: vi.fn(), getFileUrl: vi.fn(), getFileExtension: vi.fn(), getFileName: vi.fn() }))
+vi.mock('@/lib/api/file', () => ({ getFileId: vi.fn(), getImageFileId: vi.fn(), getFileUrl: vi.fn(), getFileExtension: vi.fn(), getFileName: vi.fn() }))
 vi.mock('@/lib/file', () => ({ getSortItems: () => [], getVideoGroupByItems: () => [], isVideo: () => true, getImageSortItems: () => [], getImageGroupByItems: () => [], isImage: () => true, getGroupDateKey: () => '2026-01-01', formatGroupDateLabel: (day: string) => day }))
 vi.mock('@/lib/feature', () => ({ hasFeature: () => true, hasMediaMove: () => false }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))

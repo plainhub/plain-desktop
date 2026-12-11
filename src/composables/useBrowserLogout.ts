@@ -1,4 +1,5 @@
 import { showActionError } from '@/hooks/show-action-error'
+import { clearBrowserSessionStorage } from '@/lib/api/image-file-ids'
 import { initMutation, logoutGQL, runMutation } from '@/lib/api/mutation'
 import { clearCurrentSession } from '@/lib/device/current'
 import { clearForLogout } from '@/lib/prefs/browser'
@@ -8,6 +9,7 @@ export function useBrowserLogout() {
   return async () => {
     if (!await runMutation(mutate)) return
     await clearCurrentSession()
+    clearBrowserSessionStorage()
     clearForLogout()
     window.location.reload()
   }
