@@ -54,12 +54,12 @@
           <!-- eslint-disable vue/valid-v-memo -->
           <MediaGridItem
             v-for="{ item, idx } in group.entries" :key="item.id"
-            v-memo="[checked, selectedIdSet.has(item.id), shiftEffectingIdSet.has(item.id), shiftEffectingIdSet.has(item.id) && shouldSelect, item, idx]"
+            v-memo="[checked, selectedIdSet.has(item.id), shiftEffectingIdSet.has(item.id), shiftEffectingIdSet.has(item.id) && shouldSelect, item, idx, idx === firstGroupedIndex]"
             :item="item" :checked="checked"
             :selected="selectedIdSet.has(item.id)" :shift-selected="shiftEffectingIdSet.has(item.id)" :should-select="shouldSelect" :data-type="dataType"
             @item-click="(e) => handleItemClick(e, item, idx, view)" @item-mouse-enter="(e) => handleMouseOverMode(e, idx)"
             @toggle-select="(e) => toggleSelect(e, item, idx)" @view="view(idx)">
-            <template #thumbnail><MediaThumbnail class="image-thumb image" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
+            <template #thumbnail><MediaThumbnail class="image-thumb image" :eager="idx === firstGroupedIndex" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
             <template v-if="item.size > 0" #info-right>{{ formatFileSize(item.size) }}</template>
           </MediaGridItem>
           <!-- eslint-enable vue/valid-v-memo -->
@@ -75,7 +75,7 @@
         :selected="selectedIdSet.has(item.id)" :shift-selected="shiftEffectingIdSet.has(item.id)" :should-select="shouldSelect" :data-type="dataType"
         @item-click="(e) => handleItemClick(e, item, i, view)" @item-mouse-enter="(e) => handleMouseOverMode(e, i)"
         @toggle-select="(e) => toggleSelect(e, item, i)" @view="view(i)">
-        <template #thumbnail><MediaThumbnail class="image-thumb image" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
+        <template #thumbnail><MediaThumbnail class="image-thumb image" :eager="i === 0" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
         <template v-if="item.size > 0" #info-right>{{ formatFileSize(item.size) }}</template>
       </MediaGridItem>
       <template v-if="loading && items.length === 0"><section v-for="i in limit" :key="i" class="skeleton-image media-item"></section></template>
@@ -160,6 +160,7 @@ const { noMore, sentinel, isGroupMode, scrollMode, groupedItems, setupSentinelOb
   doFetch: () => fetch(), getScrollPaging: () => mainStore.imagesScrollPaging, getGroupBy: () => mainStore.imagesGroupBy,
 })
 
+const firstGroupedIndex = computed(() => groupedItems.value[0]?.entries[0]?.idx)
 const effectiveIsGroupMode = computed(() => isGroupMode.value && !filter.text)
 
 const groupItems = (group: MediaGroup<IImageItem>) => group.entries.map((e) => e.item)
@@ -173,9 +174,9 @@ watch(() => mainStore.imagesScrollPaging, () => { page.value = 1; items.value = 
 const effectiveQ = computed(() => q.value)
 const sharesSidebar = useImageFacets() !== undefined
 const sidebarCount = computed(() => {
-  if (!sharesSidebar) return
+  if (!sharesSidebar) return undefined
   if (!effectiveQ.value) return tempStore.counter.images
-  if (effectiveQ.value === 'trash:true') return tempStore.counter.imagesTrash
+  return effectiveQ.value === 'trash:true' ? tempStore.counter.imagesTrash : undefined
 })
 
 const { listError, setListError } = useListError(items, total)

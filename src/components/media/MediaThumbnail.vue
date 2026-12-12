@@ -1,39 +1,60 @@
 <template>
   <span class="media-thumbnail" :class="{ loaded, 'scale-down': scaleDown }">
-    <canvas v-if="thumbHash && !loaded" ref="preview" aria-hidden="true" />
-    <img :key="src" v-visible-thumbnail :data-src="src" alt="" @load="loadedSrc = src" @error="onError" />
+    <canvas v-if="thumbHash && !loaded" :key="thumbHash" v-visible-thumbnail :data-thumb-hash="thumbHash" aria-hidden="true" />
+    <img :key="src" v-visible-thumbnail="eager" :fetchpriority="eager ? 'high' : undefined" :data-src="src" alt="" @load="loadedSrc = src" @error="onError" />
   </span>
 </template>
 
 <script lang="ts">
 import type { ObjectDirective } from 'vue'
+import { thumbHashPreview } from '@/lib/media/thumb-hash'
+
+type ThumbnailElement = HTMLImageElement | HTMLCanvasElement
+
+function showThumbnail(element: ThumbnailElement) {
+  if ('src' in element) {
+    element.src = element.dataset.src!
+    return
+  }
+  const pixels = thumbHashPreview(element.dataset.thumbHash!)
+  element.width = pixels?.width ?? 1
+  element.height = pixels?.height ?? 1
+  if (pixels) element.getContext('2d')?.putImageData(pixels, 0, 0)
+}
 
 let observer: IntersectionObserver | undefined
-const vVisibleThumbnail: ObjectDirective<HTMLImageElement> = {
-  mounted(image) {
+const vVisibleThumbnail: ObjectDirective<ThumbnailElement, boolean | undefined> = {
+  mounted(element, { value: eager }) {
+    if (eager) {
+      showThumbnail(element)
+      return
+    }
     observer ??= new IntersectionObserver((entries, currentObserver) => {
       for (const { isIntersecting, target } of entries) {
         if (!isIntersecting) continue
         currentObserver.unobserve(target)
-        const thumbnail = target as HTMLImageElement
-        thumbnail.src = thumbnail.dataset.src!
+        showThumbnail(target as ThumbnailElement)
       }
     })
-    observer.observe(image)
+    observer.observe(element)
   },
-  beforeUnmount(image) {
-    observer?.unobserve(image)
+  updated(element, { value: eager, oldValue }) {
+    if (eager && !oldValue && !element.hasAttribute('src')) {
+      observer?.unobserve(element)
+      showThumbnail(element)
+    }
+  },
+  beforeUnmount(element) {
+    observer?.unobserve(element)
   },
 }
 </script>
 
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watchEffect } from 'vue'
-import { thumbHashPreview } from '@/lib/media/thumb-hash'
+import { computed, ref } from 'vue'
 
-const props = defineProps<{ src: string; thumbHash?: string | null; scaleDown?: boolean }>()
+const props = defineProps<{ src: string; thumbHash?: string | null; scaleDown?: boolean; eager?: boolean }>()
 const emit = defineEmits<{ error: [] }>()
-const preview = useTemplateRef<HTMLCanvasElement>('preview')
 const loadedSrc = ref<string | null>(null)
 const loaded = computed(() => loadedSrc.value === props.src)
 
@@ -41,15 +62,6 @@ function onError() {
   loadedSrc.value = null
   emit('error')
 }
-
-watchEffect(() => {
-  const canvas = preview.value
-  if (!canvas || !props.thumbHash) return
-  const pixels = thumbHashPreview(props.thumbHash)
-  canvas.width = pixels?.width ?? 1
-  canvas.height = pixels?.height ?? 1
-  if (pixels) canvas.getContext('2d')?.putImageData(pixels, 0, 0)
-}, { flush: 'post' })
 </script>
 
 <style scoped>
