@@ -146,7 +146,7 @@ function buildShape(selections: Selection[], parentName: string, ctx: Ctx, depth
       shape.props.push({
         name: sel.alias ?? sel.name,
         type: tsTypeWithLeaf(field.type, leaf),
-        optional: !field.type.nonNull,
+        optional: !!sel.conditional || !field.type.nonNull,
       })
     } else if (sel.kind === 'spread') {
       const frag = ctx.docFragments.get(sel.name)

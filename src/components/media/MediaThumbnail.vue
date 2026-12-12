@@ -1,7 +1,7 @@
 <template>
   <span class="media-thumbnail" :class="{ loaded, 'scale-down': scaleDown }">
     <canvas v-if="thumbHash && !loaded" :key="thumbHash" v-visible-thumbnail :data-thumb-hash="thumbHash" aria-hidden="true" />
-    <img :key="src" v-visible-thumbnail="eager" :fetchpriority="eager ? 'high' : undefined" :data-src="src" alt="" @load="loadedSrc = src" @error="onError" />
+    <img :key="src" v-visible-thumbnail="priority === 'high'" :fetchpriority="priority" :data-src="src" alt="" @load="loadedSrc = src" @error="onError" />
   </span>
 </template>
 
@@ -53,7 +53,7 @@ const vVisibleThumbnail: ObjectDirective<ThumbnailElement, boolean | undefined> 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-const props = defineProps<{ src: string; thumbHash?: string | null; scaleDown?: boolean; eager?: boolean }>()
+const props = defineProps<{ src: string; thumbHash?: string | null; scaleDown?: boolean; priority?: 'high' | 'low' }>()
 const emit = defineEmits<{ error: [] }>()
 const loadedSrc = ref<string | null>(null)
 const loaded = computed(() => loadedSrc.value === props.src)

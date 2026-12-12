@@ -1,7 +1,8 @@
+import { getEventListeners } from 'node:events'
 import { afterEach, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
 import VDropdown from '@/components/base/VDropdown.vue'
-import { click, clientTemplate, flush, nodes, renderView } from '../helpers/vue-node-renderer'
+import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 const Dropdown = clientTemplate({ ...VDropdown }, 'src/components/base/VDropdown.vue')
 
@@ -33,4 +34,64 @@ it.each([
   } finally {
     unmount()
   }
+})
+
+it.each([false, true])('listens only while a menu is open (initially open: %s)', async initiallyOpen => {
+  const doc = new EventTarget()
+  const viewport = Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 600 })
+  vi.stubGlobal('document', doc)
+  vi.stubGlobal('window', viewport)
+  const listeners = () => [
+    getEventListeners(doc, 'click').length, getEventListeners(doc, 'dropdown-toggle').length,
+    getEventListeners(viewport, 'resize').length, getEventListeners(viewport, 'scroll').length,
+  ]
+  const states = [ref(initiallyOpen), ref(false)]
+  const opened = vi.fn()
+  let top = 16
+  const view = renderView({
+    render: () => h('main', states.map((state, index) => h(Dropdown, {
+      modelValue: state.value,
+      'onUpdate:modelValue': (value: boolean) => { state.value = value },
+      onOpened: () => opened(index),
+    }, { trigger: () => h('button'), default: () => h('span', String(index)) }))),
+  }, {}, {}, element => Object.assign(element, {
+    getBoundingClientRect: () => ({ left: 80, right: 120, top, bottom: top + 32, width: 40 }),
+    scrollHeight: 100, offsetHeight: 100, clientHeight: 100,
+    contains: (target: unknown) => nodes(element).some(node => node === target),
+  }))
+  const triggers = nodes(view.root).filter(node => node.tag === 'button').map(node => node.parent!)
+  const menu = () => nodes(view.portal).find(node => node.tag === 'div')
+  try {
+    await flush()
+    if (!initiallyOpen) {
+      expect(listeners()).toEqual([0, 0, 0, 0])
+      click(triggers[0]!)
+      await flush()
+    }
+    expect(listeners()).toEqual([1, 1, 1, 1])
+    expect(opened).toHaveBeenCalledExactlyOnceWith(0)
+    expect(menu()?.props.style).toMatchObject({ top: '56px', visibility: 'visible' })
+    top = 100
+    viewport.dispatchEvent(new Event('scroll'))
+    await flush()
+    expect(menu()?.props.style.top).toBe('140px')
+    top = 200
+    viewport.dispatchEvent(new Event('resize'))
+    await flush()
+    expect(menu()?.props.style.top).toBe('240px')
+
+    click(triggers[1]!)
+    await flush()
+    expect(states.map(state => state.value)).toEqual([false, true])
+    expect(content(menu()!)).toBe('1')
+    expect(listeners()).toEqual([1, 1, 1, 1])
+    doc.dispatchEvent(new Event('click'))
+    await flush()
+    expect(menu()).toBeUndefined()
+    expect(listeners()).toEqual([0, 0, 0, 0])
+    click(triggers[0]!)
+    await flush()
+    expect(listeners()).toEqual([1, 1, 1, 1])
+  } finally { view.unmount() }
+  expect(listeners()).toEqual([0, 0, 0, 0])
 })

@@ -111,14 +111,14 @@ export async function loadSearchClient(device: SearchDevice, sessionUrlToken = '
       }
       const variables = { ...paging, query: `${query} trash:false`, sortBy: 'UPDATED_AT_DESC' as const }
       if (domain === 'images') {
-        const data = await execute<GqlResultType<'imagesGQL'>>(imagesGQL, variables)
+        const data = await execute<Required<GqlResultType<'imagesGQL'>>>(imagesGQL, variables)
         return { hits: data.images.map((item) => ({ domain, item })), total: data.imageCount }
       }
       if (domain === 'videos') {
-        const data = await execute<GqlResultType<'videosGQL'>>(videosGQL, variables)
+        const data = await execute<Required<GqlResultType<'videosGQL'>>>(videosGQL, variables)
         return { hits: data.videos.map((item) => ({ domain, item })), total: data.videoCount }
       }
-      const data = await execute<GqlResultType<'docsGQL'>>(docsGQL, variables)
+      const data = await execute<Required<GqlResultType<'docsGQL'>>>(docsGQL, variables)
       return { hits: data.items.map((item) => ({ domain, item })), total: data.total }
     },
     fileId: (hit: FileSearchHit) => fileId(hit),

@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { createSSRApp, h, onServerPrefetch, reactive, ref, toRefs } from 'vue'
 import { renderToString } from '@vue/server-renderer'
+import { useListError } from '@/hooks/list-error'
 import { compileStyle, parse } from 'vue/compiler-sfc'
 import docListItemSource from '@/views/docs/DocListItem.vue?raw'
 
@@ -24,8 +25,11 @@ vi.mock('@/views/docs/hooks/useDocsActions', () => ({ useDocsActions: () => ({})
 vi.mock('@/hooks/media-page', () => ({ useMediaPage: (options: any) => {
   state.options = options
   onServerPrefetch(() => state.beforeRender())
+  const total = ref(0)
   return {
-    page: state.page, limit: ref(2), q: ref(''), filter: reactive({}), total: ref(0), sorting: ref(false),
+    ...useListError(options.items, total), sidebarCount: ref(4), total,
+    setListCount: (count?: number) => { total.value = count ?? 4 },
+    page: state.page, limit: ref(2), q: ref(''), filter: reactive({}), sorting: ref(false),
     selectedIds: ref([]), shiftEffectingIds: ref([]), tags: ref([]), bucketsMap: ref({}), app: ref({ access: [] }),
     restoreLoading: () => false, trashLoading: () => false, getQuery: () => '',
     refreshItems: () => options.doFetch({ force: true, latest: true }),
@@ -76,9 +80,6 @@ it('replaces all loaded rows after a successful rename, without losing the curre
     state.page.value = 2
     state.handle({ items: [third, fourth], total: 4 }, '', { variables: { offset: 2, limit: 2 } })
     state.options.doFetch({ force: true, latest: true })
-    expect(state.fetch).toHaveBeenLastCalledWith(
-      { offset: 0, limit: 4, query: '', sortBy: 'NAME_ASC' }, { force: true, latest: true },
-    )
     state.handle({ items: [second, third, fourth, doc('1', 'Schedule.md')], total: 4 }, '', { variables: { offset: 0, limit: 4 } })
   }
   const app = createSSRApp(DocsView)
@@ -86,6 +87,9 @@ it('replaces all loaded rows after a successful rename, without losing the curre
   for (const name of ['v-icon-button', 'v-pagination', 'BulkTagDropdown']) app.component(name, { render: () => null })
   app.directive('tooltip', {})
   const html = await renderToString(app)
+  expect(state.fetch).toHaveBeenLastCalledWith(
+    { offset: 0, limit: 4, query: '', sortBy: 'NAME_ASC', skipCount: true }, { force: true, latest: true },
+  )
   expect(html.match(/class="doc-row"/g)).toHaveLength(4)
   expect(html).not.toContain('Agenda.md')
   expect(html).toMatch(/data-path="\/docs\/Schedule\.md"[^>]*>Schedule\.md/)

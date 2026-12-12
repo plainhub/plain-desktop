@@ -1,3 +1,4 @@
+import { names } from '@/lib/tag'
 import { AccessErrorCode } from '@/lib/api/access-error-code'
 import { showActionError } from '@/hooks/show-action-error'
 import { useI18n } from 'vue-i18n'
@@ -128,12 +129,7 @@ export const useMoveToFolder = (modalId: string) => {
 
 
 export const useBuckets = (type: DataType) => {
-  const path = ({
-    AUDIO: 'audios',
-    IMAGE: 'images',
-    VIDEO: 'videos',
-    DOC: 'docs',
-  } as Record<string, string>)[type as string]
+  const path = names[type]
   return {
     view(mainStore: MainState, id: string) {
       const q = buildQuery([

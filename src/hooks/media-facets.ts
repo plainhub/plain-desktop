@@ -7,30 +7,38 @@ import { GqlError } from '@/lib/api/gql-error'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 import { bucketsTagsGQL } from '@/lib/api/query'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
-import { DataType } from '@/lib/data'
+import { mediaGroups } from '@/lib/tag'
 import type { IBucket, IMediaItemsActionedEvent, ITag } from '@/lib/interfaces'
 import { subscribeMediaLibraryUpdates } from '@/lib/media/library-updates'
 import emitter from '@/plugins/eventbus'
 
-interface ImageFacets {
+interface MediaFacets {
   tags: Ref<ITag[]>
   buckets: Ref<IBucket[]>
   refresh: () => Promise<void>
 }
 
-const imageFacets = Symbol() as InjectionKey<ImageFacets>
+const mediaFacets = Symbol() as InjectionKey<Partial<Record<string, MediaFacets>>>
 
-export function useImageFacets() {
-  return inject(imageFacets, undefined)
+export function useMediaFacets() {
+  return inject(mediaFacets, undefined)
 }
 
-export function provideImageFacets(active: () => boolean) {
+export function provideMediaFacets(group: () => string | undefined) {
+  const libraries: Partial<Record<string, MediaFacets>> = {}
+  for (const type of Object.keys(mediaGroups) as (keyof typeof mediaGroups)[]) {
+    const name = mediaGroups[type]
+    libraries[name] = useLibraryFacets(type, () => group() === name)
+  }
+  provide(mediaFacets, libraries)
+}
+
+function useLibraryFacets(type: keyof typeof mediaGroups, active: () => boolean): MediaFacets {
   const { t } = useI18n()
   const tags = ref<ITag[]>([])
   const buckets = ref<IBucket[]>([])
   let load: (() => Promise<void>) | undefined
 
-  provide(imageFacets, { tags, buckets, refresh: async () => { await load?.() } })
   watch([active, getGraphqlContextKey], ([enabled, context], previous, onCleanup) => {
     if (context !== previous?.[1]) {
       tags.value = []
@@ -44,7 +52,7 @@ export function provideImageFacets(active: () => boolean) {
       const request = ++revision
       try {
         const result = await gqlFetch<{ tags?: ITag[]; mediaBuckets?: IBucket[] }>(
-          bucketsTagsGQL, { type: DataType.IMAGE, tagType: DataType.IMAGE }, { fresh: true },
+          bucketsTagsGQL, { type, tagType: type }, { fresh: true },
         )
         if (load !== refresh || request !== revision || context !== getGraphqlContextKey()) return
         if (Array.isArray(result.data?.tags)) tags.value = result.data.tags
@@ -69,11 +77,11 @@ export function provideImageFacets(active: () => boolean) {
       }
     }
     load = refresh
-    const tagsChanged = (type: string) => { if (type === DataType.IMAGE) void refresh() }
+    const tagsChanged = (changed: string) => { if (changed === type) void refresh() }
     const itemsChanged = ({ type }: IMediaItemsActionedEvent) => tagsChanged(type)
     emitter.on('refetch_tags', tagsChanged)
     emitter.on('media_items_actioned', itemsChanged)
-    const stopMedia = subscribeMediaLibraryUpdates(DataType.IMAGE, refresh)
+    const stopMedia = subscribeMediaLibraryUpdates(type, refresh)
     const stopAccess = graphqlSubscriptions.subscribe('accessUpdated', refresh)
     const stopConnection = graphqlSubscriptions.onConnectionChange(status => {
       if (status === null) return
@@ -90,4 +98,5 @@ export function provideImageFacets(active: () => boolean) {
     })
     void refresh()
   }, { immediate: true })
+  return { tags, buckets, refresh: async () => { await load?.() } }
 }

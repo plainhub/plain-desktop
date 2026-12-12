@@ -44,7 +44,7 @@ function readRetiredSession(storage: Storage): string | undefined {
   } catch { /* Invalid cache metadata is disposable. */ }
 }
 
-export function prepareImageFileIds(deviceId: string, scopeId: string, key: Uint8Array) {
+export function prepareMediaFileIds(deviceId: string, scopeId: string, key: Uint8Array) {
   const session = bytesToHex(sha256(new TextEncoder().encode(JSON.stringify([deviceId, scopeId, bytesToHex(key)]))))
   if (active?.session === session) {
     active.key = key
@@ -117,7 +117,7 @@ function scheduleWrite(cache: Cache) {
   }, 0)
 }
 
-export function getCachedImageFileId(key: Uint8Array, mediaId: string): string | undefined {
+export function getCachedMediaFileId(key: Uint8Array, mediaId: string): string | undefined {
   const cache = active
   if (cache?.key !== key) return
   const cached = cache.entries.get(mediaId)

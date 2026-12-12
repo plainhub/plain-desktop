@@ -9,7 +9,7 @@
         ref="menuRef"
         class="v-dropdown-portal dropdown-menu is-open"
         :class="{ borderless }"
-        :style="style"
+        :style="style ?? { maxHeight: `${maxHeight}px` }"
       >
         <slot />
       </div>
@@ -18,7 +18,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import type { CSSProperties } from 'vue'
 
 const props = defineProps({
@@ -35,13 +35,9 @@ const EDGE_MARGIN = 16 // minimum clearance from viewport edges
 const TRIGGER_GAP = 8  // gap between trigger element and menu
 const containerRef = ref<HTMLElement | null>(null)
 const menuRef = ref<HTMLElement | null>(null)
-const style = ref<CSSProperties>({ position: 'fixed', visibility: 'hidden' })
+const style = ref<CSSProperties>()
 
-function computePosition() {
-  const container = containerRef.value
-  const menu = menuRef.value
-  if (!container || !menu) return
-
+function computePosition(container: HTMLElement, menu: HTMLElement) {
   const trigger = container.getBoundingClientRect()
   const { width } = menu.getBoundingClientRect()
   const { innerWidth, innerHeight } = window
@@ -52,35 +48,12 @@ function computePosition() {
   const left = Math.max(EDGE_MARGIN, Math.min(trigger.right - width, innerWidth - width - EDGE_MARGIN))
 
   style.value = {
-    position: 'fixed',
-    overflowY: 'auto',
-    zIndex: '9999',
     visibility: 'visible',
     left: `${left}px`,
     maxHeight: `${Math.max(0, Math.min(props.maxHeight, openBelow ? spaceBelow : spaceAbove))}px`,
     ...(openBelow ? { top: `${trigger.bottom + TRIGGER_GAP}px` } : { bottom: `${innerHeight - trigger.top + TRIGGER_GAP}px` }),
   }
 }
-
-watch(
-  () => props.modelValue,
-  async (open) => {
-    if (open) {
-      // Phase 1 — render invisible so the browser lays out natural dimensions.
-      style.value = {
-        position: 'fixed',
-        visibility: 'hidden',
-        maxHeight: `${props.maxHeight}px`,
-        overflowY: 'auto',
-        zIndex: '9999',
-      }
-      await nextTick() // wait for v-if to mount the element
-      computePosition() // Phase 2 — measure & apply final position.
-      await nextTick()
-      emit('opened')
-    }
-  },
-)
 
 function toggle() {
   if (!props.modelValue) {
@@ -89,38 +62,31 @@ function toggle() {
   emit('update:modelValue', !props.modelValue)
 }
 
-function onClickOutside(e: MouseEvent) {
-  if (!props.modelValue) return
-  const target = e.target as Node
-  if (!containerRef.value?.contains(target) && !menuRef.value?.contains(target)) {
-    emit('update:modelValue', false)
+watch(menuRef, (menu, _, onCleanup) => {
+  if (!menu) return
+  const container = containerRef.value!
+  const position = () => computePosition(container, menu)
+  const onClickOutside = (event: MouseEvent) => {
+    const target = event.target as Node
+    if (!container.contains(target) && !menu.contains(target)) emit('update:modelValue', false)
   }
-}
-
-function onDropdownToggle(e: Event) {
-  const ev = e as CustomEvent
-  if (ev.detail?.exclude !== containerRef.value && props.modelValue) {
-    emit('update:modelValue', false)
+  const onDropdownToggle = (event: Event) => {
+    if ((event as CustomEvent).detail?.exclude !== container) emit('update:modelValue', false)
   }
-}
-
-function onResize() {
-  if (props.modelValue) computePosition()
-}
-
-onMounted(() => {
-  document.addEventListener('click', onClickOutside, { capture: true })
-  document.addEventListener('dropdown-toggle', onDropdownToggle as EventListener)
-  window.addEventListener('resize', onResize)
-  window.addEventListener('scroll', onResize, true)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('click', onClickOutside, { capture: true })
-  document.removeEventListener('dropdown-toggle', onDropdownToggle as EventListener)
-  window.removeEventListener('resize', onResize)
-  window.removeEventListener('scroll', onResize, true)
-})
+  position()
+  void nextTick(() => { if (menuRef.value === menu) emit('opened') })
+  document.addEventListener('click', onClickOutside, true)
+  document.addEventListener('dropdown-toggle', onDropdownToggle)
+  window.addEventListener('resize', position)
+  window.addEventListener('scroll', position, true)
+  onCleanup(() => {
+    document.removeEventListener('click', onClickOutside, true)
+    document.removeEventListener('dropdown-toggle', onDropdownToggle)
+    window.removeEventListener('resize', position)
+    window.removeEventListener('scroll', position, true)
+    style.value = undefined
+  })
+}, { flush: 'post' })
 </script>
 
 <style lang="scss" scoped>
@@ -136,6 +102,9 @@ onUnmounted(() => {
 
 <style lang="scss">
 .v-dropdown-portal {
+  position: fixed;
+  visibility: hidden;
+  overflow-y: auto;
   display: none;
   box-sizing: border-box;
   width: max-content;
@@ -144,7 +113,7 @@ onUnmounted(() => {
   border-radius: 4px;
   box-shadow: rgba(0, 0, 0, 0.2) 0px 2px 6px 0px;
   border: 1px solid rgba(0, 0, 0, 0.08);
-  z-index: 1050;
+  z-index: 9999;
   white-space: nowrap;
 
   &.borderless { border: 0; }

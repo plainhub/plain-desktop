@@ -40,8 +40,8 @@ async function openImages(device = 'fixture-device', token = key) {
   vi.resetModules()
   vi.stubGlobal('window', { fileIdMap: new Map() })
   const api = await import('@/lib/api/file')
-  api.prepareBrowserImageFileIds(device, token)
-  return (index: number) => api.getImageFileId(token, '/fixtures/' + index + '.jpg', imageId(index))
+  api.prepareBrowserMediaFileIds(device, token)
+  return (index: number) => api.getFileId(token, '/fixtures/' + index + '.jpg', imageId(index))
 }
 
 it('persists a full 50-image page and restores each payload only on demand', async () => {
@@ -113,8 +113,8 @@ it('discards obsolete image keys and cancels pending writes on key rotation', as
 
   const api = await import('@/lib/api/file')
   const replacement = new Uint8Array(32).fill(8)
-  api.prepareBrowserImageFileIds('fixture-device', replacement)
-  const fileId = api.getImageFileId(replacement, '/fixtures/0.jpg', imageId(0))
+  api.prepareBrowserMediaFileIds('fixture-device', replacement)
+  const fileId = api.getFileId(replacement, '/fixtures/0.jpg', imageId(0))
   expect(fileId).not.toBe(original)
   await vi.runAllTimersAsync()
   expect(storage.setItem).toHaveBeenCalledTimes(51)
@@ -145,14 +145,14 @@ it('persists and restores photo library IDs in the same storage', async () => {
   const api = await import('@/lib/api/file')
   const photoPath = 'ph://photo/L0/001'
   const photoId = 'photos:photo/L0/001'
-  const original = api.getImageFileId(key, photoPath, photoId)
+  const original = api.getFileId(key, photoPath, photoId)
   for (let i = 0; i < 49; i++) image(i)
   await vi.runAllTimersAsync()
   expect(values.get(photoId)).toBe(original.slice(scopePrefix.length))
 
   await openImages()
   const restored = await import('@/lib/api/file')
-  expect(restored.getImageFileId(key, photoPath, photoId)).toBe(original)
+  expect(restored.getFileId(key, photoPath, photoId)).toBe(original)
 })
 
 it('removes retired batch keys without adopting their data', async () => {
@@ -167,7 +167,7 @@ it('clears the whole session storage area and cancels a ready batch on logout', 
   const image = await openImages()
   values.set('other-session-data', 'fixture')
   for (let index = 0; index < 50; index++) image(index)
-  const { clearBrowserSessionStorage } = await import('@/lib/api/image-file-ids')
+  const { clearBrowserSessionStorage } = await import('@/lib/api/media-file-ids')
   clearBrowserSessionStorage()
   await vi.runAllTimersAsync()
   expect(storage.clear).toHaveBeenCalledOnce()

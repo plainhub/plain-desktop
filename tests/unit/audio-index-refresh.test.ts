@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createSSRApp, defineComponent, h, onServerPrefetch, reactive, ref, toRefs } from 'vue'
 import { renderToString } from '@vue/server-renderer'
+import { useListError } from '@/hooks/list-error'
 const state = vi.hoisted(() => ({ handle: undefined as any, pageOptions: undefined as any, fetch: vi.fn(), loading: undefined as any, store: undefined as any, page: undefined as any, beforeRender: undefined as any, items: undefined as any }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => state.store }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ audioPlaying: ref(false) }) }))
@@ -18,8 +19,11 @@ vi.mock('@/hooks/media-page', () => ({ useMediaPage: (options: any) => {
   state.pageOptions = options
   state.items = options.items
   onServerPrefetch(() => state.beforeRender?.())
+  const total = ref(0)
   return {
-    page: state.page, limit: ref(50), q: ref(''), filter: reactive({}), total: ref(0), sorting: ref(false),
+    ...useListError(options.items, total), sidebarCount: ref(4), total,
+    setListCount: (count?: number) => { total.value = count ?? 4 },
+    page: state.page, limit: ref(50), q: ref(''), filter: reactive({}), sorting: ref(false),
     selectedIds: ref([]), shiftEffectingIds: ref([]), tags: ref([]), bucketsMap: ref({}), app: ref({ access: [] }),
     restoreLoading: () => false, trashLoading: () => false, getQuery: () => '', urlTokenKey: ref(null),
   }
@@ -61,11 +65,11 @@ it('replaces the loaded audio window on index refresh and appends only actual ne
     state.handle({ items: [audio('second')], total: 100 }, '', { variables: { offset: 50, limit: 50 } })
     expect(state.items.value.map((item: any) => item.id)).toEqual(['first', 'second'])
     state.pageOptions.doFetch({ force: true, latest: true })
-    expect(state.fetch).toHaveBeenLastCalledWith({ offset: 0, limit: 100, query: '', sortBy: 'UPDATED_AT_DESC' }, { force: true, latest: true })
     expect(state.items.value.map((item: any) => item.id)).toEqual(['first', 'second'])
     state.handle({ items: [audio('first'), audio('new')], total: 2 }, '', { variables: { offset: 0, limit: 100 } })
     expect(state.items.value.map((item: any) => item.id)).toEqual(['first', 'new'])
   })
+  expect(state.fetch).toHaveBeenLastCalledWith({ offset: 0, limit: 100, query: '', sortBy: 'UPDATED_AT_DESC', skipCount: true }, { force: true, latest: true })
   expect(html.match(/class="audio"/g)).toHaveLength(2)
   expect(html).not.toContain('data-id="second"')
   expect(html).not.toContain('class="skeleton"')

@@ -29,7 +29,7 @@ vi.mock('@/hooks/search', () => ({ useSearch: () => ({ parseQ: vi.fn() }) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 
-import { provideImageFacets, useImageFacets } from '@/hooks/image-facets'
+import { provideMediaFacets, useMediaFacets } from '@/hooks/media-facets'
 import { useMediaSidebar } from '@/hooks/media-sidebar'
 import { bucketsTagsGQL, imageCountGQL } from '@/lib/api/query'
 import { DataType } from '@/lib/data'
@@ -46,12 +46,12 @@ function mountImages() {
     document === bucketsTagsGQL
       ? { data: { tags: [{ id: 'tag', name: 'Tag' }], mediaBuckets: [{ id: 'bucket', name: 'Folder' }] } }
       : { data: { total: 12, trash: 3 } })
-  const state = reactive({ shared: [] as NonNullable<ReturnType<typeof useImageFacets>>[] })
-  const Reader = { setup() { state.shared.push(useImageFacets()!); return () => null } }
+  const state = reactive({ shared: [] as NonNullable<NonNullable<ReturnType<typeof useMediaFacets>>['images']>[] })
+  const Reader = { setup() { state.shared.push(useMediaFacets()!.images!); return () => null } }
   const Sidebar = { setup() { useMediaSidebar(DataType.IMAGE, imageCountGQL); return () => h(Reader) } }
   const view = renderView({
     setup() {
-      provideImageFacets(() => route.value.path === '/images')
+      provideMediaFacets(() => route.value.meta.group)
       return () => h('div', [
         h(Reader),
         h(KeepAlive, null, () => route.value.path === '/images' ? h(Sidebar) : null),
@@ -118,5 +118,18 @@ it('ignores late image results and releases refresh work when leaving the page',
     await flush()
     expect(calls(bucketsTagsGQL)).toBe(3)
     expect(calls(imageCountGQL)).toBe(2)
+  } finally { view.unmount() }
+})
+
+it('loads just the active media library when switching sections', async () => {
+  const view = mountImages()
+  try {
+    await flush()
+    for (const group of ['videos', 'docs', 'audios']) {
+      route.value = { path: '/' + group, fullPath: '/' + group, meta: { group }, query: {} }
+      await flush()
+    }
+    expect(fixture.fetch.mock.calls.filter(([query]) => query === bucketsTagsGQL).map(([, vars]) => vars.type))
+      .toEqual(['IMAGE', 'VIDEO', 'DOC', 'AUDIO'])
   } finally { view.unmount() }
 })

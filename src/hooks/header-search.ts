@@ -9,8 +9,7 @@ import { decodeBase64, encodeBase64 } from '@/lib/strutil'
 import { isEditableTarget } from '@/lib/dom'
 import type { IBucket, IFeed, IFilter, IFileFilter, ITag } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
-import { useBucketsTags } from '@/hooks/media'
-import { useImageFacets } from '@/hooks/image-facets'
+import { useMediaFacets } from '@/hooks/media-facets'
 import { useTags } from '@/hooks/tags'
 import { feedsGQL, initLazyQuery } from '@/lib/api/query'
 import { useSearchHistory } from '@/components/header-search/history'
@@ -74,23 +73,9 @@ export function useHeaderSearch(props: {
   const resolvedPlaceholder = computed(() => props.placeholder || t(showFilesFilters.value ? (filesLocalFilter.parent || filesLocalFilter.rootPath ? 'directory_search_hint' : 'index_search_hint') : 'search_hint'))
 
   // Data fetching
-  const { tags: audioTags, buckets: audioBuckets, fetch: fetchAudioBucketsTags } = useBucketsTags(DataType.AUDIO)
-  const { tags: videoTags, buckets: videoBuckets, fetch: fetchVideoBucketsTags } = useBucketsTags(DataType.VIDEO)
-  const imageFacets = useImageFacets()
-  const imageMetadata = imageFacets ?? useBucketsTags(DataType.IMAGE)
-  const { tags: imageTags, buckets: imageBuckets } = imageMetadata
-  const mediaTags = computed<ITag[]>(() => {
-    if (routeGroup.value === 'audios') return audioTags.value
-    if (routeGroup.value === 'videos') return videoTags.value
-    if (routeGroup.value === 'images') return imageTags.value
-    return []
-  })
-  const mediaBuckets = computed<IBucket[]>(() => {
-    if (routeGroup.value === 'audios') return audioBuckets.value
-    if (routeGroup.value === 'videos') return videoBuckets.value
-    if (routeGroup.value === 'images') return imageBuckets.value
-    return []
-  })
+  const libraries = useMediaFacets()
+  const mediaTags = computed<ITag[]>(() => libraries?.[routeGroup.value]?.tags.value ?? [])
+  const mediaBuckets = computed<IBucket[]>(() => libraries?.[routeGroup.value]?.buckets.value ?? [])
   const { tags: messageTags, fetch: fetchMessageTags } = useTags(DataType.SMS)
   const feeds = ref<IFeed[]>([])
   const { fetch: fetchFeeds } = initLazyQuery({
@@ -197,10 +182,7 @@ export function useHeaderSearch(props: {
   // Watchers
   watch(() => mediaPageKey(router.currentRoute.value), () => syncFromRoute(), { immediate: true })
   watch(routeGroup, (g) => {
-    if (g === 'audios') fetchAudioBucketsTags()
-    else if (g === 'videos') fetchVideoBucketsTags()
-    else if (g === 'images' && 'fetch' in imageMetadata) imageMetadata.fetch()
-    else if (g === 'feeds') fetchFeeds()
+    if (g === 'feeds') fetchFeeds()
     else if (g === 'messages') fetchMessageTags()
   }, { immediate: true })
   watch(() => props.filter, (v) => { if (!v) return; copyMediaFilter(v, mediaLocalFilter); text.value = v.text ?? '' }, { immediate: true, deep: true })

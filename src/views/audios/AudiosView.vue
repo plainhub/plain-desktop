@@ -59,7 +59,6 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useListError } from '@/hooks/list-error'
 import { audiosGQL, initLazyQuery } from '@/lib/api/query'
 import type { IAudio, IAudioWithFileId } from '@/lib/interfaces'
 import { DataType, Capability } from '@/lib/data'
@@ -131,7 +130,7 @@ const mp = useMediaPage({
 })
 const {
   mainStore, app, urlTokenKey,
-  filter, page, q, limit, dataType,
+  filter, page, q, limit, dataType, sidebarCount, setListCount, listError, setListError,
   fileInput, dirFileInput, uploadChanged, dirUploadChanged, dropping, fileDragEnter, fileDragLeave,
   bucketsMap, deleteItems, deleteItem, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, viewBucket, tags,
   selectedIds, allChecked, realAllChecked, selectRealAll, allCheckedAlertVisible,
@@ -143,7 +142,6 @@ const {
 } = mp
 
 const isAudioPlaying = (item: IAudioWithFileId) => audioPlaying.value && audioPlayback.value.mediaId === item.id
-const effectiveQ = computed(() => q.value)
 const { play, playPath, loading: playLoading, pause } = useAudioPlayer(() => !!filter.trash)
 const { moveLoading, onMoveClick } = useMoveToFolder('move-audios-picker')
 const { addItemsToPlaylist, addToPlaylist, removeFromPlaylist, isInPlaylist } = useAddToPlaylist(items, clearSelection)
@@ -158,16 +156,15 @@ function handleAddToPlaylist(e: MouseEvent, item: IAudioWithFileId) {
   setTimeout(() => { addToPlaylist(e, item); setTimeout(() => { animatingIds.value = animatingIds.value.filter((id) => id !== item.id) }, 200) }, 150)
 }
 
-const { listError, setListError } = useListError(items, total)
-
 const queryVariables = (refresh = false) => ({
   ...mediaListPage(page.value, limit.value, refresh && scrollMode.value),
-  query: effectiveQ.value,
+  query: q.value,
+  skipCount: sidebarCount.value !== undefined,
   sortBy: audioSortBy.value,
 })
 
 const { loading, fetch } = initLazyQuery({
-  handle: (data: { items: IAudio[]; total: number }, error: string, context) => {
+  handle: (data: { items: IAudio[]; total?: number }, error: string, context) => {
     loaded.value = true
     mp.sorting.value = false
     setListError(error)
@@ -175,7 +172,7 @@ const { loading, fetch } = initLazyQuery({
       const raw = data.items.map((it) => ({ ...it, fileId: getFileId(urlTokenKey.value, it.path, it.id) }))
       if (scrollMode.value && Number(context?.variables?.offset ?? 0) > 0) { items.value = items.value.concat(raw) }
       else { items.value = raw }
-      total.value = data.total
+      setListCount(data.total)
       if (scrollMode.value) { noMore.value = data.items.length < Number(context?.variables?.limit ?? limit.value) }
     }
   },

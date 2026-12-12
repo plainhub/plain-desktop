@@ -4,32 +4,35 @@ import { renderToString } from '@vue/server-renderer'
 
 const state = vi.hoisted(() => ({
   fetch: vi.fn(), handle: undefined as any, beforeRender: undefined as any,
-  document: undefined as any, imageRoute: undefined as { query: string; all: number; trash: number } | undefined,
+  variables: undefined as any, imageRoute: undefined as { query: string; all: number; trash: number } | undefined,
 }))
 vi.mock('pinia', () => ({ storeToRefs: (store: any) => toRefs(store) }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => store }))
 vi.mock('@/lib/api/query', () => ({
-  videosGQL: 'videos', imagesGQL: 'images with count', imageRowsGQL: 'image rows',
-  initLazyQuery: ({ handle, document }: any) => {
+  videosGQL: 'videos', imagesGQL: 'images',
+  initLazyQuery: ({ handle, variables }: any) => {
     state.handle = handle
-    state.document = document
+    state.variables = variables
     return { loading: ref(false), fetch: state.fetch }
   },
 }))
-vi.mock('@/lib/api/file', () => ({ getFileId: vi.fn(), getImageFileId: vi.fn(), getFileUrl: vi.fn(), getFileExtension: vi.fn(), getFileName: vi.fn() }))
+vi.mock('@/lib/api/file', () => ({ getFileId: vi.fn(), getFileUrl: vi.fn(), getFileExtension: vi.fn(), getFileName: vi.fn() }))
 vi.mock('@/lib/file', () => ({ getSortItems: () => [], getVideoGroupByItems: () => [], isVideo: () => true, getImageSortItems: () => [], getImageGroupByItems: () => [], isImage: () => true, getGroupDateKey: () => '2026-01-01', formatGroupDateLabel: (day: string) => day }))
 vi.mock('@/lib/feature', () => ({ hasFeature: () => true, hasMediaMove: () => false }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/hooks/media', () => ({ useMoveToFolder: () => ({}) }))
-vi.mock('@/hooks/image-facets', () => ({ useImageFacets: () => state.imageRoute }))
 vi.mock('@/hooks/media-page-actions', () => ({ useMediaPageActions: () => ({}) }))
 vi.mock('@/hooks/media-preview-route', () => ({ useMediaPreviewRoute: () => vi.fn() }))
 vi.mock('@/hooks/media-page', () => ({
   useMediaPage: (options: any) => {
     const page = ref(1)
+    const total = ref(0)
+    const sidebarCount = ref(state.imageRoute?.query === '' ? state.imageRoute.all
+      : state.imageRoute?.query === 'trash:true' ? state.imageRoute.trash : undefined)
     onServerPrefetch(() => state.beforeRender(page, options.doFetch))
     return {
-      mainStore: store, page, limit: ref(2), q: ref(state.imageRoute?.query ?? ''), filter: reactive({}), total: ref(0), sorting: ref(false),
+      mainStore: store, page, limit: ref(2), q: ref(state.imageRoute?.query ?? ''), filter: reactive({}), total, sidebarCount, listError: ref(''), setListError: vi.fn(),
+      setListCount(count = sidebarCount.value) { if (count !== undefined) total.value = count }, sorting: ref(false),
       tempStore: { counter: { images: state.imageRoute?.all, imagesTrash: state.imageRoute?.trash } },
       selectedIds: ref([]), selectedIdSet: ref(new Set()), shiftEffectingIdSet: ref(new Set()), shiftEffectingIds: ref([]), tags: ref([]), bucketsMap: ref({}),
       app: ref({ access: [] }), urlTokenKey: ref(undefined),
@@ -68,7 +71,7 @@ it('replaces the loaded video window when an index update arrives on page two', 
     await respond([third, fourth], 2, 2)
     doFetch({ force: true, latest: true })
     expect(state.fetch).toHaveBeenLastCalledWith(
-      { offset: 0, limit: 4, query: '', sortBy: 'NAME_ASC' }, { force: true, latest: true },
+      { offset: 0, limit: 4, query: '', skipCount: false, sortBy: 'NAME_ASC' }, { force: true, latest: true },
     )
     await respond([second, third, fourth, renamed], 0, 4)
   }
@@ -105,7 +108,7 @@ it('refreshes the complete loaded window in grouped ImagesView and replaces stal
     await respond([third, fourth], 2, 2)
     doFetch({ force: true, latest: true })
     expect(state.fetch).toHaveBeenLastCalledWith(
-      { offset: 0, limit: 4, query: '', sortBy: 'TAKEN_AT_DESC' }, { force: true, latest: true },
+      { offset: 0, limit: 4, query: '', skipCount: false, sortBy: 'TAKEN_AT_DESC' }, { force: true, latest: true },
     )
     await respond([fourth, third, first, image('5', 'New.png')], 0, 4)
   }
@@ -121,16 +124,16 @@ it('refreshes the complete loaded window in grouped ImagesView and replaces stal
 })
 
 it.each([
-  ['', 'image rows', 100],
-  ['trash:true', 'image rows', 4],
-  ['text:diagram', 'images with count', 1],
-] as const)('preserves the %j image total without repeating a sidebar count', async (query, document, total) => {
+  ['', true, 100],
+  ['trash:true', true, 4],
+  ['text:diagram', false, 1],
+] as const)('preserves the %j image total without repeating a sidebar count', async (query, skipCount, total) => {
   state.imageRoute = { query, all: 100, trash: 4 }
   try {
     state.beforeRender = async () => {
-      expect(state.document()).toBe(document)
+      expect(state.variables().skipCount).toBe(skipCount)
       const images = [{ id: '1', path: '/images/Diagram.png', updatedAt: '' }]
-      await state.handle(document === 'image rows' ? { images } : { images, imageCount: 1 }, '')
+      await state.handle(skipCount ? { images } : { images, imageCount: 1 }, '')
     }
     const app = createSSRApp(ImagesView)
     app.config.globalProperties.$t = (key: string) => key

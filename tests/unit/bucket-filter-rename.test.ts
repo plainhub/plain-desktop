@@ -7,17 +7,17 @@ vi.mock('@/plugins/router', () => ({ default: { currentRoute: ref({ path: '/imag
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({ bucketFilterCollapsed: {} }) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/hooks/media', () => ({ useBuckets: () => ({ view: state.view }) }))
-vi.mock('@/lib/api/query', () => ({
-  mediaBucketsGQL: 'mediaBuckets',
-  initQuery: ({ handle }: any) => {
-    handle({ mediaBuckets: [{ id: '431', name: 'Photos', itemCount: 12, coverItems: [{ path: '/fixture/Photos/image.jpg' }] }] }, '')
+vi.mock('@/hooks/media-facets', () => ({
+  useMediaFacets: () => {
+    const buckets = ref([{ id: '431', name: 'Photos', itemCount: 12, coverItems: [{ path: '/fixture/Photos/image.jpg' }] }])
     state.refetch.mockImplementation(async () => {
-      handle({ mediaBuckets: [
+      buckets.value = [
         { id: 'other', name: 'Album', itemCount: 2, coverItems: [{ path: '/elsewhere/Album/another.jpg' }] },
         { id: '782', name: 'Album', itemCount: 12, coverItems: [{ path: '/fixture/Album/image.jpg' }] },
-      ] }, '')
+      ]
     })
-    return { refetch: state.refetch }
+    const library = { buckets, refresh: state.refetch }
+    return { images: library, videos: library, audios: library, docs: library }
   },
 }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: state.fetch, GqlError: class extends Error {} }))

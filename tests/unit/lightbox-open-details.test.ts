@@ -36,6 +36,7 @@ vi.mock('@/lib/api/query', async importOriginal => {
 vi.mock('@/lib/video-codec', () => ({ ensurePlayableVideoUrl: fixture.playableVideoUrl }))
 vi.mock('@/hooks/media-page', () => ({ useMediaPage: () => ({
   dataType: 'VIDEO', page: ref(1), limit: ref(2), q: ref(''), filter: {}, total: ref(0), sorting: ref(false),
+  sidebarCount: ref(undefined), setListCount: vi.fn(), listError: ref(''), setListError: vi.fn(),
   mainStore: fixture.main, app: ref({ access: [] }), urlTokenKey: ref(undefined),
   selectedIds: ref([]), selectedIdSet: ref(new Set()), shiftEffectingIdSet: ref(new Set()),
   checked: ref(false), shouldSelect: ref(false), fileInput: ref(null), dirFileInput: ref(null),

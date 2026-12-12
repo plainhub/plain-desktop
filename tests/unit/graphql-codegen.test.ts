@@ -48,3 +48,10 @@ it('merges shared discriminants and matching fragments into every concrete union
   expect(source).toMatch(/__typename: "FailureData"\s+reason: string/)
   expect(source).toContain('__typename: "EmptyData"')
 })
+
+it('makes a conditionally skipped non-null count optional in the result', () => {
+  const schema = parseSchema('type Query { count: Int! }')
+  const ir = parseDocument('query List($skipCount: Boolean! = false) { count @skip(if: $skipCount) }')
+  const source = generateOperationsSource([{ key: 'listGQL', ir }], schema)
+  expect(source).toContain('count?: number')
+})

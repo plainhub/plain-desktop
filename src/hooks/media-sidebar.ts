@@ -7,6 +7,7 @@ import type { IDocExtGroup, IFilter, IMediaItemsActionedEvent } from '@/lib/inte
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
 import { DataType } from '@/lib/data'
+import { mediaGroups } from '@/lib/tag'
 import { initLazyQuery } from '@/lib/api/query'
 import { buildQuery, parseQuery } from '@/lib/search'
 import emitter from '@/plugins/eventbus'
@@ -25,21 +26,10 @@ export function useMediaSidebar(type: Extract<DataType, MediaDataType>, gql: str
   const selectedBucketId = ref('')
   const selectedExt = ref('')
 
-  const total = computed(() => {
-    if (type === DataType.IMAGE) return counter.value?.images ?? -1
-    if (type === DataType.VIDEO) return counter.value?.videos ?? -1
-    if (type === DataType.AUDIO) return counter.value?.audios ?? -1
-    if (type === DataType.DOC) return counter.value?.docs ?? -1
-    return -1
-  })
-
-  const totalTrash = computed(() => {
-    if (type === DataType.IMAGE) return counter.value?.imagesTrash ?? -1
-    if (type === DataType.VIDEO) return counter.value?.videosTrash ?? -1
-    if (type === DataType.AUDIO) return counter.value?.audiosTrash ?? -1
-    if (type === DataType.DOC) return counter.value?.docsTrash ?? -1
-    return -1
-  })
+  const countKey = mediaGroups[type]
+  const trashKey = `${countKey}Trash` as const
+  const total = computed(() => counter.value[countKey])
+  const totalTrash = computed(() => counter.value[trashKey])
 
   const extGroups = computed<IDocExtGroup[]>(() => {
     if (type !== DataType.DOC) return []
@@ -49,10 +39,9 @@ export function useMediaSidebar(type: Extract<DataType, MediaDataType>, gql: str
   const { fetch } = initLazyQuery({
     handle: (data: { total: number; trash: number; extGroups?: IDocExtGroup[] }) => {
       if (!data) return
-      if (type === DataType.IMAGE) { counter.value.images = data.total; counter.value.imagesTrash = data.trash }
-      else if (type === DataType.VIDEO) { counter.value.videos = data.total; counter.value.videosTrash = data.trash }
-      else if (type === DataType.AUDIO) { counter.value.audios = data.total; counter.value.audiosTrash = data.trash }
-      else if (type === DataType.DOC) { counter.value.docs = data.total; counter.value.docsTrash = data.trash; counter.value.docExtGroups = data.extGroups ?? [] }
+      counter.value[countKey] = data.total
+      counter.value[trashKey] = data.trash
+      if (type === DataType.DOC) counter.value.docExtGroups = data.extGroups ?? []
     },
     document: gql,
     variables: () => ({ query: '' }),
@@ -91,10 +80,9 @@ export function useMediaSidebar(type: Extract<DataType, MediaDataType>, gql: str
   const refresh = () => fetch(undefined, { force: true, latest: true })
   watch(getGraphqlContextKey, () => {
     if (!active) return
-    if (type === DataType.IMAGE) {
-      counter.value.images = -1
-      counter.value.imagesTrash = -1
-    }
+    counter.value[countKey] = -1
+    counter.value[trashKey] = -1
+    if (type === DataType.DOC) counter.value.docExtGroups = []
     void refresh()
   })
   const mediaItemsActionedHandler = (event: IMediaItemsActionedEvent) => { if (event.type === type) void refresh() }

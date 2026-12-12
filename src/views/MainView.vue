@@ -118,7 +118,7 @@ import LocalClipboard from '@/views/clipboard/LocalClipboard.vue'
 import PomodoroTimer from '@/views/pomodoro/PomodoroTimer.vue'
 import { buildQuickActions } from '@/views/main-view-quick-actions'
 import { useMainView } from '@/hooks/main-view'
-import { provideImageFacets } from '@/hooks/image-facets'
+import { provideMediaFacets } from '@/hooks/media-facets'
 import { globalSearchKey, useGlobalSearch } from '@/hooks/global-search'
 import { searchDomains } from '@/lib/api/global-search'
 
@@ -137,7 +137,7 @@ watch(getGraphqlContextKey, fileAudio.reset)
 
 const { t } = useI18n()
 const route = useRoute()
-provideImageFacets(() => route.meta.group === 'images')
+provideMediaFacets(() => route.meta.group)
 const router = useRouter()
 const search = useGlobalSearch(app, () => t('device_discovery.local'))
 const globalSearch = computed(() => route.name === 'search')

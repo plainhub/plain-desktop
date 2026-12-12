@@ -687,13 +687,14 @@ export interface GqlOperations {
   audiosGQL: {
     result: {
       items: Array<Fragment_AudioFragment>
-      total: number
+      total?: number
     }
     variables: {
       offset: number
       limit: number
       query: string
       sortBy: 'UPDATED_AT_ASC' | 'UPDATED_AT_DESC' | 'SIZE_ASC' | 'SIZE_DESC' | 'TITLE_ASC' | 'TITLE_DESC'
+      skipCount: boolean
     }
   }
   bookmarksGQL: {
@@ -870,11 +871,11 @@ export interface GqlOperations {
         }
       }>
       chatCount: number
-      peers: Array<{
+      peers?: Array<{
         id: string
         name: string
       }>
-      chatChannels: Array<{
+      chatChannels?: Array<{
         id: string
         name: string
       }>
@@ -1434,13 +1435,14 @@ export interface GqlOperations {
   docsGQL: {
     result: {
       items: Array<Fragment_DocFragment>
-      total: number
+      total?: number
     }
     variables: {
       offset: number
       limit: number
       query: string
       sortBy: 'UPDATED_AT_ASC' | 'UPDATED_AT_DESC' | 'SIZE_ASC' | 'SIZE_DESC' | 'NAME_ASC' | 'NAME_DESC'
+      skipCount: boolean
     }
   }
   downloadsChangedSubscription: {
@@ -1881,17 +1883,6 @@ export interface GqlOperations {
     }
     variables: undefined
   }
-  imageRowsGQL: {
-    result: {
-      images: Array<Fragment_ImageFragment>
-    }
-    variables: {
-      offset: number
-      limit: number
-      query: string
-      sortBy: 'UPDATED_AT_ASC' | 'UPDATED_AT_DESC' | 'SIZE_ASC' | 'SIZE_DESC' | 'NAME_ASC' | 'NAME_DESC' | 'TAKEN_AT_DESC'
-    }
-  }
   imageSearchStatusGQL: {
     result: {
       imageSearchStatus: {
@@ -1910,13 +1901,14 @@ export interface GqlOperations {
   imagesGQL: {
     result: {
       images: Array<Fragment_ImageFragment>
-      imageCount: number
+      imageCount?: number
     }
     variables: {
       offset: number
       limit: number
       query: string
       sortBy: 'UPDATED_AT_ASC' | 'UPDATED_AT_DESC' | 'SIZE_ASC' | 'SIZE_DESC' | 'NAME_ASC' | 'NAME_DESC' | 'TAKEN_AT_DESC'
+      skipCount: boolean
     }
   }
   importBookmarksGQL: {
@@ -3542,13 +3534,14 @@ export interface GqlOperations {
   videosGQL: {
     result: {
       videos: Array<Fragment_VideoFragment>
-      videoCount: number
+      videoCount?: number
     }
     variables: {
       offset: number
       limit: number
       query: string
       sortBy: 'UPDATED_AT_ASC' | 'UPDATED_AT_DESC' | 'SIZE_ASC' | 'SIZE_DESC' | 'NAME_ASC' | 'NAME_DESC' | 'TAKEN_AT_DESC'
+      skipCount: boolean
     }
   }
   volumeChangedSubscription: {

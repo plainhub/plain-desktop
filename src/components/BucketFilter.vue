@@ -43,16 +43,13 @@
 </template>
 
 <script setup lang="ts">
-import { AccessErrorCode } from '@/lib/api/access-error-code'
-import { computed, onMounted, onUnmounted, ref, type PropType } from 'vue'
-import { initQuery, mediaBucketsGQL } from '@/lib/api/query'
-import type { IBucket, IMediaItemsActionedEvent } from '@/lib/interfaces'
+import { computed, ref, type PropType } from 'vue'
+import type { IBucket } from '@/lib/interfaces'
 import { useMainStore } from '@/stores/main'
-import toast from '@/components/toaster'
 import { useI18n } from 'vue-i18n'
-import emitter from '@/plugins/eventbus'
 import { useBuckets } from '@/hooks/media'
-import { useImageFacets } from '@/hooks/image-facets'
+import { useMediaFacets } from '@/hooks/media-facets'
+import { names } from '@/lib/tag'
 import { DataType } from '@/lib/data'
 import { sortByName } from '@/lib/array'
 import BucketThumb from '@/components/BucketThumb.vue'
@@ -70,8 +67,7 @@ const props = defineProps({
 const { t } = useI18n()
 
 const mainStore = useMainStore()
-const imageFacets = props.type === DataType.IMAGE ? useImageFacets() : undefined
-const mediaBuckets = imageFacets?.buckets ?? ref<IBucket[]>([])
+const { buckets: mediaBuckets, refresh } = useMediaFacets()![names[props.type]]!
 const rawBucketId = ref<string | null>(null)
 const menuVisible = ref(false)
 const selectedItem = ref<IBucket>()
@@ -89,24 +85,6 @@ const sortedBuckets = computed(() =>
 )
 const { view } = useBuckets(props.type)
 
-const refetch = imageFacets ? imageFacets.refresh : initQuery({
-  handle: (data: { mediaBuckets: IBucket[] }, error: string) => {
-    if (error === AccessErrorCode.NoPermission) {
-      mediaBuckets.value = []
-    } else if (error) {
-      toast(t(error), 'error')
-    } else {
-      if (data) {
-        mediaBuckets.value = data.mediaBuckets
-      }
-    }
-  },
-  document: mediaBucketsGQL,
-  variables: {
-    type: props.type,
-  },
-}).refetch
-
 function bucketDirectory(bucket: IBucket) {
   return getDirFromPath(normalizeDirectoryPath(bucket.coverItems[0].path))
 }
@@ -114,7 +92,7 @@ function bucketDirectory(bucket: IBucket) {
 const { renameItem, renamedPath, renameMutation, renameVariables, renameDone } = useRename<{ id: string; path: string }>(async () => {
   const id = renameItem.value?.id
   const path = renamedPath.value!
-  await refetch(undefined, true)
+  await refresh()
   if (props.selected !== id) return
   const renamed = mediaBuckets.value.find(bucket => directoryPathKey(bucketDirectory(bucket)) === directoryPathKey(path))
   if (renamed) view(mainStore, renamed.id)
@@ -136,19 +114,6 @@ function renameFolder(item: IBucket) {
   })
 }
 
-const mediaItemsActionedHandler = (event: IMediaItemsActionedEvent) => {
-  if (event.type === props.type) {
-    refetch()
-  }
-}
-
-onMounted(() => {
-  if (!imageFacets) emitter.on('media_items_actioned', mediaItemsActionedHandler)
-})
-
-onUnmounted(() => {
-  if (!imageFacets) emitter.off('media_items_actioned', mediaItemsActionedHandler)
-})
 </script>
 
 <style scoped>

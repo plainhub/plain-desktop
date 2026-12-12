@@ -37,7 +37,7 @@
     <v-icon-button v-else-if="isAudioPlaying(item)" v-tooltip="$t('pause')" class="sm" @click.stop="pause()">
       <i-material-symbols:pause-circle-outline-rounded />
     </v-icon-button>
-    <delete-confirm-popup v-model="confirming" :anchor="deleteAnchor" :name="item.title" @confirm="onConfirmDelete" />
+    <delete-confirm-popup v-if="confirming" v-model="confirming" :anchor="deleteAnchor" :name="item.title" @confirm="onConfirmDelete" />
   </div>
 </template>
 

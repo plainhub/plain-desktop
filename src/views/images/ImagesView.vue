@@ -59,7 +59,7 @@
             :selected="selectedIdSet.has(item.id)" :shift-selected="shiftEffectingIdSet.has(item.id)" :should-select="shouldSelect" :data-type="dataType"
             @item-click="(e) => handleItemClick(e, item, idx, view)" @item-mouse-enter="(e) => handleMouseOverMode(e, idx)"
             @toggle-select="(e) => toggleSelect(e, item, idx)" @view="view(idx)">
-            <template #thumbnail><MediaThumbnail class="image-thumb image" :eager="idx === firstGroupedIndex" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
+            <template #thumbnail><MediaThumbnail class="image-thumb image" :priority="idx === firstGroupedIndex ? 'high' : undefined" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
             <template v-if="item.size > 0" #info-right>{{ formatFileSize(item.size) }}</template>
           </MediaGridItem>
           <!-- eslint-enable vue/valid-v-memo -->
@@ -75,7 +75,7 @@
         :selected="selectedIdSet.has(item.id)" :shift-selected="shiftEffectingIdSet.has(item.id)" :should-select="shouldSelect" :data-type="dataType"
         @item-click="(e) => handleItemClick(e, item, i, view)" @item-mouse-enter="(e) => handleMouseOverMode(e, i)"
         @toggle-select="(e) => toggleSelect(e, item, i)" @view="view(i)">
-        <template #thumbnail><MediaThumbnail class="image-thumb image" :eager="i === 0" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
+        <template #thumbnail><MediaThumbnail class="image-thumb image" :priority="i === 0 ? 'high' : undefined" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
         <template v-if="item.size > 0" #info-right>{{ formatFileSize(item.size) }}</template>
       </MediaGridItem>
       <template v-if="loading && items.length === 0"><section v-for="i in limit" :key="i" class="skeleton-image media-item"></section></template>
@@ -103,9 +103,8 @@ v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="com
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useListError } from '@/hooks/list-error'
-import { imageRowsGQL, imagesGQL, initLazyQuery } from '@/lib/api/query'
-import { getFileUrl, getImageFileId } from '@/lib/api/file'
+import { imagesGQL, initLazyQuery } from '@/lib/api/query'
+import { getFileUrl, getFileId } from '@/lib/api/file'
 import { formatFileSize } from '@/lib/format'
 import type { IImage, IImageItem } from '@/lib/interfaces'
 import { DataType, Capability } from '@/lib/data'
@@ -115,7 +114,6 @@ import { storeToRefs } from 'pinia'
 import { useMainStore } from '@/stores/main'
 import { useGroupedScroll, type MediaGroup } from '@/hooks/grouped-scroll'
 import { useMediaPage } from '@/hooks/media-page'
-import { useImageFacets } from '@/hooks/image-facets'
 import { mediaListPage } from '@/lib/media/list-page'
 import { useMediaPageActions } from '@/hooks/media-page-actions'
 import ImageListItem from '@/views/images/ImageListItem.vue'
@@ -142,7 +140,7 @@ const mp = useMediaPage({
   onSort: () => { noMore.value = false },
 })
 const {
-  compact, mainStore, tempStore, app, urlTokenKey,
+  compact, mainStore, sidebarCount, setListCount, listError, setListError, app, urlTokenKey,
   filter, page, q, limit, dataType,
   fileInput, dirFileInput, uploadChanged, dirUploadChanged, dropping, fileDragEnter, fileDragLeave,
   tags, bucketsMap, deleteItems, deleteItem, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, viewBucket,
@@ -171,22 +169,10 @@ const toggleGroupByText = (group: MediaGroup<IImageItem>) => setGroupChecked(gro
 watch(() => mainStore.imagesGroupBy, () => { page.value = 1; noMore.value = false; items.value = []; fetch() })
 watch(() => mainStore.imagesScrollPaging, () => { page.value = 1; items.value = []; fetch() })
 
-const effectiveQ = computed(() => q.value)
-const sharesSidebar = useImageFacets() !== undefined
-const sidebarCount = computed(() => {
-  if (!sharesSidebar) return undefined
-  if (!effectiveQ.value) return tempStore.counter.images
-  return effectiveQ.value === 'trash:true' ? tempStore.counter.imagesTrash : undefined
-})
-
-const { listError, setListError } = useListError(items, total)
-watch(sidebarCount, (count) => {
-  if (count !== undefined && count >= 0 && !listError.value) total.value = count
-}, { immediate: true })
-
 const queryVariables = (refresh = false) => ({
   ...mediaListPage(page.value, limit.value, refresh && scrollMode.value),
-  query: effectiveQ.value,
+  query: q.value,
+  skipCount: sidebarCount.value !== undefined,
   sortBy: effectiveIsGroupMode.value ? 'TAKEN_AT_DESC' : imageSortBy.value,
 })
 
@@ -195,17 +181,16 @@ const { loading, fetch } = initLazyQuery({
     mp.sorting.value = false
     setListError(error)
     if (!error && data) {
-      const list = data.images.map((it) => ({ ...it, fileId: getImageFileId(urlTokenKey.value, it.path, it.id) }))
+      const list = data.images.map((it) => ({ ...it, fileId: getFileId(urlTokenKey.value, it.path, it.id) }))
       if (scrollMode.value && Number(context?.variables?.offset ?? 0) > 0) {
         const existingIds = new Set(items.value.map((i) => i.id))
         items.value = items.value.concat(list.filter((i) => !existingIds.has(i.id)))
       } else { items.value = list }
-      const count = data.imageCount ?? sidebarCount.value
-      if (count !== undefined && count >= 0) total.value = count
+      setListCount(data.imageCount)
       if (scrollMode.value) { noMore.value = list.length < Number(context?.variables?.limit ?? limit.value); prefetchNext() }
     }
   },
-  document: () => sidebarCount.value === undefined ? imagesGQL : imageRowsGQL,
+  document: imagesGQL,
   variables: queryVariables,
 })
 

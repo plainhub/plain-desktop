@@ -393,20 +393,11 @@ export const callsGQL = `
 `
 
 export const imagesGQL = `
-  query images($offset: Int!, $limit: Int!, $query: String!, $sortBy: ImageSortBy!) {
+  query images($offset: Int!, $limit: Int!, $query: String!, $sortBy: ImageSortBy!, $skipCount: Boolean! = false) {
     images(query: $query, offset: $offset, limit: $limit, sortBy: $sortBy) {
       ...ImageFragment
     }
-    imageCount(query: $query)
-  }
-  ${imageFragment}
-`
-
-export const imageRowsGQL = `
-  query images($offset: Int!, $limit: Int!, $query: String!, $sortBy: ImageSortBy!) {
-    images(query: $query, offset: $offset, limit: $limit, sortBy: $sortBy) {
-      ...ImageFragment
-    }
+    imageCount(query: $query) @skip(if: $skipCount)
   }
   ${imageFragment}
 `
@@ -439,21 +430,21 @@ export const fileIndexScanProgressGQL = `
 `
 
 export const videosGQL = `
-  query videos($offset: Int!, $limit: Int!, $query: String!, $sortBy: VideoSortBy!) {
+  query videos($offset: Int!, $limit: Int!, $query: String!, $sortBy: VideoSortBy!, $skipCount: Boolean! = false) {
     videos(query: $query, offset: $offset, limit: $limit, sortBy: $sortBy) {
       ...VideoFragment
     }
-    videoCount(query: $query)
+    videoCount(query: $query) @skip(if: $skipCount)
   }
   ${videoFragment}
 `
 
 export const audiosGQL = `
-  query audios($offset: Int!, $limit: Int!, $query: String!, $sortBy: AudioSortBy!) {
+  query audios($offset: Int!, $limit: Int!, $query: String!, $sortBy: AudioSortBy!, $skipCount: Boolean! = false) {
     items: audios(query: $query, offset: $offset, limit: $limit, sortBy: $sortBy) {
       ...AudioFragment
     }
-    total: audioCount(query: $query)
+    total: audioCount(query: $query) @skip(if: $skipCount)
   }
   ${audioFragment}
 `
@@ -673,11 +664,11 @@ export const audioCountGQL = `
 `
 
 export const docsGQL = `
-  query docs($offset: Int!, $limit: Int!, $query: String!, $sortBy: DocSortBy!) {
+  query docs($offset: Int!, $limit: Int!, $query: String!, $sortBy: DocSortBy!, $skipCount: Boolean! = false) {
     items: docs(query: $query, offset: $offset, limit: $limit, sortBy: $sortBy) {
       ...DocFragment
     }
-    total: docCount(query: $query)
+    total: docCount(query: $query) @skip(if: $skipCount)
   }
   ${docFragment}
 `

@@ -53,13 +53,13 @@
           <!-- eslint-disable vue/valid-v-memo -->
           <MediaGridItem
             v-for="{ item, idx } in group.entries" :key="item.id"
-            v-memo="[checked, selectedIdSet.has(item.id), shiftEffectingIdSet.has(item.id), shiftEffectingIdSet.has(item.id) && shouldSelect, item, idx]"
+            v-memo="[checked, selectedIdSet.has(item.id), shiftEffectingIdSet.has(item.id), shiftEffectingIdSet.has(item.id) && shouldSelect, item, idx, idx === firstGroupedIndex]"
             :item="item" :checked="checked"
             :selected="selectedIdSet.has(item.id)" :shift-selected="shiftEffectingIdSet.has(item.id)" :should-select="shouldSelect" :data-type="dataType"
             @item-click="handleItemClick($event, item, idx, view)" @item-mouse-enter="handleMouseOverMode($event, idx)"
             @toggle-select="toggleSelect($event, item, idx)" @view="view(idx)">
             <template #thumbnail>
-              <MediaThumbnail class="image image-thumb" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" />
+              <MediaThumbnail class="image image-thumb" :priority="idx === firstGroupedIndex ? 'high' : undefined" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" />
             </template>
             <template #info-right>{{ formatDurationMs(item.durationMs) }}</template>
           </MediaGridItem>
@@ -77,7 +77,7 @@
         @item-click="handleItemClick($event, item, i, view)" @item-mouse-enter="handleMouseOverMode($event, i)"
         @toggle-select="toggleSelect($event, item, i)" @view="view(i)">
         <template #thumbnail>
-          <MediaThumbnail class="image image-thumb" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" />
+          <MediaThumbnail class="image image-thumb" :priority="i === 0 ? 'high' : undefined" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" />
         </template>
         <template #info-right>{{ ['SIZE_ASC', 'SIZE_DESC'].includes(videoSortBy) ? formatFileSize(item.size) : formatDurationMs(item.durationMs) }}</template>
       </MediaGridItem>
@@ -107,14 +107,13 @@ v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="com
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useListError } from '@/hooks/list-error'
-import { formatDurationMs, formatSeconds, formatFileSize } from '@/lib/format'
+import { formatDurationMs, formatFileSize } from '@/lib/format'
 import { videosGQL, initLazyQuery } from '@/lib/api/query'
 import { getFileId, getFileUrl } from '@/lib/api/file'
 import type { IVideo, IVideoItem } from '@/lib/interfaces'
-import { DataType, Capability } from '@/lib/data'
+import { DataType } from '@/lib/data'
 import { getSortItems, getVideoGroupByItems, isVideo } from '@/lib/file'
-import { hasFeature, hasMediaMove } from '@/lib/feature'
+import { hasMediaMove } from '@/lib/feature'
 import { storeToRefs } from 'pinia'
 import { useMainStore } from '@/stores/main'
 import { useGroupedScroll, type MediaGroup } from '@/hooks/grouped-scroll'
@@ -143,8 +142,8 @@ const mp = useMediaPage({
   onSort: () => { noMore.value = false },
 })
 const {
-  compact, mainStore, tempStore, app, urlTokenKey,
-  filter, page, q, limit, dataType,
+  compact, mainStore, app, urlTokenKey,
+  filter, page, q, limit, dataType, sidebarCount, setListCount, listError, setListError,
   fileInput, dirFileInput, uploadChanged, dirUploadChanged, dropping, fileDragEnter, fileDragLeave,
   tags, bucketsMap, deleteItems, deleteItem, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, viewBucket,
   selectedIds, allChecked, realAllChecked, selectRealAll, allCheckedAlertVisible,
@@ -161,6 +160,7 @@ const { noMore, sentinel, isGroupMode, scrollMode, groupedItems, setupSentinelOb
   doFetch: () => fetch(), getScrollPaging: () => mainStore.videosScrollPaging, getGroupBy: () => mainStore.videosGroupBy,
 })
 
+const firstGroupedIndex = computed(() => groupedItems.value[0]?.entries[0]?.idx)
 const effectiveIsGroupMode = computed(() => isGroupMode.value && !filter.text)
 
 const groupItems = (group: MediaGroup<IVideoItem>) => group.entries.map((e) => e.item)
@@ -171,18 +171,15 @@ const toggleGroupByText = (group: MediaGroup<IVideoItem>) => setGroupChecked(gro
 watch(() => mainStore.videosGroupBy, () => { page.value = 1; noMore.value = false; items.value = []; fetch() })
 watch(() => mainStore.videosScrollPaging, () => { page.value = 1; items.value = []; fetch() })
 
-const effectiveQ = computed(() => q.value)
-
-const { listError, setListError } = useListError(items, total)
-
 const queryVariables = (refresh = false) => ({
   ...mediaListPage(page.value, limit.value, refresh && scrollMode.value),
-  query: effectiveQ.value,
+  query: q.value,
   sortBy: effectiveIsGroupMode.value ? 'TAKEN_AT_DESC' : videoSortBy.value,
+  skipCount: sidebarCount.value !== undefined,
 })
 
 const { loading, fetch } = initLazyQuery({
-  handle: async (data: { videos: IVideo[]; videoCount: number }, error: string, context) => {
+  handle: (data: { videos: IVideo[]; videoCount?: number }, error: string, context) => {
     mp.sorting.value = false
     setListError(error)
     if (!error && data) {
@@ -191,7 +188,7 @@ const { loading, fetch } = initLazyQuery({
         const existingIds = new Set(items.value.map((i) => i.id))
         items.value = items.value.concat(raw.filter((i) => !existingIds.has(i.id)))
       } else { items.value = raw }
-      total.value = data.videoCount
+      setListCount(data.videoCount)
       if (scrollMode.value) { noMore.value = raw.length < Number(context?.variables?.limit ?? limit.value); prefetchNext() }
     }
   },

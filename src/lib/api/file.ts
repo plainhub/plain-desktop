@@ -5,7 +5,7 @@ import { FileAction, fileQuery, withFileAction } from './file-action'
 import { arrayBufferToHex } from '../strutil'
 import { getProxyUrl, getApiHeaders, getUrlToken } from './api'
 import { encryptResourcePayload, resourceId, type Resource, type ResourceScope } from './resource-link'
-import { getCachedImageFileId, prepareImageFileIds } from './image-file-ids'
+import { getCachedMediaFileId, prepareMediaFileIds } from './media-file-ids'
 import { isLocalMode } from '../device/local-mode'
 import toast, { toastWithAction } from '@/components/toaster'
 import { downloadToDir, downloadAs as downloadAsTo, revealInFolder, type DownloadReference } from '@/lib/download-dir'
@@ -207,16 +207,8 @@ function currentResourceScope(): ResourceScope {
   return { mode: 'c', id: getApiHeaders()['c-id'] }
 }
 
-export function prepareBrowserImageFileIds(deviceId: string, key: Uint8Array) {
-  if (!__IS_TAURI__) prepareImageFileIds(deviceId, currentResourceScope().id, key)
-}
-
-export function getImageFileId(key: Uint8Array | null, path: string, mediaId: string): string {
-  if (key && mediaId && path && !/^https?:\/\//i.test(path)) {
-    const cached = getCachedImageFileId(key, mediaId)
-    if (cached !== undefined) return cached
-  }
-  return getFileId(key, path, mediaId)
+export function prepareBrowserMediaFileIds(deviceId: string, key: Uint8Array) {
+  if (!__IS_TAURI__) prepareMediaFileIds(deviceId, currentResourceScope().id, key)
 }
 
 export function getFileId(key: Uint8Array | null, path: string, mediaId: string = '', scope?: ResourceScope) {
@@ -229,6 +221,10 @@ export function getFileId(key: Uint8Array | null, path: string, mediaId: string 
     return path
   }
 
+  if (mediaId && !scope) {
+    const cached = getCachedMediaFileId(key, mediaId)
+    if (cached !== undefined) return cached
+  }
   const resourceScope = scope ?? currentResourceScope()
   const resource: Resource = mediaId
     ? { type: 'MEDIA', id: mediaId }

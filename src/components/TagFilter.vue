@@ -57,8 +57,7 @@ import { initMutation, createTagGQL, deleteTagGQL, updateTagGQL } from '@/lib/ap
 import EditValueModal from '@/components/EditValueModal.vue'
 import emitter from '@/plugins/eventbus'
 import { names } from '@/lib/tag'
-import { DataType } from '@/lib/data'
-import { useImageFacets } from '@/hooks/image-facets'
+import { useMediaFacets } from '@/hooks/media-facets'
 
 const props = defineProps({
   type: { type: String, required: true },
@@ -67,8 +66,8 @@ const props = defineProps({
 const { t } = useI18n()
 
 const mainStore = useMainStore()
-const imageFacets = props.type === DataType.IMAGE ? useImageFacets() : undefined
-const tags = imageFacets?.tags ?? ref<ITag[]>([])
+const mediaFacets = useMediaFacets()?.[names[props.type]]
+const tags = mediaFacets?.tags ?? ref<ITag[]>([])
 const tagMenuVisible = ref(false)
 const selectedItem = ref<ITag>()
 const confirmingDelete = ref(false)
@@ -77,7 +76,7 @@ watch(tagMenuVisible, (v) => {
   if (!v) confirmingDelete.value = false
 })
 
-const refetch = imageFacets ? undefined : initQuery({
+const refetch = mediaFacets ? undefined : initQuery({
   handle: (data: any, error: string) => {
     if (error === AccessErrorCode.NoPermission) {
       tags.value = []
@@ -176,13 +175,13 @@ const mediaItemsActionedHandler = (event: IMediaItemsActionedEvent) => {
 }
 
 onMounted(() => {
-  if (imageFacets) return
+  if (mediaFacets) return
   emitter.on('refetch_tags', refetchTagsHandler)
   emitter.on('media_items_actioned', mediaItemsActionedHandler)
 })
 
 onUnmounted(() => {
-  if (imageFacets) return
+  if (mediaFacets) return
   emitter.off('refetch_tags', refetchTagsHandler)
   emitter.off('media_items_actioned', mediaItemsActionedHandler)
 })

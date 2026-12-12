@@ -165,7 +165,7 @@ export interface VarDef {
 }
 
 export type Selection =
-  | { kind: 'field'; alias: string | undefined; name: string; args: Argument[]; selections: Selection[] }
+  | { kind: 'field'; alias: string | undefined; name: string; args: Argument[]; conditional?: boolean; selections: Selection[] }
   | { kind: 'spread'; name: string }
   | { kind: 'inline'; typeCondition: string | undefined; selections: Selection[] }
 
@@ -340,13 +340,14 @@ export class Parser {
           name = this.expectName().value
         }
         const args = this.parseArguments()
-        this.skipDirectives()
+        const directives = this.skipDirectives()
         const hasSet = this.isPunct('{')
         selections.push({
           kind: 'field',
           alias,
           name,
           args,
+          conditional: directives.includes('skip') || directives.includes('include'),
           selections: hasSet ? this.parseSelectionSet() : [],
         })
       }

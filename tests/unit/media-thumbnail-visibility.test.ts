@@ -29,7 +29,7 @@ beforeEach(() => {
   })
 })
 
-function mountThumbnail(props: { src: string; thumbHash?: string; eager?: boolean }) {
+function mountThumbnail(props: { src: string; thumbHash?: string; priority?: 'high' | 'low' }) {
   const component = clientTemplate(MediaThumbnail, 'src/components/media/MediaThumbnail.vue')
   const options = reactive(props)
   const draw = vi.fn()
@@ -75,7 +75,7 @@ it('requests a thumbnail once it enters view and releases unmounted thumbnails',
 })
 
 it('requests the eager image with high priority on mount before an intersection', () => {
-  const first = mountThumbnail({ src: '/first.png', eager: true })
+  const first = mountThumbnail({ src: '/first.png', priority: 'high' })
   try {
     expect(first.image.props.fetchpriority).toBe('high')
     expect(first.image.props.src).toBe('/first.png')
@@ -83,18 +83,18 @@ it('requests the eager image with high priority on mount before an intersection'
 })
 
 it('promotes an existing image once and waits for visibility again when its URL changes', async () => {
-  const thumbnail = mountThumbnail({ src: '/old.png', eager: false })
+  const thumbnail = mountThumbnail({ src: '/old.png' })
   try {
-    thumbnail.options.eager = true
+    thumbnail.options.priority = 'high'
     await flush()
     expect(thumbnail.requests).toEqual(['/old.png'])
     expect(thumbnail.image.props.fetchpriority).toBe('high')
-    thumbnail.options.eager = false
+    thumbnail.options.priority = undefined
     await flush()
-    thumbnail.options.eager = true
+    thumbnail.options.priority = 'high'
     await flush()
     expect(thumbnail.requests).toEqual(['/old.png'])
-    thumbnail.options.eager = false
+    thumbnail.options.priority = undefined
     thumbnail.options.src = '/replacement.png'
     await flush()
     expect(thumbnail.image.props.src).toBeUndefined()
@@ -104,7 +104,7 @@ it('promotes an existing image once and waits for visibility again when its URL 
 })
 
 it('decodes and draws each placeholder only when its thumbnail is visible', async () => {
-  const visible = mountThumbnail({ src: '/grid.png', thumbHash: 'grid-hash', eager: true })
+  const visible = mountThumbnail({ src: '/grid.png', thumbHash: 'grid-hash', priority: 'high' })
   const hidden = mountThumbnail({ src: '/cover.png', thumbHash: 'cover-hash' })
   try {
     intersect(hidden.view, false)
@@ -137,11 +137,19 @@ it.each([false, true])('keeps and retries folder covers before showing the fallb
   clientTemplate(MediaThumbnail, 'src/components/media/MediaThumbnail.vue')
   clientTemplate(BucketThumb, 'src/components/BucketThumb.vue')
   const items = ref(['photo.jpg', 'clip.mp4', 'track.mp3', 'second.jpg', 'unused.jpg'].map(path => ({ path, updatedAt: '1', thumbHash: null })))
-  const view = renderView({ setup: () => () => h(BucketThumb, { items: items.value, size: 'XS' }, custom ? { fallback: () => h('i-material-symbols:folder-outline-rounded') } : undefined) })
+  const size = ref<'XS' | 'SM'>('XS')
+  const view = renderView({ setup: () => () => h(BucketThumb, { items: items.value, size: size.value }, custom ? { fallback: () => h('i-material-symbols:folder-outline-rounded') } : undefined) })
   const images = () => nodes(view.root).filter(node => node.tag === 'img')
   const folder = () => nodes(view.root).find(node => node.tag.startsWith('i-material-symbols:folder'))?.tag
   const grid = () => view.root.children[0]!.props.class
   try {
+    expect(images().map(img => img.props.fetchpriority)).toEqual(Array(4).fill('low'))
+    expect(images().every(img => !img.props.src)).toBe(true)
+    size.value = 'SM'
+    await flush()
+    expect(images().every(img => img.props.fetchpriority === undefined)).toBe(true)
+    size.value = 'XS'
+    await flush()
     expect(images()).toHaveLength(4)
     expect(folder()).toBeUndefined()
     expect(grid()).toContain('count-4')

@@ -12,7 +12,9 @@ import { noDataKey } from '@/lib/list'
 import { useSearch } from '@/hooks/search'
 import { useSelectable, useDelete, selectAllQuery } from '@/hooks/list'
 import { useBuckets, useBucketsTags, useDeleteMedia, useDeleteMediaItem } from '@/hooks/media'
-import { useImageFacets } from '@/hooks/image-facets'
+import { useMediaFacets } from '@/hooks/media-facets'
+import { useListError } from '@/hooks/list-error'
+import { mediaGroups } from '@/lib/tag'
 import { useDownload, useDownloadItems } from '@/hooks/files'
 import { useMediaPageUpload } from '@/hooks/media-page-upload'
 import { useMediaRestore, useMediaTrash } from '@/hooks/media-trash'
@@ -61,7 +63,9 @@ export function useMediaPage(options: MediaPageOptions) {
   const limit = computed(() => mainStore.pageSize)
   const isActive = ref(false)
 
-  const facets = (dataType === DataType.IMAGE ? useImageFacets() : undefined) ?? useBucketsTags(dataType)
+  const countKey = mediaGroups[dataType]
+  const shared = useMediaFacets()?.[countKey]
+  const facets = shared ?? useBucketsTags(dataType)
   const { tags, buckets } = facets
   const fetchBucketsTags = 'fetch' in facets ? facets.fetch : undefined
   const bucketsMap = computed(() => {
@@ -71,6 +75,16 @@ export function useMediaPage(options: MediaPageOptions) {
   })
   const { view: viewBucket } = useBuckets(dataType)
   const sel = useSelectable(items)
+  const { listError, setListError } = useListError(items, sel.total)
+  const sidebarCount = computed(() => {
+    if (!shared) return undefined
+    if (!q.value) return tempStore.counter[countKey]
+    return q.value === 'trash:true' ? tempStore.counter[`${countKey}Trash`] : undefined
+  })
+  function setListCount(count = sidebarCount.value) {
+    if (count !== undefined && count >= 0) sel.total.value = count
+  }
+  watch(sidebarCount, (count) => { if (!listError.value) setListCount(count) })
   const { remove: removeMedia } = useDeleteMedia()
   const deleteItem = useDeleteMediaItem()
   const { deleteItems, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems } = useDelete(
@@ -280,6 +294,7 @@ export function useMediaPage(options: MediaPageOptions) {
     filter, page, q, sorting, limit, dataType,
     ...upload,
     tags, buckets, bucketsMap, deleteItems, deleteItem, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, viewBucket,
+    sidebarCount, setListCount, listError, setListError,
     ...sel, downloadItems, downloadItemsEach, downloadFile, downloadMediaFile,
     trashLoading, trash, restoreLoading, restore,
     gotoPage, onChangePageSize, getQuery, sort, handleMouseOverMode, refreshItems,

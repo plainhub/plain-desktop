@@ -73,7 +73,6 @@
 <script setup lang="ts">
 import { showActionError } from '@/hooks/show-action-error'
 import { computed, ref, watch } from 'vue'
-import { useListError } from '@/hooks/list-error'
 import { docsGQL, initLazyQuery } from '@/lib/api/query'
 import { deleteMediaItemsGQL, initMutation } from '@/lib/api/mutation'
 import type { IDoc } from '@/lib/interfaces'
@@ -135,7 +134,7 @@ const mp = useMediaPage({
 })
 const {
   mainStore, app, urlTokenKey,
-  filter, page, q, limit, dataType,
+  filter, page, q, limit, dataType, sidebarCount, setListCount, listError, setListError,
   fileInput, dirFileInput, uploadChanged, dirUploadChanged, dropping, fileDragEnter, fileDragLeave,
   deleteItems, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, bucketsMap, viewBucket, tags,
   selectedIds, allChecked, realAllChecked, selectRealAll, allCheckedAlertVisible,
@@ -146,22 +145,21 @@ const {
   uploadMenu,
 } = mp
 
-const { listError, setListError } = useListError(items, total)
-
 const queryVariables = (refresh = false) => ({
   ...mediaListPage(page.value, limit.value, refresh && scrollMode.value),
   query: q.value,
+  skipCount: sidebarCount.value !== undefined,
   sortBy: docSortBy.value,
 })
 
 const { loading, fetch } = initLazyQuery({
-  handle: (data: { items: IDoc[]; total: number }, error: string, context) => {
+  handle: (data: { items: IDoc[]; total?: number }, error: string, context) => {
     mp.sorting.value = false
     setListError(error)
     if (!error && data) {
       const raw = data.items
       if (scrollMode.value && Number(context?.variables?.offset ?? 0) > 0) { items.value = items.value.concat(raw) } else { items.value = raw }
-      total.value = data.total
+      setListCount(data.total)
       if (scrollMode.value) { noMore.value = data.items.length < Number(context?.variables?.limit ?? limit.value) }
     }
   },

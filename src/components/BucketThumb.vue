@@ -3,7 +3,7 @@
     <MediaThumbnail
       v-for="(cover, index) in visibleCovers" :key="cover.path" class="thumb-img"
       :class="{ wide: visibleCovers.length === 3 && index === 0 }"
-      :src="cover.src" :thumb-hash="cover.thumbHash" @error="onCoverError(cover.src)"
+      :priority="size === 'XS' ? 'low' : undefined" :src="cover.src" :thumb-hash="cover.thumbHash" @error="onCoverError(cover.src)"
     />
     <slot v-if="!visibleCovers.length" name="fallback">
       <i-material-symbols:folder-rounded />
