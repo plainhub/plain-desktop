@@ -1,5 +1,4 @@
 import { bootstrapErrorDetail } from './bootstrap/bootstrap-error-detail'
-import { runSelectedBootstrap } from './bootstrap/select-bootstrap'
 import { installNativeReload } from './lib/api/native-invoke'
 import { nativeViewScope } from './lib/api/native-client'
 
@@ -10,17 +9,14 @@ void (async () => {
   if (__IS_TAURI__) {
     installNativeReload()
     await nativeViewScope()
-  }
-  await runSelectedBootstrap(pathname, __IS_TAURI__, {
-    loadFullApp: async () => {
-      const { bootstrapFullApp } = await import('./bootstrap/full-app')
-      await bootstrapFullApp()
-    },
-    loadScreenCapture: async () => {
+    if (pathname === '/screen-capture') {
       const { bootstrapScreenCapture } = await import('./views/screen-capture/bootstrap')
       await bootstrapScreenCapture()
-    },
-  })
+      return
+    }
+  }
+  const { bootstrapFullApp } = await import('./bootstrap/full-app')
+  await bootstrapFullApp()
 })().catch(async (error: unknown) => {
   console.error('application bootstrap failed', error)
   if (!__IS_TAURI__ || pathname !== '/screen-capture') return

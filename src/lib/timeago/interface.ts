@@ -10,15 +10,7 @@ export type Opts = {
   readonly style?: TimeagoStyle
 }
 
-/**
- * Localization payload for one locale's timeago formatter. Provided by
- * `src/locales/<locale>/timeago.ts` and registered with `setMessages()`
- * on language switch. Mirrors plain-app's `RelativeTimeFormatter`
- * (see `app/src/main/java/com/ismartcoding/plain/helpers/RelativeTimeFormatter.kt`)
- * — every bucket ships as a pre-formatted template with `{n}` as the
- * number placeholder, so plural rules and unit suffixes stay in the
- * locale file alongside the strings.
- */
+// Locale templates use {n} for the formatted number.
 export interface TimeagoMessages {
   readonly now: string
   readonly short: TimeagoBucket

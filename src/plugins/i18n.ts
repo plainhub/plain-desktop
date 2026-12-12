@@ -5,21 +5,13 @@ import en_US from '@/locales/en-US'
 
 const FALLBACK_LOCALE: string = 'en-US'
 
-// Build the locale code list from the on-disk directory names only — we must
-// NOT eagerly glob the locale files themselves, or Vite will bundle every
-// locale into the main chunk and the lazy loaders below become useless. The
-// fallback locale's content is loaded through a single targeted eager import
-// above so the first render has something to show.
-const lazyLocaleLoaders = import.meta.glob<{ default: Record<string, unknown> }>(
-  '@/locales/*/index.ts',
-)
+const lazyLocaleLoaders = import.meta.glob<{ default: Record<string, unknown> }>([
+  '/src/locales/*/index.ts', '!/src/locales/en-US/index.ts',
+])
 
-const LOCALE_DIRS = Object.keys(lazyLocaleLoaders)
-  .map((path) => {
-    const match = path.match(/\/locales\/([^/]+)\/index\.ts$/)
-    return match ? match[1] : null
-  })
-  .filter((code): code is string => code !== null)
+function localeLoader(code: string) {
+  return lazyLocaleLoaders[`/src/locales/${code}/index.ts`]
+}
 
 export const SUPPORTED_LOCALES: Array<{ code: string; name: string }> = [
   { code: 'en-US', name: 'English' },
@@ -40,15 +32,17 @@ export const SUPPORTED_LOCALES: Array<{ code: string; name: string }> = [
   { code: 'tr', name: 'Türkçe' },
   { code: 'vi', name: 'Tiếng Việt' },
   { code: 'ar', name: 'العربية' },
-].filter((l) => LOCALE_DIRS.includes(l.code))
+].filter((l) => l.code === FALLBACK_LOCALE || localeLoader(l.code))
+
+const localeCodes = new Set(SUPPORTED_LOCALES.map(locale => locale.code))
 
 const initialLocale = (() => {
   const persisted = prefsGet('locale', '')
-  if (persisted && LOCALE_DIRS.includes(persisted)) return persisted
+  if (persisted && localeCodes.has(persisted)) return persisted
   const nav = typeof navigator !== 'undefined' ? navigator.language : ''
-  if (LOCALE_DIRS.includes(nav)) return nav
+  if (localeCodes.has(nav)) return nav
   const base = nav.split('-')[0]?.toLowerCase()
-  return base && LOCALE_DIRS.includes(base) ? base : FALLBACK_LOCALE
+  return base && localeCodes.has(base) ? base : FALLBACK_LOCALE
 })()
 
 export const i18n = createI18n({
@@ -75,9 +69,7 @@ export async function loadLocaleMessages(locale: string): Promise<Record<string,
   const existing = inflightLoaders.get(locale)
   if (existing) return existing
 
-  const loader = Object.entries(lazyLocaleLoaders).find(([path]) =>
-    path.includes(`/locales/${locale}/index.ts`),
-  )?.[1]
+  const loader = localeLoader(locale)
   if (!loader) {
     console.warn(`[i18n] no chunk registered for locale "${locale}"`)
     return {}
@@ -108,7 +100,7 @@ export function isLocaleLoaded(locale: string): boolean {
 
 export function syncLocaleFromPrefs(): string {
   const persisted = prefsGet('locale', '')
-  if (persisted && LOCALE_DIRS.includes(persisted)) {
+  if (persisted && localeCodes.has(persisted)) {
     if (i18n.global.locale.value !== persisted) {
       i18n.global.locale.value = persisted
     }

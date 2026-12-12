@@ -44,9 +44,11 @@
 
 <script setup lang="ts">
 import '@/styles/quick-list.scss'
-import { ref, watch } from 'vue'
+import { defineAsyncComponent, ref, watch } from 'vue'
 import { formatDateTimeFull, formatTimeAgo } from '@/lib/format'
 import type { INotification } from '@/lib/interfaces'
+
+const EmojiTextField = defineAsyncComponent(() => import('@/components/EmojiTextField.vue'))
 
 const props = withDefaults(
   defineProps<{

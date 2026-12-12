@@ -10,17 +10,6 @@ import { componentImports } from './build-support/component-imports'
 import { isLoopbackHost, isSecurePort } from './src/lib/url'
 import type { Plugin, ProxyOptions } from 'vite'
 
-const INVALID_CHAR_REGEX = /[_\x00-\x1F\x7F<>*#"{}|^[\]`;?:&=+$,]/g
-const DRIVE_LETTER_REGEX = /^[a-z]:/i
-function sanitizeFileName(name: string): string {
-  const match = DRIVE_LETTER_REGEX.exec(name)
-  const driveLetter = match ? match[0] : ''
-
-  // A `:` is only allowed as part of a windows drive letter (ex: C:\foo)
-  // Otherwise, avoid them because they can refer to NTFS alternate data streams.
-  return driveLetter + name.substring(driveLetter.length).replace(INVALID_CHAR_REGEX, '')
-}
-
 function crossOriginIsolation(): Plugin {
   return {
     name: 'cross-origin-isolation-headers',
@@ -92,58 +81,25 @@ export default defineConfig(({ mode, command, isPreview }) => {
     proxy,
   },
   build: {
-    // The `markdown` chunk (katex + markdown-it) intentionally bundles the
-    // whole math/markdown stack into one async chunk so it is loaded only
-    // when a markdown view opens. It is ~640 kB unminified / ~204 kB gzipped,
-    // so raise the default 500 kB warning threshold to fit it without noise.
     chunkSizeWarningLimit: 700,
-    // Also disable the "ineffective dynamic import" check. `main.ts`
-    // intentionally dynamic-imports `src/plugins/i18n.ts` to defer module
-    // evaluation until `preloadPrefs()` has run (Tauri mode reads locale
-    // from the persisted plugin-store, not localStorage). `router.ts`,
-    // `useLocaleSwitch.ts`, and `TauriTabBar.vue` statically import the
-    // same module for synchronous `i18n.global.t(...)` calls, so the
-    // dynamic import can never produce a chunk split — that is a
-    // deliberate trade-off, not a bug.
     rolldownOptions: {
       output: {
         // Android Java-resource packaging excludes underscore-prefixed names.
         // Name every chunk safely before imports and hashes are generated.
         chunkFileNames: 'assets/chunk-[name]-[hash].js',
+        codeSplitting: isTauriMode ? undefined : {
+          groups: [
+            { name: 'framework', test: /node_modules\/(?:@vue|vue-router|vue-i18n|@intlify|pinia)\// },
+            { name: 'full-app', test: /src\/bootstrap\/full-app\.ts$/ },
+            { name: 'home', test: /src\/views\/home\/HomeView\.vue$/ },
+            { name: 'shared', test: /src\/(?:components|hooks)\/|plain-icon:/, minShareCount: 6 },
+            { name: 'files', test: /src\/views\/files\//, minShareCount: 2 },
+            { name: 'media', test: /src\/(?:components\/(?:media\/|MediaSidebar\.vue$)|hooks\/media-)/ },
+          ],
+        },
       },
       checks: {
         pluginTimings: false,
-        ineffectiveDynamicImport: false,
-      },
-    },
-    rollupOptions: {
-      output: {
-        sanitizeFileName(fileName) {
-          return sanitizeFileName(fileName)
-        },
-        assetFileNames(assetInfo) {
-          const extType = assetInfo.name?.split('.')?.at(1) ?? ''
-          if (/woff2|woff|ttf/i.test(extType)) {
-            return 'assets/[name][extname]'
-          }
-          return 'assets/[name]-[hash][extname]'
-        },
-        manualChunks(id) {
-          // Merge all locale module files for the same language into one
-          // async chunk, so switching languages costs a single network
-          // round-trip per locale instead of N tiny requests. The fallback
-          // locale (en-US) is eagerly imported at startup, so we leave it
-          // in the main bundle to avoid an extra round-trip on cold start.
-          const localeMatch = id.match(/[\\/]locales[\\/]([^\\/]+)[\\/]/)
-          if (localeMatch && localeMatch[1] !== 'en-US') return `locale-${localeMatch[1]}`
-          // Bundle heavy markdown stack into its own chunk so it does not
-          // inflate the main entry. Rolldown chunks more aggressively than
-          // Rollup by default, so we re-merge the katex + markdown-it
-          // graph here to avoid one-chunk-per-import fragmentation.
-          if (/[\\/](katex|markdown-it|markdown-it-[^\\/]+|@katex)[\\/]/.test(id)) {
-            return 'markdown'
-          }
-        },
       },
     },
   },

@@ -2,6 +2,8 @@ import { isLocalMode } from '@/lib/device/local-mode'
 import { createApp } from 'vue'
 import App from '@/App.vue'
 import router from '@/plugins/router'
+import i18n, { loadLocaleMessages, syncLocaleFromPrefs } from '@/plugins/i18n'
+import { setLocale as setTimeagoLocale } from '@/lib/timeago'
 import '@/styles/main.scss'
 import { createPinia } from 'pinia'
 import VueClickAway from '@/plugins/clickaway'
@@ -32,21 +34,7 @@ export async function bootstrapFullApp(): Promise<void> {
     if (isLocalMode()) await preloadPrefs()
   }
 
-  // Dynamically import i18n AFTER prefs are loaded so createI18n() reads
-  // the persisted locale from the prefs cache instead of localStorage.
-  const i18nModule = await import('@/plugins/i18n')
-  const i18n = i18nModule.default
-  const { loadLocaleMessages, syncLocaleFromPrefs } = i18nModule
-
-  // The initialLocale IIFE inside i18n.ts reads from the in-memory cache at
-  // module-import time. As a safety net, re-verify the persisted locale
-  // here and correct it before any locale-dependent code runs.
   const locale = syncLocaleFromPrefs()
-
-  // Pre-load the persisted locale's chunk synchronously so the first
-  // render shows the right translations instead of the en-US fallback.
-  // Other locales stay on disk until the user switches to them.
-  const { setLocale: setTimeagoLocale } = await import('@/lib/timeago')
   await Promise.all([loadLocaleMessages(locale), setTimeagoLocale(locale)])
 
   if (__IS_TAURI__) {
