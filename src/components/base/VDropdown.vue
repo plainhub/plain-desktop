@@ -69,6 +69,7 @@ function toggle() {
 
 watch(menuRef, (menu, _, onCleanup) => {
   if (!menu) return
+  const capture = { capture: true }
   const container = containerRef.value!
   const trigger = triggerRef.value!
   const position = () => computePosition(trigger, menu)
@@ -81,15 +82,15 @@ watch(menuRef, (menu, _, onCleanup) => {
   }
   position()
   void nextTick(() => { if (menuRef.value === menu) emit('opened') })
-  document.addEventListener('click', onClickOutside, true)
+  document.addEventListener('click', onClickOutside, capture)
   document.addEventListener('dropdown-toggle', onDropdownToggle)
   window.addEventListener('resize', position)
-  window.addEventListener('scroll', position, true)
+  window.addEventListener('scroll', position, capture)
   onCleanup(() => {
-    document.removeEventListener('click', onClickOutside, true)
+    document.removeEventListener('click', onClickOutside, capture)
     document.removeEventListener('dropdown-toggle', onDropdownToggle)
     window.removeEventListener('resize', position)
-    window.removeEventListener('scroll', position, true)
+    window.removeEventListener('scroll', position, capture)
     style.value = undefined
   })
 }, { flush: 'post' })
