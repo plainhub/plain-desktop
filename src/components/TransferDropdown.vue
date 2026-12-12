@@ -6,7 +6,7 @@
         <i-material-symbols:download-rounded v-else />
       </v-icon-button>
     </template>
-    <div class="transfer-menu" @keydown.esc.stop="back">
+    <div class="transfer-menu" :class="{ 'fit-content': mode === 'download' && singleDownload && !editable }" @keydown.esc.stop="back">
       <template v-if="directoriesOpen">
         <button ref="backButton" class="dropdown-item" @click="back">
           <i-material-symbols:arrow-back-rounded />{{ $t('save_to') }}
@@ -85,9 +85,11 @@ function select(index: number) {
 <style scoped>
 .transfer-menu {
   box-sizing: border-box;
-  width: min(304px, calc(100vw - 32px));
+  width: 304px;
+  max-width: min(304px, calc(100vw - 32px));
   padding: 4px;
 }
+.transfer-menu.fit-content { width: max-content; }
 .dropdown-item {
   width: 100%;
   min-height: 40px;
@@ -101,7 +103,7 @@ function select(index: number) {
 }
 button.dropdown-item:hover { background: var(--md-sys-color-surface-variant); }
 .dropdown-item svg { width: 20px; height: 20px; flex: none; }
-.destination { background: var(--md-sys-color-surface-container-high); }
+.destination { box-sizing: border-box; background: var(--md-sys-color-surface-container-high); }
 div.destination { cursor: default; }
 .label { color: var(--md-sys-color-on-surface-variant); }
 .path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: start; }
