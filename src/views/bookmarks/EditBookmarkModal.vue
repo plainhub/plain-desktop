@@ -11,7 +11,7 @@
         <v-text-field v-model="localUrl" label="URL" type="url" />
       </div>
       <div v-if="groups.length" class="form-row">
-        <v-select v-model="localGroupId" :label="$t('add_to_group')" :options="groupOptions" />
+        <v-select v-model="localGroupId" :label="$t('add_to_group')" :options="groupOptions" full-width />
       </div>
     </template>
     <template #actions>

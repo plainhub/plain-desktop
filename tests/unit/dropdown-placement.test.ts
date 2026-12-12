@@ -26,9 +26,9 @@ it.each([
     Object.assign(element, { getBoundingClientRect: () => ({ width: 200, height: 100 }), scrollHeight: 100, offsetHeight: 100, clientHeight: 100 })
   })
   try {
-    const container = nodes(root)[1]!
-    Object.assign(container, { getBoundingClientRect: () => ({ left, right: left + 32, top, bottom: top + 32 }) })
-    click(container.children[0]!)
+    const trigger = nodes(root).find(element => element.tag === 'button')!.parent!
+    Object.assign(trigger, { getBoundingClientRect: () => ({ left, right: left + 32, top, bottom: top + 32 }) })
+    click(trigger)
     await flush()
     expect(nodes(portal).find(element => element.tag === 'div')?.props.style).toMatchObject(expected)
   } finally {

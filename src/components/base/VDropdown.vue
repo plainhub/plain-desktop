@@ -1,6 +1,6 @@
 <template>
   <div ref="containerRef" class="v-dropdown-container" :class="{ 'is-block': fullWidth }">
-    <div @click.prevent.stop="toggle">
+    <div ref="triggerRef" class="v-dropdown-trigger" @click.prevent.stop="toggle">
       <slot name="trigger" />
     </div>
     <teleport to="body">
@@ -27,6 +27,7 @@ const props = defineProps({
   maxHeight: { type: Number, default: 400 },
   // Make the container block-level (full parent width)
   fullWidth: { type: Boolean, default: false },
+  matchTriggerWidth: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue', 'opened'])
@@ -34,13 +35,16 @@ const emit = defineEmits(['update:modelValue', 'opened'])
 const EDGE_MARGIN = 16 // minimum clearance from viewport edges
 const TRIGGER_GAP = 8  // gap between trigger element and menu
 const containerRef = ref<HTMLElement | null>(null)
+const triggerRef = ref<HTMLElement | null>(null)
 const menuRef = ref<HTMLElement | null>(null)
 const style = ref<CSSProperties>()
 
-function computePosition(container: HTMLElement, menu: HTMLElement) {
-  const trigger = container.getBoundingClientRect()
-  const { width } = menu.getBoundingClientRect()
+function computePosition(anchor: HTMLElement, menu: HTMLElement) {
+  const trigger = anchor.getBoundingClientRect()
   const { innerWidth, innerHeight } = window
+  const width = props.matchTriggerWidth
+    ? Math.min(trigger.width, innerWidth - 2 * EDGE_MARGIN)
+    : menu.getBoundingClientRect().width
   const spaceBelow = innerHeight - trigger.bottom - TRIGGER_GAP - EDGE_MARGIN
   const spaceAbove = trigger.top - TRIGGER_GAP - EDGE_MARGIN
   const menuHeight = Math.min(menu.scrollHeight + menu.offsetHeight - menu.clientHeight, props.maxHeight)
@@ -50,6 +54,7 @@ function computePosition(container: HTMLElement, menu: HTMLElement) {
   style.value = {
     visibility: 'visible',
     left: `${left}px`,
+    width: props.matchTriggerWidth ? `${width}px` : undefined,
     maxHeight: `${Math.max(0, Math.min(props.maxHeight, openBelow ? spaceBelow : spaceAbove))}px`,
     ...(openBelow ? { top: `${trigger.bottom + TRIGGER_GAP}px` } : { bottom: `${innerHeight - trigger.top + TRIGGER_GAP}px` }),
   }
@@ -65,7 +70,8 @@ function toggle() {
 watch(menuRef, (menu, _, onCleanup) => {
   if (!menu) return
   const container = containerRef.value!
-  const position = () => computePosition(container, menu)
+  const trigger = triggerRef.value!
+  const position = () => computePosition(trigger, menu)
   const onClickOutside = (event: MouseEvent) => {
     const target = event.target as Node
     if (!container.contains(target) && !menu.contains(target)) emit('update:modelValue', false)
@@ -93,6 +99,11 @@ watch(menuRef, (menu, _, onCleanup) => {
 .v-dropdown-container {
   position: relative;
   display: inline-block;
+
+  &:not(.is-block) > .v-dropdown-trigger {
+    width: fit-content;
+    max-width: 100%;
+  }
 
   &.is-block {
     display: block;

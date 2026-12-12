@@ -1,5 +1,5 @@
 <template>
-  <v-dropdown v-model="isOpen" class="v-select" :full-width="fullWidth">
+  <v-dropdown v-model="isOpen" class="v-select" :full-width="fullWidth" :match-trigger-width="fullWidth">
     <template #trigger>
       <button
         :class="['v-select-trigger', `v-select-trigger--${size}`, { 'v-select-trigger--full-width': fullWidth }]"
@@ -179,6 +179,8 @@ function selectOption(option: VSelectOption) {
 
   &__label {
     line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &__subtitle {
