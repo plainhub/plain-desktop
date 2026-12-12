@@ -1,10 +1,9 @@
 <template>
   <VListItem :subtitle="ip">
     <template #start>
-      <v-dropdown v-model="infoOpen">
-        <template #trigger><PeerIcon :device-type="identity.deviceType" :online="peer?.online" :full-control="fullControl" /></template>
-        <pre class="view-raw">{{ peer ?? device }}</pre>
-      </v-dropdown>
+      <RawDataPopup :data="peer ?? device">
+        <PeerIcon :device-type="identity.deviceType" :online="peer?.online" :full-control="fullControl" />
+      </RawDataPopup>
     </template>
     <template #title>
       <span>{{ identity.name }}</span>
@@ -36,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import { computed, ref } from 'vue'
 import type { DiscoveredDevice } from '@/hooks/use-device-discovery'
 import type { IPeer } from '@/lib/interfaces'
@@ -58,7 +58,6 @@ const action = computed(() => nearbyPairAction(props.peer, props.device, props.f
 const connectDisabled = computed(() => props.disabled || (action.value === 'control' && (!props.peer?.online || props.device?.remoteAccess !== true)))
 const actionLabel = computed(() => ({ switch: 'switch', control: 'pairing_full_control', pair: 'pair', chat: 'pairing_chat_only' })[action.value])
 const menuId = computed(() => `nearby-actions-${identity.value.id}`)
-const infoOpen = ref(false)
 const menuOpen = ref(false)
 function remove() {
   menuOpen.value = false

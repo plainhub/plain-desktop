@@ -1,3 +1,4 @@
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
 import { clientTemplate, renderView, nodes, fire, flush } from '../helpers/vue-node-renderer'
@@ -17,6 +18,7 @@ vi.mock('@/components/EditValueModal.vue', () => ({ default: {} }))
 vi.mock('@/components/storage/DiskManagerModal.vue', () => ({ default: {} }))
 vi.mock('@/components/storage/VolumeCard.vue', () => ({ default: { setup(_: unknown, { slots }: any) { return () => h('article', slots.actions?.()) } } }))
 import FilesSidebar from '@/views/files/FilesSidebar.vue'
+clientTemplate(RawDataPopup, 'src/components/RawDataPopup.vue')
 clientTemplate(FilesSidebar, 'src/views/files/FilesSidebar.vue')
 
 let unmount: (() => void) | undefined

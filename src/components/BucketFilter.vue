@@ -11,14 +11,14 @@
       v-for="item in sortedBuckets" :key="item.id" :title="item.name" :active="item.id === selected" :class="{ 'has-thumb': showThumb }"
       @click="view(mainStore, item.id)">
       <template v-if="showThumb" #start>
-        <v-dropdown v-if="props.type === DataType.IMAGE" :model-value="rawBucketId === item.id" borderless @update:model-value="rawBucketId = $event ? item.id : null">
-          <template #trigger>
-            <button type="button" class="bucket-thumb-trigger" :aria-label="`${$t('session_management.view_raw')}: ${item.name}`" :aria-expanded="rawBucketId === item.id">
+        <RawDataPopup v-if="props.type === DataType.IMAGE" :data="item" borderless>
+          <template #trigger="{ open }">
+            <button type="button" class="bucket-thumb-trigger" :aria-label="`${$t('session_management.view_raw')}: ${item.name}`" :aria-expanded="open">
               <BucketThumb size="XS" :items="item.coverItems" />
             </button>
           </template>
-          <pre class="view-raw">{{ item }}</pre>
-        </v-dropdown>
+          <BucketThumb size="XS" :items="item.coverItems" />
+        </RawDataPopup>
         <BucketThumb v-else size="XS" :items="item.coverItems">
           <template v-if="props.type === DataType.AUDIO" #fallback>
             <i-material-symbols:folder-outline-rounded />
@@ -43,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import { computed, ref, type PropType } from 'vue'
 import type { IBucket } from '@/lib/interfaces'
 import { useMainStore } from '@/stores/main'
@@ -68,7 +69,6 @@ const { t } = useI18n()
 
 const mainStore = useMainStore()
 const { buckets: mediaBuckets, refresh } = useMediaFacets()![names[props.type]]!
-const rawBucketId = ref<string | null>(null)
 const menuVisible = ref(false)
 const selectedItem = ref<IBucket>()
 

@@ -1,21 +1,13 @@
 <template>
   <VListItem :title="summary.title">
     <template #subtitle>
-      <VDropdown
-        v-model="rawOpen"
-        borderless
-        role="button"
-        tabindex="0"
-        :aria-label="`${detail} (${rawLabel})`"
-        :aria-expanded="rawOpen"
-        aria-haspopup="dialog"
-        @keydown.enter.stop.prevent="rawOpen = !rawOpen"
-        @keydown.space.stop.prevent="rawOpen = !rawOpen"
-        @keydown.esc.stop="rawOpen = false"
-      >
-        <template #trigger>{{ detail }}</template>
-        <pre class="view-raw" role="dialog" :aria-label="$t('session_management.view_raw')" tabindex="0" @keydown.esc.stop="rawOpen = false">{{ task }}</pre>
-      </VDropdown>
+      <RawDataPopup :data="task" borderless>
+        <template #trigger="{ open, close }">
+          <span role="button" tabindex="0" :aria-label="`${detail} (${rawLabel})`" :aria-expanded="open" aria-haspopup="dialog"
+            @keydown.enter.stop.prevent="trigger?.click()" @keydown.space.stop.prevent="trigger?.click()" @keydown.esc.stop="close" ref="trigger">{{ detail }}</span>
+        </template>
+        {{ detail }}
+      </RawDataPopup>
       <template v-if="task.error"><br />{{ task.error }}</template>
     </template>
     <template #end>
@@ -28,10 +20,10 @@
 </template>
 
 <script setup lang="ts">
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import VListItem from '@/components/base/VListItem.vue'
-import VDropdown from '@/components/base/VDropdown.vue'
 import VIconButton from '@/components/base/VIconButton.vue'
 import type { Volume } from '@/lib/interfaces'
 import type { GqlResultType } from '@/lib/api/graphql/operations'
@@ -42,7 +34,7 @@ const props = defineProps<{
   volumes: readonly Pick<Volume, 'mountPoint'>[]
   removeTask: (id: string) => Promise<void>
 }>()
-const rawOpen = ref(false)
+const trigger = ref<HTMLElement>()
 const removing = ref(false)
 
 async function remove() {

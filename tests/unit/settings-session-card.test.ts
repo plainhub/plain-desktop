@@ -7,6 +7,7 @@ import VTextButton from '@/components/base/VTextButton.vue'
 import VIconButton from '@/components/base/VIconButton.vue'
 import { CopyButton } from '../helpers/vue-node-renderer'
 
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: { developerMode: false, debug: true } }) }))
 vi.mock('@/lib/format', () => ({ formatDateTime: (value: string) => value }))
 
 const entry: SessionRecord = {
@@ -44,5 +45,5 @@ it.each(['LOGIN', 'API_TOKEN'] as const)('shows the client ID for %s sessions', 
   const html = await render({ ...entry, type })
   expect(html).toContain(entry.clientId)
   expect(html).toContain('client_id')
-  expect(html).toContain('session_management.view_raw')
+  expect(html).not.toContain('session_management.view_raw')
 })

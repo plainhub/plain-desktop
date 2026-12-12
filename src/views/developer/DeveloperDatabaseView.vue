@@ -37,7 +37,7 @@
             <dev-data-table
               :columns="columns"
               :rows="rows"
-              :debug="(app.debug || app.developerMode) && keyColumns.length > 0"
+              :can-delete="app.developerMode && keyColumns.length > 0"
               :deleting-row="deletingRow"
               @delete="deleteRow"
             />

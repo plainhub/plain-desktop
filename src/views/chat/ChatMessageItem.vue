@@ -3,12 +3,9 @@
   <div v-if="showDate" class="chat-date">{{ formatDate(data.createdAt) }}</div>
   <div ref="itemRef" class="chat-item" :class="{ self: isSelf }" @contextmenu="onContextMenu">
     <div class="chat-title">
-      <v-dropdown v-model="rawOpen">
-        <template #trigger>
-          <span class="name">{{ senderName }}</span>
-        </template>
-        <pre class="view-raw">{{ data }}</pre>
-      </v-dropdown>
+      <RawDataPopup :data="data">
+        <span class="name">{{ senderName }}</span>
+      </RawDataPopup>
       <time v-tooltip="formatDateTimeFull(data.createdAt)" class="time">{{ formatTime(data.createdAt) }}</time>
       <span v-if="showSending" class="sending">{{ sendingStatus }}</span>
       <span
@@ -61,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import { ref, computed, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatTime, formatDateTimeFull, formatDate } from '@/lib/format'
@@ -97,7 +95,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{ delete: [id: string]; forward: [item: IChatItem]; edit: [item: IChatItem]; retry: [id: string, deliveryResults?: DeliveryResult[]]; 'download-action': [id: string, action: 'pause' | 'resume' | 'retry'] }>()
 const statusMenuOpen = ref(false)
-const rawOpen = ref(false)
 const { t } = useI18n()
 const { buildMediaMenuItems } = useRevealFile()
 

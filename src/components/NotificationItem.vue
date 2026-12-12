@@ -1,11 +1,8 @@
 <template>
   <article class="item notification-item">
-    <v-dropdown v-model="iconMenuOpen">
-      <template #trigger>
-        <img class="app-ico" width="40" height="40" :src="item.icon" alt="">
-      </template>
-      <pre class="view-raw">{{ item }}</pre>
-    </v-dropdown>
+    <RawDataPopup :data="item">
+      <img class="app-ico" width="40" height="40" :src="item.icon" alt="">
+    </RawDataPopup>
     <div class="quick-item-main">
       <div class="row1">
         <span class="name">{{ item.appName }}</span>
@@ -43,6 +40,7 @@
 </template>
 
 <script setup lang="ts">
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import '@/styles/quick-list.scss'
 import { defineAsyncComponent, ref, watch } from 'vue'
 import { formatDateTimeFull, formatTimeAgo } from '@/lib/format'
@@ -69,7 +67,6 @@ defineEmits<{
 }>()
 
 const replyText = ref('')
-const iconMenuOpen = ref(false)
 
 watch(
   () => props.replying,

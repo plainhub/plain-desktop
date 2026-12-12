@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import ScopeDialog from '@/views/home/file-index/FileIndexScopeDialog.vue'
 import VolumeItem from '@/views/home/file-index/FileIndexVolumeItem.vue'
 import VolumeCard from '@/views/home/file-index/FileIndexVolumeCard.vue'
@@ -17,13 +18,14 @@ vi.mock('@/components/modal', () => ({ promptModal: mocks.pick, closeById: mocks
 vi.mock('@/components/toaster', () => ({ default: mocks.notify }))
 vi.mock('@/components/DirectoryPickerModal.vue', () => ({ default: {} }))
 vi.mock('@/views/home/file-index/FileIndexDefaults.vue', () => ({ default: { render: () => null } }))
-vi.mock('@/components/base/VDropdown.vue', () => ({ default: { render: () => null } }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: { developerMode: false } }) }))
 vi.mock('@/lib/format', () => ({ formatDateTime: String, formatFileSize: String }))
 vi.mock('@/views/home/home', () => ({
   useScanAction: () => ({ fileIndexScanProgress: ref({ state: 'IDLE' }), loading: ref(false), stop: mocks.stop }),
 }))
 
 for (const [component, path] of [
+  [RawDataPopup, 'components/RawDataPopup.vue'],
   [ScopeDialog, 'views/home/file-index/FileIndexScopeDialog.vue'],
   [VolumeItem, 'views/home/file-index/FileIndexVolumeItem.vue'],
   [VolumeCard, 'views/home/file-index/FileIndexVolumeCard.vue'],

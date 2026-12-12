@@ -1,3 +1,4 @@
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createRenderer, h, nextTick, ssrContextKey } from 'vue'
 import * as Vue from 'vue'
@@ -5,6 +6,7 @@ import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 import { createI18n } from 'vue-i18n'
 import { transpile } from 'typescript'
 import QrPairPanel from '@/components/QrPairPanel.vue'
+import rawSource from '@/components/RawDataPopup.vue?raw'
 import qrPanelSource from '@/components/QrPairPanel.vue?raw'
 import emitter from '@/plugins/eventbus'
 import NearbyView from '@/views/chat/NearbyView.vue'
@@ -133,6 +135,7 @@ QrPairPanel.render = clientRender(qrPanelSource)
 NearbyView.render = clientRender(nearbyViewSource)
 DeviceDiscoveryStatus.render = clientRender(discoveryStatusSource)
 VModal.render = clientRender(modalSource)
+RawDataPopup.render = clientRender(rawSource)
 NearbyDeviceItem.render = clientRender(nearbyDeviceItemSource)
 VListItem.render = clientRender(listItemSource)
 RequestApproval.render = clientRender(RequestApprovalSource)

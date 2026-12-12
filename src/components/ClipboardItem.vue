@@ -2,21 +2,16 @@
   <article class="item clipboard-item">
     <div class="quick-item-main">
       <div class="row1">
-        <v-dropdown v-model="rawOpen" class="clip-time" borderless>
-          <template #trigger>
-            <button
-              v-tooltip="formatDateTimeFull(createdAt)"
-              type="button"
-              class="clip-time-button"
-              aria-haspopup="dialog"
-              :aria-expanded="rawOpen"
-              @keydown.esc.stop="rawOpen = false"
-            >
-              <time :datetime="createdAt">{{ formatTimeAgo(createdAt) }}</time>
-            </button>
-          </template>
-          <pre class="view-raw" role="dialog" :aria-label="$t('session_management.view_raw')" tabindex="0" @keydown.esc.stop="rawOpen = false">{{ item }}</pre>
-        </v-dropdown>
+        <span class="clip-time" v-tooltip="formatDateTimeFull(createdAt)">
+          <RawDataPopup :data="item" borderless>
+            <template #trigger="{ open, close }">
+              <button type="button" class="clip-time-button" aria-haspopup="dialog" :aria-expanded="open" @keydown.esc.stop="close">
+                <time :datetime="createdAt">{{ formatTimeAgo(createdAt) }}</time>
+              </button>
+            </template>
+            <time class="clip-time-button" :datetime="createdAt">{{ formatTimeAgo(createdAt) }}</time>
+          </RawDataPopup>
+        </span>
         <v-copy-button v-tooltip="$t('copy')" class="btn-icon copy" :text="item.text">
           <template #icon>
             <i-material-symbols:content-copy-outline-rounded />
@@ -35,9 +30,9 @@
 </template>
 
 <script setup lang="ts">
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import '@/styles/quick-list.scss'
-import { computed, onDeactivated, ref } from 'vue'
-import VDropdown from '@/components/base/VDropdown.vue'
+import { computed, ref } from 'vue'
 import { formatDateTimeFull, formatTimeAgo } from '@/lib/format'
 import type { IClipboardItem } from '@/lib/interfaces'
 
@@ -51,8 +46,6 @@ const LONG_TEXT_CHARS = 250
 
 const expanded = ref(false)
 
-const rawOpen = ref(false)
-onDeactivated(() => { rawOpen.value = false })
 const isLong = computed(() => (props.item.text?.length ?? 0) > LONG_TEXT_CHARS)
 
 const createdAt = computed(() => {

@@ -1,3 +1,4 @@
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import { expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import FileIndexVolumeCard from '@/views/home/file-index/FileIndexVolumeCard.vue'
@@ -7,11 +8,13 @@ import VCircularProgress from '@/components/base/VCircularProgress.vue'
 import type { FileIndexVolume } from '@/lib/api/file-index'
 import { clientTemplate, renderView, nodes, content, fire, flush } from '../helpers/vue-node-renderer'
 
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: { developerMode: true } }) }))
 vi.mock('@/lib/format', () => ({ formatFileSize: (value: number) => String(value), formatDateTime: (value: string) => value }))
 vi.mock('@/components/base/VDropdown.vue', () => ({ default: {
   props: { modelValue: Boolean, borderless: Boolean }, emits: ['update:modelValue'],
   setup(props: any, { emit, slots }: any) { return () => h('div', [h('div', { onClick: () => emit('update:modelValue', !props.modelValue) }, slots.trigger?.()), props.modelValue ? slots.default?.() : null]) },
 } }))
+clientTemplate(RawDataPopup, 'src/components/RawDataPopup.vue')
 clientTemplate(FileIndexVolumeCard, 'src/views/home/file-index/FileIndexVolumeCard.vue')
 clientTemplate(VIconButton, 'src/components/base/VIconButton.vue')
 clientTemplate(VTextButton, 'src/components/base/VTextButton.vue')

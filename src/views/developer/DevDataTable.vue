@@ -4,7 +4,7 @@
       <thead>
         <tr>
           <th v-for="col in columns" :key="col">{{ col }}</th>
-          <th v-if="debug" class="col-action" />
+          <th v-if="canDelete" class="col-action" />
         </tr>
       </thead>
       <tbody>
@@ -12,7 +12,7 @@
           <td v-for="col in columns" :key="col" class="cell">
             <field-id :id="display(row[col])" :raw="String(row[col] ?? '')" />
           </td>
-          <td v-if="debug" class="col-action">
+          <td v-if="canDelete" class="col-action">
             <v-icon-button
               v-tooltip="$t('delete')"
               class="delete-btn"
@@ -31,17 +31,12 @@
 <script setup lang="ts">
 const TRUNCATE_LEN = 60
 
-withDefaults(
-  defineProps<{
-    columns: string[]
-    rows: Record<string, string | null>[]
-    debug?: boolean
-    deletingRow?: Record<string, string | null>
-  }>(),
-  {
-    debug: false,
-  },
-)
+defineProps<{
+  columns: string[]
+  rows: Record<string, string | null>[]
+  canDelete: boolean
+  deletingRow?: Record<string, string | null>
+}>()
 
 const emit = defineEmits<{
   delete: [row: Record<string, string | null>]

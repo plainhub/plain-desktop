@@ -4,6 +4,7 @@ import { renderToString } from 'vue/server-renderer'
 import VolumeCard from '@/components/storage/VolumeCard.vue'
 import type { Volume } from '@/lib/interfaces'
 const state = vi.hoisted(() => ({ storageVolumes: null as any, favorites: null as any }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: { developerMode: false } }) }))
 vi.mock('@/lib/prefs/appearance', () => ({ get: (_key: string, fallback: unknown) => fallback }))
 vi.mock('@/plugins/router', () => ({ default: { currentRoute: ref({ path: '/files', fullPath: '/files', query: {} }) }, replacePath: vi.fn() }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({}) }))

@@ -16,16 +16,18 @@
             <i-lucide:smartphone />
           </template>
         </SidebarListItem>
-        <SidebarListItem v-if="tempStore.app?.debug || tempStore.app?.developerMode" :title="$t('developer.prefs')" :active="activeSection === 'prefs'" @click="navigate('/settings/prefs')">
-          <template #start>
-            <i-lucide:archive />
-          </template>
-        </SidebarListItem>
-        <SidebarListItem v-if="tempStore.app?.debug || tempStore.app?.developerMode" :title="$t('developer.database')" :active="activeSection === 'database'" @click="navigate('/settings/database')">
-          <template #start>
-            <i-lucide:database />
-          </template>
-        </SidebarListItem>
+        <template v-if="tempStore.app?.developerMode">
+          <SidebarListItem :title="$t('developer.prefs')" :active="activeSection === 'prefs'" @click="navigate('/settings/prefs')">
+            <template #start>
+              <i-lucide:archive />
+            </template>
+          </SidebarListItem>
+          <SidebarListItem :title="$t('developer.database')" :active="activeSection === 'database'" @click="navigate('/settings/database')">
+            <template #start>
+              <i-lucide:database />
+            </template>
+          </SidebarListItem>
+        </template>
         <SidebarListItem :title="$t('developer.logs')" :active="activeSection === 'logs'" @click="navigate('/settings/logs')">
           <template #start>
             <i-lucide:scroll-text />

@@ -72,7 +72,7 @@ it('shows logs regardless of developer mode and preserves database and prefs gat
       expect(visible).toContain('device_info')
       expect(visible).toContain('events')
       for (const entry of ['developer.prefs', 'developer.database']) {
-        expect(visible.includes(entry)).toBe(enabled || debug)
+        expect(visible.includes(entry)).toBe(enabled)
       }
       expect(visible).toContain('developer.logs')
       expect(visible).not.toContain('basic_settings.title')

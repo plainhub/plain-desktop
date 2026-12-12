@@ -99,7 +99,7 @@ it.each([
   } finally { app.unmount() }
 })
 
-it.each([[true, false, false], [false, true, false], [false, false, true]])(
+it.each([[true, false, true], [false, true, false], [false, false, true]])(
   'keeps a developer page for debug=%s developerMode=%s; redirect=%s',
   (debug, developerMode, redirect) => {
     vi.stubGlobal('window', new EventTarget())

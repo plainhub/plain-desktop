@@ -1,10 +1,9 @@
 <template>
   <SidebarListItem :title="peer.name" :subtitle="subtitle" :active="active" :force-actions="menuVisible" @click="emit('click')">
     <template #start>
-      <v-dropdown v-model="infoOpen">
-        <template #trigger><PeerIcon :device-type="peer.deviceType" :online="online" :full-control="isManagedPeer" /></template>
-        <pre class="view-raw">{{ peer }}</pre>
-      </v-dropdown>
+      <RawDataPopup :data="peer">
+        <PeerIcon :device-type="peer.deviceType" :online="online" :full-control="isManagedPeer" />
+      </RawDataPopup>
     </template>
 
     <template #end>
@@ -36,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import { showActionError } from '@/hooks/show-action-error'
 import type { IPeer } from '@/lib/interfaces'
 import { computed, ref, watch } from 'vue'
@@ -80,7 +80,6 @@ const anchorId = computed(() => `peer-list-${props.peer.id}`)
 
 const isManagedPeer = computed(() => props.peer.managed === true || !!findLoginPeer(props.peer.id))
 
-const infoOpen = ref(false)
 const menuVisible = ref(false)
 const confirmAction = ref<'clear' | 'delete' | ''>('')
 const deleteLoading = ref(false)

@@ -7,12 +7,9 @@
         <div class="title-row">
           <div class="left">
             <span class="icon" aria-hidden="true">
-              <v-dropdown v-model="infoOpen">
-                <template #trigger>
-                  <i-lucide:hard-drive />
-                </template>
-                <pre class="view-raw">{{ data }}</pre>
-              </v-dropdown>
+              <RawDataPopup :data="data">
+                <i-lucide:hard-drive />
+              </RawDataPopup>
             </span>
             <span class="title">{{ title }}</span>
             <span v-if="driveType" class="chip">{{ driveType }}</span>
@@ -38,7 +35,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import RawDataPopup from '@/components/RawDataPopup.vue'
+import { computed } from 'vue'
 
 const props = defineProps({
   title: { type: String, required: true },
@@ -54,7 +52,6 @@ const props = defineProps({
 
 defineEmits<{ (e: 'click'): void }>()
 
-const infoOpen = ref(false)
 
 const usedPercentClamped = computed(() => {
   const pct = Number(props.usedPercent || 0)

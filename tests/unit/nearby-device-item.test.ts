@@ -1,3 +1,4 @@
+import { createPinia } from 'pinia'
 import { expect, it } from 'vitest'
 import { createSSRApp, h, type Slots } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -27,6 +28,7 @@ const peer = { id: 'fixture', name: 'Fixture phone', ip: '192.0.2.10', port: 844
 const wrapper = (_: unknown, { slots }: { slots: Slots }) => h('span', [slots.trigger?.(), slots.default?.()])
 async function render(props: Record<string, unknown>) {
   const app = createSSRApp(NearbyDeviceItem, props)
+  app.use(createPinia())
   app.config.globalProperties.$t = (key: string) => key
   app.directive('tooltip', {})
   for (const [name, component] of Object.entries({
@@ -86,6 +88,7 @@ it('marks the selected peer with a labelled icon rather than visible status text
   try {
     const { default: DeviceItem } = await server.ssrLoadModule('/src/views/chat/NearbyDeviceItem.vue')
     const app = createSSRApp(DeviceItem, { peer, current: true, fullControl: true })
+    app.use(createPinia())
     app.config.globalProperties.$t = (key: string) => key
     app.directive('tooltip', {})
     const warnings: string[] = []

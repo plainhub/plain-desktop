@@ -1,15 +1,16 @@
 <template>
   <article class="card session-card">
     <header>
-      <v-dropdown v-model="rawOpen" borderless>
-        <template #trigger>
-          <v-icon-button :aria-label="$t('session_management.view_raw')" :aria-expanded="rawOpen" aria-haspopup="dialog">
+      <RawDataPopup :data="entry" borderless>
+        <template #trigger="{ open }">
+          <v-icon-button :aria-label="$t('session_management.view_raw')" :aria-expanded="open" aria-haspopup="dialog">
             <i-material-symbols:key-rounded v-if="entry.type === 'API_TOKEN'" />
             <i-lucide:laptop v-else />
           </v-icon-button>
         </template>
-        <pre class="view-raw" role="dialog" :aria-label="$t('session_management.view_raw')" tabindex="0" @keydown.esc.stop="rawOpen = false">{{ entry }}</pre>
-      </v-dropdown>
+        <i-material-symbols:key-rounded v-if="entry.type === 'API_TOKEN'" />
+        <i-lucide:laptop v-else />
+      </RawDataPopup>
       <h2>{{ entry.clientName || osDisplay || $t('unknown') }}</h2>
       <v-icon-button :aria-label="$t('rename')" :disabled="busy" @click="$emit('rename')"><i-lucide:pencil /></v-icon-button>
       <span v-if="online !== undefined" class="status">{{ $t(online ? 'session_management.online' : 'session_management.offline') }}</span>
@@ -30,17 +31,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onDeactivated, useId } from 'vue'
-import VDropdown from '@/components/base/VDropdown.vue'
+import RawDataPopup from '@/components/RawDataPopup.vue'
+import { computed, ref, useId } from 'vue'
 import { formatDateTime } from '@/lib/format'
 import type { SessionRecord } from './api'
 const props = defineProps<{ entry: SessionRecord; online?: boolean; busy: boolean }>()
 defineEmits<{ rename: []; revoke: [] }>()
 const osDisplay = computed(() => [props.entry.osName, props.entry.osVersion].filter(Boolean).join(' '))
-const rawOpen = ref(false)
 const deleteAnchor = useId()
 const confirming = ref(false)
-onDeactivated(() => { rawOpen.value = false })
 </script>
 
 <style scoped>

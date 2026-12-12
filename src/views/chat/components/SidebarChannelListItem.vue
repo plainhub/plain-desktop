@@ -2,12 +2,9 @@
   <SidebarListItem :title="channel.name" :subtitle="subtitle" :active="active" :force-actions="menuVisible" @click="emit('click')">
     <template #start>
       <span class="icon" aria-hidden="true">
-        <v-dropdown v-model="infoOpen">
-          <template #trigger>
-            <i-lucide:hash />
-          </template>
-          <pre class="view-raw">{{ channel }}</pre>
-        </v-dropdown>
+        <RawDataPopup :data="channel">
+          <i-lucide:hash />
+        </RawDataPopup>
       </span>
     </template>
 
@@ -46,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import { showActionError } from '@/hooks/show-action-error'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -88,7 +86,6 @@ const currentChatId = computed(() => {
 
 const anchorId = computed(() => `channel-list-${props.channel.id}`)
 
-const infoOpen = ref(false)
 const menuVisible = ref(false)
 const confirmAction = ref<'clear' | 'delete' | 'leave' | ''>('')
 const deleteLoading = ref(false)

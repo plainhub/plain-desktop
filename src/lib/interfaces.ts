@@ -529,7 +529,6 @@ export interface IApp {
   access: AccessFeature[]
   downloadsDir: string
   developerMode: boolean
-  debug: boolean
 }
 
 export interface IBreadcrumbItem {

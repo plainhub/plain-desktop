@@ -12,7 +12,7 @@
       v-else-if="entries.length > 0"
       :columns="['key', 'value']"
       :rows="entries"
-      :debug="app.debug || app.developerMode"
+      :can-delete="app.developerMode"
       :deleting-row="entries.find(row => row.key === deletingKey)"
       @delete="row => deleteEntry(String(row.key))"
     />

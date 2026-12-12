@@ -80,7 +80,7 @@ export function useMainView() {
         urlTokenKey.value = key
         if (oldToken !== newToken) window.fileIdMap = new Map<string, string>()
         app.value = data.app
-        if (!data.app.developerMode && !data.app.debug && router.currentRoute.value.meta.requiresDeveloperMode) {
+        if (!data.app.developerMode && router.currentRoute.value.meta.requiresDeveloperMode) {
           void router.replace('/settings/device-info')
         }
       }

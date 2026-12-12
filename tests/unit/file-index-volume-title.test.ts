@@ -8,6 +8,7 @@ import { subscriptionOperations } from '@/lib/api/subscription-operations'
 import { getStorageVolumeTitle } from '@/lib/volumes'
 
 const state = vi.hoisted(() => ({ volumes: [] as FileIndexVolume[] }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: { developerMode: false } }) }))
 vi.mock('@/lib/prefs/appearance', () => ({ get: (_key: string, fallback: unknown) => fallback }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/lib/api/gql-client', () => ({ bindGraphqlClient: vi.fn() }))

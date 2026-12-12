@@ -52,7 +52,6 @@ export const appFragment = `
     access
     downloadsDir
     developerMode
-    debug
   }
 `
 

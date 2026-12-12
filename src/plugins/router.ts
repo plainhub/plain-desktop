@@ -389,8 +389,9 @@ router.beforeEach(async (to, from) => {
     }
   }
 
-  if (to.meta.requiresDeveloperMode && useTempStore().app?.clientId && !useTempStore().app.developerMode && !useTempStore().app.debug) {
-    return { path: '/settings/device-info' }
+  if (to.meta.requiresDeveloperMode) {
+    const { app } = useTempStore()
+    if (app?.clientId && !app.developerMode) return { path: '/settings/device-info' }
   }
 
   // Native preview windows reopen their original reference in their own scope.

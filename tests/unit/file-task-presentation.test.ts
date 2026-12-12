@@ -1,4 +1,6 @@
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import { afterEach, expect, it, vi } from 'vitest'
+import { reactive } from 'vue'
 import { fileTaskDisplayName, fileTaskLocation, fileTaskSummary } from '@/views/uploads/file-task-presentation'
 import FileTaskRow from '@/views/uploads/FileTaskRow.vue'
 import VListItem from '@/components/base/VListItem.vue'
@@ -7,7 +9,10 @@ import VIconButton from '@/components/base/VIconButton.vue'
 import VCircularProgress from '@/components/base/VCircularProgress.vue'
 import { click, clientTemplate, content, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
+const app = reactive({ developerMode: true, debug: true })
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app }) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string, count?: number) => count == null ? key : `${key}:${count}` }) }))
+clientTemplate(RawDataPopup, 'src/components/RawDataPopup.vue')
 clientTemplate(FileTaskRow, 'src/views/uploads/FileTaskRow.vue')
 clientTemplate(VListItem, 'src/components/base/VListItem.vue')
 clientTemplate(VDropdown, 'src/components/base/VDropdown.vue')
@@ -113,7 +118,7 @@ it('omits the Android storage root and opens task JSON from the subtitle', async
     expect(nodes(subtitle!).some(node => node.tag === 'button')).toBe(false)
     const trigger = nodes(subtitle!).find(node => node.props['aria-haspopup'] === 'dialog')!
     expect(trigger.props.style).toBeUndefined()
-    click(trigger.children[0])
+    click(trigger.parent!)
     await flush()
     expect(JSON.parse(content(rawNode()!))).toEqual(task)
     fire(rawNode()!, 'onKeydown', { key: 'Escape', stopPropagation() {} })
@@ -133,4 +138,26 @@ it.each([['RUNNING', 'running', false], ['ERROR', 'FAILED', true]])('keeps the %
   } finally {
     view.unmount()
   }
+})
+
+it('removes raw task controls and closes the popup when developer mode turns off even in debug builds', async () => {
+  const view = mountRow({ id: 'private-task', type: 'TRASH', status: 'DONE', error: '', completedPaths: ['/example.mp4'] })
+  const trigger = () => nodes(view.root).find(node => node.props['aria-haspopup'] === 'dialog')
+  const popup = () => nodes(view.portal).find(node => node.tag === 'pre')
+  try {
+    const target = trigger()!
+    Object.assign(target, { click: () => click(target.parent!) })
+    fire(target, 'onKeydown', { key: 'Enter', preventDefault() {}, stopPropagation() {} })
+    await flush()
+    expect(content(popup()!)).toContain('private-task')
+    app.developerMode = false
+    await flush()
+    expect(popup()).toBeUndefined()
+    expect(trigger()).toBeUndefined()
+    expect(content(view.root)).toContain('move_to_trash')
+    app.developerMode = true
+    await flush()
+    expect(trigger()).toBeDefined()
+    expect(popup()).toBeUndefined()
+  } finally { view.unmount(); app.developerMode = true }
 })

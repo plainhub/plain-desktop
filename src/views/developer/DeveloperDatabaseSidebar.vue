@@ -5,14 +5,14 @@
       <v-circular-progress v-if="loading && tables.length === 0" indeterminate />
       <div v-for="table in tables" :key="table.name" class="table-item selectable-card" :class="{ selected: activeTable === table.name }">
         <button class="table-name" :aria-pressed="activeTable === table.name" @click="$emit('select', table.name)">{{ table.name }}</button>
-        <v-dropdown :model-value="helpTable === table.name" @update:model-value="(open: boolean) => helpTable = open ? table.name : ''">
+        <RawDataPopup :data="table.createSql" :label="`${table.name}: CREATE TABLE`">
           <template #trigger>
             <v-icon-button :aria-label="`${table.name}: CREATE TABLE`" v-tooltip="'CREATE TABLE'">
               <i-material-symbols:help-outline-rounded />
             </v-icon-button>
           </template>
-          <pre class="view-raw">{{ table.createSql }}</pre>
-        </v-dropdown>
+          <i-material-symbols:help-outline-rounded />
+        </RawDataPopup>
       </div>
       <NoDataPlaceholder v-if="!loading && tables.length === 0" />
     </div>
@@ -20,14 +20,11 @@
 </template>
 
 <script setup lang="ts">
-import { onDeactivated, ref } from 'vue'
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import type { GqlResultType } from '@/lib/api/graphql/operations'
 
 defineProps<{ tables: GqlResultType<'dbTablesGQL'>['dbTables']; activeTable: string; loading: boolean }>()
 defineEmits<{ select: [table: string] }>()
-
-const helpTable = ref('')
-onDeactivated(() => { helpTable.value = '' })
 </script>
 
 <style scoped lang="scss">

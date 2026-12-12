@@ -443,6 +443,7 @@ declare module 'vue' {
     PToaster: typeof import('./src/components/toaster/PToaster.vue')['default']
     QrPairPanel: typeof import('./src/components/QrPairPanel.vue')['default']
     RailSettingsPopup: typeof import('./src/views/app-rail/RailSettingsPopup.vue')['default']
+    RawDataPopup: typeof import('./src/components/RawDataPopup.vue')['default']
     RemoteAccessAddresses: typeof import('./src/views/home/remote-access/RemoteAccessAddresses.vue')['default']
     RemoteAccessCard: typeof import('./src/views/home/remote-access/RemoteAccessCard.vue')['default']
     RenameChannelModal: typeof import('./src/views/chat/RenameChannelModal.vue')['default']

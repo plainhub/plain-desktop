@@ -1,3 +1,4 @@
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import { expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import SessionCard from '@/views/settings/sessions/SessionCard.vue'
@@ -7,11 +8,13 @@ import VCircularProgress from '@/components/base/VCircularProgress.vue'
 import type { SessionRecord } from '@/views/settings/sessions/api'
 import { clientTemplate, renderView, nodes, content, fire, flush } from '../helpers/vue-node-renderer'
 
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: { developerMode: true } }) }))
 vi.mock('@/lib/format', () => ({ formatDateTime: (value: string) => value }))
 vi.mock('@/components/base/VDropdown.vue', () => ({ default: {
   props: { modelValue: Boolean, borderless: Boolean }, emits: ['update:modelValue'],
   setup(props: any, { emit, slots }: any) { return () => h('div', [h('div', { onClick: () => emit('update:modelValue', !props.modelValue) }, slots.trigger?.()), props.modelValue ? slots.default?.() : null]) },
 } }))
+clientTemplate(RawDataPopup, 'src/components/RawDataPopup.vue')
 clientTemplate(SessionCard, 'src/views/settings/sessions/SessionCard.vue')
 clientTemplate(VIconButton, 'src/components/base/VIconButton.vue')
 clientTemplate(VTextButton, 'src/components/base/VTextButton.vue')

@@ -1,8 +1,10 @@
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
 import { clientTemplate, renderView, nodes, click, fire, flush, content, type Node } from '../helpers/vue-node-renderer'
 
 const state = vi.hoisted(() => ({ modal: vi.fn(), fetch: vi.fn(), refetch: vi.fn(), view: vi.fn(), toast: vi.fn() }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: { developerMode: true } }) }))
 vi.mock('@/plugins/router', () => ({ default: { currentRoute: ref({ path: '/images', query: {} }) } }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({ bucketFilterCollapsed: {} }) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
@@ -31,6 +33,7 @@ import BucketFilter from '@/components/BucketFilter.vue'
 import VDropdown from '@/components/base/VDropdown.vue'
 import VIconButton from '@/components/base/VIconButton.vue'
 import SidebarListItem from '@/components/SidebarListItem.vue'
+clientTemplate(RawDataPopup, 'src/components/RawDataPopup.vue')
 clientTemplate(VIconButton, 'src/components/base/VIconButton.vue')
 clientTemplate(VDropdown, 'src/components/base/VDropdown.vue')
 clientTemplate(BucketFilter, 'src/components/BucketFilter.vue')

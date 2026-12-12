@@ -1,10 +1,9 @@
 <template>
   <article class="storage-card" :class="{ unavailable: !volume.isAvailable }">
     <header>
-      <v-dropdown v-model="rawOpen" borderless>
-        <template #trigger><i-lucide:hard-drive /></template>
-        <pre class="view-raw">{{ volume }}</pre>
-      </v-dropdown>
+      <RawDataPopup :data="volume" borderless>
+        <i-lucide:hard-drive class="volume-icon" />
+      </RawDataPopup>
       <h3>{{ title }}</h3>
       <v-icon-button v-tooltip="$t('file_index.scope')" :disabled="scanDisabled" :aria-label="`${$t('file_index.scope')}: ${title}`" @click="$emit('settings')">
         <i-material-symbols:settings-outline-rounded />
@@ -57,8 +56,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onDeactivated, ref } from 'vue'
-import VDropdown from '@/components/base/VDropdown.vue'
+import RawDataPopup from '@/components/RawDataPopup.vue'
+import { computed } from 'vue'
 import { hasStorageCapacity, storageCountText } from '@/lib/storage'
 import { canScanVolume, type FileIndexVolume } from '@/lib/api/file-index'
 import type { IFileIndexScanProgress, Volume } from '@/lib/interfaces'
@@ -69,8 +68,6 @@ const scanActive = computed(() => {
   const state = props.scanProgress?.state
   return state === 'QUEUED' || state === 'RUNNING' || state === 'PAUSED'
 })
-const rawOpen = ref(false)
-onDeactivated(() => { rawOpen.value = false })
 </script>
 
 <style scoped>
@@ -85,7 +82,7 @@ header {
   align-items: center;
   gap: 8px;
 }
-header :deep(.v-dropdown-container svg) {
+.volume-icon {
   width: 16px;
   height: 16px;
 }

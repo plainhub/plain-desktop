@@ -1,3 +1,4 @@
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import ClipboardHistory from '@/views/clipboard/ClipboardHistory.vue'
 import ClipboardItem from '@/components/ClipboardItem.vue'
@@ -5,11 +6,13 @@ import VCopyButton from '@/components/base/VCopyButton.vue'
 import VDropdown from '@/components/base/VDropdown.vue'
 import { click, clientTemplate, content, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: { developerMode: true } }) }))
 vi.mock('@/lib/format', () => ({
   formatTimeAgo: () => '15 minutes ago',
   formatDateTimeFull: () => 'November 22, 2026, 12:00',
 }))
 
+clientTemplate(RawDataPopup, 'src/components/RawDataPopup.vue')
 clientTemplate(ClipboardHistory, 'src/views/clipboard/ClipboardHistory.vue')
 clientTemplate(ClipboardItem, 'src/components/ClipboardItem.vue')
 clientTemplate(VCopyButton, 'src/components/base/VCopyButton.vue')

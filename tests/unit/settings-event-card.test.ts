@@ -5,6 +5,7 @@ import EventCard from '@/views/settings/events/EventCard.vue'
 import type { EventRecord } from '@/views/settings/events/api'
 import messages from '@/locales/en-US/events'
 
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: { developerMode: true } }) }))
 vi.mock('@/lib/format', () => ({ formatDateTimeFull: (value: string) => `Full ${value}`, formatTime: () => '23:24' }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => messages[key as keyof typeof messages] ?? key }) }))
 
