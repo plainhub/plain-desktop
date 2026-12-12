@@ -40,6 +40,28 @@ fn main() {
         println!("cargo:rerun-if-changed={source}");
         println!("cargo:rustc-link-search=native={}", out.display());
         println!("cargo:rustc-link-lib=static=plain_macos_ble");
+        // Rust's linker invocation omits the Clang runtime used by Objective-C @available.
+        let runtime = Command::new("xcrun")
+            .args(["clang", "--print-file-name=libclang_rt.osx.a"])
+            .output()
+            .expect("Locate the active Xcode Clang runtime");
+        assert!(
+            runtime.status.success(),
+            "Locate the active Xcode Clang runtime"
+        );
+        let runtime = String::from_utf8(runtime.stdout).expect("Read the Clang runtime path");
+        let runtime = std::path::Path::new(runtime.trim());
+        assert!(
+            runtime.is_absolute() && runtime.is_file(),
+            "Missing Clang runtime: {}",
+            runtime.display()
+        );
+        println!(
+            "cargo:rustc-link-search=native={}",
+            runtime.parent().unwrap().display()
+        );
+        println!("cargo:rustc-link-lib=static:-bundle=clang_rt.osx");
+        println!("cargo:rerun-if-env-changed=DEVELOPER_DIR");
         println!("cargo:rustc-link-lib=framework=CoreBluetooth");
     }
     build_tauri();
