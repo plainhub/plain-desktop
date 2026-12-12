@@ -94,6 +94,8 @@ const warnOpen = ref(false)
 }
 
 .notification-warning-tip {
+  white-space: normal;
+  overflow-wrap: anywhere;
   max-width: 280px;
   padding: 12px;
   font-size: 0.85rem;
