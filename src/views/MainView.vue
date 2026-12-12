@@ -55,7 +55,7 @@
             </keep-alive>
           </router-view>
         </LayoutPanel>
-        <div v-if="!appReady" class="loading-overlay">
+        <div v-if="!appReady" class="page-loading">
           <v-circular-progress indeterminate />
         </div>
       </div>
@@ -215,17 +215,6 @@ const hasPomodoro = computed(() => quickActions.value.some((action) => action.id
   display: flex;
   min-height: 0;
   position: relative;
-
-  .loading-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 16px 16px 0 0;
-    background: color-mix(in srgb, var(--md-sys-color-surface) 70%, transparent);
-  }
 }
 
 .quick-actions {

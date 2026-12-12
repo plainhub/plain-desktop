@@ -614,3 +614,14 @@
   line-height: 1.5;
   margin-bottom: 8px;
 }
+
+.page-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px 16px 0 0;
+  background: color-mix(in srgb, var(--md-sys-color-surface) 70%, transparent);
+}

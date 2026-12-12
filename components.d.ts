@@ -414,6 +414,7 @@ declare module 'vue' {
     MobileWarning: typeof import('./src/components/base/MobileWarning.vue')['default']
     ModalContainer: typeof import('./src/components/modal/ModalContainer.vue')['default']
     ModalContainerItem: typeof import('./src/components/modal/ModalContainerItem.vue')['default']
+    NavigationProgress: typeof import('./src/components/NavigationProgress.vue')['default']
     NearbyDeviceItem: typeof import('./src/views/chat/NearbyDeviceItem.vue')['default']
     NearbyPairOptions: typeof import('./src/views/chat/NearbyPairOptions.vue')['default']
     NearbyView: typeof import('./src/views/chat/NearbyView.vue')['default']

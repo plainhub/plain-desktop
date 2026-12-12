@@ -3,6 +3,7 @@
     {{ $t('fix_disconnect_tips') }}
   </div>
   <router-view />
+  <NavigationProgress />
   <WebLoginRequests v-if="nativeApp" />
   <Teleport to="body">
     <modal-container />
@@ -30,6 +31,7 @@ import { startLocalClipboardData } from '@/lib/peer/local-clipboard-data'
 import { useDeviceDiscovery } from './hooks/use-device-discovery'
 import { useTempStore } from '@/stores/temp'
 import { storeToRefs } from 'pinia'
+import NavigationProgress from '@/components/NavigationProgress.vue'
 import WebLoginRequests from '@/components/WebLoginRequests.vue'
 import { useFileIndexSetupPrompt } from '@/hooks/file-index-setup'
 import { managedPeerFailure } from '@/lib/api/gql-client'
