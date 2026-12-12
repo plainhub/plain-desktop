@@ -207,8 +207,8 @@ function currentResourceScope(): ResourceScope {
   return { mode: 'c', id: getApiHeaders()['c-id'] }
 }
 
-export function prepareBrowserMediaFileIds(deviceId: string, key: Uint8Array) {
-  if (!__IS_TAURI__) prepareMediaFileIds(deviceId, currentResourceScope().id, key)
+export function initMediaFileIds(deviceId: string, key: Uint8Array) {
+  prepareMediaFileIds(deviceId, currentResourceScope().id, key)
 }
 
 export function getFileId(key: Uint8Array | null, path: string, mediaId: string = '', scope?: ResourceScope) {

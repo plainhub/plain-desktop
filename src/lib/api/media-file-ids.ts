@@ -4,116 +4,77 @@ import { resourceId, resourcePrefix, type ResourceScope } from './resource-link'
 
 const LIMIT = 4000
 const BATCH_SIZE = 50
-const SESSION_KEY = 'image-file-ids:session'
-const RETIRED_INDEX_KEY = 'image-file-ids:index'
+const STORAGE_PREFIX = 'media-file-ids:'
 
-type Entry = [mediaId: string, fileId: string]
 type Cache = {
-  session: string
+  storagePrefix: string
   scope: ResourceScope
-  prefix: string
   key: Uint8Array
   entries: Map<string, string>
-  pending: Entry[]
-  readStorage: boolean
-  storedIds?: Set<string>
+  pending: Map<string, string>
   storage?: Storage
+  storedKeys?: Set<string>
   writeTask?: ReturnType<typeof setTimeout>
 }
 
 let active: Cache | undefined
 
-function isMediaId(id: string): boolean {
-  return /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) || id.startsWith('photos:')
-}
-
-function stopWrites() {
+export function clearBrowserSessionStorage() {
   clearTimeout(active?.writeTask)
   active = undefined
-}
-
-export function clearBrowserSessionStorage() {
-  stopWrites()
   try { sessionStorage.clear() } catch { /* Browser storage can be disabled. */ }
-}
-
-function readRetiredSession(storage: Storage): string | undefined {
-  try {
-    const index = storage.getItem(RETIRED_INDEX_KEY)
-    if (index) return (JSON.parse(index) as { session?: string } | null)?.session
-  } catch { /* Invalid cache metadata is disposable. */ }
 }
 
 export function prepareMediaFileIds(deviceId: string, scopeId: string, key: Uint8Array) {
   const session = bytesToHex(sha256(new TextEncoder().encode(JSON.stringify([deviceId, scopeId, bytesToHex(key)]))))
-  if (active?.session === session) {
+  const storagePrefix = STORAGE_PREFIX + session + ':'
+  if (active?.storagePrefix === storagePrefix) {
     active.key = key
     return
   }
-  stopWrites()
-  const scope: ResourceScope = { mode: 'c', id: scopeId }
-  const cache: Cache = {
-    session, scope, prefix: resourcePrefix(scope), key,
-    entries: new Map(), pending: [], readStorage: false,
-  }
-  active = cache
-
-  try {
-    const storage = sessionStorage
-    const storedSession = storage.getItem(SESSION_KEY)
-    cache.storage = storage
-    cache.readStorage = (storedSession ?? readRetiredSession(storage)) === session
-    if (storage.length && storedSession !== session) scheduleWrite(cache)
-  } catch { /* The in-memory cache also works without browser storage. */ }
+  clearTimeout(active?.writeTask)
+  active = { storagePrefix, scope: { mode: 'c', id: scopeId }, key, entries: new Map(), pending: new Map() }
+  try { active.storage = sessionStorage } catch { /* In-memory reuse still works. */ }
 }
 
-function listStoredIds(storage: Storage, cache: Cache): Set<string> {
-  const storedIds = new Set<string>()
-  const stale: string[] = []
+function listStoredKeys(storage: Storage) {
+  const keys = new Set<string>()
   for (let i = 0; i < storage.length; i++) {
-    const id = storage.key(i)
-    if (id === null) continue
-    if (isMediaId(id)) {
-      if (cache.readStorage) storedIds.add(id)
-      else stale.push(id)
-    } else if (id === RETIRED_INDEX_KEY || /^image-file-ids:\d+$/.test(id)
-      || (id === SESSION_KEY && !cache.readStorage)) {
-      stale.push(id)
-    }
+    const key = storage.key(i)
+    if (key?.startsWith(STORAGE_PREFIX)) keys.add(key)
   }
-  if (cache.readStorage && stale.includes(RETIRED_INDEX_KEY)) storage.setItem(SESSION_KEY, cache.session)
-  for (const id of stale) storage.removeItem(id)
-  return storedIds
+  return keys
 }
 
-function scheduleWrite(cache: Cache) {
-  const storage = cache.storage
-  if (!storage || cache.writeTask !== undefined) return
+function disableStorage(cache: Cache) {
+  clearTimeout(cache.writeTask)
+  cache.writeTask = undefined
+  cache.storage = undefined
+  cache.pending.clear()
+}
+
+function scheduleWrite(cache: Cache, storage: Storage) {
+  if (cache.writeTask !== undefined) return
   cache.writeTask = setTimeout(() => {
     cache.writeTask = undefined
     try {
-      const storedIds = cache.storedIds ??= listStoredIds(storage, cache)
-      if (cache.pending.length < BATCH_SIZE) return
-      const batch = cache.pending.splice(0, BATCH_SIZE).filter(([id, fileId]) => cache.entries.get(id) === fileId)
-      for (const [id] of batch) {
-        storedIds.delete(id)
-        storedIds.add(id)
+      const storedKeys = cache.storedKeys ??= listStoredKeys(storage)
+      let remaining = BATCH_SIZE
+      for (const [key, fileId] of cache.pending) {
+        if (remaining-- === 0) break
+        if (!storedKeys.has(key) && storedKeys.size >= LIMIT) {
+          const first = storedKeys.values().next().value!
+          storage.removeItem(first)
+          storedKeys.delete(first)
+        }
+        storage.setItem(key, fileId)
+        storedKeys.add(key)
+        cache.pending.delete(key)
       }
-      while (storedIds.size > LIMIT) {
-        const first = storedIds.values().next().value!
-        storage.removeItem(first)
-        storedIds.delete(first)
-      }
-      if (batch.length && !cache.readStorage) {
-        storage.setItem(SESSION_KEY, cache.session)
-        cache.readStorage = true
-      }
-      for (const [id, fileId] of batch) storage.setItem(id, fileId.slice(cache.prefix.length))
     } catch {
-      cache.storage = undefined
-      cache.pending.length = 0
+      disableStorage(cache)
     }
-    if (cache.pending.length >= BATCH_SIZE) scheduleWrite(cache)
+    if (cache.pending.size) scheduleWrite(cache, storage)
   }, 0)
 }
 
@@ -122,12 +83,18 @@ export function getCachedMediaFileId(key: Uint8Array, mediaId: string): string |
   if (cache?.key !== key) return
   const cached = cache.entries.get(mediaId)
   if (cached !== undefined) return cached
-  const storage = isMediaId(mediaId) ? cache.storage : undefined
-  const payload = cache.readStorage ? storage?.getItem(mediaId) : null
-  const persisted = payload && /^[\w-]+$/.test(payload) ? cache.prefix + payload : undefined
+
+  const storageKey = cache.storagePrefix + mediaId
+  let stored: string | null | undefined
+  try { stored = cache.storage?.getItem(storageKey) } catch { disableStorage(cache) }
+  const prefix = resourcePrefix(cache.scope)
+  const persisted = stored?.startsWith(prefix) && /^[\w-]+$/.test(stored.slice(prefix.length)) ? stored : undefined
   const fileId = persisted ?? resourceId(key, cache.scope, { type: 'MEDIA', id: mediaId })
   cache.entries.set(mediaId, fileId)
   if (cache.entries.size > LIMIT) cache.entries.delete(cache.entries.keys().next().value!)
-  if (!persisted && storage && cache.pending.push([mediaId, fileId]) === BATCH_SIZE) scheduleWrite(cache)
+  if (!persisted && cache.storage) {
+    cache.pending.set(storageKey, fileId)
+    scheduleWrite(cache, cache.storage)
+  }
   return fileId
 }

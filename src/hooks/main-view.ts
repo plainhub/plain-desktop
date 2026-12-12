@@ -8,7 +8,7 @@ import { useTempStore } from '@/stores/temp'
 import { storeToRefs } from 'pinia'
 import { initQuery, appGQL } from '@/lib/api/query'
 import emitter from '@/plugins/eventbus'
-import { prepareBrowserMediaFileIds, tokenToKey } from '@/lib/api/file'
+import { initMediaFileIds, tokenToKey } from '@/lib/api/file'
 import type { IApp, IMediaItemsActionedEvent } from '@/lib/interfaces'
 import { useRightSidebarResize } from '@/hooks/sidebar'
 import { getMainStateKey } from '@/lib/device/current'
@@ -76,7 +76,7 @@ export function useMainView() {
         const newToken = data.app.urlToken
         if (isLocalMode()) setUrlToken(newToken)
         const key = tokenToKey(newToken)
-        prepareBrowserMediaFileIds(data.app.clientId, key)
+        initMediaFileIds(data.app.clientId, key)
         urlTokenKey.value = key
         if (oldToken !== newToken) window.fileIdMap = new Map<string, string>()
         app.value = data.app
