@@ -1,6 +1,5 @@
 import { GqlError } from '@/lib/api/gql-error'
 import { computed, onMounted, watch } from 'vue'
-import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useTempStore } from '@/stores/temp'
 import { isLocalMode } from '@/lib/device/local-mode'
 import { isMacPlatform } from '@/lib/platform'
@@ -62,12 +61,13 @@ export function useFileIndexSetupPrompt() {
   const { eligible, needsSetup, show } = useFileIndexSetup()
   let prompted = false
   onMounted(() => {
-    if (getCurrentWindow().label !== 'main') return
     watch(
       eligible,
       async (needed) => {
         if (!needed || prompted) return
         try {
+          const { getCurrentWindow } = await import('@tauri-apps/api/window')
+          if (getCurrentWindow().label !== 'main') return
           if ((await needsSetup()) && eligible.value && !prompted) {
             prompted = true
             await show()

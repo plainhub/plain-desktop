@@ -1,3 +1,5 @@
+import { downloadDir } from '@tauri-apps/api/path'
+import { save } from '@/lib/tauri-plugins'
 import { joinPath } from '@/lib/file-path'
 import { readDesktopDirectories } from './desktop-download-directories'
 import { GqlError } from '@/lib/api/gql-error'
@@ -56,14 +58,9 @@ export async function downloadAs(url: string, name: string, reference?: Download
   if (resource) {
     return invoke<string | null>('native_resource_save_as', { ...resource, scope: await nativeViewScope(), name })
   }
-  const { save } = await import('@/lib/tauri-plugins')
-  const { downloadDir } = await import('@tauri-apps/api/path')
   const path = await save({ defaultPath: joinPath(await downloadDir(), name) })
   if (!path) return null
   return writeDownload(url, path)
 }
 
-export async function revealInFolder(path: string): Promise<void> {
-  const { revealItemInDir } = await import('@/lib/tauri-plugins')
-  await revealItemInDir(path)
-}
+export { revealItemInDir as revealInFolder } from '@/lib/tauri-plugins'

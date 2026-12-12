@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { xchacha20poly1305 } from '@noble/ciphers/chacha'
 
-vi.mock('@/lib/api/crypto', async original => ({ ...await original<object>(), generateECDHKeyPair: vi.fn() }))
+vi.mock('@/lib/api/login-crypto', async original => ({ ...await original<object>(), generateECDHKeyPair: vi.fn() }))
 vi.mock('@/lib/api/time-sync', () => ({ getSyncedTimestamp: vi.fn() }))
-import { generateECDHKeyPair } from '../../src/lib/api/crypto'
+import { generateECDHKeyPair } from '../../src/lib/api/login-crypto'
 import { getSyncedTimestamp } from '../../src/lib/api/time-sync'
 import { startLoginKeyExchange } from '../../src/lib/api/login-channel'
 

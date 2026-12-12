@@ -7,10 +7,8 @@ import {
   bitArrayToBase64,
   chachaDecryptBytes,
   chachaEncryptBytes,
-  computeECDHSharedKey,
-  generateECDHKeyPair,
-  verifyEd25519Signature,
 } from './crypto'
+import { computeECDHSharedKey, generateECDHKeyPair, verifyEd25519Signature } from './login-crypto'
 import { getSyncedTimestamp } from './time-sync'
 import { verificationCode } from './verification-code'
 import { base64ToArrayBuffer } from '@/lib/strutil'

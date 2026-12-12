@@ -10,7 +10,7 @@ vi.mock('@/lib/api/time-sync', () => ({ getSyncedTimestamp: () => 1000 }))
 vi.mock('@/lib/device/current', () => ({ getCurrentAuthToken: () => '' }))
 vi.mock('@/lib/api/http', () => ({ openSocket: mock.socket }))
 vi.mock('@/lib/agent/agent', () => ({ getAccurateAgent: mock.agent }))
-vi.mock('@/lib/api/crypto', async original => ({ ...await original<object>(), generateECDHKeyPair: mock.ecdh }))
+vi.mock('@/lib/api/login-crypto', async original => ({ ...await original<object>(), generateECDHKeyPair: mock.ecdh }))
 import { performLoginHandshake } from '../../src/lib/api/login-handshake'
 
 const signingKey = new Uint8Array(32).fill(7)

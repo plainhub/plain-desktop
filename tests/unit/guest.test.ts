@@ -10,8 +10,6 @@ vi.mock('@/lib/api/crypto', async original => ({
   chachaEncrypt: () => new Uint8Array(),
   decryptGraphqlResponse: vi.fn(),
 
-  arrayBufferToBitArray: vi.fn(),
-  bitArrayToUint8Array: (value: Uint8Array) => value,
   bitArrayToBase64: vi.fn(),
 }))
 

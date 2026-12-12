@@ -48,7 +48,7 @@
     <div class="chat-content">
       <template v-if="data.content.__typename === 'ChatMessageContent'">
         <div v-if="data.content.text">
-          <div v-if="data.content.format === 'MARKDOWN'" class="chat-markdown" v-html="renderChatMarkdown(data.content.text)"></div>
+          <ChatMarkdown v-if="data.content.format === 'MARKDOWN'" :text="data.content.text" />
           <pre v-else v-html="addLinksToURLs(data.content.text)"></pre>
           <ChatLinkPreviews v-if="data.content.format === 'PLAIN' && data.content.linkPreviews.length" :data="data" />
         </div>
@@ -61,10 +61,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatTime, formatDateTimeFull, formatDate } from '@/lib/format'
-import { renderChatMarkdown } from '@/lib/chat/chat-markdown'
 import { addLinksToURLs } from '@/lib/strutil'
 import { selectedTextWithin } from '@/lib/dom'
 import { copyTextToClipboard } from '@/lib/clipboard'
@@ -82,6 +81,8 @@ import ChatFiles from './ChatFiles.vue'
 import ChatShare from './ChatShare.vue'
 import type { IChatItem, IPeer } from '@/lib/interfaces'
 import { ChatStatus } from '@/lib/status'
+
+const ChatMarkdown = defineAsyncComponent(() => import('./ChatMarkdown.vue'))
 
 const props = defineProps<{
   data: IChatItem

@@ -30,8 +30,6 @@ vi.mock('@/lib/api/crypto', async original => ({
 
   chachaEncrypt: (_: unknown, value: string) => new TextEncoder().encode(value),
   decryptGraphqlResponse: (_: unknown, _request: unknown, value: ArrayBuffer) => new TextDecoder().decode(value),
-  arrayBufferToBitArray: (value: unknown) => value,
-  bitArrayToUint8Array: (value: unknown) => value,
 }))
 
 function deferred<T>() {

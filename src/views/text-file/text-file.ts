@@ -7,7 +7,6 @@ import { useI18n } from 'vue-i18n'
 import { revealLocalFile } from '@/lib/native-file-actions'
 import { useTempStore } from '@/stores/temp'
 import { storeToRefs } from 'pinia'
-import { useMarkdown, useSafeMarkdown } from '@/hooks/markdown'
 import { fileKindOf, isCsvFile } from './file-kind'
 import { createNativeResourceOwner } from '@/hooks/native-resource-url'
 import { initMutation, runMutation, writeTextFileGQL } from '@/lib/api/mutation'
@@ -56,8 +55,6 @@ export function useTextFile() {
   const showSavedPulse = ref(false)
   let savedPulseTimer: number | null = null
 
-  const { render } = useMarkdown(app, urlTokenKey)
-  const { render: renderDocument } = useSafeMarkdown(app, urlTokenKey)
   const csv = computed(() => isCsvFile(fileName.value))
   const isDocumentFile = computed(() => fileKindOf(fileName.value, mimeType.value) === 'doc')
 
@@ -131,17 +128,18 @@ export function useTextFile() {
     } catch { return '' }
   }
 
-  const applyTextContent = async (textContent: string, resetViewMode: boolean) => {
+  const applyTextContent = async (textContent: string) => {
     content.value = textContent
     draft.value = textContent
     renderedMarkdown.value = ''
-    void resetViewMode
 
     if (isDocumentFile.value && !isEditing.value) {
-      renderedMarkdown.value = await renderDocument(textContent)
+      const { useSafeMarkdown } = await import('@/hooks/markdown')
+      renderedMarkdown.value = await useSafeMarkdown(app, urlTokenKey).render(textContent)
     } else if (isMarkdownFile.value) {
       if (isLocalMode() && !route.query.sid) await ensureUrlTokenKey()
-      try { renderedMarkdown.value = await render(textContent) } catch { /* fallback to raw */ }
+      const { useMarkdown } = await import('@/hooks/markdown')
+      try { renderedMarkdown.value = await useMarkdown(app, urlTokenKey).render(textContent) } catch { /* fallback to raw */ }
     }
   }
 
@@ -191,7 +189,7 @@ export function useTextFile() {
       const lm = headers.get('last-modified')
       if (lm) lastModified.value = lm
 
-      await applyTextContent('content' in response ? response.content : await response.text(), true)
+      await applyTextContent('content' in response ? response.content : await response.text())
     } catch { error.value = t(HttpErrorCode.NetworkError) } finally {
       await resources?.dispose()
       loading.value = false
@@ -224,7 +222,7 @@ export function useTextFile() {
     if (!canEdit.value || !isEditing.value || loading.value || error.value || saving.value || !dirty.value) return
     const ok = await runMutation(writeTextFile, { path: decryptedPath.value, content: draft.value, overwrite: true })
     if (!ok) return
-    await applyTextContent(draft.value, false)
+    await applyTextContent(draft.value)
     showSavedPulse.value = true
     if (savedPulseTimer) window.clearTimeout(savedPulseTimer)
     savedPulseTimer = window.setTimeout(() => { showSavedPulse.value = false; savedPulseTimer = null }, 1500)

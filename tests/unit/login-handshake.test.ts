@@ -10,11 +10,11 @@ vi.mock('@/lib/device/current', () => ({ getCurrentAuthToken: () => Buffer.alloc
 vi.mock('@/lib/api/http', () => ({ openSocket: mock.socket }))
 vi.mock('@/lib/agent/agent', () => ({ getAccurateAgent: mock.agent }))
 vi.mock('@/lib/api/time-sync', () => ({ getSyncedTimestamp: () => 1700000000000 }))
-vi.mock('@/lib/api/crypto', async (original) => ({
+vi.mock('@/lib/api/login-crypto', async (original) => ({
   ...(await original<object>()),
   generateECDHKeyPair: vi.fn(),
 }))
-import { generateECDHKeyPair } from '../../src/lib/api/crypto'
+import { generateECDHKeyPair } from '../../src/lib/api/login-crypto'
 import { openLoginSocket } from '../../src/lib/api/login-socket'
 import { performLoginHandshake } from '../../src/lib/api/login-handshake'
 

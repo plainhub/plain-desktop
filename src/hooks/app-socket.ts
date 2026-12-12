@@ -12,7 +12,6 @@ import { changeColor, getCurrentMode } from '@/lib/theme'
 import { preload as preloadPrefs } from '@/lib/prefs/core'
 import { apply as applyAppearance } from '@/lib/prefs/appearance'
 import { readLocalServer } from '@/lib/api/local-server'
-import { getAllWindows, getCurrentWindow, UserAttentionType } from '@tauri-apps/api/window'
 import { showDesktopNotification } from '@/lib/desktop-notification'
 import type { PairingRequest } from '@/lib/pairing-types'
 
@@ -41,6 +40,7 @@ export function useAppSocket() {
     const previous = pairingNotices.get(request.fromId)
     if (previous?.verificationCode === request.verificationCode) return
     pairingNotices.set(request.fromId, request)
+    const { getAllWindows, getCurrentWindow, UserAttentionType } = await import('@tauri-apps/api/window')
     const windows = await getAllWindows()
     const appWindows = windows.filter(({ label }) => label === 'main' || label.startsWith('window-'))
     const owner = appWindows.find(({ label }) => label === 'main') ?? appWindows.sort((a, b) => a.label.localeCompare(b.label))[0]

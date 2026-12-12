@@ -1,7 +1,7 @@
 import { getCurrentAuthToken } from '../device/current'
 import { wrapWithReplayProtection } from './time-sync'
 import { getApiBaseUrl, getApiHeaders } from './api'
-import { chachaEncrypt, httpRequestAad, bitArrayToUint8Array } from './crypto'
+import { chachaEncrypt, httpRequestAad } from './crypto'
 import type { InitResponse } from './crypto'
 import { tokenToKey } from './file'
 import { httpRequest } from './http'
@@ -29,7 +29,7 @@ async function fetchInit(): Promise<InitResult> {
   const token = getCurrentAuthToken()
   if (token) {
     const key = tokenToKey(token)
-    body = bitArrayToUint8Array(chachaEncrypt(key, wrapWithReplayProtection('init'), httpRequestAad('/init')))
+    body = chachaEncrypt(key, wrapWithReplayProtection('init'), httpRequestAad('/init'))
   }
   const initUrl = `${getApiBaseUrl()}/init`
   const r = await httpRequest(initUrl, { method: 'POST', headers, body })

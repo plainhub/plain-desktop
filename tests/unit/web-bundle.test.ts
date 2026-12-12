@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest'
 import { build } from 'vite'
 
-it('keeps startup, gallery and directory requests bounded without pulling in other pages or locales', async () => {
+it('keeps Web entry points free of unrelated features and bounds media requests', async () => {
   const result = await build({ logLevel: 'error', build: { write: false } })
   if (!('output' in result)) throw new Error('Expected a single Web build')
   const chunks = result.output.filter(chunk => chunk.type === 'chunk')
   expect(chunks.some(chunk => chunk.moduleIds.some(id => id.endsWith('/screen-capture/bootstrap.ts')))).toBe(false)
+  expect(chunks.some(chunk => chunk.moduleIds.some(id => id.endsWith('/ChatCaptureButton.vue')))).toBe(false)
   function load(loaded: Set<string>, ...entries: string[]) {
     const files = new Set<string>()
     function visit(name: string) {
@@ -26,6 +27,14 @@ it('keeps startup, gallery and directory requests bounded without pulling in oth
   const startup = load(loaded, '/src/main.ts', '/bootstrap/full-app.ts', '/home/HomeView.vue')
   expect.soft(loaded.size).toBeLessThanOrEqual(20)
   expect.soft(startup).not.toMatch(/emoji-shortcodes-iamcal|ImagesView\.vue|TerminalView\.vue|\/locales\/(?!en-US\/)/)
+  expect.soft(startup.match(/@noble\/curves/)?.[0]).toBeUndefined()
+  expect.soft(startup.match(/@tauri-apps\/api\/window\.js/)?.[0]).toBeUndefined()
+  const chat = load(new Set(loaded), '/ChatView.vue', '/ChatSidebar.vue')
+  expect.soft(chat.match(/CaptureShortcutModal|shortcut-recorder|MediaToolbar|media-page\.ts/)?.[0]).toBeUndefined()
+  const textFile = load(new Set(loaded), '/TextFileView.vue')
+  for (const modules of [chat, textFile]) {
+    expect.soft(modules.match(/katex|markdown-renderer|markdown-it/)?.[0]).toBeUndefined()
+  }
   const before = loaded.size
   for (const page of ['Images', 'Files']) {
     const route = new Set(loaded)

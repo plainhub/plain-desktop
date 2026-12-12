@@ -22,8 +22,6 @@ vi.mock('@/lib/api/crypto', async original => ({
 
   chachaEncrypt: (_key: string, value: string) => new TextEncoder().encode(value),
   decryptGraphqlResponse: (_key: string, _request: unknown, value: ArrayBuffer) => new TextDecoder().decode(value),
-  arrayBufferToBitArray: (value: unknown) => value,
-  bitArrayToUint8Array: (value: unknown) => value,
 }))
 
 const peer = { id: '706c6169-d74d-885c-bc72-0b0704412cf1', token: 'direct-session', ip: 'direct.example.test', port: 443 } as LoginPeer

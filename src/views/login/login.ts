@@ -13,7 +13,6 @@ import { DeviceType } from '@/lib/status'
 import { getRemoteClientId, getDesktopClientId } from '@/lib/device/client-id'
 import { deviceRoutePath } from '@/lib/device/route'
 import { loginErrorMessage } from '@/lib/api/login-error'
-import { performLoginHandshake } from '@/lib/api/login-handshake'
 import { bindGraphqlClient } from '@/lib/api/gql-client'
 import type { SubscriptionClient } from '@/lib/api/subscription-client'
 import { createPairing } from '@/lib/device/pairing'
@@ -179,6 +178,7 @@ export function useLogin(options: UseLoginOptions = {}) {
     const myClientId = getDesktopClientId()
 
     try {
+      const { performLoginHandshake } = await import('@/lib/api/login-handshake')
       const approved = trustedIdentity
       const savedIdentity = getBrowserIdentity()
       const identity = approved || savedIdentity

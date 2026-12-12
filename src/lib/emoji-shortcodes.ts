@@ -20,34 +20,12 @@ const MAX_SHORTCODE_LENGTH = 64
 const DEFAULT_SUGGESTION_LIMIT = 8
 const POPULAR_SHORTCODES = ['thumbsup', 'heart', 'joy', 'smile', 'laughing', 'tada', 'fire', 'eyes']
 
-const emojiByShortcode = new Map<string, string>()
-const shortcodeEntries: EmojiSuggestion[] = []
+const emojiByShortcode: Record<string, string> = shortcodeData
+const shortcodes = Object.keys(emojiByShortcode)
 
-function hexcodeToEmoji(hexcode: string): string {
-  const codepoints = hexcode.split('-').map((value) => Number.parseInt(value, 16))
-  let emoji = String.fromCodePoint(...codepoints)
-  if (codepoints.length === 1 && /\p{Emoji}/u.test(emoji) && !/\p{Emoji_Presentation}/u.test(emoji)) {
-    emoji += '\uFE0F'
-  }
-  return emoji
+function suggestion(shortcode: string): EmojiSuggestion {
+  return { emoji: emojiByShortcode[shortcode], shortcode }
 }
-
-for (const [hexcode, value] of Object.entries(shortcodeData)) {
-  const emoji = hexcodeToEmoji(hexcode)
-
-  const shortcodes = Array.isArray(value) ? value : [value]
-  for (const shortcode of shortcodes) {
-    const normalized = shortcode.toLowerCase()
-    if (emojiByShortcode.has(normalized)) continue
-    emojiByShortcode.set(normalized, emoji)
-    shortcodeEntries.push({ emoji, shortcode })
-  }
-}
-
-const popularSuggestions = POPULAR_SHORTCODES.flatMap((shortcode) => {
-  const emoji = emojiByShortcode.get(shortcode)
-  return emoji ? [{ emoji, shortcode }] : []
-})
 
 function shortcodePattern(closingColon: boolean): RegExp {
   const suffix = closingColon ? ':$' : '$'
@@ -75,18 +53,17 @@ export function getEmojiSuggestions(query: string, limit = DEFAULT_SUGGESTION_LI
   if (limit <= 0) return []
 
   const normalized = query.toLowerCase()
-  if (!normalized) return popularSuggestions.slice(0, limit)
+  if (!normalized) return POPULAR_SHORTCODES.slice(0, limit).map(suggestion)
 
-  return shortcodeEntries
-    .filter((item) => item.shortcode.toLowerCase().includes(normalized))
-    .sort((a, b) => {
-      const aName = a.shortcode.toLowerCase()
-      const bName = b.shortcode.toLowerCase()
+  return shortcodes
+    .filter((name) => name.includes(normalized))
+    .sort((aName, bName) => {
       const aScore = aName === normalized ? 0 : aName.startsWith(normalized) ? 1 : 2
       const bScore = bName === normalized ? 0 : bName.startsWith(normalized) ? 1 : 2
       return aScore - bScore || aName.length - bName.length || aName.localeCompare(bName)
     })
     .slice(0, limit)
+    .map(suggestion)
 }
 
 export function applyEmojiSuggestion(
@@ -107,8 +84,9 @@ export function replaceCompletedEmojiShortcode(value: string, caret: number): Em
   const match = shortcodePattern(true).exec(value.slice(0, caret))
   if (!match) return null
 
-  const emoji = emojiByShortcode.get(match[1].toLowerCase())
-  if (!emoji) return null
+  const name = match[1].toLowerCase()
+  if (!Object.hasOwn(emojiByShortcode, name)) return null
+  const emoji = emojiByShortcode[name]
 
   const start = shortcodeStart(match)
   return {
