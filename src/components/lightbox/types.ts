@@ -18,7 +18,6 @@ export interface IImgWrapperState {
   initY: number
   lastX: number
   lastY: number
-  touches: TouchList | []
 }
 
 export interface IStatus {
@@ -26,8 +25,6 @@ export interface IStatus {
   loading: boolean
   dragging: boolean
   gesturing: boolean
-  swipeToLeft: boolean
-  swipeToRight: boolean
 }
 
 export interface ISource {

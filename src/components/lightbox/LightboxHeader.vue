@@ -2,7 +2,7 @@
   <header
     v-if="current"
     class="toolbar"
-    :class="{ 'toolbar--popup': popup }"
+    :class="{ 'toolbar--popup': popup, 'toolbar--compact': compact }"
     :data-tauri-drag-region="isTauri"
   >
     <div v-if="current.name && !popup" class="source-name">
@@ -40,34 +40,29 @@
       <v-icon-button v-if="!popup && !isTauri && isVideo(current.name)" v-tooltip="$t('mini_player')" :aria-label="$t('mini_player')" @click="$emit('minimize')">
         <i-material-symbols:picture-in-picture-alt-rounded />
       </v-icon-button>
-      <template v-if="isImage(current.name)">
-        <v-icon-button v-if="!readOnly" v-tooltip="$t('edit_image')" @click="$emit('edit-image')">
-          <i-material-symbols:edit-rounded />
-        </v-icon-button>
-
-        <v-icon-button v-tooltip="$t('zoom_in')" @click="$emit('zoom-in')">
-          <i-material-symbols:zoom-in-rounded />
-        </v-icon-button>
-
-        <v-icon-button v-tooltip="$t('zoom_out')" @click="$emit('zoom-out')">
-          <i-material-symbols:zoom-out-rounded />
-        </v-icon-button>
-
-        <v-icon-button v-tooltip="$t('resize')" @click="$emit('resize')">
-          <i-material-symbols:aspect-ratio-outline-rounded />
-        </v-icon-button>
-
-        <v-icon-button v-tooltip="$t('rotate_left')" @click="$emit('rotate-left')">
-          <i-material-symbols:rotate-left-rounded />
-        </v-icon-button>
-
-        <v-icon-button v-tooltip="$t('rotate_right')" @click="$emit('rotate-right')">
-          <i-material-symbols:rotate-right-rounded />
+      <template v-if="!compact && isImage(current.name)">
+        <v-icon-button v-for="action in imageActions" :key="action.event" v-tooltip="$t(action.label)" @click="runAction(action.event)">
+          <component :is="action.icon" />
         </v-icon-button>
       </template>
     </div>
 
-    <v-icon-button v-tooltip="infoVisible ? $t('hide_info') : $t('show_info')" class="info-btn" @click="$emit('toggle-info')">
+    <v-dropdown v-if="compact" v-model="menuOpen">
+      <template #trigger>
+        <v-icon-button :aria-label="$t('actions')" :aria-expanded="menuOpen">
+          <i-material-symbols:more-horiz />
+        </v-icon-button>
+      </template>
+      <button v-for="action in imageActions" :key="action.event" type="button" class="dropdown-item lightbox-menu-item" @click="runAction(action.event)">
+        <component :is="action.icon" class="dropdown-item-icon" />
+        {{ $t(action.label) }}
+      </button>
+      <button type="button" class="dropdown-item lightbox-menu-item" @click="runAction('toggle-info')">
+        <i-lucide:info class="dropdown-item-icon" />
+        {{ $t(infoVisible ? 'hide_info' : 'show_info') }}
+      </button>
+    </v-dropdown>
+    <v-icon-button v-else v-tooltip="infoVisible ? $t('hide_info') : $t('show_info')" class="info-btn" @click="$emit('toggle-info')">
       <i-lucide:panel-right-close v-if="infoVisible" />
       <i-lucide:panel-right-open v-else />
     </v-icon-button>
@@ -75,16 +70,25 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import VDropdown from '@/components/base/VDropdown.vue'
+import Edit from '~icons/material-symbols/edit-rounded'
+import ZoomIn from '~icons/material-symbols/zoom-in-rounded'
+import ZoomOut from '~icons/material-symbols/zoom-out-rounded'
+import Resize from '~icons/material-symbols/aspect-ratio-outline-rounded'
+import RotateLeft from '~icons/material-symbols/rotate-left-rounded'
+import RotateRight from '~icons/material-symbols/rotate-right-rounded'
 import { isImage, isVideo } from '@/lib/file'
 import { HEVC_HELP_URL as hevcHelpUrl } from '@/lib/video-codec'
 import type { ISource } from './types'
 
 const isTauri = __IS_TAURI__
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     current: ISource | undefined
     popup?: boolean
+    compact?: boolean
     readOnly?: boolean
     transcoded?: boolean
     organizeCount?: number
@@ -95,20 +99,26 @@ withDefaults(
     infoVisible: false,
   },
 )
-defineEmits<{
-  close: []
-  download: []
-  minimize: []
-  'zoom-in': []
-  'zoom-out': []
-  resize: []
-  'rotate-left': []
-  'rotate-right': []
-  'toggle-info': []
-  'open-in-window': []
-  'edit-image': []
-  'undo-last': []
-}>()
+const emit = defineEmits([
+  'close', 'download', 'minimize', 'zoom-in', 'zoom-out', 'resize',
+  'rotate-left', 'rotate-right', 'toggle-info', 'open-in-window', 'edit-image', 'undo-last',
+])
+const menuOpen = ref(false)
+watch(() => [props.current, props.compact], () => { menuOpen.value = false })
+
+const imageActions = computed(() => ([
+  { event: 'edit-image', label: 'edit_image', icon: Edit },
+  { event: 'zoom-in', label: 'zoom_in', icon: ZoomIn },
+  { event: 'zoom-out', label: 'zoom_out', icon: ZoomOut },
+  { event: 'resize', label: 'resize', icon: Resize },
+  { event: 'rotate-left', label: 'rotate_left', icon: RotateLeft },
+  { event: 'rotate-right', label: 'rotate_right', icon: RotateRight },
+] as const).filter(action => !props.readOnly || action.event !== 'edit-image'))
+type ImageAction = (typeof imageActions.value)[number]['event']
+function runAction(event: ImageAction | 'toggle-info') {
+  menuOpen.value = false
+  emit(event)
+}
 </script>
 
 <style lang="scss" scoped>
@@ -189,30 +199,49 @@ defineEmits<{
     }
   }
 
-  @media (max-width: 480px) {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    grid-template-rows: auto auto;
-    grid-template-areas: 
-      "source-name info-btn"
-      "actions actions";
-    gap: 8px;
-    align-items: center;
+  &.toolbar--compact {
+    padding: 4px 8px;
 
-    .source-name {
-      grid-area: source-name;
-      margin-right: 0;
-    }
-
-    .actions {
-      grid-area: actions;
-      justify-self: center;
-    }
-
-    .info-btn {
-      grid-area: info-btn;
-      justify-self: end;
+    :deep(.btn-icon) {
+      width: 44px;
+      height: 44px;
     }
   }
+
+  @media (max-width: 480px) {
+    &:not(.toolbar--compact) {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-rows: auto auto;
+      grid-template-areas:
+        "source-name info-btn"
+        "actions actions";
+      gap: 8px;
+      align-items: center;
+
+      .source-name {
+        grid-area: source-name;
+        margin-right: 0;
+      }
+
+      .actions {
+        grid-area: actions;
+        justify-self: center;
+      }
+
+      .info-btn {
+        grid-area: info-btn;
+        justify-self: end;
+      }
+    }
+  }
+}
+/* Use normal buttons in the shared dropdown without native button chrome. */
+.lightbox-menu-item {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
 }
 </style>

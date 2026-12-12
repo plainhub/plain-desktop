@@ -3,7 +3,7 @@ import { HttpErrorCode } from '@/lib/api/http-error-code'
 import { computed, ref, reactive, watch, onMounted, onBeforeUnmount, type Ref, type VNode } from 'vue'
 import { on, off, isArray } from '@/components/lightbox/utils/index'
 import { useImage, useMouse, useTouch } from '@/components/lightbox/utils/hooks'
-import type { ISource, IImgWrapperState, IndexChangeActions } from '@/components/lightbox/types'
+import type { ISource, IImgWrapperState, IStatus, IndexChangeActions } from '@/components/lightbox/types'
 import { isVideo, isImage, isSvg, isHeic, fileNameError } from '@/lib/file'
 import { ensurePlayableVideoUrl } from '@/lib/video-codec'
 import { resolveFileUrlByPath } from '@/lib/api/file'
@@ -46,7 +46,6 @@ export function useLightboxState(isPhone: boolean) {
     initY: 0,
     lastX: 0,
     lastY: 0,
-    touches: [] as TouchList | [],
   })
 
   const status = reactive({
@@ -54,8 +53,6 @@ export function useLightboxState(isPhone: boolean) {
     loading: false,
     dragging: false,
     gesturing: false,
-    swipeToLeft: false,
-    swipeToRight: false,
     wheeling: false,
   })
 
@@ -63,7 +60,7 @@ export function useLightboxState(isPhone: boolean) {
     const mobileOffset = isPhone ? -28 : 0
     return {
       cursor: status.loadError ? 'default' : 'move',
-      top: `calc(50% + ${imgWrapperState.top + mobileOffset}px)`,
+      top: `calc(50% + ${imgWrapperState.top}px + var(--lightbox-image-offset, ${mobileOffset}px))`,
       left: `calc(50% + ${imgWrapperState.left}px)`,
       transition: status.dragging || status.gesturing ? 'none' : '',
       transform: `translate(-50%, -50%) scale(${imgWrapperState.scale}) rotate(${imgWrapperState.rotateDeg}deg)`,
@@ -782,10 +779,11 @@ export function useLightboxEvents(
 export function useLightboxMouseTouch(
   imgWrapperState: IImgWrapperState,
   imgState: { width: number; height: number; naturalWidth: number; naturalHeight: number; maxScale: number },
-  status: { loadError: boolean; loading: boolean; dragging: boolean; gesturing: boolean; swipeToLeft: boolean; swipeToRight: boolean },
+  status: IStatus,
+  compactImage: Readonly<Ref<boolean>>,
+  onSwipe: (dx: number) => void,
 ) {
   const canMove = (button?: number) => button === 0
   const { onMouseDown, onMouseMove, onMouseUp } = useMouse(imgWrapperState, status, canMove)
-  const { onTouchStart, onTouchMove, onTouchEnd } = useTouch(imgState, imgWrapperState, status, canMove)
-  return { onMouseDown, onMouseMove, onMouseUp, onTouchStart, onTouchMove, onTouchEnd }
+  return { onMouseDown, onMouseMove, onMouseUp, ...useTouch(imgState, imgWrapperState, status, () => compactImage.value, onSwipe) }
 }

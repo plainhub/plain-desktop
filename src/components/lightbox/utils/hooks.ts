@@ -56,8 +56,6 @@ export const useMouse = (wrapperState: IImgWrapperState, status: IStatus, canMov
     }
 
     status.dragging = false
-    status.swipeToLeft = false
-    status.swipeToRight = false
     ticking = false
   }
 
@@ -91,91 +89,71 @@ export const useMouse = (wrapperState: IImgWrapperState, status: IStatus, canMov
   }
 }
 
-export const useTouch = (imgState: IImgState, wrapperState: IImgWrapperState, status: IStatus, canMove: (button?: number) => boolean) => {
-  // touch event handler
-  let rafId: number
-  let ticking = false
-  let startX = 0
-  let startY = 0
-  const swipeTolerance = 50
+export const useTouch = (
+  imgState: IImgState,
+  wrapperState: IImgWrapperState,
+  status: IStatus,
+  isSwipeEnabled: () => boolean,
+  onSwipe: (dx: number) => void,
+) => {
+  let start: Touch | undefined
+  let previousDistance = 0
+  let frame = 0
+  let swipe = false
 
-  const onTouchStart = (e: TouchEvent) => {
-    const { touches } = e
-    startX = touches[0].clientX
-    startY = touches[0].clientY
+  function onTouchCancel() {
+    cancelAnimationFrame(frame)
+    frame = 0
+    start = undefined
+    swipe = status.dragging = status.gesturing = false
+  }
+
+  function onTouchStart(event: TouchEvent) {
+    const { touches } = event
+    const first = touches[0]
+    if (!first) return
     if (touches.length > 1) {
+      swipe = status.dragging = false
       status.gesturing = true
-      wrapperState.touches = touches
+      previousDistance = getDistance(first, touches[1])
     } else {
-      wrapperState.initX = wrapperState.lastX = touches[0].clientX
-      wrapperState.initY = wrapperState.lastY = touches[0].clientY
-      status.dragging = true
+      start = first
+      swipe = isSwipeEnabled() && wrapperState.scale <= 1
+      status.dragging = isSwipeEnabled() && !swipe
+      wrapperState.lastX = first.clientX
+      wrapperState.lastY = first.clientY
     }
-    e.stopPropagation()
+    event.stopPropagation()
   }
 
-  const onTouchMove = (e: TouchEvent) => {
-    if (ticking) return
-    const { touches } = e
-    const { lastX, lastY, left, top, scale } = wrapperState
-
-    const currentX = touches[0].clientX
-    const currentY = touches[0].clientY
-
-    const xDiff = currentX - startX
-    const yDiff = currentY - startY
-
-    const movedHorizontally = Math.abs(xDiff) > Math.abs(yDiff)
-    if (movedHorizontally) {
-      if (xDiff < swipeTolerance * -1) {
-        status.swipeToLeft = true
-      } else if (xDiff > swipeTolerance) {
-        status.swipeToRight = true
+  function onTouchMove({ touches }: TouchEvent) {
+    const first = touches[0]
+    if (!first || (!status.gesturing && !(start && status.dragging))) return
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(() => {
+      if (status.gesturing && touches.length > 1) {
+        const distance = getDistance(first, touches[1])
+        const scale = wrapperState.scale + (distance - previousDistance) / imgState.width * 1.3
+        if (scale > 0.5 && scale < imgState.maxScale * 1.5) wrapperState.scale = scale
+        previousDistance = distance
+      } else if (status.dragging) {
+        wrapperState.left += first.clientX - wrapperState.lastX
+        wrapperState.top += first.clientY - wrapperState.lastY
+        wrapperState.lastX = first.clientX
+        wrapperState.lastY = first.clientY
       }
-    }
-
-    if (!status.gesturing && status.dragging) {
-      if (!touches[0]) return
-      const { clientX, clientY } = touches[0]
-
-      if (canMove()) {
-        rafId = requestAnimationFrame(() => {
-          wrapperState.lastX = clientX
-          wrapperState.lastY = clientY
-          wrapperState.top = top - lastY + clientY
-          wrapperState.left = left - lastX + clientX
-          ticking = false
-        })
-      } else {
-        // for calculating the tolerance
-        wrapperState.lastX = clientX
-        wrapperState.lastY = clientY
-      }
-    } else if (status.gesturing && wrapperState.touches.length > 1 && touches.length > 1) {
-      rafId = requestAnimationFrame(() => {
-        const calcScale = (getDistance(wrapperState.touches[0], wrapperState.touches[1]) - getDistance(touches[0], touches[1])) / imgState.width
-        wrapperState.touches = touches
-
-        const newScale = scale - calcScale * 1.3
-
-        if (newScale > 0.5 && newScale < imgState.maxScale * 1.5) {
-          wrapperState.scale = newScale
-        }
-        ticking = false
-      })
-    }
+    })
   }
 
-  const onTouchEnd = () => {
-    cancelAnimationFrame(rafId)
-    status.dragging = false
-    status.gesturing = false
-    ticking = false
+  function onTouchEnd({ touches, changedTouches }: TouchEvent) {
+    if (touches.length || (!start && !status.gesturing)) return
+    const end = changedTouches[0]
+    const dx = start && end ? end.clientX - start.clientX : 0
+    const dy = start && end ? end.clientY - start.clientY : 0
+    const navigate = swipe && isSwipeEnabled() && Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy)
+    onTouchCancel()
+    if (navigate) onSwipe(dx)
   }
 
-  return {
-    onTouchStart,
-    onTouchMove,
-    onTouchEnd,
-  }
+  return { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel }
 }

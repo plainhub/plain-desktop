@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div v-if="tempStore.lightbox.visible || videoLoad" v-show="tempStore.lightbox.visible" :class="{ lightbox: fullPreview, 'mini-player': miniPlayer }" @touchmove="fullPreview && preventDefault($event)" @wheel="fullPreview && onWheel($event)">
+    <div v-if="tempStore.lightbox.visible || videoLoad" v-show="tempStore.lightbox.visible" :class="{ lightbox: fullPreview, 'lightbox--phone-image': compactImage, 'mini-player': miniPlayer }" @touchmove="fullPreview && preventDefault($event)" @wheel="fullPreview && onWheel($event)">
       <div class="layout">
         <div v-if="miniPlayer" class="mini-controls">
           <v-icon-button v-tooltip="$t('return_to_preview')" :aria-label="$t('return_to_preview')" @click="miniPlayer = false">
@@ -14,6 +14,7 @@
           v-else
           :current="current"
           :popup="popup"
+          :compact="compactImage"
           :read-only="readOnly"
           :transcoded="current?.transcoded"
           :organize-count="organizeCount"
@@ -31,11 +32,11 @@
           @edit-image="onEditImage"
           @undo-last="onUndoLast"
         />
-        <section class="content" @click.self="onBackdropClick">
-          <div v-if="!miniPlayer && tempStore.lightbox.sources.length > 1 && (loop || imgIndex > 0)" class="btn-prev" @click="onPrev">
+        <section class="content" v-on="touchHandlers" @click.self="onBackdropClick">
+          <div v-if="!compactImage && !miniPlayer && tempStore.lightbox.sources.length > 1 && (loop || imgIndex > 0)" class="btn-prev" @click="onPrev">
             <i-material-symbols:chevron-left-rounded />
           </div>
-          <div v-if="!miniPlayer && tempStore.lightbox.sources.length > 1 && (loop || imgIndex < tempStore.lightbox.sources.length - 1)" class="btn-next" @click="onNext">
+          <div v-if="!compactImage && !miniPlayer && tempStore.lightbox.sources.length > 1 && (loop || imgIndex < tempStore.lightbox.sources.length - 1)" class="btn-next" @click="onNext">
             <i-material-symbols:chevron-right-rounded />
           </div>
           <div v-if="status.loading" class="loading">
@@ -60,9 +61,6 @@
               @mousedown="onMouseDown"
               @mouseup="onMouseUp"
               @mousemove="onMouseMove"
-              @touchstart="onTouchStart"
-              @touchmove="onTouchMove"
-              @touchend="onTouchEnd"
               @load="onLoad"
               @error="onError"
               @dblclick="onDblclick"
@@ -138,7 +136,7 @@
 </template>
 <script setup lang="ts">
 import { isTrashedMediaPath } from '@/lib/media/trash-path'
-import { computed, inject, ref, watch, toRef, onMounted, onUnmounted } from 'vue'
+import { computed, inject, ref, watch, toRef, onMounted, onUnmounted, unref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
 import { preventDefault } from './utils/index'
@@ -184,6 +182,8 @@ const { imgSrc, videoLoad, closeDialog, changeIndex, onNext, onPrev } =
 const miniPlayer = ref(false)
 const fullPreview = computed(() => tempStore.lightbox.visible && !miniPlayer.value)
 watch(videoLoad, () => { miniPlayer.value = false })
+
+const compactImage = computed(() => !__IS_TAURI__ && !props.popup && unref(isPhone) && fullPreview.value && isImage(current.value?.name || ''))
 
 const readOnly = computed(() => tempStore.lightbox.readOnly)
 const detailSource = computed(() => {
@@ -248,8 +248,16 @@ async function onEditImage() {
   }
 }
 
-const { onMouseDown, onMouseMove, onMouseUp, onTouchStart, onTouchMove, onTouchEnd } =
-  useLightboxMouseTouch(imgWrapperState, imgState, status)
+const { onMouseDown, onMouseMove, onMouseUp, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel } =
+  useLightboxMouseTouch(imgWrapperState, imgState, status, compactImage, dx => dx < 0 ? onNext() : onPrev())
+const touchHandlers = {
+  touchstart(event: TouchEvent) {
+    if (compactImage.value || event.target === imgRef.value) onTouchStart(event)
+  },
+  touchmove: onTouchMove,
+  touchend: onTouchEnd,
+  touchcancel: onTouchCancel,
+}
 </script>
 <style lang="scss" scoped>
 .v-on-error {
@@ -271,7 +279,7 @@ const { onMouseDown, onMouseMove, onMouseUp, onTouchStart, onTouchMove, onTouchE
   position: relative;
   height: calc(100vh - 56px);
 
-  /* Mobile layout adjustment */
+  /* Two-row headers on other narrow previews */
   @media (max-width: 480px) {
     height: calc(100vh - 112px); /* Account for two-row header on mobile */
   }
@@ -281,6 +289,27 @@ const { onMouseDown, onMouseMove, onMouseUp, onTouchStart, onTouchMove, onTouchE
 .mini-player {
   background: var(--md-sys-color-surface);
   overflow: hidden;
+}
+
+.lightbox--phone-image {
+  --lightbox-image-offset: 0px;
+
+  .layout {
+    height: 100vh;
+    height: 100dvh;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .content {
+    height: auto;
+    container-type: size;
+    touch-action: none;
+  }
+
+  .v-img {
+    max-width: calc(100cqw - 16px);
+    max-height: calc(100cqh - 16px);
+  }
 }
 
 .layout {

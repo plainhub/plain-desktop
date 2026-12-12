@@ -18,7 +18,7 @@ import { useOpenMedia } from '@/hooks/open-media'
 import { useLightboxRoute } from '@/hooks/lightbox-route'
 import { DataType } from '@/lib/data'
 import { gqlFetch } from '@/lib/api/gql-client'
-import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
+import { click, clientTemplate, content, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 const fixture = vi.hoisted(() => ({ store: undefined as any, main: undefined as any, resolveFileUrlByPath: vi.fn(), respondVideos: undefined as any, playableVideoUrl: vi.fn(), useRealDetailQueries: false }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => fixture.store }))
@@ -80,6 +80,7 @@ afterEach(() => {
 })
 
 function mountLightbox(phone: boolean, tablet: boolean, components: Record<string, unknown> = {}, router?: Router) {
+  vi.stubGlobal('__IS_TAURI__', false)
   setActivePinia(createPinia())
   fixture.store = defineStore('test-temp', { state: () => ({
     lightbox: { visible: false, sources: [] as ISource[], index: -1, readOnly: false },
@@ -322,6 +323,63 @@ it('plays a PhotoKit video selected in Videos even though its asset path has no 
     const video = nodes(view.portal).find(node => node.tag === 'video')
     if (video) Object.assign(video, { removeAttribute: vi.fn(), load: vi.fn() })
     expect(video?.props.src).toBe('/fixture/movie-stream')
+  } finally {
+    view.unmount()
+  }
+})
+
+it('swipes between phone images without treating pans, pinches or cancelled gestures as navigation', async () => {
+  vi.stubGlobal('__IS_TAURI__', false)
+  vi.stubGlobal('Image', class { removeAttribute() {} })
+  vi.stubGlobal('requestAnimationFrame', (callback: () => void) => { callback(); return 1 })
+  vi.stubGlobal('cancelAnimationFrame', vi.fn())
+  const view = mountLightbox(true, true)
+  fixture.main.lightboxInfoVisible = false
+  fixture.main.imageViewQuality = 'original'
+  const sources = ['first.jpg', 'second.jpg'].map(name => ({
+    name, path: '/' + name, src: '/' + name, size: 1, durationMs: 0,
+  }))
+  const find = (css: string) => nodes(view.portal).find(node => String(node.props.class ?? '').split(' ').includes(css))
+  const image = () => nodes(view.portal).find(node => node.tag === 'img')!
+  const point = (clientX: number, clientY = 100) => ({ clientX, clientY })
+  const gesture = async (x: number, y: number, end = 'onTouchend') => {
+    const stage = find('content')!
+    const target = image()
+    fire(stage, 'onTouchstart', { touches: [point(170)], target, stopPropagation() {} })
+    fire(stage, 'onTouchmove', { touches: [point(x, y)], target })
+    fire(stage, end, { touches: [], changedTouches: [point(x, y)], target })
+    await flush()
+  }
+  try {
+    useOpenMedia().open(0, sources)
+    await flush()
+    expect(find('btn-prev')).toBeUndefined()
+    expect(find('btn-next')).toBeUndefined()
+    await gesture(35, 105)
+    expect(image().props.src).toBe('/second.jpg')
+    await gesture(300, 100)
+    expect(image().props.src).toBe('/first.jpg')
+    await gesture(120, 210)
+    await gesture(140, 100)
+    await gesture(50, 100, 'onTouchcancel')
+    expect(image().props.src).toBe('/first.jpg')
+    const target = Object.assign(image(), { width: 300, height: 200, naturalWidth: 1200, naturalHeight: 800 })
+    fire(target, 'onLoad', {})
+    const stage = find('content')!
+    const start = (touches: ReturnType<typeof point>[]) => fire(stage, 'onTouchstart', { touches, target, stopPropagation() {} })
+    start([point(170)])
+    start([point(170), point(200)])
+    fire(stage, 'onTouchmove', { touches: [point(35), point(250)], target })
+    fire(stage, 'onTouchend', { touches: [point(35)], changedTouches: [point(250)], target })
+    fire(stage, 'onTouchend', { touches: [], changedTouches: [point(35)], target })
+    await flush()
+    expect(image().props.src).toBe('/first.jpg')
+    expect(find('v-img-wrapper')?.props.style.transform).not.toContain('scale(1)')
+    fire(target, 'onDblclick', {})
+    await flush()
+    await gesture(40, 100)
+    expect(image().props.src).toBe('/first.jpg')
+    expect(find('v-img-wrapper')?.props.style.left).toContain('-130px')
   } finally {
     view.unmount()
   }
