@@ -487,7 +487,7 @@ dependencies = [
 [[package]]
 name = "block2"
 version = "0.6.2"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#109688ebb4f6da775bc89139ad05131ec70991b0"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#a9720858bd4fe272972fa2b43ce645608b288f0a"
 dependencies = [
  "objc2 0.6.5",
 ]
@@ -2082,7 +2082,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 [[package]]
 name = "heic-rs"
 version = "0.1.4"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#109688ebb4f6da775bc89139ad05131ec70991b0"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#a9720858bd4fe272972fa2b43ce645608b288f0a"
 
 [[package]]
 name = "hermit-abi"
@@ -3056,7 +3056,7 @@ dependencies = [
 [[package]]
 name = "objc2"
 version = "0.6.5"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#109688ebb4f6da775bc89139ad05131ec70991b0"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#a9720858bd4fe272972fa2b43ce645608b288f0a"
 dependencies = [
  "objc2-encode 4.1.0 (git+https://github.com/plainhub/plain-core.git?branch=main)",
 ]
@@ -3162,7 +3162,7 @@ checksum = "ef25abbcd74fb2609453eb695bd2f860d389e457f67dc17cafc8b8cbc89d0c33"
 [[package]]
 name = "objc2-encode"
 version = "4.1.0"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#109688ebb4f6da775bc89139ad05131ec70991b0"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#a9720858bd4fe272972fa2b43ce645608b288f0a"
 
 [[package]]
 name = "objc2-exception-helper"
@@ -3189,7 +3189,7 @@ dependencies = [
 [[package]]
 name = "objc2-foundation"
 version = "0.3.2"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#109688ebb4f6da775bc89139ad05131ec70991b0"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#a9720858bd4fe272972fa2b43ce645608b288f0a"
 dependencies = [
  "bitflags 2.13.2",
  "objc2 0.6.5",
@@ -3563,7 +3563,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 [[package]]
 name = "plain-graphql"
 version = "0.1.0"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#109688ebb4f6da775bc89139ad05131ec70991b0"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#a9720858bd4fe272972fa2b43ce645608b288f0a"
 dependencies = [
  "bytes",
  "futures-util",
@@ -3575,7 +3575,7 @@ dependencies = [
 [[package]]
 name = "plain-graphql-macros"
 version = "0.1.0"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#109688ebb4f6da775bc89139ad05131ec70991b0"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#a9720858bd4fe272972fa2b43ce645608b288f0a"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3585,7 +3585,7 @@ dependencies = [
 [[package]]
 name = "plain-libs"
 version = "0.1.0"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#109688ebb4f6da775bc89139ad05131ec70991b0"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#a9720858bd4fe272972fa2b43ce645608b288f0a"
 dependencies = [
  "argon2",
  "aws-lc-rs",
@@ -3653,7 +3653,7 @@ dependencies = [
 [[package]]
 name = "plain-rs"
 version = "0.1.0"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#109688ebb4f6da775bc89139ad05131ec70991b0"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#a9720858bd4fe272972fa2b43ce645608b288f0a"
 dependencies = [
  "block2 0.6.2 (git+https://github.com/plainhub/plain-core.git?branch=main)",
  "bytes",
@@ -3681,7 +3681,7 @@ dependencies = [
 [[package]]
 name = "plain-server"
 version = "0.1.0"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#109688ebb4f6da775bc89139ad05131ec70991b0"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#a9720858bd4fe272972fa2b43ce645608b288f0a"
 dependencies = [
  "futures-util",
  "log",
@@ -4023,7 +4023,7 @@ checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 [[package]]
 name = "rav1d"
 version = "1.1.0"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#109688ebb4f6da775bc89139ad05131ec70991b0"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#a9720858bd4fe272972fa2b43ce645608b288f0a"
 dependencies = [
  "bitflags 2.13.2",
  "parking_lot",
@@ -5669,7 +5669,7 @@ dependencies = [
 [[package]]
 name = "undoc"
 version = "0.27.3"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#109688ebb4f6da775bc89139ad05131ec70991b0"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#a9720858bd4fe272972fa2b43ce645608b288f0a"
 dependencies = [
  "plain-libs",
  "serde",
@@ -6737,7 +6737,7 @@ dependencies = [
 [[package]]
 name = "zerocopy"
 version = "0.7.35"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#109688ebb4f6da775bc89139ad05131ec70991b0"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#a9720858bd4fe272972fa2b43ce645608b288f0a"
 dependencies = [
  "zerocopy-derive 0.7.35",
 ]
@@ -6754,7 +6754,7 @@ dependencies = [
 [[package]]
 name = "zerocopy-derive"
 version = "0.7.35"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#109688ebb4f6da775bc89139ad05131ec70991b0"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#a9720858bd4fe272972fa2b43ce645608b288f0a"
 dependencies = [
  "proc-macro2",
  "quote",
