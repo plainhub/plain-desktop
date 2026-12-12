@@ -1,4 +1,10 @@
 <template>
+  <Teleport v-if="isActive" to="#header-start-slot" defer>
+    <h1 class="home-title">
+      <span class="device-name">{{ app.deviceName }}</span>
+      <slot />
+    </h1>
+  </Teleport>
   <div class="grids">
     <template v-for="item in homeFeatureCards" :key="item.id">
       <FeatureCard v-if="item.sectionType === 'feature'" :to="item.to" :title="$t(item.titleKey)" :count="item.count">
@@ -11,7 +17,7 @@
       </FeatureCard>
 
       <CallPhoneCard v-else-if="item.sectionType === 'call_phone'" />
-      <FileIndexCard v-else-if="item.sectionType === 'file_index'" :storageVolumes="storageVolumes" />
+      <FileIndexCard v-else-if="item.sectionType === 'file_index'" :storage-volumes="storageVolumes" />
       <RemoteAccessCard v-else-if="item.sectionType === 'remote_access'" />
     </template>
   </div>
@@ -19,7 +25,9 @@
 
 <script setup lang="ts">
 import { formatFileSize } from '@/lib/format'
-import { computed } from 'vue'
+import { computed, onActivated, onDeactivated, ref } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useTempStore } from '@/stores/temp'
 import { buildQuery } from '@/lib/search'
 import { encodeBase64 } from '@/lib/strutil'
 import { DriveType } from '@/lib/status'
@@ -29,6 +37,11 @@ import CallPhoneCard from './CallPhoneCard.vue'
 import FeatureCard from './FeatureCard.vue'
 import FileIndexCard from './file-index/FileIndexCard.vue'
 import RemoteAccessCard from './remote-access/RemoteAccessCard.vue'
+
+const { app } = storeToRefs(useTempStore())
+const isActive = ref(false)
+onActivated(() => { isActive.value = true })
+onDeactivated(() => { isActive.value = false })
 
 const { storageVolumes, storage } = useHomeData()
 

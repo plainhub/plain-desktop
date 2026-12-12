@@ -1,15 +1,15 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { h, provide, ref } from 'vue'
+import { KeepAlive, h, provide, ref } from 'vue'
 import { createMemoryHistory, createRouter, routerKey, routeLocationKey, RouterLink } from 'vue-router'
 import HomeView from '@/views/home/HomeView.vue'
 import FeatureCard from '@/views/home/FeatureCard.vue'
 import NavigationProgress from '@/components/NavigationProgress.vue'
 import AppRail from '@/views/app-rail/AppRail.vue'
-import { clientTemplate, click, flush, nodes, renderView } from '../helpers/vue-node-renderer'
+import { clientTemplate, content, click, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 vi.mock('pinia', () => ({ storeToRefs: (store: object) => store }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({ railFeatures: ['IMAGES', 'VIDEOS'], lastRoutes: {} }) }))
-vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ capabilities: [] }) }) }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ capabilities: [], deviceName: 'Test tablet' }) }) }))
 vi.mock('@/views/app-rail/RailSettingsPopup.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/views/home/home', () => ({ useHomeData: () => ({ storageVolumes: ref([]) }) }))
 vi.mock('@/views/home/useHomeFeatureCards', () => ({
@@ -44,7 +44,7 @@ async function mount() {
     setup() {
       provide(routerKey, router)
       provide(routeLocationKey, router.currentRoute.value)
-      return () => [h(AppRail), h(HomeView), h(NavigationProgress)]
+      return () => [h(AppRail), h(KeepAlive, () => h(HomeView)), h(NavigationProgress)]
     },
   }, {}, { RouterLink, VCircularProgress: { render: () => h('progress') } })
   const link = (path: string, source = 'rail-item') => nodes(view.root).find(node =>
@@ -102,5 +102,13 @@ it('keeps the latest navigation visible when a prior route finishes and skips qu
     expect(progress()).toBe(false)
     filter.resolve(true)
     await update
+  } finally { view.unmount() }
+})
+
+it('shows the current device name in the home header without a demo badge', async () => {
+  const { view } = await mount()
+  try {
+    await flush()
+    expect(content(view.portal)).toBe('Test tablet')
   } finally { view.unmount() }
 })
