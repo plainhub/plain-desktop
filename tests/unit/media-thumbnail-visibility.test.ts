@@ -16,12 +16,15 @@ vi.mock('@/lib/media/thumb-hash', () => ({
   thumbHashPreview: vi.fn(() => ({ width: 8, height: 8 })),
 }))
 
+const scroller = { clientHeight: 640 } as Element
+let bounds: IntersectionObserverInit | undefined
 const observed = new Set<Node>()
 let notify!: (entries: { target: Node; isIntersecting: boolean }[]) => void
 
 beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', class {
-    constructor(callback: (entries: Parameters<typeof notify>[0], observer: { unobserve(node: Node): void }) => void) {
+    constructor(callback: (entries: Parameters<typeof notify>[0], observer: { unobserve(node: Node): void }) => void, options: IntersectionObserverInit) {
+      bounds = options
       notify = entries => callback(entries, this)
     }
     observe(node: Node) { observed.add(node) }
@@ -35,6 +38,7 @@ function mountThumbnail(props: { src: string; thumbHash?: string; priority?: 'hi
   const draw = vi.fn()
   const requests: string[] = []
   const view = renderView({ setup: () => () => h(component, options) }, {}, {}, element => {
+    Object.assign(element, { closest: (selector: string) => selector === '.scroll-content' ? scroller : null })
     Object.defineProperty(element, 'dataset', { get: () => ({ src: element.props['data-src'], thumbHash: element.props['data-thumb-hash'] }) })
     if (element.tag === 'img') {
       Object.assign(element, { hasAttribute: (name: string) => Object.hasOwn(element.props, name) })
@@ -53,6 +57,21 @@ function intersect(view: ReturnType<typeof renderView>, isIntersecting: boolean)
 }
 
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks() })
+
+it('loads a row one screen ahead inside the media scroller and defers distant rows', () => {
+  const near = mountThumbnail({ src: '/next.png' })
+  const far = mountThumbnail({ src: '/later.png' })
+  try {
+    const margin = bounds?.root === scroller ? parseInt(bounds.rootMargin ?? '0') : 0
+    intersect(near.view, margin >= 600)
+    intersect(far.view, margin >= 1200)
+    expect(near.requests).toEqual(['/next.png'])
+    expect(far.requests).toEqual([])
+  } finally {
+    near.view.unmount()
+    far.view.unmount()
+  }
+})
 
 it('requests a thumbnail once it enters view and releases unmounted thumbnails', () => {
   const first = mountThumbnail({ src: '/visible.png' })
@@ -138,7 +157,8 @@ it.each([false, true])('keeps and retries folder covers before showing the fallb
   clientTemplate(BucketThumb, 'src/components/BucketThumb.vue')
   const items = ref(['photo.jpg', 'clip.mp4', 'track.mp3', 'second.jpg', 'unused.jpg'].map(path => ({ path, updatedAt: '1', thumbHash: null })))
   const size = ref<'XS' | 'SM'>('XS')
-  const view = renderView({ setup: () => () => h(BucketThumb, { items: items.value, size: size.value }, custom ? { fallback: () => h('i-material-symbols:folder-outline-rounded') } : undefined) })
+  const view = renderView({ setup: () => () => h(BucketThumb, { items: items.value, size: size.value }, custom ? { fallback: () => h('i-material-symbols:folder-outline-rounded') } : undefined) },
+    {}, {}, element => Object.assign(element, { closest: () => null, ownerDocument: {} }))
   const images = () => nodes(view.root).filter(node => node.tag === 'img')
   const folder = () => nodes(view.root).find(node => node.tag.startsWith('i-material-symbols:folder'))?.tag
   const grid = () => view.root.children[0]!.props.class

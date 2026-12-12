@@ -22,30 +22,40 @@ function showThumbnail(element: ThumbnailElement) {
   if (pixels) element.getContext('2d')?.putImageData(pixels, 0, 0)
 }
 
-let observer: IntersectionObserver | undefined
+const observers = new WeakMap<Element | Document, IntersectionObserver>()
+
+function thumbnailRoot(element: ThumbnailElement) {
+  return element.closest('.scroll-content') ?? element.ownerDocument
+}
+
 const vVisibleThumbnail: ObjectDirective<ThumbnailElement, boolean | undefined> = {
   mounted(element, { value: eager }) {
     if (eager) {
       showThumbnail(element)
       return
     }
-    observer ??= new IntersectionObserver((entries, currentObserver) => {
-      for (const { isIntersecting, target } of entries) {
-        if (!isIntersecting) continue
-        currentObserver.unobserve(target)
-        showThumbnail(target as ThumbnailElement)
-      }
-    })
+    const root = thumbnailRoot(element)
+    let observer = observers.get(root)
+    if (!observer) {
+      observer = new IntersectionObserver((entries, currentObserver) => {
+        for (const { isIntersecting, target } of entries) {
+          if (!isIntersecting) continue
+          currentObserver.unobserve(target)
+          showThumbnail(target as ThumbnailElement)
+        }
+      }, 'clientHeight' in root ? { root, rootMargin: `${root.clientHeight}px 0px` } : {})
+      observers.set(root, observer)
+    }
     observer.observe(element)
   },
   updated(element, { value: eager, oldValue }) {
     if (eager && !oldValue && !element.hasAttribute('src')) {
-      observer?.unobserve(element)
+      observers.get(thumbnailRoot(element))?.unobserve(element)
       showThumbnail(element)
     }
   },
   beforeUnmount(element) {
-    observer?.unobserve(element)
+    observers.get(thumbnailRoot(element))?.unobserve(element)
   },
 }
 </script>
