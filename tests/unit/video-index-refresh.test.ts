@@ -4,13 +4,15 @@ import { renderToString } from '@vue/server-renderer'
 
 const state = vi.hoisted(() => ({
   fetch: vi.fn(), handle: undefined as any, beforeRender: undefined as any,
+  document: undefined as any, imageRoute: undefined as { query: string; all: number; trash: number } | undefined,
 }))
 vi.mock('pinia', () => ({ storeToRefs: (store: any) => toRefs(store) }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => store }))
 vi.mock('@/lib/api/query', () => ({
-  videosGQL: 'videos', imagesGQL: 'images',
-  initLazyQuery: ({ handle }: any) => {
+  videosGQL: 'videos', imagesGQL: 'images with count', imageRowsGQL: 'image rows',
+  initLazyQuery: ({ handle, document }: any) => {
     state.handle = handle
+    state.document = document
     return { loading: ref(false), fetch: state.fetch }
   },
 }))
@@ -19,6 +21,7 @@ vi.mock('@/lib/file', () => ({ getSortItems: () => [], getVideoGroupByItems: () 
 vi.mock('@/lib/feature', () => ({ hasFeature: () => true, hasMediaMove: () => false }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/hooks/media', () => ({ useMoveToFolder: () => ({}) }))
+vi.mock('@/hooks/image-facets', () => ({ useImageFacets: () => state.imageRoute }))
 vi.mock('@/hooks/media-page-actions', () => ({ useMediaPageActions: () => ({}) }))
 vi.mock('@/hooks/media-preview-route', () => ({ useMediaPreviewRoute: () => vi.fn() }))
 vi.mock('@/hooks/media-page', () => ({
@@ -26,14 +29,17 @@ vi.mock('@/hooks/media-page', () => ({
     const page = ref(1)
     onServerPrefetch(() => state.beforeRender(page, options.doFetch))
     return {
-      mainStore: store, page, limit: ref(2), q: ref(''), filter: reactive({}), total: ref(0), sorting: ref(false),
+      mainStore: store, page, limit: ref(2), q: ref(state.imageRoute?.query ?? ''), filter: reactive({}), total: ref(0), sorting: ref(false),
+      tempStore: { counter: { images: state.imageRoute?.all, imagesTrash: state.imageRoute?.trash } },
       selectedIds: ref([]), selectedIdSet: ref(new Set()), shiftEffectingIdSet: ref(new Set()), shiftEffectingIds: ref([]), tags: ref([]), bucketsMap: ref({}),
       app: ref({ access: [] }), urlTokenKey: ref(undefined),
       restoreLoading: () => false, trashLoading: () => false, getQuery: () => '',
     }
   },
 }))
-vi.mock('@/components/media/MediaToolbar.vue', () => ({ default: { render: () => h('header') } }))
+vi.mock('@/components/media/MediaToolbar.vue', () => ({ default: {
+  props: ['total'], render() { return h('header', { 'data-total': this.total }) },
+} }))
 vi.mock('@/components/media/MediaPageActions.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/components/media/MediaGridItem.vue', () => ({ default: {
   props: ['item'], setup: (props: { item: { id: string; path: string } }) =>
@@ -112,4 +118,26 @@ it('refreshes the complete loaded window in grouped ImagesView and replaces stal
   expect(html).toContain('/images/Poster.png')
   expect(html).toContain('/images/New.png')
   expect(html).not.toContain('/images/Old.png')
+})
+
+it.each([
+  ['', 'image rows', 100],
+  ['trash:true', 'image rows', 4],
+  ['text:diagram', 'images with count', 1],
+] as const)('preserves the %j image total without repeating a sidebar count', async (query, document, total) => {
+  state.imageRoute = { query, all: 100, trash: 4 }
+  try {
+    state.beforeRender = async () => {
+      expect(state.document()).toBe(document)
+      const images = [{ id: '1', path: '/images/Diagram.png', updatedAt: '' }]
+      await state.handle(document === 'image rows' ? { images } : { images, imageCount: 1 }, '')
+    }
+    const app = createSSRApp(ImagesView)
+    app.config.globalProperties.$t = (key: string) => key
+    app.directive('tooltip', {})
+    for (const name of ['BulkTagDropdown', 'v-icon-button', 'v-checkbox', 'v-pagination']) app.component(name, { render: () => null })
+    const html = await renderToString(app)
+    expect(html).toContain(`data-total="${total}"`)
+    expect(html).toContain('/images/Diagram.png')
+  } finally { state.imageRoute = undefined }
 })

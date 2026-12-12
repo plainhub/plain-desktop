@@ -104,7 +104,7 @@ v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="com
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useListError } from '@/hooks/list-error'
-import { imagesGQL, initLazyQuery } from '@/lib/api/query'
+import { imageRowsGQL, imagesGQL, initLazyQuery } from '@/lib/api/query'
 import { getFileUrl, getImageFileId } from '@/lib/api/file'
 import { formatFileSize } from '@/lib/format'
 import type { IImage, IImageItem } from '@/lib/interfaces'
@@ -115,6 +115,7 @@ import { storeToRefs } from 'pinia'
 import { useMainStore } from '@/stores/main'
 import { useGroupedScroll, type MediaGroup } from '@/hooks/grouped-scroll'
 import { useMediaPage } from '@/hooks/media-page'
+import { useImageFacets } from '@/hooks/image-facets'
 import { mediaListPage } from '@/lib/media/list-page'
 import { useMediaPageActions } from '@/hooks/media-page-actions'
 import ImageListItem from '@/views/images/ImageListItem.vue'
@@ -170,8 +171,17 @@ watch(() => mainStore.imagesGroupBy, () => { page.value = 1; noMore.value = fals
 watch(() => mainStore.imagesScrollPaging, () => { page.value = 1; items.value = []; fetch() })
 
 const effectiveQ = computed(() => q.value)
+const sharesSidebar = useImageFacets() !== undefined
+const sidebarCount = computed(() => {
+  if (!sharesSidebar) return
+  if (!effectiveQ.value) return tempStore.counter.images
+  if (effectiveQ.value === 'trash:true') return tempStore.counter.imagesTrash
+})
 
 const { listError, setListError } = useListError(items, total)
+watch(sidebarCount, (count) => {
+  if (count !== undefined && count >= 0 && !listError.value) total.value = count
+}, { immediate: true })
 
 const queryVariables = (refresh = false) => ({
   ...mediaListPage(page.value, limit.value, refresh && scrollMode.value),
@@ -180,7 +190,7 @@ const queryVariables = (refresh = false) => ({
 })
 
 const { loading, fetch } = initLazyQuery({
-  handle: async (data: { images: IImage[]; imageCount: number }, error: string, context) => {
+  handle: async (data: { images: IImage[]; imageCount?: number }, error: string, context) => {
     mp.sorting.value = false
     setListError(error)
     if (!error && data) {
@@ -189,11 +199,12 @@ const { loading, fetch } = initLazyQuery({
         const existingIds = new Set(items.value.map((i) => i.id))
         items.value = items.value.concat(list.filter((i) => !existingIds.has(i.id)))
       } else { items.value = list }
-      total.value = data.imageCount
+      const count = data.imageCount ?? sidebarCount.value
+      if (count !== undefined && count >= 0) total.value = count
       if (scrollMode.value) { noMore.value = list.length < Number(context?.variables?.limit ?? limit.value); prefetchNext() }
     }
   },
-  document: imagesGQL,
+  document: () => sidebarCount.value === undefined ? imagesGQL : imageRowsGQL,
   variables: queryVariables,
 })
 

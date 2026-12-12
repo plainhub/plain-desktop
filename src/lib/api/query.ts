@@ -402,6 +402,15 @@ export const imagesGQL = `
   ${imageFragment}
 `
 
+export const imageRowsGQL = `
+  query images($offset: Int!, $limit: Int!, $query: String!, $sortBy: ImageSortBy!) {
+    images(query: $query, offset: $offset, limit: $limit, sortBy: $sortBy) {
+      ...ImageFragment
+    }
+  }
+  ${imageFragment}
+`
+
 export const imageSearchStatusGQL = `
   query {
     imageSearchStatus {

@@ -12,6 +12,7 @@ import { noDataKey } from '@/lib/list'
 import { useSearch } from '@/hooks/search'
 import { useSelectable, useDelete, selectAllQuery } from '@/hooks/list'
 import { useBuckets, useBucketsTags, useDeleteMedia, useDeleteMediaItem } from '@/hooks/media'
+import { useImageFacets } from '@/hooks/image-facets'
 import { useDownload, useDownloadItems } from '@/hooks/files'
 import { useMediaPageUpload } from '@/hooks/media-page-upload'
 import { useMediaRestore, useMediaTrash } from '@/hooks/media-trash'
@@ -60,7 +61,9 @@ export function useMediaPage(options: MediaPageOptions) {
   const limit = computed(() => mainStore.pageSize)
   const isActive = ref(false)
 
-  const { tags, buckets, fetch: fetchBucketsTags } = useBucketsTags(dataType)
+  const facets = (dataType === DataType.IMAGE ? useImageFacets() : undefined) ?? useBucketsTags(dataType)
+  const { tags, buckets } = facets
+  const fetchBucketsTags = 'fetch' in facets ? facets.fetch : undefined
   const bucketsMap = computed(() => {
     const map: Record<string, IBucket> = {}
     buckets.value.forEach((it) => { map[it.id] = it })
@@ -208,10 +211,10 @@ export function useMediaPage(options: MediaPageOptions) {
   }
   let stopLibraryUpdates: (() => void) | undefined
   const libraryUpdated = () => {
-    fetchBucketsTags(undefined, { force: true, latest: true })
+    fetchBucketsTags?.(undefined, { force: true, latest: true })
     refreshItems()
   }
-  const refetchTagsHandler = (type: string) => { if (type === dataType) fetchBucketsTags() }
+  const refetchTagsHandler = (type: string) => { if (type === dataType) fetchBucketsTags?.() }
   const uploadRefresh = createRefreshScheduler(() => {
     emitter.emit('media_items_actioned', { type: dataType, action: 'upload', query: '' })
   })
@@ -241,7 +244,7 @@ export function useMediaPage(options: MediaPageOptions) {
   let stopPermissionsUpdated: (() => void) | undefined
 
   onActivated(() => {
-    fetchBucketsTags()
+    fetchBucketsTags?.()
     isActive.value = true
     applyRouteQuery()
     stopLibraryUpdates?.()
@@ -250,7 +253,7 @@ export function useMediaPage(options: MediaPageOptions) {
     emitter.on('items_tags_updated', itemsTagsUpdatedHandler)
     emitter.on('media_items_actioned', mediaItemsActionedHandler)
     emitter.on('upload_task_done', uploadTaskDoneHandler)
-    emitter.on('refetch_tags', refetchTagsHandler)
+    if (fetchBucketsTags) emitter.on('refetch_tags', refetchTagsHandler)
     stopPermissionsUpdated = graphqlSubscriptions.subscribe('accessUpdated', libraryUpdated)
     window.addEventListener('keydown', pageKeyDown)
     window.addEventListener('keyup', pageKeyUp)
@@ -265,7 +268,7 @@ export function useMediaPage(options: MediaPageOptions) {
     emitter.off('items_tags_updated', itemsTagsUpdatedHandler)
     emitter.off('media_items_actioned', mediaItemsActionedHandler)
     emitter.off('upload_task_done', uploadTaskDoneHandler)
-    emitter.off('refetch_tags', refetchTagsHandler)
+    if (fetchBucketsTags) emitter.off('refetch_tags', refetchTagsHandler)
     stopPermissionsUpdated?.()
     window.removeEventListener('keydown', pageKeyDown)
     window.removeEventListener('keyup', pageKeyUp)

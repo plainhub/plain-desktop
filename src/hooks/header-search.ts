@@ -10,6 +10,7 @@ import { isEditableTarget } from '@/lib/dom'
 import type { IBucket, IFeed, IFilter, IFileFilter, ITag } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
 import { useBucketsTags } from '@/hooks/media'
+import { useImageFacets } from '@/hooks/image-facets'
 import { useTags } from '@/hooks/tags'
 import { feedsGQL, initLazyQuery } from '@/lib/api/query'
 import { useSearchHistory } from '@/components/header-search/history'
@@ -75,7 +76,9 @@ export function useHeaderSearch(props: {
   // Data fetching
   const { tags: audioTags, buckets: audioBuckets, fetch: fetchAudioBucketsTags } = useBucketsTags(DataType.AUDIO)
   const { tags: videoTags, buckets: videoBuckets, fetch: fetchVideoBucketsTags } = useBucketsTags(DataType.VIDEO)
-  const { tags: imageTags, buckets: imageBuckets, fetch: fetchImageBucketsTags } = useBucketsTags(DataType.IMAGE)
+  const imageFacets = useImageFacets()
+  const imageMetadata = imageFacets ?? useBucketsTags(DataType.IMAGE)
+  const { tags: imageTags, buckets: imageBuckets } = imageMetadata
   const mediaTags = computed<ITag[]>(() => {
     if (routeGroup.value === 'audios') return audioTags.value
     if (routeGroup.value === 'videos') return videoTags.value
@@ -196,7 +199,7 @@ export function useHeaderSearch(props: {
   watch(routeGroup, (g) => {
     if (g === 'audios') fetchAudioBucketsTags()
     else if (g === 'videos') fetchVideoBucketsTags()
-    else if (g === 'images') fetchImageBucketsTags()
+    else if (g === 'images' && 'fetch' in imageMetadata) imageMetadata.fetch()
     else if (g === 'feeds') fetchFeeds()
     else if (g === 'messages') fetchMessageTags()
   }, { immediate: true })

@@ -1881,6 +1881,17 @@ export interface GqlOperations {
     }
     variables: undefined
   }
+  imageRowsGQL: {
+    result: {
+      images: Array<Fragment_ImageFragment>
+    }
+    variables: {
+      offset: number
+      limit: number
+      query: string
+      sortBy: 'UPDATED_AT_ASC' | 'UPDATED_AT_DESC' | 'SIZE_ASC' | 'SIZE_DESC' | 'NAME_ASC' | 'NAME_DESC' | 'TAKEN_AT_DESC'
+    }
+  }
   imageSearchStatusGQL: {
     result: {
       imageSearchStatus: {

@@ -52,6 +52,7 @@ import toast from '@/components/toaster'
 import { useI18n } from 'vue-i18n'
 import emitter from '@/plugins/eventbus'
 import { useBuckets } from '@/hooks/media'
+import { useImageFacets } from '@/hooks/image-facets'
 import { DataType } from '@/lib/data'
 import { sortByName } from '@/lib/array'
 import BucketThumb from '@/components/BucketThumb.vue'
@@ -69,7 +70,8 @@ const props = defineProps({
 const { t } = useI18n()
 
 const mainStore = useMainStore()
-const mediaBuckets = ref<IBucket[]>([])
+const imageFacets = props.type === DataType.IMAGE ? useImageFacets() : undefined
+const mediaBuckets = imageFacets?.buckets ?? ref<IBucket[]>([])
 const rawBucketId = ref<string | null>(null)
 const menuVisible = ref(false)
 const selectedItem = ref<IBucket>()
@@ -87,7 +89,7 @@ const sortedBuckets = computed(() =>
 )
 const { view } = useBuckets(props.type)
 
-const { refetch } = initQuery({
+const refetch = imageFacets ? imageFacets.refresh : initQuery({
   handle: (data: { mediaBuckets: IBucket[] }, error: string) => {
     if (error === AccessErrorCode.NoPermission) {
       mediaBuckets.value = []
@@ -103,7 +105,7 @@ const { refetch } = initQuery({
   variables: {
     type: props.type,
   },
-})
+}).refetch
 
 function bucketDirectory(bucket: IBucket) {
   return getDirFromPath(normalizeDirectoryPath(bucket.coverItems[0].path))
@@ -141,11 +143,11 @@ const mediaItemsActionedHandler = (event: IMediaItemsActionedEvent) => {
 }
 
 onMounted(() => {
-  emitter.on('media_items_actioned', mediaItemsActionedHandler)
+  if (!imageFacets) emitter.on('media_items_actioned', mediaItemsActionedHandler)
 })
 
 onUnmounted(() => {
-  emitter.off('media_items_actioned', mediaItemsActionedHandler)
+  if (!imageFacets) emitter.off('media_items_actioned', mediaItemsActionedHandler)
 })
 </script>
 
