@@ -1,13 +1,13 @@
 import { KeepAlive, h, ref } from 'vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { SubscriptionCallbacks } from '@/lib/api/subscription-connection'
-import { clientTemplate, flush, nodes, renderView } from '../helpers/vue-node-renderer'
+import { clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 const io = vi.hoisted(() => ({ fetch: vi.fn(), open: vi.fn() }))
 vi.mock('@/lib/api/subscription-connection', () => ({ openSubscriptionConnection: io.open }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: io.fetch }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => false }))
-vi.mock('@/lib/api/query', () => ({ initQuery: io.fetch, disksGQL: 'query { disks { id model } }', favoriteFoldersGQL: '' }))
+vi.mock('@/lib/api/query', () => ({ initQuery: io.fetch, disksGQL: 'query { disks { id model } }', favoriteFoldersGQL: '', trashedFileCountGQL: 'count' }))
 vi.mock('@/plugins/router', () => ({ default: { currentRoute: ref({ path: '/files', fullPath: '/files', query: {} }) }, replacePath: vi.fn() }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({}) }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ capabilities: ['DISK_MANAGER'] }) }) }))
@@ -29,13 +29,15 @@ vi.mock('@/components/storage/VolumeCard.vue', () => ({ default: { setup(_: unkn
 import { useVolumes } from '@/hooks/files'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { subscriptionOperations } from '@/lib/api/subscription-operations'
+import SidebarListItem from '@/components/SidebarListItem.vue'
 import FilesSidebar from '@/views/files/FilesSidebar.vue'
 
+clientTemplate(SidebarListItem, 'src/components/SidebarListItem.vue')
 clientTemplate(FilesSidebar, 'src/views/files/FilesSidebar.vue')
 
 afterEach(() => { graphqlSubscriptions.stop(); vi.useRealTimers(); vi.clearAllMocks() })
 
-it('renders Core snapshots in Files and shares one operation while the page is active', async () => {
+function mountFiles() {
   vi.useFakeTimers()
   io.fetch.mockReturnValue({ refetch: vi.fn() })
   const connections: { callbacks: SubscriptionCallbacks; send: ReturnType<typeof vi.fn> }[] = []
@@ -52,14 +54,20 @@ it('renders Core snapshots in Files and shares one operation while the page is a
   const Files = { setup: () => () => h('main', [h(FilesSidebar), showDetails.value ? h(Detail) : null]) }
   const view = renderView({ setup: () => () => h(KeepAlive, null, { default: () => active.value ? h(Files) : h('div') }) }, {}, {
     LeftSidebar: { setup(_: unknown, { slots }: any) { return () => h('aside', slots.body?.()) } },
-    SidebarListItem: { render: () => null },
+    SidebarListItem,
     VIconButton: { setup(_: unknown, { attrs }: any) { return () => h('button', attrs) } },
     VDropdownMenu: { render: () => null },
   })
+  const subscriptions = (connection: typeof connections[number], field: string) => connection.send.mock.calls.map(([message]) => message).filter(message => message.type === 'subscribe' && message.payload.query.includes(field))
+  return { connections, active, showDetails, view, subscriptions }
+}
+
+it('renders Core snapshots in Files and shares one operation while the page is active', async () => {
+  const { connections, active, showDetails, view, subscriptions: operations } = mountFiles()
+  const subscriptions = (connection: typeof connections[number]) => operations(connection, 'volumeChanged')
   const first = connections[0]
   const volume = { id: 'bookmark:folder', mountPoint: '/grants/documents', name: 'Archive', driveType: 'INTERNAL_STORAGE', totalBytes: 0 }
   const title = () => nodes(view.root).find(node => node.props.id === 'volume-/grants/documents')?.props['aria-label']
-  const subscriptions = (connection: typeof first) => connection.send.mock.calls.map(([message]) => message).filter(message => message.type === 'subscribe')
   const push = (connection: typeof first, id: string, storageVolumes: unknown[]) => connection.callbacks.message({ id, type: 'next', payload: { data: { volumeChanged: storageVolumes } } })
   try {
     first.callbacks.opened()
@@ -122,5 +130,66 @@ it('renders Core snapshots in Files and shares one operation while the page is a
     push(switched, subscriptions(switched)[0].id, [{ ...volume, name: 'Other device' }])
     await flush()
     expect(title()).toBe('actions: Other device')
+  } finally { view.unmount() }
+})
+
+it('shows the trash total only on Trash and refreshes from active file task snapshots', async () => {
+  const { connections, active, view, subscriptions } = mountFiles()
+  const first = connections[0]
+  const counts = () => nodes(view.root).filter(node => node.props.class === 'count').map(content)
+  const tasks = (connection = first) => subscriptions(connection, 'fileTasksChanged').at(-1)?.id
+  const push = (rows: unknown[], connection = first, id = tasks(connection)) =>
+    connection.callbacks.message({ id: id ?? 'missing', type: 'next', payload: { data: { fileTasksChanged: rows } } })
+  const trashed = { id: 'a', type: 'TRASH', status: 'DONE' }
+  try {
+    first.callbacks.opened()
+    expect(counts()).toEqual([])
+    io.fetch.mockResolvedValueOnce({ data: { trashedFileCount: 1234 } })
+    push([])
+    await flush()
+    expect(counts()).toEqual([(1234).toLocaleString()])
+    expect(nodes(view.root).filter(node => node.tag === 'li').map(content)).toEqual(['recents', 'trash' + (1234).toLocaleString()])
+    expect(io.fetch).toHaveBeenCalledWith('count', undefined, { fresh: true })
+    push([{ ...trashed, status: 'RUNNING' }, { ...trashed, type: 'COPY' }])
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(io.fetch).toHaveBeenCalledTimes(1)
+    io.fetch.mockResolvedValueOnce({ data: { trashedFileCount: 0 } })
+    push([trashed])
+    push([trashed])
+    await flush()
+    expect(counts()).toEqual(['0'])
+    expect(io.fetch).toHaveBeenCalledTimes(2)
+    io.fetch.mockResolvedValueOnce({ errors: [{ message: 'Unavailable' }] })
+    push([{ id: 'b', type: 'RESTORE', status: 'ERROR', completedPaths: ['fixture'] }])
+    await flush()
+    expect(counts()).toEqual([])
+    let resolve!: (value: unknown) => void
+    io.fetch.mockReturnValueOnce(new Promise(done => { resolve = done }))
+    push([{ id: 'c', type: 'DELETE', status: 'DONE' }])
+    const old = tasks()
+    active.value = false
+    await flush()
+    push([], first, old)
+    expect(io.fetch).toHaveBeenCalledTimes(4)
+    active.value = true
+    await flush()
+    io.fetch.mockResolvedValueOnce({ data: { trashedFileCount: 3 } })
+    push([])
+    await flush()
+    resolve({ data: { trashedFileCount: 99 } })
+    await flush()
+    expect(counts()).toEqual(['3'])
+    first.callbacks.dropped(new Error('disconnected'))
+    await flush()
+    expect(counts()).toEqual([])
+    await vi.advanceTimersByTimeAsync(1000)
+    const next = connections[1]
+    next.callbacks.opened()
+    next.callbacks.message({ id: tasks(next), type: 'next', payload: { extensions: { subscriptionReady: true } } })
+    io.fetch.mockResolvedValueOnce({ data: { trashedFileCount: 5 } })
+    push([], next)
+    await flush()
+    expect(counts()).toEqual(['5'])
+    expect(io.fetch).toHaveBeenCalledTimes(6)
   } finally { view.unmount() }
 })

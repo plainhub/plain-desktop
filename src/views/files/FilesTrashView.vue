@@ -39,7 +39,7 @@ import { gqlFetch } from '@/lib/api/gql-client'
 import { trashedFilesGQL } from '@/lib/api/query'
 import { restoreFilesGQL, deleteFilesGQL } from '@/lib/api/mutation'
 import { waitForFileTask } from '@/lib/api/file-tasks'
-import { graphqlSubscriptions } from '@/lib/api/subscription-client'
+import { subscribeFileTrash } from '@/hooks/file-trash'
 import { useListConfirmation } from '@/hooks/list'
 import { useListError } from '@/hooks/list-error'
 import { showActionError } from '@/hooks/show-action-error'
@@ -69,7 +69,7 @@ const { pending, open, close } = useListConfirmation<{ paths: string[]; anchor: 
 )
 const loading = ref(true)
 let version = 0
-let release: (() => void)[] = []
+let release: () => void
 
 function canSubmit(paths: string[]) {
   return paths.length > 0 && paths.every((path) => !busyPaths.has(path))
@@ -134,25 +134,12 @@ async function apply(paths: string[], action: Action, bulk = false) {
 }
 
 onActivated(() => {
-  let previous: Set<string> | undefined
-  release = [
-    graphqlSubscriptions.subscribe('fileTasksChanged', tasks => {
-      const finished = new Set(tasks.filter(task =>
-        (task.type === 'TRASH' || task.type === 'RESTORE' || task.type === 'DELETE') &&
-        (task.status === 'DONE' || (task.status === 'ERROR' && task.completedPaths.length > 0)),
-      ).map(task => task.id))
-      const last = previous
-      const changed = !last || [...finished].some(id => !last.has(id))
-      previous = finished
-      if (changed) void refresh()
-    }, undefined, () => { previous = undefined }),
-    graphqlSubscriptions.subscribe('accessUpdated', refresh),
-  ]
+  release = subscribeFileTrash(refresh)
   if (!app.value.access.includes('FILES')) void refresh()
 })
 onDeactivated(() => {
   version++
-  release.forEach(stop => stop())
+  release()
   items.value = []
   clearSelection()
   close()

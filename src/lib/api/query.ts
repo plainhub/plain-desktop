@@ -1031,6 +1031,12 @@ export const exportNotesGQL = `
   }
 `
 
+export const trashedFileCountGQL = `
+  query trashedFileCount {
+    trashedFileCount(query: "")
+  }
+`
+
 export const trashedFilesGQL = `
   query trashedFiles($offset: Int!, $limit: Int!) {
     trashedFiles(query: "", offset: $offset, limit: $limit) {

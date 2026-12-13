@@ -3282,6 +3282,12 @@ export interface GqlOperations {
       rows: number
     }
   }
+  trashedFileCountGQL: {
+    result: {
+      trashedFileCount: number
+    }
+    variables: undefined
+  }
   trashedFilesGQL: {
     result: {
       trashedFiles: Array<{

@@ -13,6 +13,9 @@
             <i-lucide:history v-if="item.type === 'RECENTS'" />
             <i-material-symbols:delete-outline-rounded v-else />
           </template>
+          <template v-if="item.type === 'TRASH' && trashCount != null" #end>
+            <span class="count">{{ trashCount.toLocaleString() }}</span>
+          </template>
         </SidebarListItem>
       </ul>
 
@@ -86,8 +89,10 @@ import { hasFeature } from '@/lib/feature'
 import VolumeCard from '@/components/storage/VolumeCard.vue'
 import DiskManagerModal from '@/components/storage/DiskManagerModal.vue'
 import { openModal } from '@/components/modal'
+import { useFileTrashCount } from '@/hooks/file-trash'
 import { useFilesSidebar } from '@/hooks/files-sidebar'
 
+const trashCount = useFileTrashCount()
 const { app } = storeToRefs(useTempStore())
 // Disk formatting is served only by backends that declare the DISK_MANAGER
 // capability — the entry keys on app.capabilities, never on the device type.
