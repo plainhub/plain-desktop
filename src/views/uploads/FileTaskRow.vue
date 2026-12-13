@@ -26,11 +26,11 @@ import { useI18n } from 'vue-i18n'
 import VListItem from '@/components/base/VListItem.vue'
 import VIconButton from '@/components/base/VIconButton.vue'
 import type { Volume } from '@/lib/interfaces'
-import type { GqlResultType } from '@/lib/api/graphql/operations'
+import type { FileTask } from '@/lib/api/file-tasks'
 import { FILE_TASK_ACTIONS, fileTaskSummary, isFinishedFileTask } from './file-task-presentation'
 
 const props = defineProps<{
-  task: GqlResultType<'fileTasksGQL'>['fileTasks'][number]
+  task: FileTask
   volumes: readonly Pick<Volume, 'mountPoint'>[]
   removeTask: (id: string) => Promise<void>
 }>()
@@ -52,9 +52,10 @@ const statusKeys = { QUEUED: 'pending', RUNNING: 'running', DONE: '', ERROR: 'FA
 
 const action = computed(() => t(FILE_TASK_ACTIONS[props.task.type]))
 const rawLabel = computed(() => t('session_management.view_raw'))
-const summary = computed(() => fileTaskSummary(props.task.completedPaths, props.volumes))
+const paths = computed(() => isFinishedFileTask(props.task.status) ? props.task.completedPaths : props.task.sourcePaths)
+const summary = computed(() => fileTaskSummary(paths.value, props.volumes))
 const detail = computed(() => {
-  const count = props.task.completedPaths.length
+  const count = paths.value.length
   const extra = count > 1 ? t('x_items', count) : summary.value.location
   return extra ? `${action.value} · ${extra}` : action.value
 })

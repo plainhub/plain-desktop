@@ -53,6 +53,15 @@ it('identifies roots by the volume mount point, not by the directory name', () =
   expect(fileTaskLocation('/storage/emulated/0/example.mp4', [])).toBe('')
 })
 
+it.each(['QUEUED', 'RUNNING'])('identifies a %s restore before any path completes', status => {
+  const sourcePaths = ['/data/.plain-trash/data/2026/12/d_019b1f40-5600-7000-8000-000000000001_project']
+  const view = mountRow({ id: 'task', type: 'RESTORE', status, error: '', sourcePaths, completedPaths: [] })
+  try {
+    expect(nodes(view.root).find(node => node.props.class === 'title')?.props.title).toBe('project')
+    expect(content(view.root)).toContain('restore')
+  } finally { view.unmount() }
+})
+
 it('shows the restored file name and uses × instead of a completed badge', async () => {
   const removeTask = vi.fn().mockResolvedValue(undefined)
   const view = mountRow({
@@ -130,9 +139,10 @@ it('omits the Android storage root and opens task JSON from the subtitle', async
 })
 
 it.each([['RUNNING', 'running', false], ['ERROR', 'FAILED', true]])('keeps the %s status and only allows removal once finished', (status, label, canRemove) => {
-  const view = mountRow({ id: 'task', type: 'MOVE', status, error: status === 'ERROR' ? 'fixture failure' : '', completedPaths: [] })
+  const view = mountRow({ id: 'task', type: 'MOVE', status, error: status === 'ERROR' ? 'fixture failure' : '', sourcePaths: ['/data/Docs/note.txt'], completedPaths: [] })
   try {
     expect(content(view.root)).toContain(label)
+    if (status === 'RUNNING') expect(content(view.root)).toContain('move_to_folder · Docs')
     expect(content(view.root)).not.toContain('session_management.view_raw')
     expect(nodes(view.root).some(node => node.tag === 'button' && node.props['aria-label'] === 'remove')).toBe(canRemove)
   } finally {

@@ -1768,26 +1768,11 @@ export interface GqlOperations {
         type: 'COPY' | 'MOVE' | 'TRASH' | 'DELETE' | 'RESTORE' | 'CREATE_ZIP' | 'EXTRACT_ZIP'
         status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
         error: string
+        sourcePaths: Array<string>
         completedPaths: Array<string>
       }>
     }
     variables: undefined
-  }
-  fileTasksGQL: {
-    result: {
-      fileTasks: Array<{
-        id: string
-        type: 'COPY' | 'MOVE' | 'TRASH' | 'DELETE' | 'RESTORE' | 'CREATE_ZIP' | 'EXTRACT_ZIP'
-        status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
-        error: string
-        completedPaths: Array<string>
-      }>
-    }
-    variables: {
-      query: string
-      offset: number
-      limit: number
-    }
   }
   formatDiskGQL: {
     result: {
