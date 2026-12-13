@@ -34,7 +34,6 @@ export default {
   received: 'Ontvangen',
   attachments: 'Bijlagen',
   body: 'Lichaam',
-  sms_notification_warning: 'Om nieuwe sms-berichten in realtime te ontvangen, gaat u naar de PlainApp op uw telefoon → "Web-instellingen" → schakel de machtiging "Meldingen beheren" in.',
   archive_conversation: 'Gesprek archiveren',
   trash_message: 'Bericht verwijderen',
   review_mode: 'Controlemodus',

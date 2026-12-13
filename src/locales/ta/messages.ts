@@ -34,7 +34,6 @@ export default {
   received: 'பெற்றது',
   attachments: 'இணைப்புகள்',
   body: 'உடல்',
-  sms_notification_warning: 'நிகழ்நேரத்தில் புதிய SMS பெற, உங்கள் ྃபோனில் உள்ள PlainApp க்குச் செல்லவும் → "இணைய அமைப்புகள்" → "அறிவிப்புகளை நிர்வகி" அனுமதியை இயக்கவும்.',
   archive_conversation: 'உரையாடலை காப்பகப்படுத்து',
   trash_message: 'செய்தியை நீக்கு',
   review_mode: 'மதிப்பாய்வு பயன்முறை',

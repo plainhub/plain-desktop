@@ -8,16 +8,6 @@
       <span v-if="address" class="chat-header-address">{{ address }}</span>
     </div>
     <div class="chat-header-actions">
-      <v-dropdown v-if="showNotificationWarning" v-model="warnOpen">
-        <template #trigger>
-          <v-icon-button class="notification-warning-icon">
-            <i-material-symbols:warning-outline />
-          </v-icon-button>
-        </template>
-        <div class="notification-warning-tip">
-          {{ $t('sms_notification_warning') }}
-        </div>
-      </v-dropdown>
       <v-icon-button v-tooltip="$t('export_sms')" @click.stop="$emit('export')">
         <i-material-symbols:download-rounded />
       </v-icon-button>
@@ -35,11 +25,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
 defineProps<{
   name: string
   address: string
-  showNotificationWarning: boolean
 }>()
 
 defineEmits<{
@@ -49,8 +37,6 @@ defineEmits<{
   call: []
   review: []
 }>()
-
-const warnOpen = ref(false)
 </script>
 
 <style scoped lang="scss">
@@ -87,18 +73,5 @@ const warnOpen = ref(false)
 .chat-header-actions {
   display: flex;
   gap: 4px;
-}
-
-.notification-warning-icon {
-  color: var(--md-sys-color-error);
-}
-
-.notification-warning-tip {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  max-width: 280px;
-  padding: 12px;
-  font-size: 0.85rem;
-  line-height: 1.4;
 }
 </style>

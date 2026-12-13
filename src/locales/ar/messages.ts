@@ -34,7 +34,6 @@ export default {
     UNKNOWN: 'غير معروف',
   },
   sms_address: 'العنوان',
-  sms_notification_warning: 'لتلقي الرسائل النصية فور وصولها، افتح PlainApp على الهاتف وفعّل إذن «إدارة الإشعارات» من «إعدادات الويب».',
   archive_conversation: 'أرشفة المحادثة',
   trash_message: 'نقل الرسالة إلى سلة المهملات',
   review_mode: 'وضع المراجعة',

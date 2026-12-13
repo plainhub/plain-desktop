@@ -3,7 +3,6 @@
     <MessageChatHeader
       :name="thread.contactName.value"
       :address="thread.contactAddress.value"
-      :show-notification-warning="!app.access.includes('NOTIFICATIONS')"
       @back="backToList"
       @export="openExport"
       @call="send.callContact"

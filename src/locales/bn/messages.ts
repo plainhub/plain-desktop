@@ -34,7 +34,6 @@ export default {
   received: 'গৃহীত',
   attachments: 'সংযুক্তি',
   body: 'শরীর',
-  sms_notification_warning: 'রিয়েল টাইমে নতুন এসএমএস পেতে, আপনার ফোনের PlainApp এ যান → "ওয়েব সেটিংস" → "বিজ্ঞপ্তিগুলি পরিচালনা করুন" অনুমতি সক্রিয় করুন।',
   archive_conversation: 'কথোপকথন সংরক্ষণ করুন',
   trash_message: 'মেসেজ মুছুন',
   review_mode: 'রিভিউ মোড',

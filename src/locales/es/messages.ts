@@ -34,7 +34,6 @@ export default {
   received: 'Recibió',
   attachments: 'Adjuntos',
   body: 'Cuerpo',
-  sms_notification_warning: 'Para recibir nuevos SMS en tiempo real, vaya a PlainApp en su teléfono → "Configuración Web" → habilite el permiso "Administrar notificaciones".',
   archive_conversation: 'Archivar conversación',
   trash_message: 'Eliminar mensaje',
   review_mode: 'Modo de revisión',
