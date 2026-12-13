@@ -550,3 +550,20 @@ it.each([
   await expect(encryptedGqlPost('https://fixture.test/proxy/device/graphql', 'session-a', '{ app { clientId } }'))
     .rejects.toMatchObject({ code, status: 403 })
 })
+
+it('routes directory picker reads to the requested peer without changing the active client', async () => {
+  const peerId = '706c6169-02de-8bc5-8fe4-50bb3e139c1b'
+  vi.mocked(nativeGraphql).mockResolvedValue({ data: { files: [] } })
+  await bindGraphqlClient(false, peerId)('query { files { path } }')
+  expect(vi.mocked(nativeGraphql).mock.calls[0][2]).toEqual({ kind: 'PEER', peerId })
+  await gqlFetch('query { app { clientId } }')
+  expect(vi.mocked(nativeGraphql).mock.calls[1][2]).toEqual({ kind: 'LOCAL' })
+  vi.stubGlobal('__IS_TAURI__', false)
+  target.native = false
+  vi.mocked(httpRequest).mockResolvedValue(response({ files: [] }))
+  await bindGraphqlClient(false, peerId)('query { files { path } }')
+  await bindGraphqlClient(false, '')('query { files { path } }')
+  expect(vi.mocked(httpRequest).mock.calls.map(call => call[0])).toEqual([
+    target.url + '/proxy/' + peerId + '/graphql', target.url + '/graphql',
+  ])
+})

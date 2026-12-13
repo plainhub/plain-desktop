@@ -50,13 +50,13 @@ export interface GqlFetchOptions {
   origin?: boolean
 }
 
-function graphqlContext(origin = false) {
+function graphqlContext(origin = false, device?: string) {
   const native = __IS_TAURI__
-  const local = isLocalMode()
-  const peer = origin ? '' : getWebManagedPeerId()
+  const local = device === undefined ? isLocalMode() : !device
+  const peer = native || origin ? '' : device ?? getWebManagedPeerId()
   const base = native ? '' : getApiBaseUrl()
   const clientId = getActiveClientId()
-  const target: NativeTarget | undefined = native ? local ? { kind: 'LOCAL' } : { kind: 'PEER', peerId: getRemoteClientId() } : undefined
+  const target: NativeTarget | undefined = native ? local ? { kind: 'LOCAL' } : { kind: 'PEER', peerId: device ?? getRemoteClientId() } : undefined
   return {
     native,
     clientId,
@@ -255,8 +255,8 @@ async function doGqlFetch<T = any>(context: ReturnType<typeof graphqlContext>, q
   }
 }
 
-export function bindGraphqlClient(origin = false) {
-  const context = graphqlContext(origin)
+export function bindGraphqlClient(origin = false, device?: string) {
+  const context = graphqlContext(origin, device)
   const target = context.target
   const beforeDispatch = target?.kind === 'PEER' ? () => {
     if (context.authRevision !== getLoginPeerRevision(target.peerId)) throw GqlError.fromCode(HttpErrorCode.RequestContextChanged, undefined, true)

@@ -7,6 +7,7 @@
     <template #content>
       <div class="directory-picker">
         <p class="subtle">{{ description || $t('folder_picker_hint') }}</p>
+        <slot name="device" />
         <DirectoryBrowser
           :volumes="volumes"
           :volume="volume"
@@ -27,9 +28,10 @@
     </template>
 
     <template #actions>
+      <v-text-button v-if="transfer" :disabled="!canSelect" @click="createFolder">{{ $t('create_folder') }}</v-text-button>
       <v-text-button value="cancel" @click="cancel">{{ $t('cancel') }}</v-text-button>
       <v-filled-button :disabled="!canSelect" value="ok" @click="chooseCurrent">
-        {{ $t('select_this_folder') }}
+        {{ $t(transfer ? transfer.action === 'copy' ? 'copy_here' : 'move_here' : 'select_this_folder') }}
       </v-filled-button>
     </template>
   </v-modal>
@@ -37,8 +39,14 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { directoryPathKey } from '@/lib/file-path'
-import { Modal } from '@/components/modal'
+import { bindGraphqlClient } from '@/lib/api/gql-client'
+import { useI18n } from 'vue-i18n'
+import { createDirGQL, initMutation } from '@/lib/api/mutation'
+import { showActionError } from '@/hooks/show-action-error'
+import EditValueModal from '@/components/EditValueModal.vue'
+import { fileNameError } from '@/lib/file'
+import { directoryWithinRoot, joinPath, directoryPathKey } from '@/lib/file-path'
+import { Modal, pushModal } from '@/components/modal'
 import DirectoryBrowser from '@/components/DirectoryBrowser.vue'
 import { useDirectoryPicker, type DirectoryPickerVolume } from '@/hooks/directory-picker'
 import { useRecentSelectedDirs } from '@/hooks/recent-selected-dirs'
@@ -49,6 +57,7 @@ const props = withDefaults(defineProps<{
   initialPath?: string
   volume?: DirectoryPickerVolume
   allowRoot?: boolean
+  transfer?: { action: 'copy' | 'move'; directories: string[]; device?: string }
 }>(), {
   title: '',
   description: '',
@@ -61,16 +70,31 @@ const emit = defineEmits<{
   (e: typeof Modal.EVENT_PROMPT, path: string | undefined): void
 }>()
 
-const { volumes, loadingVolumes, rootPath, currentDir, listing, listingError, dirItems, selectRoot, selectDirectory, enterDir, dirName, reload } = useDirectoryPicker(props.initialPath, props.volume)
+const device = props.transfer?.device
+const request = device === undefined ? undefined : bindGraphqlClient(false, device)
+const { volumes, loadingVolumes, rootPath, currentDir, listing, listingError, dirItems, selectRoot, selectDirectory, enterDir, dirName, reload } = useDirectoryPicker(props.initialPath, props.volume, device, request)
 
-const { recentDirs, remember } = useRecentSelectedDirs()
+const { recentDirs, remember } = useRecentSelectedDirs(true, request)
 
 const canSelect = computed(() => {
   if (loadingVolumes.value || listing.value || listingError.value || !rootPath.value) return false
+  if (props.transfer?.directories.some(dir => directoryWithinRoot(currentDir.value, dir))) return false
   if (props.allowRoot) return true
   const path = directoryPathKey(currentDir.value)
   return path !== directoryPathKey(rootPath.value) && !volumes.value.some(volume => directoryPathKey(volume.mountPoint) === path)
 })
+
+const { t } = useI18n()
+function createFolder() {
+  const parent = currentDir.value
+  pushModal(EditValueModal, {
+    title: t('create_folder'), placeholder: t('name'), borderless: true,
+    validate: fileNameError,
+    mutation: () => initMutation({ document: createDirGQL, request }, showActionError),
+    getVariables: (value: string) => ({ path: joinPath(parent, value) }),
+    done: (value: string) => enterDir(joinPath(parent, value)),
+  })
+}
 
 function chooseCurrent() {
   if (!canSelect.value) return

@@ -4,7 +4,7 @@ import FileActionButtons from '@/views/files/FileActionButtons.vue'
 import FileListItem from '@/views/files/FileListItem.vue'
 import { useFilesActions } from '@/views/files/hooks/useFilesActions'
 import type { IFile } from '@/lib/file'
-import { clientTemplate, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
+import { click, content, clientTemplate, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 const mocks = vi.hoisted(() => ({
   menu: vi.fn(), prompt: vi.fn(), create: vi.fn(), copy: vi.fn(), toast: vi.fn(), context: 'device-one',
@@ -39,13 +39,13 @@ function mountRow(overrides: Record<string, unknown> = {}) {
       const actions = useFilesActions({
         items: ref([file]), total: ref(1), selectedIds: ref([]), clearSelection: noop,
         filter, rootDir: computed(() => '/fixtures'), urlTokenKey: ref(null), t: key => key,
-        fetch: noop, copy: noop, cut: noop, paste: noop, downloadFile: noop, downloadDir: noop,
+        fetch: noop, downloadFile: noop, downloadDir: noop,
         downloadFiles: noop, createPath: ref(''), createVariables: noop, createMutation: noop,
         renameItem: ref(), renameMutation: noop, renameVariables: noop, renameDone: () => true,
       })
       return () => h(FileListItem, {
         item: file, index: 0, selectedIds: [], shiftEffectingIds: [], shouldSelect: false,
-        isPhone: false, canPaste: false,
+        isPhone: false,
         handleItemClick: noop, handleMouseOver: noop, toggleSelect: noop,
         viewItem: noop, clickItem: noop,
         onShareLink: actions.shareLinkItem, onCopyLink: actions.copyLinkItem, ...overrides,
@@ -54,7 +54,7 @@ function mountRow(overrides: Record<string, unknown> = {}) {
   }, {}, {
     FileItemLayout: { setup: (_, { slots }) => () => h('article', [slots.image?.(), slots.actions?.()]) },
     FileActionButtons, FileThumb: () => h('img'), VCircularProgress: () => h('progress'),
-    VIconButton: { render: () => h('button') }, DownloadButton: () => null, VDropdown: () => null,
+    VIconButton: { render: () => h('button') }, DownloadButton: () => null, VDropdown: { setup: (_, { slots }) => () => slots.trigger ? h('menu', slots.default?.()) : null },
   })
   const row = nodes(view.root).find(node => node.tag === 'article')!
   return { view, row }
@@ -134,4 +134,16 @@ it('keeps the thumbnail and shows progress on the trash button only for row acti
       expect(trash.props.disabled).toBe(true)
     } finally { view.unmount() }
   }
+})
+
+it.each(['copy', 'move'] as const)('forwards the folder row from the %s menu action', action => {
+  const folder = { ...file, isDir: true }
+  const handler = vi.fn()
+  const { view } = mountRow({ item: folder, [action === 'copy' ? 'onCopyItem' : 'onMoveItem']: handler })
+  try {
+    const entries = nodes(view.root).filter(node => node.props.class === 'dropdown-item')
+    expect(entries.map(content)).not.toContain('paste')
+    click(entries.find(node => content(node) === action + '_to')!)
+    expect(handler).toHaveBeenCalledExactlyOnceWith(folder)
+  } finally { view.unmount() }
 })

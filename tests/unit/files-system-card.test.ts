@@ -13,10 +13,6 @@ vi.mock('@/stores/temp', async () => {
   const { ref } = await import('vue')
   return { useTempStore: () => ({ app: ref({ access: ['FILES'] }), urlTokenKey: ref(null), uploads: ref([]) }) }
 })
-vi.mock('@/stores/files', async () => {
-  const { ref } = await import('vue')
-  return { useFilesStore: () => ({ selectedFiles: ref([]), isCut: ref(false) }) }
-})
 vi.mock('@/hooks/device', async () => { const { ref } = await import('vue'); return { useVirtualRowCount: () => ref(18) } })
 vi.mock('@/hooks/files', async () => {
   const { ref } = await import('vue')
@@ -27,7 +23,6 @@ vi.mock('@/hooks/files', async () => {
     useVolumes: () => ({ storageVolumes: ref([]) }),
     useDownload: () => ({ downloadFile: fn(), downloadFileAs: fn(), downloadDir: fn(), downloadFiles: fn() }),
     useFileLightbox: () => fn(),
-    useCopyPaste: () => ({ loading: ref(false), canPaste: () => false, copy: fn(), cut: fn(), paste: fn() }),
   }
 })
 vi.mock('@/hooks/upload', async () => {
@@ -39,7 +34,7 @@ vi.mock('@/hooks/upload', async () => {
 })
 vi.mock('@/hooks/key-events', () => ({ useFilesKeyEvents: () => ({ keyDown: vi.fn(), keyUp: vi.fn() }) }))
 vi.mock('@/hooks/open-media', () => ({ useOpenMedia: () => ({ open: vi.fn() }) }))
-vi.mock('@/components/modal', () => ({ openModal: vi.fn() }))
+vi.mock('@/components/modal', () => ({ Modal: { EVENT_PROMPT: 'prompt' }, openModal: vi.fn() }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/components/EditValueModal.vue', () => ({ default: {} }))
 vi.mock('@/components/KeyboardShortcutsModal.vue', () => ({ default: {} }))

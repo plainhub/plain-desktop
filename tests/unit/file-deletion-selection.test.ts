@@ -89,7 +89,7 @@ it('moves the selected Files to Trash immediately and keeps the surviving select
       items, total: ref(2), selectedIds: selection.selectedIds, clearSelection: selection.clearSelection,
       filter,
       rootDir: computed(() => '/fixtures'), urlTokenKey: ref(null), t: (key) => key,
-      fetch: noop, copy: noop, cut: noop, paste: noop,
+      fetch: noop,
       downloadFile: noop, downloadDir: noop, downloadFiles: noop,
       createPath: ref(''), createVariables: noop, createMutation: noop,
       renameItem: ref(), renameMutation: noop, renameVariables: noop, renameDone: () => true,

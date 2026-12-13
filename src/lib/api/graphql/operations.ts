@@ -962,7 +962,8 @@ export interface GqlOperations {
     }
     variables: {
       src: Array<string>
-      dst: string
+      dstDir: string
+      dstPeerId?: string | null
     }
   }
   copyFileToDirectoryGQL: {
@@ -2232,7 +2233,8 @@ export interface GqlOperations {
     }
     variables: {
       src: Array<string>
-      dst: string
+      dstDir: string
+      dstPeerId?: string | null
     }
   }
   moveMediaItemsGQL: {

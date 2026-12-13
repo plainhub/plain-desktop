@@ -36,9 +36,9 @@ export function get<T>(key: string, fallback: T): T {
   return values.has(key) ? (values.get(key) as T) : fallback
 }
 
-export function set(key: string, value: unknown): Promise<void> {
+export function set(key: string, value: unknown, destination?: ReturnType<typeof bindGraphqlClient>): Promise<void> {
   const context = getGraphqlContextKey()
-  const request = bindGraphqlClient()
+  const request = destination ?? bindGraphqlClient()
   const current = writes.then(async () => {
     const result = await request<{ result: boolean }>(
       'mutation($key: String!, $value: JSON!) { result: setPref(key: $key, value: $value) }',
@@ -46,7 +46,7 @@ export function set(key: string, value: unknown): Promise<void> {
     )
     if (result.errors?.length) throw GqlError.fromGraphql(result.errors[0])
     if (!result.data.result) throw new Error('Preference write refused')
-    if (context === getGraphqlContextKey()) currentCache().set(key, value)
+    if (!destination && context === getGraphqlContextKey()) currentCache().set(key, value)
   })
   writes = current.catch((error) => { console.error('Unable to save preferences', error) })
   return current

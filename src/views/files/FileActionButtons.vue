@@ -29,17 +29,14 @@
           <i-material-symbols:more-horiz />
         </v-icon-button>
       </template>
-      <div class="dropdown-item" @click.stop="duplicateItem(item); actionsMenuVisible = false">
+      <div class="dropdown-item" @click.stop="$emit('duplicateItem', item); actionsMenuVisible = false">
         {{ $t('duplicate') }}
       </div>
-      <div class="dropdown-item" @click.stop="cutItem(item); actionsMenuVisible = false">
-        {{ $t('cut') }}
+      <div class="dropdown-item" @click.stop="$emit('moveItem', item); actionsMenuVisible = false">
+        {{ $t('move_to') }}
       </div>
-      <div class="dropdown-item" @click.stop="copyItem(item); actionsMenuVisible = false">
-        {{ $t('copy') }}
-      </div>
-      <div v-if="item.isDir && canPaste" class="dropdown-item" @click.stop="pasteItem(item); actionsMenuVisible = false">
-        {{ $t('paste') }}
+      <div class="dropdown-item" @click.stop="$emit('copyItem', item); actionsMenuVisible = false">
+        {{ $t('copy_to') }}
       </div>
       <div v-if="!item.isDir && isTauri" class="dropdown-item" @click.stop="saveAs(item); actionsMenuVisible = false">
         {{ $t('save_as') }}
@@ -64,7 +61,6 @@ import type { IFile } from '@/lib/file'
 
 interface Props {
   item: IFile
-  canPaste: boolean
   inZip?: boolean
   deleting?: 'row' | 'bulk'
 }
@@ -81,9 +77,8 @@ const emit = defineEmits<{
   uploadDir: [path: string]
   trashItem: [item: IFile]
   duplicateItem: [item: IFile]
-  cutItem: [item: IFile]
+  moveItem: [item: IFile]
   copyItem: [item: IFile]
-  pasteItem: [item: IFile]
   copyLink: [item: IFile]
   renameItem: [item: IFile]
   addToFavorites: [item: IFile]
@@ -110,22 +105,6 @@ function uploadFiles(path: string) {
 
 function uploadDir(path: string) {
   emit('uploadDir', path)
-}
-
-function duplicateItem(item: IFile) {
-  emit('duplicateItem', item)
-}
-
-function cutItem(item: IFile) {
-  emit('cutItem', item)
-}
-
-function copyItem(item: IFile) {
-  emit('copyItem', item)
-}
-
-function pasteItem(item: IFile) {
-  emit('pasteItem', item)
 }
 
 function copyLink(item: IFile) {

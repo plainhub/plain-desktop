@@ -5,7 +5,7 @@ import { addRecentDirectory, recentDirectoryLimit } from '@/lib/recent-directori
 
 const key = 'recent_selected_dirs'
 
-export function useRecentSelectedDirs(loadOnMount = true) {
+export function useRecentSelectedDirs(loadOnMount = true, destination?: ReturnType<typeof bindGraphqlClient>) {
   const recentDirs = ref<string[]>([])
   let context: string
   let loaded: Promise<boolean> | undefined
@@ -14,7 +14,7 @@ export function useRecentSelectedDirs(loadOnMount = true) {
     const owner = getGraphqlContextKey()
     context = owner
     recentDirs.value = []
-    const request = bindGraphqlClient()
+    const request = destination ?? bindGraphqlClient()
     loaded = request<{ prefs: Record<string, unknown> }>(preferencesQuery, { keys: [key] }).then(result => {
       if (result.errors?.length || owner !== getGraphqlContextKey()) return false
       const value = result.data?.prefs?.[key]
@@ -32,7 +32,7 @@ export function useRecentSelectedDirs(loadOnMount = true) {
     if (!await loaded || context !== getGraphqlContextKey()) return
     const next = addRecentDirectory(recentDirs.value, path)
     recentDirs.value = next
-    await set(key, next).catch(error => console.error('Save recent directories failed', error))
+    await (destination ? set(key, next, destination) : set(key, next)).catch(error => console.error('Save recent directories failed', error))
   }
 
   return { recentDirs, remember, load }

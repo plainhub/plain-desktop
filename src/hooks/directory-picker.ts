@@ -1,3 +1,4 @@
+import type { bindGraphqlClient } from '@/lib/api/gql-client'
 import { computed, ref, watch } from 'vue'
 import toast from '@/components/toaster'
 import { useI18n } from 'vue-i18n'
@@ -11,10 +12,10 @@ import { useVolumes } from '@/hooks/files'
 
 export type DirectoryPickerVolume = Pick<Volume, 'name'> & { mountPoint: string }
 
-export function useDirectoryPicker(initialPath: string, volume?: DirectoryPickerVolume) {
+export function useDirectoryPicker(initialPath: string, volume?: DirectoryPickerVolume, device?: string, request?: ReturnType<typeof bindGraphqlClient>) {
   const { t } = useI18n()
 
-  const { storageVolumes, loading, error: volumesError, refresh: refreshVolumes } = useVolumes(!volume)
+  const { storageVolumes, loading, error: volumesError, refresh: refreshVolumes } = useVolumes(!volume, device)
   const volumes = computed(() => volume ? [] : sortVolumes(storageVolumes.value).filter((entry): entry is Volume & { mountPoint: string } => Boolean(entry.mountPoint)))
   const loadingVolumes = computed(() => !volume && loading.value)
   const rootPath = ref(normalizeDirectoryPath(volume?.mountPoint ?? ''))
@@ -65,7 +66,7 @@ export function useDirectoryPicker(initialPath: string, volume?: DirectoryPicker
   }, { immediate: true })
 
   const { loading: listing, fetch: fetchDirs } = initLazyQuery<{ files: Pick<IFile, 'path' | 'isDir' | 'isSystem'>[] }>({
-    document: directoryEntriesGQL,
+    document: directoryEntriesGQL, request,
     variables: () => ({ root: currentDir.value, offset: 0, limit: 10000, query: '', sortBy: 'NAME_ASC' }),
     handle: (data, error) => {
       if (!rootPath.value) return

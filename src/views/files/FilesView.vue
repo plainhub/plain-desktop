@@ -11,8 +11,8 @@
         </template>
       </VBreadcrumb>
       <template v-if="checked">
-        <v-icon-button v-if="!inZip" v-tooltip="$t('copy')" @click.stop="copyItems"><i-material-symbols:content-copy-outline-rounded /></v-icon-button>
-        <v-icon-button v-if="!inZip" v-tooltip="$t('cut')" @click.stop="cutItems"><i-material-symbols:content-cut-rounded /></v-icon-button>
+        <v-icon-button v-if="!inZip" v-tooltip="$t('copy_to')" :aria-label="$t('copy_to')" @click.stop="copyItems"><i-material-symbols:content-copy-outline-rounded /></v-icon-button>
+        <v-icon-button v-if="!inZip" v-tooltip="$t('move_to')" :aria-label="$t('move_to')" @click.stop="moveItems"><i-material-symbols:drive-file-move-outline-rounded /></v-icon-button>
         <v-icon-button v-if="!inZip" v-tooltip="$t('move_to_trash')" :loading="bulkTrashing" @click.stop="trashItems">
           <i-material-symbols:delete-outline-rounded />
         </v-icon-button>
@@ -44,13 +44,13 @@
           <FileListItem
             :item="item" :index="index" :selected-ids="selectedIds" :shift-effecting-ids="shiftEffectingIds"
             :should-select="shouldSelect" :is-phone="compact"
-            :can-paste="canPaste()" :in-zip="inZip" :handle-item-click="handleItemClick"
+            :in-zip="inZip" :handle-item-click="handleItemClick"
             :handle-mouse-over="handleMouseOver" :toggle-select="toggleSelect"
             :view-item="viewItem" :click-item="clickItem"
             :deleting="trashingIds.get(item.id)" :collapsing="collapsingIds.includes(item.id)"
             @download-dir="downloadDir" @download-file="downloadFile" @save-as="downloadFileAs" @upload-files="uploadFilesClick"
-            @upload-dir="uploadDirClick" @trash-item="trashItem" @duplicate-item="duplicateItem" @cut-item="cutItem"
-            @copy-item="copyItem" @paste-item="pasteItem" @copy-link="copyLinkItem" @share-link="shareLinkItem" @rename-item="renameItemClick"
+            @upload-dir="uploadDirClick" @trash-item="trashItem" @duplicate-item="duplicateItem" @move-item="moveItem"
+            @copy-item="copyItem" @copy-link="copyLinkItem" @share-link="shareLinkItem" @rename-item="renameItemClick"
             @add-to-favorites="addToFavoritesClick" />
         </div>
       </template>
@@ -69,13 +69,12 @@ import VBreadcrumb from '@/components/base/VBreadcrumb.vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
-import { useFilesStore } from '@/stores/files'
 import { useMainStore } from '@/stores/main'
 import { getSortItems, isZipPath } from '@/lib/file'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import { refreshVolumeSizesGQL, initMutation } from '@/lib/api/mutation'
 import { showActionError } from '@/hooks/show-action-error'
-import { useCreateDir, useRename, useVolumes, useDownload, useFileLightbox, useCopyPaste } from '@/hooks/files'
+import { useCreateDir, useRename, useVolumes, useDownload, useFileLightbox } from '@/hooks/files'
 import { useDragDropUpload, useFileUpload } from '@/hooks/upload'
 import { useSelectable } from '@/hooks/list'
 import { useFilesKeyEvents } from '@/hooks/key-events'
@@ -86,6 +85,7 @@ import VirtualList from '@/components/virtualscroll'
 import { useVirtualRowCount } from '@/hooks/device'
 import { useFilesData } from './hooks/useFilesData'
 import { useFilesBreadcrumb } from './hooks/useFilesBreadcrumb'
+import { useFileTransfer } from './hooks/useFileTransfer'
 import { useFilesActions } from './hooks/useFilesActions'
 import { useFilesNavigation } from './hooks/useFilesNavigation'
 import { useFilesEvents } from './hooks/useFilesEvents'
@@ -99,7 +99,6 @@ const renderedRows = useVirtualRowCount(rowHeight)
 const { t } = useI18n()
 const tempStore = useTempStore()
 const { app, urlTokenKey, uploads } = storeToRefs(tempStore)
-const { selectedFiles, isCut } = storeToRefs(useFilesStore())
 const { systemFilesExpanded } = storeToRefs(useMainStore())
 const sortItems = getSortItems()
 
@@ -126,7 +125,6 @@ const { renameItem, renameDone, renameMutation, renameVariables } = useRename(()
 const { storageVolumes } = useVolumes()
 const { downloadFile, downloadFileAs, downloadDir, downloadFiles } = useDownload(urlTokenKey)
 const view = useFileLightbox(visibleItems)
-const { loading: pasting, canPaste, copy, cut, paste } = useCopyPaste(items, isCut, selectedFiles, fetch)
 const { input: fileInput, upload: uploadFiles, uploadChanged } = useFileUpload(uploads)
 const { input: dirFileInput, upload: uploadDir, uploadChanged: dirUploadChanged } = useFileUpload(uploads)
 
@@ -158,14 +156,17 @@ const { navigateToDir, toggleShowHidden, clickItem, viewItem } = useFilesNavigat
 const {
   downloadLoading, downloadSelectedItem, downloadEachItems, downloadZipItems, trashItems, trashItem,
   trashingIds, collapsingIds, bulkTrashing,
-  copyItems, cutItems, pasteDir,
-  duplicateItem, cutItem, copyItem, pasteItem, copyLinkItem, shareLinkItem, renameItemClick, createDir,
+  copyLinkItem, shareLinkItem, renameItemClick, createDir,
   addToFavoritesClick, onDeleted,
 } = useFilesActions({
   items, total: totalRef, selectedIds, clearSelection, filter, rootDir, urlTokenKey, t,
-  fetch, copy, cut, paste, downloadFile, downloadDir, downloadFiles,
+  fetch, downloadFile, downloadDir, downloadFiles,
   createPath, createVariables, createMutation, renameItem, renameMutation, renameVariables, renameDone,
 })
+
+const { copyItems, moveItems, duplicateItem, copyItem, moveItem } = useFileTransfer(
+  visibleItems, selectedIds, clearSelection, filter, isActive, fetch,
+)
 
 // --- Keyboard ---
 const { keyDown: pageKeyDown, keyUp: pageKeyUp } = useFilesKeyEvents(selectAll, clearSelection, trashItems)
@@ -194,8 +195,6 @@ const inZip = computed(() => isZipPath(filter.parent))
 const actionButtonProps = computed(() => ({
   currentDir: filter.parent,
   inZip: inZip.value,
-  canPaste: canPaste(),
-  pasting: pasting.value,
   refreshing: refreshing.value,
   searching: searchStatus.value === 'running',
   sorting: sorting.value,
@@ -205,7 +204,6 @@ const actionButtonProps = computed(() => ({
   onCreateDir: createDir,
   onUploadFiles: uploadFilesClick,
   onUploadDir: uploadDirClick,
-  onPasteDir: pasteDir,
   onRefreshCurrentDir: refreshCurrentDir,
   onSort: sort,
   onOpenKeyboardShortcuts: openKeyboardShortcuts,

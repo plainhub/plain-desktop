@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { GqlError } from './gql-error'
-import { gqlFetch } from './gql-client'
+import { gqlFetch, type bindGraphqlClient } from './gql-client'
 import {
   chatItemFragment,
   chatChannelFragment,
@@ -17,6 +17,7 @@ import {
 // --- Mutation Wrapper ---
 
 export interface InitMutationParams {
+  request?: ReturnType<typeof bindGraphqlClient>
   document: string
   origin?: boolean
 }
@@ -29,7 +30,7 @@ export function initMutation(params: InitMutationParams, onFailure?: (error: unk
   async function mutate(variables?: any): Promise<any> {
     loading.value = true
     try {
-      const r = await gqlFetch(params.document, variables, { dedupe: false, ...(params.origin ? { origin: true } : {}) })
+      const r = params.request ? await params.request(params.document, variables) : await gqlFetch(params.document, variables, { dedupe: false, ...(params.origin ? { origin: true } : {}) })
       if (r.errors?.length) throw GqlError.fromGraphql(r.errors[0])
       for (const cb of doneCallbacks) cb(r)
       return r
@@ -237,14 +238,14 @@ export const copyFileToDirectoryGQL = `
 `
 
 export const copyFilesGQL = `
-  mutation copyFiles($src: [String!]!, $dst: String!) {
-    copyFiles(src: $src, dst: $dst) { id status error completedPaths }
+  mutation copyFiles($src: [String!]!, $dstDir: String!, $dstPeerId: ID) {
+    copyFiles(src: $src, dstDir: $dstDir, dstPeerId: $dstPeerId) { id status error completedPaths }
   }
 `
 
 export const moveFilesGQL = `
-  mutation moveFiles($src: [String!]!, $dst: String!) {
-    moveFiles(src: $src, dst: $dst) { id status error completedPaths }
+  mutation moveFiles($src: [String!]!, $dstDir: String!, $dstPeerId: ID) {
+    moveFiles(src: $src, dstDir: $dstDir, dstPeerId: $dstPeerId) { id status error completedPaths }
   }
 `
 

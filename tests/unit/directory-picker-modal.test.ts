@@ -10,14 +10,14 @@ import VCircularProgress from '@/components/base/VCircularProgress.vue'
 import type { DirectoryPickerVolume } from '@/hooks/directory-picker'
 import tooltip from '@/plugins/tooltip'
 
-const mock = vi.hoisted(() => ({ picker: null as any, recents: [] as string[], remember: vi.fn() }))
+const mock = vi.hoisted(() => ({ push: vi.fn(), picker: null as any, recents: [] as string[], remember: vi.fn() }))
 vi.mock('@/lib/api/time-sync', () => ({ wrapWithReplayProtection: (value: string) => value }))
 vi.mock('@/hooks/directory-picker', () => ({ useDirectoryPicker: () => mock.picker }))
 vi.mock('@/hooks/recent-selected-dirs', () => ({
   useRecentSelectedDirs: () => ({ recentDirs: ref(mock.recents), remember: mock.remember }),
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
-vi.mock('@/components/modal', () => ({ Modal: { EVENT_PROMPT: 'prompt' } }))
+vi.mock('@/components/modal', () => ({ Modal: { EVENT_PROMPT: 'prompt' }, pushModal: mock.push }))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -35,15 +35,15 @@ beforeEach(() => {
   }
 })
 
-async function view(recentDirs: string[] = [], volume?: DirectoryPickerVolume, allowRoot?: boolean) {
-  let bindings!: { chooseCurrent(): void; cancel(): void; selectDirectory(path: string): void }
+async function view(recentDirs: string[] = [], volume?: DirectoryPickerVolume, allowRoot?: boolean, transfer?: { action: 'copy' | 'move'; directories: string[] }) {
+  let bindings!: { createFolder(): void; chooseCurrent(): void; cancel(): void; selectDirectory(path: string): void }
   const selected = vi.fn()
   const component = DirectoryPickerModal as any
   mock.recents = recentDirs
   const app = createSSRApp({ ...component, setup(props: unknown, context: unknown) {
     bindings = component.setup(props, context)
     return bindings
-  } }, { volume, allowRoot, onPrompt: selected })
+  } }, { volume, allowRoot, transfer, onPrompt: selected })
   app.config.globalProperties.$t = (key: string) => key
   app.use(tooltip)
   app.component('VModal', VModal)
@@ -214,4 +214,29 @@ it.each([
   mock.picker.currentDir.value = child
   chat.bindings.chooseCurrent()
   expect(chat.selected).toHaveBeenCalledExactlyOnceWith(child)
+})
+
+it.each(['copy', 'move'] as const)('blocks the source and its descendants for %s only', async action => {
+  const { html, bindings, selected } = await view([], undefined, true, { action, directories: ['/media/archive/Reports'] })
+  expect(html).toContain(action + '_here')
+  expect(html).toContain('create_folder')
+  bindings.chooseCurrent()
+  mock.picker.currentDir.value = '/media/archive/Reports/Invoices'
+  bindings.chooseCurrent()
+  expect(selected).not.toHaveBeenCalled()
+  mock.picker.currentDir.value = '/media/archive/Reports-old'
+  bindings.chooseCurrent()
+  expect(selected).toHaveBeenCalledWith('/media/archive/Reports-old')
+})
+
+it('enters the newly created folder without submitting the transfer', async () => {
+  const { bindings, selected } = await view([], undefined, true, { action: 'copy', directories: [] })
+  bindings.createFolder()
+  const options = mock.push.mock.calls[0][1]
+  expect(options.validate('..')).toBe('invalid_file_path')
+  expect(options.getVariables('Archive')).toEqual({ path: '/media/archive/Reports/Archive' })
+  expect(mock.picker.enterDir).not.toHaveBeenCalled()
+  options.done('Archive')
+  expect(mock.picker.enterDir).toHaveBeenCalledExactlyOnceWith('/media/archive/Reports/Archive')
+  expect(selected).not.toHaveBeenCalled()
 })

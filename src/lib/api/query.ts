@@ -1,7 +1,7 @@
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 import { ref, watch, nextTick, getCurrentInstance, onActivated, onDeactivated, onUnmounted, type Ref } from 'vue'
 import { GqlError } from './gql-error'
-import { gqlFetch } from './gql-client'
+import { gqlFetch, type bindGraphqlClient } from './gql-client'
 import {
   chatItemFragment,
   chatChannelFragment,
@@ -43,6 +43,7 @@ function resolveVars(variables: any): Record<string, any> | undefined {
 }
 
 export interface InitQueryParams<TResult> {
+  request?: ReturnType<typeof bindGraphqlClient>
   handle: (data: TResult, error: string, context?: QueryResponseContext) => void
   /** Static SDL, or a getter re-evaluated on change (e.g. feature-dependent
    *  queries that must wait for the device type to be known). */
@@ -157,7 +158,7 @@ export function initLazyQuery<TResult = any>(params: InitQueryParams<TResult>) {
     loading.value = true
     try {
       const document = typeof params.document === 'function' ? params.document() : params.document
-      const r = options.force
+      const r = params.request ? await params.request<TResult>(document, v) : options.force
         ? await gqlFetch<TResult>(document, v, { fresh: true })
         : await gqlFetch<TResult>(document, v)
       if (version !== snapshotVersion || (options.latest && latestRequestId !== latestSequence)) return

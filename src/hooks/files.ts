@@ -4,13 +4,14 @@ import { showActionError } from '@/hooks/show-action-error'
 import { usePageScope } from '@/hooks/page-scope'
 import { FileAction } from '@/lib/api/file-action'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
-import { graphqlSubscriptions } from '@/lib/api/subscription-client'
+import { openNative, openSubscriptionConnection } from '@/lib/api/subscription-connection'
+import { subscriptionOperations } from '@/lib/api/subscription-operations'
+import { SubscriptionClient, graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { getRemoteClientId } from '@/lib/device/client-id'
 import { isLocalMode } from '@/lib/device/local-mode'
 import type { NativeTarget } from '@/lib/api/native-client'
 import { computed, onUnmounted, ref, shallowRef, type Ref } from 'vue'
-import { copyFilesGQL, moveFilesGQL, createDirGQL, initMutation, renameFileGQL } from '@/lib/api/mutation'
-import { waitForFileTask } from '@/lib/api/file-tasks'
+import { createDirGQL, initMutation, renameFileGQL } from '@/lib/api/mutation'
 import { canView, enrichFile, isAudio, isImage, isVideo, type IFile } from '@/lib/file'
 import { initQuery, favoriteFoldersGQL } from '@/lib/api/query'
 import { useI18n } from 'vue-i18n'
@@ -73,56 +74,74 @@ export const useRename = <T extends Pick<IFile, 'path'> = IFile>(fetch: () => vo
   }
 }
 
-const storageVolumes = shallowRef<Volume[]>([])
-const volumesLoading = ref(true)
-const volumesError = ref('')
-let volumeUsers = 0
-let stopVolumes: (() => void) | undefined
+function volumeSource(client: SubscriptionClient) {
+  const storageVolumes = shallowRef<Volume[]>([])
+  const volumesLoading = ref(true)
+  const volumesError = ref('')
+  let volumeUsers = 0
+  let stopVolumes: (() => void) | undefined
 
-function subscribeVolumes() {
-  volumesLoading.value = true
-  volumesError.value = ''
-  function failed() {
-    volumesLoading.value = false
-    volumesError.value = HttpErrorCode.NetworkError
-  }
-  const unsubscribe = graphqlSubscriptions.subscribe('volumeChanged', (volumes) => {
-    storageVolumes.value = volumes
+  function subscribeVolumes() {
+    volumesLoading.value = true
     volumesError.value = ''
-    volumesLoading.value = false
-  }, failed)
-  const stopConnection = graphqlSubscriptions.onConnectionChange((connected) => {
-    if (connected === false) failed()
-    if (connected === null) {
-      storageVolumes.value = []
-      volumesError.value = ''
-      volumesLoading.value = true
+    function failed() {
+      volumesLoading.value = false
+      volumesError.value = HttpErrorCode.NetworkError
     }
-  })
-  return () => { unsubscribe(); stopConnection() }
+    const unsubscribe = client.subscribe('volumeChanged', (volumes) => {
+      storageVolumes.value = volumes
+      volumesError.value = ''
+      volumesLoading.value = false
+    }, failed)
+    const stopConnection = client.onConnectionChange((connected) => {
+      if (connected === false) failed()
+      if (connected === null) {
+        storageVolumes.value = []
+        volumesError.value = ''
+        volumesLoading.value = true
+      }
+    })
+    return () => { unsubscribe(); stopConnection() }
+  }
+
+  return function useSource(enabled: boolean) {
+    usePageScope(scope => {
+      if (!enabled) return
+      if (volumeUsers++ === 0) stopVolumes = subscribeVolumes()
+      scope.onDispose(() => {
+        if (--volumeUsers > 0) return
+        stopVolumes?.()
+        stopVolumes = undefined
+        storageVolumes.value = []
+      })
+    })
+    return {
+      storageVolumes,
+      loading: volumesLoading,
+      error: volumesError,
+      refresh() {
+        if (!stopVolumes) return
+        stopVolumes()
+        stopVolumes = subscribeVolumes()
+      },
+    }
+  }
 }
 
-export function useVolumes(enabled = true) {
+const useCurrentVolumes = volumeSource(graphqlSubscriptions)
+
+export function useVolumes(enabled = true, device?: string) {
+  if (device === undefined) return useCurrentVolumes(enabled)
+  const client = new SubscriptionClient(callbacks => __IS_TAURI__
+    ? openNative(callbacks, device ? { kind: 'PEER', peerId: device } : { kind: 'LOCAL' })
+    : openSubscriptionConnection(callbacks, device))
+  client.setOperations(subscriptionOperations)
+  const source = volumeSource(client)(enabled)
   usePageScope(scope => {
-    if (!enabled) return
-    if (volumeUsers++ === 0) stopVolumes = subscribeVolumes()
-    scope.onDispose(() => {
-      if (--volumeUsers > 0) return
-      stopVolumes?.()
-      stopVolumes = undefined
-      storageVolumes.value = []
-    })
+    client.start()
+    scope.onDispose(() => client.stop())
   })
-  return {
-    storageVolumes,
-    loading: volumesLoading,
-    error: volumesError,
-    refresh() {
-      if (!stopVolumes) return
-      stopVolumes()
-      stopVolumes = subscribeVolumes()
-    },
-  }
+  return source
 }
 
 export const useFavoriteFolders = () => {
@@ -190,52 +209,6 @@ export function useFileLightbox(items: Ref<IFile[]>, readOnly = false) {
     })))
   const { open } = useOpenMedia(sources, { readOnly })
   return (item: IFile) => open(sources.value.findIndex(source => source.path === item.path))
-}
-
-export const useCopyPaste = (items: Ref<IFile[]>, isCut: Ref<boolean>, selectedFiles: Ref<IFile[]>, refetchFiles: () => void) => {
-  const copyTask = initMutation({ document: copyFilesGQL }, showActionError)
-  const moveTask = initMutation({ document: moveFilesGQL }, showActionError)
-  const loading = ref(false)
-  const { t } = useI18n()
-
-  return {
-    loading,
-    canPaste() {
-      return selectedFiles.value.length > 0
-    },
-    copy(ids: string[]) {
-      selectedFiles.value = items.value.filter((it) => ids.includes(it.id))
-      isCut.value = false
-    },
-    cut(ids: string[]) {
-      selectedFiles.value = items.value.filter((it) => ids.includes(it.id))
-      isCut.value = true
-    },
-    async paste(dir: string) {
-      const selection = selectedFiles.value
-      if (!selection.length || loading.value) return
-      const variables = { src: selection.map(file => file.path), dst: dir }
-      loading.value = true
-      try {
-        const receipt = isCut.value
-          ? (await moveTask.mutate(variables))?.data.moveFiles
-          : (await copyTask.mutate(variables))?.data.copyFiles
-        if (receipt) {
-          const task = await waitForFileTask(receipt)
-          if (task.status === 'ERROR') toast(t(task.error))
-          if (selectedFiles.value === selection) {
-            const completed = new Set(task.completedPaths)
-            selectedFiles.value = selection.filter(file => !completed.has(file.path))
-          }
-        }
-      } catch (error) {
-        showActionError(error)
-      } finally {
-        loading.value = false
-        refetchFiles()
-      }
-    },
-  }
 }
 
 export function getFileDir(fileName: string) {

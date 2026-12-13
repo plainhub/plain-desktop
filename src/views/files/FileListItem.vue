@@ -23,7 +23,6 @@
       <FileActionButtons
         :item="item"
         :deleting="deleting"
-        :can-paste="canPaste"
         :in-zip="inZip"
         @download-dir="$emit('downloadDir', $event)"
         @download-file="$emit('downloadFile', $event)"
@@ -32,9 +31,8 @@
         @upload-dir="$emit('uploadDir', $event)"
         @trash-item="$emit('trashItem', $event)"
         @duplicate-item="$emit('duplicateItem', $event)"
-        @cut-item="$emit('cutItem', $event)"
+        @move-item="$emit('moveItem', $event)"
         @copy-item="$emit('copyItem', $event)"
-        @paste-item="$emit('pasteItem', $event)"
         @copy-link="$emit('copyLink', $event)"
         @rename-item="$emit('renameItem', $event)"
         @add-to-favorites="$emit('addToFavorites', $event)"
@@ -63,7 +61,6 @@ interface Props {
   shiftEffectingIds: string[]
   shouldSelect: boolean
   isPhone: boolean
-  canPaste: boolean
   inZip?: boolean
   deleting?: 'row' | 'bulk'
   collapsing?: boolean
@@ -89,9 +86,8 @@ const emit = defineEmits<{
   uploadDir: [path: string]
   trashItem: [item: IFile]
   duplicateItem: [item: IFile]
-  cutItem: [item: IFile]
+  moveItem: [item: IFile]
   copyItem: [item: IFile]
-  pasteItem: [item: IFile]
   copyLink: [item: IFile]
   shareLink: [item: IFile]
   renameItem: [item: IFile]

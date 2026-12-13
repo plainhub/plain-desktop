@@ -136,6 +136,7 @@ declare module 'vue' {
     FileTaskRow: typeof import('./src/views/uploads/FileTaskRow.vue')['default']
     FileTasks: typeof import('./src/views/uploads/FileTasks.vue')['default']
     FileThumb: typeof import('./src/components/files/FileThumb.vue')['default']
+    FileTransferModal: typeof import('./src/views/files/FileTransferModal.vue')['default']
     FileTrashActions: typeof import('./src/views/files/FileTrashActions.vue')['default']
     FormatDiskConfirm: typeof import('./src/components/storage/FormatDiskConfirm.vue')['default']
     ForwardMessageModal: typeof import('./src/views/chat/ForwardMessageModal.vue')['default']

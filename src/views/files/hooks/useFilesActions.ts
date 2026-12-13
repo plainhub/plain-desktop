@@ -25,9 +25,6 @@ interface UseFilesActionsOptions {
   urlTokenKey: Ref<Uint8Array | null>
   t: (key: string, args?: any) => string
   fetch: () => void
-  copy: (ids: string[]) => void
-  cut: (ids: string[]) => void
-  paste: (dir: string) => void
   downloadFile: (path: string) => void
   downloadDir: (path: string) => void
   downloadFiles: (key: string) => void
@@ -43,7 +40,7 @@ interface UseFilesActionsOptions {
 export function useFilesActions(opts: UseFilesActionsOptions) {
   const {
     items, total, selectedIds, clearSelection, filter, rootDir, urlTokenKey,
-    t, fetch, copy, cut, paste,
+    t, fetch,
     downloadFile, downloadDir, downloadFiles,
     createPath, createVariables, createMutation,
     renameItem, renameMutation, renameVariables, renameDone,
@@ -110,14 +107,6 @@ export function useFilesActions(opts: UseFilesActionsOptions) {
     if (isTrashing(item.id)) return
     startTrash([item])
   }
-  const copyItems = () => { copy(selectedIds.value); clearSelection() }
-  const cutItems = () => { cut(selectedIds.value); clearSelection() }
-  const pasteDir = () => { paste(filter.parent) }
-  const duplicateItem = (item: IFile) => { copy([item.id]); paste(filter.parent) }
-  const cutItem = (item: IFile) => { cut([item.id]) }
-  const copyItem = (item: IFile) => { copy([item.id]) }
-  const pasteItem = (item: IFile) => { paste(item.path) }
-
   const copyLink = async (url: string) => {
     const ok = await copyTextToClipboard(url)
     toast(ok ? t('link_copied') : t('copy_failed'), ok ? undefined : 'error')
@@ -169,7 +158,6 @@ export function useFilesActions(opts: UseFilesActionsOptions) {
   return {
     downloadLoading, downloadSelectedItem, downloadEachItems, downloadZipItems, trashItems, trashItem,
     trashingIds, collapsingIds, bulkTrashing, isTrashing,
-    copyItems, cutItems, pasteDir, duplicateItem, cutItem, copyItem, pasteItem,
     copyLinkItem, shareLinkItem, renameItemClick, createDir, addToFavoritesClick, onDeleted,
   }
 }

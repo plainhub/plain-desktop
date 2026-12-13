@@ -3,9 +3,6 @@
       <i-material-symbols:create-new-folder-outline-rounded />
   </v-icon-button>
   <TransferDropdown v-if="!inZip" mode="upload" :destination="currentDir" @first="uploadFilesClick(currentDir)" @second="uploadDirClick(currentDir)" />
-  <v-icon-button v-if="canPaste && !inZip" v-tooltip="$t('paste')" :aria-label="$t('paste')" :loading="pasting" @click="pasteDir">
-      <i-material-symbols:content-paste-rounded />
-  </v-icon-button>
   <v-icon-button v-tooltip="$t(searching ? 'stop_search' : 'refresh')" :aria-label="$t(searching ? 'stop_search' : 'refresh')" :loading="refreshing && !searching" @click="refreshCurrentDir">
       <i-material-symbols:stop-rounded v-if="searching" />
       <i-material-symbols:refresh-rounded v-else />
@@ -35,14 +32,6 @@ import { ref } from 'vue'
 const props = defineProps({
   currentDir: {
     type: String,
-    required: true,
-  },
-  canPaste: {
-    type: Boolean,
-    required: true,
-  },
-  pasting: {
-    type: Boolean,
     required: true,
   },
   refreshing: {
@@ -76,7 +65,6 @@ const emit = defineEmits<{
   createDir: []
   uploadFiles: [dir: string]
   uploadDir: [dir: string]
-  pasteDir: []
   refreshCurrentDir: []
   sort: [value: string]
   openKeyboardShortcuts: []
@@ -95,10 +83,6 @@ function uploadFilesClick(dir: string) {
 
 function uploadDirClick(dir: string) {
   emit('uploadDir', dir)
-}
-
-function pasteDir() {
-  emit('pasteDir')
 }
 
 function refreshCurrentDir() {
