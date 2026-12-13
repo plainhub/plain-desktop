@@ -82,7 +82,7 @@ it('replaces the loaded video window when an index update arrives on page two', 
   for (const name of ['BulkTagDropdown', 'v-icon-button', 'v-checkbox', 'image-video-list-skeleton', 'v-pagination']) {
     app.component(name, { render: () => null })
   }
-  app.component('VideoListItem', {
+  app.component('MediaListItem', {
     props: { item: { type: Object, required: true } },
     setup: ({ item }) => () => h('div', { class: 'video-row', 'data-id': item.id }, item.path),
   })

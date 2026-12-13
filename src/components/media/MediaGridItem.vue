@@ -3,17 +3,17 @@
     class="media-item"
     :role="selectable ? undefined : 'button'"
     :tabindex="selectable ? undefined : 0"
-    :class="{ selected, selecting: shiftSelected }"
-    @click.stop="$emit('item-click', $event)"
+    :class="{ selected, selecting: shiftPreview !== null }"
+    @click.stop="selectable ? $emit('item-click', $event) : $emit('view')"
     @mouseenter.stop="$emit('item-mouse-enter', $event)"
     @keydown.enter.self="!selectable && $emit('view')"
     @keydown.space.self.prevent="!selectable && $emit('view')"
   >
     <slot name="thumbnail" />
     <v-icon-button v-if="selectable" class="btn-checkbox" @click.stop="$emit('toggle-select', $event)">
-      <v-check-circle :checked="isChecked" />
+      <v-check-circle :checked="shiftPreview ?? selected" />
     </v-icon-button>
-    <v-icon-button v-if="checked" v-tooltip="$t('open')" class="btn-zoom sm" @click.stop="$emit('view')">
+    <v-icon-button v-if="selectionMode" v-tooltip="$t('open')" class="btn-zoom sm" @click.stop="$emit('view')">
       <i-material-symbols:zoom-in-rounded />
     </v-icon-button>
     <div v-if="item?.tags.length || $slots['info-right']" class="info" :class="{ 'has-tags': !!item?.tags.length }">
@@ -24,21 +24,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import type { DataType } from '@/lib/data'
 import type { ITag } from '@/lib/interfaces'
 
-const props = withDefaults(defineProps<{
+withDefaults(defineProps<{
   item?: { id: string; tags: ITag[] }
-  checked: boolean
-  selected: boolean
-  shiftSelected: boolean
-  shouldSelect: boolean
+  selectionMode?: boolean
+  selected?: boolean
+  shiftPreview?: boolean | null
   dataType: DataType
   selectable?: boolean
-}>(), { item: undefined, selectable: true })
-
-const isChecked = computed(() => (props.shiftSelected ? props.shouldSelect : props.selected))
+}>(), { item: undefined, selectable: true, shiftPreview: null })
 
 defineEmits<{
   (e: 'item-click', event: MouseEvent): void

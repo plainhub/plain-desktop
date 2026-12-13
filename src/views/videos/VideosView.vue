@@ -42,9 +42,9 @@
           <!-- eslint-disable vue/valid-v-memo -->
           <MediaGridItem
             v-for="{ item, idx } in group.entries" :key="item.id"
-            v-memo="[selection.checked, selection.selectedIdSet.has(item.id), selection.shiftEffectingIdSet.has(item.id), selection.shiftEffectingIdSet.has(item.id) && selection.shouldSelect, item, idx, idx === firstGroupedIndex]"
-            :item="item" :checked="selection.checked"
-            :selected="selection.selectedIdSet.has(item.id)" :shift-selected="selection.shiftEffectingIdSet.has(item.id)" :should-select="selection.shouldSelect" :data-type="dataType"
+            v-memo="[selection.checked, selection.selectedIdSet.has(item.id), shiftPreview(item.id), item, idx, idx === firstGroupedIndex]"
+            :item="item" :selection-mode="selection.checked"
+            :selected="selection.selectedIdSet.has(item.id)" :shift-preview="shiftPreview(item.id)" :data-type="dataType"
             @item-click="selection.handleItemClick($event, item, idx, view)" @item-mouse-enter="selection.handleMouseOver($event, idx)"
             @toggle-select="selection.toggleSelect($event, item, idx)" @view="view(idx)">
             <template #thumbnail>
@@ -60,9 +60,9 @@
     <div v-else-if="!mainStore.videosCardView" class="media-grid" :class="{ 'select-mode': selection.checked }">
       <MediaGridItem
         v-for="(item, i) in items" :key="item.id"
-        v-memo="[selection.checked, selection.selectedIdSet.has(item.id), selection.shiftEffectingIdSet.has(item.id), selection.shiftEffectingIdSet.has(item.id) && selection.shouldSelect, item, videoSortBy, i]"
-        :item="item" :checked="selection.checked"
-        :selected="selection.selectedIdSet.has(item.id)" :shift-selected="selection.shiftEffectingIdSet.has(item.id)" :should-select="selection.shouldSelect" :data-type="dataType"
+        v-memo="[selection.checked, selection.selectedIdSet.has(item.id), shiftPreview(item.id), item, videoSortBy, i]"
+        :item="item" :selection-mode="selection.checked"
+        :selected="selection.selectedIdSet.has(item.id)" :shift-preview="shiftPreview(item.id)" :data-type="dataType"
         @item-click="selection.handleItemClick($event, item, i, view)" @item-mouse-enter="selection.handleMouseOver($event, i)"
         @toggle-select="selection.toggleSelect($event, item, i)" @view="view(i)">
         <template #thumbnail>
@@ -74,15 +74,7 @@
     </div>
 
     <div v-else class="main-list media-list" :class="{ 'select-mode': selection.checked }">
-      <VideoListItem
-        v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact"
-        :selected-ids="selection.selectedIds" :shift-effecting-ids="selection.shiftEffectingIds" :should-select="selection.shouldSelect"
-        :buckets-map="bucketsMap" :filter="filter" :data-type="dataType" :tags="tags"
-        :main-store="mainStore" :handle-item-click="selection.handleItemClick" :handle-mouse-over="selection.handleMouseOver"
-        :toggle-select="selection.toggleSelect" :view-bucket="viewBucket"
-        :delete-item="deleteItem" :restore="actions.restore" :download-media-file="download.downloadMediaFile" :trash="actions.trash"
-        :view="view"
-        :restore-loading="actions.restoreLoading" :trash-loading="actions.trashLoading" />
+      <MediaListItem v-for="(item, i) in items" :key="item.id" :item="item" :index="i" />
       <image-video-list-skeleton v-if="loading && items.length === 0" :limit="limit" :is-phone="compact" />
     </div>
 
@@ -95,7 +87,7 @@
 </template>
 
 <script setup lang="ts">
-import { proxyRefs } from 'vue'
+import { provide, proxyRefs } from 'vue'
 import { formatDurationMs, formatFileSize } from '@/lib/format'
 import { videosGQL } from '@/lib/api/query'
 import { getFileUrl } from '@/lib/api/file'
@@ -119,6 +111,7 @@ import { useMediaSelectionActions } from '@/hooks/media-selection'
 import { useMediaDownload } from '@/hooks/media-download'
 import { useMediaPageUpload } from '@/hooks/media-page-upload'
 import { useDeleteMediaItem } from '@/hooks/media'
+import { mediaActionsKey, mediaCatalogKey, provideMediaSelection } from '@/hooks/media-item'
 import { useMediaGroups } from '@/hooks/media-groups'
 import { useCompactLayout } from '@/hooks/panel-layout'
 
@@ -147,9 +140,12 @@ const actions = proxyRefs(useMediaSelectionActions(route, list.selection))
 const download = useMediaDownload(route, items, list.selection)
 const upload = useMediaPageUpload(dataType, filter, buckets)
 const { fileInput, dirFileInput, dropping, uploadMenu } = upload
-const deleteItem = useDeleteMediaItem()
 
 const compact = useCompactLayout()
 const { groupedItems, firstGroupedIndex, groupCheckboxState, toggleGroup, toggleGroupByText } = useMediaGroups(items, list.selection)
 const view = useMediaPreviewRoute(dataType, items, loading, () => !!filter.trash)
+
+const shiftPreview = provideMediaSelection(selection, view)
+provide(mediaCatalogKey, { dataType, tags, bucketsMap, viewBucket: id => viewBucket(mainStore, id) })
+provide(mediaActionsKey, { filter, actions, deleteItem: useDeleteMediaItem(), downloadMediaFile: download.downloadMediaFile })
 </script>

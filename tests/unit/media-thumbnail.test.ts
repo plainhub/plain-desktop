@@ -1,10 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { createSSRApp, type Component } from 'vue'
+import { createSSRApp, h, proxyRefs, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { xchacha20poly1305 } from '@noble/ciphers/chacha'
-import ImageListItem from '@/views/images/ImageListItem.vue'
+import MediaListItem from '@/components/media/MediaListItem.vue'
+import { mediaCatalogKey, provideMediaSelection, type MediaItem } from '@/hooks/media-item'
+import { useSelectable } from '@/hooks/list'
+import { DataType } from '@/lib/data'
 import ListItemPhone from '@/components/base/ListItemPhone.vue'
-import VideoListItem from '@/views/videos/VideoListItem.vue'
 import { getFileId, getFileUrl } from '@/lib/api/file'
 
 const state = vi.hoisted(() => ({ local: true }))
@@ -28,12 +30,15 @@ function resource(url: URL) {
     new TextEncoder().encode(['FS', 'c', owner].join('.'))).decrypt(payload.subarray(24))))
 }
 
-function renderListItem(component: Component, item: object, isPhone: boolean) {
-  const app = createSSRApp(component, {
-    item, index: 0, selectedIds: [], shiftEffectingIds: [], shouldSelect: false, isPhone, imageErrorIds: [],
-    bucketsMap: {}, filter: {}, dataType: 'IMAGE', tags: [], mainStore: {}, app: {},
-    restoreLoading: () => false, trashLoading: () => false,
+function renderListItem(dataType: DataType.IMAGE | DataType.VIDEO, item: MediaItem, isPhone: boolean) {
+  const app = createSSRApp({
+    setup() {
+      provideMediaSelection(proxyRefs(useSelectable(ref([]))), vi.fn())
+      return () => h(MediaListItem, { item, index: 0 })
+    },
   })
+  app.provide('compactLayout', ref(isPhone))
+  app.provide(mediaCatalogKey, { dataType, bucketsMap: ref({}), tags: ref([]), viewBucket: vi.fn() })
   for (const name of ['VCheckbox', 'FieldId', 'ItemTags', 'MediaItemActions']) app.component(name, () => null)
   app.component('ListItemPhone', ListItemPhone)
   app.directive('tooltip', {})
@@ -49,11 +54,11 @@ it.each([
   vi.stubGlobal('window', { fileIdMap: new Map() })
   vi.stubGlobal('localStorage', { getItem: () => null })
   state.local = local
-  for (const [component, extension] of [[ImageListItem, 'svg'], [ImageListItem, 'png'], [VideoListItem, 'mp4']] as const) {
-    const item = { id: 'indexed-image', path: `/fixtures/image.${extension}`, size: 355, updatedAt: '2026-01-01T00:00:00Z', tags: [], bucketId: 'bucket', fileId: '' }
+  for (const [dataType, extension] of [[DataType.IMAGE, 'svg'], [DataType.IMAGE, 'png'], [DataType.VIDEO, 'mp4']] as const) {
+    const item = { id: 'indexed-image', title: 'thumbnail', createdAt: '', ...(dataType === DataType.VIDEO ? { durationMs: 0 } : {}), path: `/fixtures/image.${extension}`, size: 355, updatedAt: '2026-01-01T00:00:00Z', tags: [], bucketId: 'bucket', fileId: '' }
     item.fileId = getFileId(key, item.path, item.id)
     for (const isPhone of [false, true]) {
-      const html = await renderListItem(component, item, isPhone)
+      const html = await renderListItem(dataType, item, isPhone)
       const url = new URL(html.match(/<img[^>]+data-src="([^"]+)"/)![1]!.replaceAll('&amp;', '&'))
       expect(url.pathname).toBe('/fs')
       expect(url.searchParams.get('size')).toBe('SM')
@@ -66,17 +71,17 @@ it.each([
 })
 
 const listTitles = [
-  { kind: 'image', component: ImageListItem, extension: 'jpg' },
-  { kind: 'video', component: VideoListItem, extension: 'mp4' },
-]
+  { kind: 'image', dataType: DataType.IMAGE, extension: 'jpg' },
+  { kind: 'video', dataType: DataType.VIDEO, extension: 'mp4' },
+] as const
 
-it.each(listTitles)('renders the backend $kind title rather than path basename in both layouts', async ({ component, extension }) => {
+it.each(listTitles)('renders the backend $kind title rather than path basename in both layouts', async ({ dataType, extension }) => {
   vi.stubGlobal('__IS_TAURI__', false)
   vi.stubGlobal('window', { fileIdMap: new Map() })
   vi.stubGlobal('localStorage', { getItem: () => null })
   const item = {
-    id: 'synthetic', size: 355, updatedAt: '2026-01-01T00:00:00Z',
-    tags: [], bucketId: 'bucket', durationMs: 1200,
+    id: 'synthetic', size: 0, createdAt: '', updatedAt: '2026-01-01T00:00:00Z',
+    tags: [], bucketId: 'bucket', ...(dataType === DataType.VIDEO ? { durationMs: 1200 } : {}),
   }
   for (const isPhone of [false, true]) {
     for (const { path, title, expected } of [
@@ -85,7 +90,9 @@ it.each(listTitles)('renders the backend $kind title rather than path basename i
       { path: `/fixtures/camera.${extension}`, title: 'Album highlights', expected: 'Album highlights' },
       { path: `/fixtures/camera.${extension}`, title: '', expected: `camera.${extension}` },
     ]) {
-      const html = await renderListItem(component, { ...item, path, title, fileId: getFileId(key, path, item.id) }, isPhone)
+      const html = await renderListItem(dataType, { ...item, path, title, fileId: getFileId(key, path, item.id) }, isPhone)
+      expect(html.includes('00:01')).toBe(dataType === DataType.VIDEO)
+      expect(html.includes('0 B')).toBe(dataType === DataType.VIDEO)
       const renderedTitle = html.replace(/<!--.*?-->/g, '').match(/<div class="title"[^>]*>(.*?)<\/div>/)?.[1]?.trim()
       expect(renderedTitle, `phone=${isPhone}, path=${path}, title=${title}`).toBe(expected)
     }

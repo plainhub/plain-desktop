@@ -24,9 +24,9 @@
                 <MediaGridItem
                   v-if="hit.domain === 'images' || hit.domain === 'videos'"
                   :data-type="hit.domain === 'images' ? DataType.IMAGE : DataType.VIDEO"
-                  :checked="false" :selected="false" :shift-selected="false" :should-select="false" :selectable="false"
+                  :selectable="false"
                   :aria-label="hit.item.title || getFileName(hit.item.path)"
-                  @item-click="open(group, hit)" @view="open(group, hit)">
+                  @view="open(group, hit)">
                   <template #thumbnail>
                     <img class="image image-thumb" :src="group.client?.thumbnailUrl(hit)" alt="" loading="lazy" @error="showBrokenThumbnail" />
                   </template>

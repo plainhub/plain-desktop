@@ -117,7 +117,7 @@ function mountLightbox(phone: boolean, tablet: boolean, components: Record<strin
   })
   const view = renderView(Shell, {}, {
     DownloadButton: Empty, VIconButton, LightboxHeader: Empty, LightboxInfo: Details, LightboxFileDetails: Details, LightboxFileTags: Empty,
-    ItemTags: Empty, BulkTagDropdown: Empty, VideoListItem: Empty, ImageVideoListSkeleton: Empty, VPagination: Empty, VCheckbox: Empty, VCheckCircle: Empty, BottomSheet: Sheet, VCircularProgress: Empty, LightboxQualityDropdown: Empty, LightboxFileActionButtons: Empty,
+    ItemTags: Empty, BulkTagDropdown: Empty, MediaListItem: Empty, ImageVideoListSkeleton: Empty, VPagination: Empty, VCheckbox: Empty, VCheckCircle: Empty, BottomSheet: Sheet, VCircularProgress: Empty, LightboxQualityDropdown: Empty, LightboxFileActionButtons: Empty,
     ...components,
   })
   return { ...view, detailSources, detailInfo }
