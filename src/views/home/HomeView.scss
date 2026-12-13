@@ -17,14 +17,13 @@
 .home-sections {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 4px;
   overflow-y: auto;
   padding: 16px;
 }
 
 @container panel (max-width: 768px) {
   .home-sections {
-    gap: 20px;
     padding: 12px;
   }
 }
