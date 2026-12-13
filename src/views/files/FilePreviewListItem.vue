@@ -15,24 +15,24 @@
       </div>
     </template>
     <template #actions>
-      <slot name="actions">
-        <div class="actions">
+      <div class="actions">
+        <slot name="actions">
           <DownloadButton @download="list.downloadFile(item.path)" />
-          <v-dropdown v-model="infoOpen">
-            <template #trigger>
-              <v-icon-button v-tooltip="$t('info')">
-                <i-material-symbols:info-outline-rounded />
-              </v-icon-button>
-            </template>
-            <section class="card card-info">
-              <div class="key-value vertical">
-                <div class="key">{{ $t('path') }}</div>
-                <div class="value">{{ item.path }}</div>
-              </div>
-            </section>
-          </v-dropdown>
-        </div>
-      </slot>
+        </slot>
+        <v-dropdown v-model="infoOpen">
+          <template #trigger>
+            <v-icon-button v-tooltip="$t('info')" :aria-label="$t('info')" :class="{ sm: $slots.actions }">
+              <i-material-symbols:info-outline-rounded />
+            </v-icon-button>
+          </template>
+          <section class="card card-info">
+            <div class="key-value vertical">
+              <div class="key">{{ $t('path') }}</div>
+              <div class="value">{{ item.path }}</div>
+            </div>
+          </section>
+        </v-dropdown>
+      </div>
     </template>
   </FileItemLayout>
 </template>

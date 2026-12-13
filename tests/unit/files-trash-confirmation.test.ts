@@ -105,9 +105,7 @@ function mountTrash(isPhone = false) {
     OnlinePreviewIcon: () => null,
     ListItemPhone,
     FileAudioControls,
-    VDropdown: () => null,
-
-
+    VDropdown: { setup: (_, { slots }) => () => h('aside', [slots.trigger?.(), slots.default?.()]) },
     FieldId: { render: () => h('span') },
     VCheckbox: { render: () => h('input') },
     VIconButton: { render: () => h('button') },
@@ -279,11 +277,14 @@ it.each([false, true])('opens a trashed file and reuses row selection (phone: %s
   try {
     await flush()
     const rows = () => nodes(view.root).filter(node => String(node.props.class).split(' ').includes(isPhone ? 'list-item-phone' : 'file-item'))
+    const row = rows()[0]!
+    expect(nodes(row).some(node => node.props['aria-label'] === 'info')).toBe(true)
+    expect(content(row)).toContain(state.rows[0]!.path)
     if (isPhone) {
-      const subtitle = nodes(rows()[0]!).find(node => node.props.class === 'subtitle-container')!
+      const subtitle = nodes(row).find(node => node.props.class === 'subtitle-container')!
       expect(subtitle.children.filter(node => node.tag === 'span')).toHaveLength(1)
     }
-    click(rows()[0]!)
+    click(row)
     await flush()
     expect(state.preview).toHaveBeenCalledExactlyOnceWith('/text-file?id=' + encodeURIComponent('/disk/.plain-trash/files/f-123-a.txt'))
     expect(String(rows()[0]?.props.class)).not.toContain(' selected')
