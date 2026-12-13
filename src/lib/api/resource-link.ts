@@ -32,12 +32,16 @@ export function filePathFromResourceId(key: Uint8Array, envelope: string): strin
   const separator = envelope.lastIndexOf('.')
   const mode = envelope.slice(0, 1)
   const owner = envelope.slice(2, separator)
-  if (key.length !== 32 || envelope[1] !== '.' || mode !== 'c' || !owner) throw new Error('Invalid file resource scope')
-  const payload = envelope.slice(separator + 1)
+  if (envelope[1] !== '.' || mode !== 'c') throw new Error('Invalid file resource scope')
+  return decryptResourceId(key, { mode, id: owner }, envelope.slice(separator + 1), 'FILE')
+}
+
+export function decryptResourceId(key: Uint8Array, scope: ResourceScope, payload: string, type: 'FILE' | 'MEDIA'): string {
+  if (key.length !== 32 || !scope.id) throw new Error('Invalid file resource scope')
   if (!/^[\w-]+$/.test(payload)) throw new Error('Invalid resource payload')
   const bytes = Uint8Array.from(atob(payload.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0))
-  const aad = resourceAad({ mode, id: owner }, ResourcePurpose.Fs)
+  const aad = resourceAad(scope, ResourcePurpose.Fs)
   const resource = JSON.parse(chachaDecrypt(key, bytes, aad)) as Resource
-  if (resource.type !== 'FILE' || typeof resource.id !== 'string' || !resource.id) throw new Error('File resource required')
+  if (resource.type !== type || typeof resource.id !== 'string' || !resource.id) throw new Error(type === 'FILE' ? 'File resource required' : 'Media resource required')
   return resource.id
 }

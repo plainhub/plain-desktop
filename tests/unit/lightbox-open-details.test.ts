@@ -16,14 +16,18 @@ import type { ISource } from '@/components/lightbox/types'
 import { mediaFileName } from '@/lib/media/file-name'
 import { useOpenMedia } from '@/hooks/open-media'
 import { useLightboxRoute } from '@/hooks/lightbox-route'
+import { resourceId } from '@/lib/api/resource-link'
 import { DataType } from '@/lib/data'
 import { gqlFetch } from '@/lib/api/gql-client'
 import { click, clientTemplate, content, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
+vi.mock('@/lib/device/client-id', () => ({ getDesktopClientId: () => 'fixture' }))
+const key = new Uint8Array(32).fill(4)
+const movie = resourceId(key, { mode: 'c', id: 'fixture' }, { type: 'MEDIA', id: 'movie' })
 const fixture = vi.hoisted(() => ({ store: undefined as any, main: undefined as any, resolveFileUrlByPath: vi.fn(), respondVideos: undefined as any, playableVideoUrl: vi.fn(), useRealDetailQueries: false }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => fixture.store }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => fixture.main }))
-vi.mock('@/lib/api/file', () => ({ resolveFileUrlByPath: fixture.resolveFileUrlByPath, download: vi.fn(), getFileName: (path: string) => path.split('/').at(-1), getFileId: (_: unknown, _path: string, id: string) => id, getFileUrl: (id: string) => '/fixture/files/' + id }))
+vi.mock('@/lib/api/file', () => ({ resolveFileUrlByPath: fixture.resolveFileUrlByPath, download: vi.fn(), getFileName: (path: string) => path.split('/').at(-1), getFileId: (_: unknown, _path: string, id: string) => id === 'movie' ? movie : id, getFileUrl: (id: string) => '/fixture/files/' + id }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn(), toastWithAction: vi.fn() }))
 vi.mock('@/lib/api/query', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/api/query')>()
@@ -303,6 +307,7 @@ it('plays a PhotoKit video selected in Videos even though its asset path has no 
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/videos', component: VideosView, meta: { group: 'videos' } }] })
   await router.push('/videos')
   const view = mountLightbox(false, false, {}, router)
+  fixture.store.urlTokenKey = key
   const item = {
     id: 'movie', path: 'ph://synthetic-asset/L0/001', title: 'movie.mov', size: 1000,
     durationMs: 4000, tags: [], updatedAt: '2026-01-01T00:00:00Z',
@@ -313,9 +318,9 @@ it('plays a PhotoKit video selected in Videos even though its asset path has no 
     const tile = nodes(view.root).find(node => node.tag === 'section' && node.props.class === 'media-item')
     expect(tile).toBeDefined()
     click(tile!)
-    await vi.waitFor(() => expect(router.currentRoute.value.query.preview).toBe('movie'))
+    await vi.waitFor(() => expect(router.currentRoute.value.query.preview).toBe(movie.split('.')[2]))
     await vi.waitFor(() => expect(fixture.store.lightbox.visible).toBe(true))
-    await vi.waitFor(() => expect(fixture.playableVideoUrl).toHaveBeenCalledWith('/fixture/files/movie', undefined))
+    await vi.waitFor(() => expect(fixture.playableVideoUrl).toHaveBeenCalledWith('/fixture/files/' + movie, undefined))
     await flush()
     const video = nodes(view.portal).find(node => node.tag === 'video')
     if (video) Object.assign(video, { removeAttribute: vi.fn(), load: vi.fn() })

@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { computed, createRenderer, h, KeepAlive, reactive, ref } from 'vue'
+import { computed, createRenderer, h, KeepAlive, nextTick, reactive, ref } from 'vue'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
+import { resourceId } from '@/lib/api/resource-link'
 import { DataType } from '@/lib/data'
 import { mediaPageKey } from '@/lib/media/preview-route'
 import { useLightboxRoute } from '@/hooks/lightbox-route'
@@ -11,13 +12,16 @@ import { useShareNavigation } from '@/views/share/hooks/useShareNavigation'
 import type { IImageItem } from '@/lib/interfaces'
 import type { ILightBox } from '@/stores/temp'
 
-const mock = vi.hoisted(() => ({ store: {} as { lightbox: ILightBox, urlTokenKey: null }, fetch: vi.fn() }))
+const mock = vi.hoisted(() => ({ store: {} as { lightbox: ILightBox, urlTokenKey: Uint8Array }, fetch: vi.fn() }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => mock.store }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: mock.fetch }))
 vi.mock('@/lib/api/file', () => ({ getFileExtension: () => 'png', getFileName: (path: string) => path.split('/').at(-1), getFileId: () => 'session-file-id', getFileUrl: (id: string) => '/fs?id=' + id }))
 
+vi.mock('@/lib/device/client-id', () => ({ getDesktopClientId: () => 'fixture' }))
+const key = new Uint8Array(32).fill(9)
+const token = (id: string, client = 'fixture') => resourceId(key, { mode: 'c', id: client }, { type: 'MEDIA', id })
 const device = '706c6169-8ed4-8fb1-b534-79c532096b42'
-const row = (id: string) => ({ id, path: '/private/folder/' + id + '.png', title: id + '.png', size: 32, fileId: 'session-token' }) as IImageItem
+const row = (id: string) => ({ id, path: '/private/folder/' + id + '.png', title: id + '.png', size: 32, fileId: token(id) }) as IImageItem
 const renderer = createRenderer<object, object>({
   insert: vi.fn(), remove: vi.fn(), createElement: () => ({}), createText: () => ({}), createComment: () => ({}),
   setText: vi.fn(), setElementText: vi.fn(), parentNode: () => null, nextSibling: () => null, patchProp: vi.fn(),
@@ -27,7 +31,7 @@ afterEach(() => { unmount?.(); unmount = undefined; mock.fetch.mockReset() })
 
 async function mount(kind: DataType.IMAGE | DataType.VIDEO | 'files' | 'share', query: string, pending = false) {
   const path = kind === 'share' ? '/s/share' : kind === 'files' ? '/files' : kind === DataType.IMAGE ? '/images' : '/videos'
-  mock.store = reactive({ lightbox: { sources: [], index: -1, visible: false, readOnly: false }, urlTokenKey: null })
+  mock.store = reactive({ lightbox: { sources: [], index: -1, visible: false, readOnly: false }, urlTokenKey: key })
   const items = ref([row('a'), row('b')].map(item => ({ ...item, name: item.title, isDir: false })))
   const loading = ref(pending)
   let select!: (index: number) => void
@@ -59,25 +63,26 @@ async function mount(kind: DataType.IMAGE | DataType.VIDEO | 'files' | 'share', 
   await router.isReady()
   app.mount({})
   unmount = () => app.unmount()
-  return { router, loading, setups, path, open: (index: number) => select(index), navigate: (path: string) => navigate(path) }
+  return { router, loading, setups, path, items, open: (index: number) => select(index), navigate: (path: string) => navigate(path) }
 }
 
 it.each([DataType.IMAGE, DataType.VIDEO] as const)('%s keeps the device, filter and mounted list through open, next, close and forward', async kind => {
-  const { router, open, path, setups } = await mount(kind, '?page=3&q=filter#list')
+  const { router, open, path, setups, items } = await mount(kind, '?page=3&q=filter#list')
+  const [first, second] = items.value.map(item => item.fileId.slice('c.fixture.'.length))
   const url = (id?: string) => path + '?page=3&q=filter' + (id ? '&preview=' + id : '') + '#list'
   const expectRoute = (id?: string) => vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe(url(id)))
 
   open(0)
-  await expectRoute('a')
+  await expectRoute(first)
   await vi.waitFor(() => expect(mock.store.lightbox.visible).toBe(true))
-  expect(router.resolve(url('a')).href).toBe('/' + device + url('a'))
+  expect(router.resolve(url(first)).href).toBe('/' + device + url(first))
   mock.store.lightbox.onNavigate?.(mock.store.lightbox.sources[1])
-  await expectRoute('b')
+  await expectRoute(second)
   mock.store.lightbox.onNavigate?.()
   await expectRoute()
   expect(mock.store.lightbox.visible).toBe(false)
   router.forward()
-  await expectRoute('b')
+  await expectRoute(second)
   await vi.waitFor(() => expect(mock.store.lightbox.index).toBe(1))
   expect(setups).toHaveBeenCalledOnce()
   expect(mock.fetch).not.toHaveBeenCalled()
@@ -85,7 +90,7 @@ it.each([DataType.IMAGE, DataType.VIDEO] as const)('%s keeps the device, filter 
 
 it('looks up an off-page media ID only after the initial list resolves, and closes a direct link in-place', async () => {
   mock.fetch.mockResolvedValue({ data: { images: [row('outside')] } })
-  const { router, loading, setups } = await mount(DataType.IMAGE, '?q=filter&preview=outside', true)
+  const { router, loading, setups } = await mount(DataType.IMAGE, '?q=filter&preview=' + token('outside').split('.')[2], true)
   await Promise.resolve()
   expect(mock.fetch).not.toHaveBeenCalled()
   loading.value = false
@@ -101,7 +106,7 @@ it('looks up an off-page media ID only after the initial list resolves, and clos
 it('does not reopen a preview after navigating away during its lookup', async () => {
   let reply!: (value: unknown) => void
   mock.fetch.mockReturnValue(new Promise(resolve => { reply = resolve }))
-  const { router } = await mount(DataType.VIDEO, '?preview=outside')
+  const { router } = await mount(DataType.VIDEO, '?preview=' + token('outside').split('.')[2])
   await vi.waitFor(() => expect(mock.fetch).toHaveBeenCalledOnce())
   await router.push('/other')
   reply({ data: { videos: [row('outside')] } })
@@ -150,4 +155,21 @@ it('restores a nested share directory and its open image on a fresh load', async
     expect(mock.store.lightbox.visible).toBe(true)
     expect(mock.store.lightbox.sources[mock.store.lightbox.index]?.path).toBe('/fixture/subfolder/private.jpg')
   })
+})
+
+it('restores a video from a fresh list with different ciphertext', async () => {
+  const { items } = await mount(DataType.VIDEO, '?preview=' + token('b').split('.')[2])
+  await vi.waitFor(() => expect(mock.store.lightbox.index).toBe(1))
+  expect(mock.store.lightbox.sources[1].data.id).toBe(items.value[1].id)
+  expect(mock.fetch).not.toHaveBeenCalled()
+})
+
+it.each([
+  'a', '123456', token('a', 'other').split('.')[2], token('a'), token('a').split('.')[2] + 'x',
+  resourceId(key, { mode: 'c', id: 'fixture' }, { type: 'FILE', id: 'a' }).split('.')[2],
+])('rejects invalid media previews without lookup (%#)', async value => {
+  await mount(DataType.VIDEO, '?preview=' + value)
+  await nextTick()
+  expect(mock.store.lightbox.visible).toBe(false)
+  expect(mock.fetch).not.toHaveBeenCalled()
 })

@@ -3,7 +3,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
 import type { ISource } from '@/components/lightbox/types'
-import { DataType } from '@/lib/data'
+import { getDesktopClientId } from '@/lib/device/client-id'
+import { decryptResourceId, resourcePrefix } from '@/lib/api/resource-link'
 import { GqlError } from '@/lib/api/gql-error'
 import { mediaPageKey, mediaPreviewId, mediaPreviewLocation } from '@/lib/media/preview-route'
 import { useTempStore } from '@/stores/temp'
@@ -36,14 +37,29 @@ export function useLightboxRoute() {
   const router = useRouter()
   const store = useTempStore()
   const scope = computed(() => mediaPageKey(route))
-  const id = computed(() => mediaPreviewId(route))
+  const mediaPage = computed(() => route.meta.group === 'images' || route.meta.group === 'videos')
+  const client = () => ({ mode: 'c' as const, id: getDesktopClientId() })
+  const id = computed(() => {
+    const value = mediaPreviewId(route)
+    if (!value || !mediaPage.value) return value
+    if (!store.urlTokenKey) return ''
+    try {
+      return decryptResourceId(store.urlTokenKey, client(), value, 'MEDIA')
+    } catch {
+      return ''
+    }
+  })
   let selection = { scope: '', id: '' }
   const ownsLightbox = () => store.lightbox.onNavigate === sync
   function sourceId(source: ISource) {
-    if (source.data?.id && ((route.meta.group === 'images' && source.type === DataType.IMAGE) ||
-        (route.meta.group === 'videos' && source.type === DataType.VIDEO))) return String(source.data.id)
-    // Paths, URLs and resource tokens never go into the address bar.
+    if (mediaPage.value) return String(source.data?.id ?? '')
     return bytesToHex(sha256(new TextEncoder().encode(source.previewIdentity ?? (source.path || source.name))))
+  }
+  function previewValue(source: ISource, identity: string) {
+    if (!mediaPage.value) return identity
+    const prefix = resourcePrefix(client())
+    const fileId = source.fileId
+    return fileId?.startsWith(prefix) ? fileId.slice(prefix.length) : ''
   }
   function replacePreview(next: string) {
     void router.replace({ ...mediaPreviewLocation(route, next), state: { mediaPreview: router.options.history.state.mediaPreview } })
@@ -57,7 +73,7 @@ export function useLightboxRoute() {
       const next = sourceId(source)
       if (next === selection.id) return
       selection.id = next
-      replacePreview(next)
+      replacePreview(previewValue(source, next))
     }
   }
   function show(sources: ISource[], index: number, readOnly = false) {
@@ -75,8 +91,9 @@ export function useLightboxRoute() {
     if (!source) return
     selection = { scope: scope.value, id: sourceId(source) }
     box.onNavigate = sync
-    if (id.value) replacePreview(selection.id)
-    else void router.push({ ...mediaPreviewLocation(route, selection.id), state: { mediaPreview: true } })
+    const value = previewValue(source, selection.id)
+    if (id.value) replacePreview(value)
+    else void router.push({ ...mediaPreviewLocation(route, value), state: { mediaPreview: true } })
   }, { flush: 'sync' })
 
   const recovery = computed(() => {

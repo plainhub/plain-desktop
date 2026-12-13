@@ -21,11 +21,14 @@ export function useMediaPreviewRoute(
 ) {
   const store = useTempStore()
   const isImage = kind === DataType.IMAGE
-  const source = (item: MediaRow | MediaItem): ISource => ({
-    src: getFileUrl('fileId' in item ? item.fileId : getFileId(store.urlTokenKey, item.path, item.id)),
-    name: mediaFileName(item), durationMs: 'durationMs' in item ? item.durationMs : 0,
-    size: item.size, path: item.path, trashed: trashed(), type: kind, data: item,
-  })
+  function source(item: MediaRow | MediaItem): ISource {
+    const fileId = 'fileId' in item ? item.fileId : getFileId(store.urlTokenKey, item.path, item.id)
+    return {
+      fileId, src: getFileUrl(fileId),
+      name: mediaFileName(item), durationMs: 'durationMs' in item ? item.durationMs : 0,
+      size: item.size, path: item.path, trashed: trashed(), type: kind, data: item,
+    }
+  }
   async function lookup(id: string) {
     const { data, errors } = await gqlFetch<{ images?: IImage[], videos?: IVideo[] }>(
       isImage ? imagesGQL : videosGQL,
