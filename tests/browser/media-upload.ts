@@ -8,8 +8,8 @@ const path = '/fixtures/archive/' + 'long-folder-name-'.repeat(12)
 const app = createApp({
   render: () => h(MediaPageActions, {
     placement: 'top',
-    state: { filterTrash: false, checked: false },
-    sort: { sortBy: '', items: [], onSort: () => {} },
+    filterTrash: false, checked: false,
+    settings: { sortBy: ref(''), sortItems: [], scrollPaging: ref(false) },
     hideMoreMenu: true,
     upload: { dir: path, editable: true, onUploadFiles: () => {}, onUploadDir: () => {}, folders: [path, '/fixtures/archive/photos'], load: async () => true, select: async () => {}, chooseDirectory: async () => true },
   }),

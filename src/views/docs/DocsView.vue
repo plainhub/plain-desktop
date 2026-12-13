@@ -1,36 +1,25 @@
 <template>
   <MediaToolbar
     page-title="page_title.docs"
-    :selected-count="selectedIds.length"
-    :all-checked="allChecked" :checked="checked" :real-all-checked="realAllChecked" :total="total"
-    :filter-trash="!!filter.trash"
-    :restore-query-loading="restoreLoading(getQuery())" :trash-query-loading="trashLoading(getQuery())"
-    :limit="limit" :all-checked-alert-visible="allCheckedAlertVisible"
-    :show-secondary="false"
-    :confirming-delete="confirmingDelete" :delete-count="deleteCount" :delete-loading="deleteLoading"
-    @toggle-all-checked="toggleAllChecked" @delete="deleteItems"
-    @confirm="doDeleteItems" @cancel="cancelDeleteItems"
-    @restore="restore(dataType, getQuery())" @download="downloadItems(realAllChecked, selectedIds, q)"
-    @download-each="downloadItemsEach(selectedIds)" @download-zip="downloadItems(realAllChecked, selectedIds, q)"
-    @trash="trash(dataType, getQuery())"
-    @select-real-all="selectRealAll" @clear-selection="clearSelection"
+    :selection="selection" :actions="actions" :download="download"
+    :filter-trash="!!filter.trash" :limit="limit" :show-secondary="false"
   >
     <template #tag-action>
-      <BulkTagDropdown :type="dataType" :tags="tags" :items="items" :selected-ids="selectedIds" :real-all-checked="realAllChecked" :q="q" />
+      <BulkTagDropdown :type="dataType" :tags="tags" :items="items" :selected-ids="selection.selectedIds" :real-all-checked="selection.realAllChecked" :q="q" />
     </template>
     <template #extra-actions>
-      <v-icon-button v-if="!filter.trash && hasMediaMove(app)" v-tooltip="$t('move_to_folder')" :loading="moveLoading" @click.stop="onMoveClick(dataType, selectedIds, realAllChecked, getQuery())">
+      <v-icon-button v-if="!filter.trash && hasMediaMove(app)" v-tooltip="$t('move_to_folder')" :loading="actions.moveLoading" @click.stop="actions.moveSelected">
         <i-material-symbols:drive-file-move-outline-rounded />
       </v-icon-button>
     </template>
     <template #actions>
-      <MediaPageActions v-bind="actionsProps" placement="top" />
+      <MediaPageActions placement="top" :settings="settings" :filter-trash="!!filter.trash" :checked="selection.checked" :upload="uploadMenu" @sort="list.sort" />
     </template>
   </MediaToolbar>
 
-  <div class="scroll-content" @dragover.stop.prevent="fileDragEnter">
-    <div v-show="dropping" class="drag-mask" @drop.stop.prevent="dropFiles2" @dragleave.stop.prevent="fileDragLeave">{{ $t('release_to_send_files') }}</div>
-    <div class="main-list" :class="{ 'select-mode': checked }">
+  <div class="scroll-content" @dragover.stop.prevent="upload.fileDragEnter">
+    <div v-show="dropping" class="drag-mask" @drop.stop.prevent="upload.onDrop" @dragleave.stop.prevent="upload.fileDragLeave">{{ $t('release_to_send_files') }}</div>
+    <div class="main-list" :class="{ 'select-mode': selection.checked }">
       <template v-if="loading && items.length === 0">
         <DocSkeletonItem v-for="i in 20" :key="i" :index="i" />
       </template>
@@ -39,52 +28,47 @@
         :key="item.id"
         :item="item"
         :index="i"
-        :selected-ids="selectedIds"
-        :shift-effecting-ids="shiftEffectingIds"
-        :should-select="shouldSelect"
+        :selected-ids="selection.selectedIds"
+        :shift-effecting-ids="selection.shiftEffectingIds"
+        :should-select="selection.shouldSelect"
         :filter="filter"
-
         :data-type="dataType"
-        :trash-loading="trashLoading"
-        :restore-loading="restoreLoading"
-        :trash="trash"
-        :restore="restore"
+        :trash-loading="actions.trashLoading"
+        :restore-loading="actions.restoreLoading"
+        :trash="actions.trash"
+        :restore="actions.restore"
         :delete-item="deleteDocItem"
         :buckets-map="bucketsMap"
         :view-bucket="viewBucket"
         :tags="tags"
-        :handle-item-click="handleItemClick"
-        :handle-mouse-over="handleMouseOverMode"
-        :toggle-select="toggleSelect"
-        @download-file="downloadFile"
+        :handle-item-click="selection.handleItemClick"
+        :handle-mouse-over="selection.handleMouseOver"
+        :toggle-select="selection.toggleSelect"
+        @download-file="download.downloadFile"
         @open-file="openFile"
         @rename-item="renameItem"
         @duplicate-item="duplicateItem"
       />
     </div>
     <NoDataPlaceholder v-if="!loading && items.length === 0" :loading="loading" :access="app.access" :placeholder-key="listError" feature="DOCS" />
-    <v-pagination v-if="!scrollMode && total > limit" :page="page" :go="gotoPage" :total="total" :limit="limit" :page-size="limit" :on-change-page-size="onChangePageSize" />
+    <v-pagination v-if="!scrollMode && selection.total > limit" :page="page" :go="gotoPage" :total="selection.total" :limit="limit" :page-size="limit" :on-change-page-size="onChangePageSize" />
     <div v-if="scrollMode" ref="sentinel" class="scroll-sentinel"></div>
-    <input ref="fileInput" style="display: none" type="file" multiple accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.pdf,.txt,.md,.csv,.json,.xml,.js,.ts,.py,.java,.kt,.swift,.c,.cpp,.h,.cs,.go,.rs,.rb,.sh,.yaml,.yml,.toml,.ini,.cfg,.log" @change="uploadChanged" />
-    <input ref="dirFileInput" style="display: none" type="file" multiple webkitdirectory mozdirectory directory @change="dirUploadChanged" />
+    <input ref="fileInput" style="display: none" type="file" multiple accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.pdf,.txt,.md,.csv,.json,.xml,.js,.ts,.py,.java,.kt,.swift,.c,.cpp,.h,.cs,.go,.rs,.rb,.sh,.yaml,.yml,.toml,.ini,.cfg,.log" @change="upload.uploadChanged" />
+    <input ref="dirFileInput" style="display: none" type="file" multiple webkitdirectory mozdirectory directory @change="upload.dirUploadChanged" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { showActionError } from '@/hooks/show-action-error'
-import { computed, ref, watch } from 'vue'
-import { docsGQL, initLazyQuery } from '@/lib/api/query'
+import { proxyRefs } from 'vue'
+import { docsGQL } from '@/lib/api/query'
 import { deleteMediaItemsGQL, initMutation } from '@/lib/api/mutation'
 import type { IDoc } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
-import { getSortItems, isDoc } from '@/lib/file'
+import { getSortItems } from '@/lib/file'
 import { hasMediaMove } from '@/lib/feature'
 import { storeToRefs } from 'pinia'
 import { useMainStore } from '@/stores/main'
-import { useMediaPage } from '@/hooks/media-page'
-import { mediaListPage } from '@/lib/media/list-page'
-import { useMediaPageActions } from '@/hooks/media-page-actions'
-import { useMoveToFolder } from '@/hooks/media'
 import emitter from '@/plugins/eventbus'
 import MediaPageActions from '@/components/media/MediaPageActions.vue'
 import MediaToolbar from '@/components/media/MediaToolbar.vue'
@@ -92,82 +76,38 @@ import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import DocListItem from './DocListItem.vue'
 import DocSkeletonItem from './DocSkeletonItem.vue'
 import { useDocsActions } from './hooks/useDocsActions'
+import { useTempStore } from '@/stores/temp'
+import { useMediaRoute } from '@/hooks/media-route'
+import { useMediaList } from '@/hooks/media-list'
+import { useMediaUpdates } from '@/hooks/media-updates'
+import { useMediaSelectionActions } from '@/hooks/media-selection'
+import { useMediaDownload } from '@/hooks/media-download'
+import { useMediaPageUpload } from '@/hooks/media-page-upload'
 
-const mainStoreLocal = useMainStore()
-const { docSortBy, docsScrollPaging } = storeToRefs(mainStoreLocal)
-const items = ref<IDoc[]>([])
-const sortItems = getSortItems()
-
-const scrollMode = computed(() => mainStoreLocal.docsScrollPaging)
-const noMore = ref(false)
-const sentinel = ref<HTMLElement | null>(null)
-
-let observer: IntersectionObserver | null = null
-function setupSentinelObserver() {
-  if (observer) { observer.disconnect(); observer = null }
-  if (!sentinel.value) return
-  observer = new IntersectionObserver((entries) => { if (entries[0]?.isIntersecting) loadMore() }, { rootMargin: '200px' })
-  observer.observe(sentinel.value)
-}
-function loadMore() {
-  if (noMore.value || loading.value || !scrollMode.value) return
-  mp.page.value++
-  fetch()
+const mainStore = useMainStore()
+const { docSortBy, docsScrollPaging } = storeToRefs(mainStore)
+const { app, urlTokenKey } = storeToRefs(useTempStore())
+const settings = {
+  sortBy: docSortBy, sortItems: getSortItems(), scrollPaging: docsScrollPaging,
 }
 
-watch(scrollMode, (val) => {
-  mp.page.value = 1; items.value = []; noMore.value = false
-  if (val) setTimeout(setupSentinelObserver, 100)
-  else { observer?.disconnect(); observer = null }
-  fetch()
-})
-watch(sentinel, (el) => { if (el && scrollMode.value) setupSentinelObserver() })
-
-const mp = useMediaPage({
-  dataType: DataType.DOC, routePath: 'docs',
-  items, sortByRef: docSortBy, fileFilter: isDoc,
-  downloadName: 'docs', uploadModalId: 'upload-directory-picker-docs', uploadStorageKey: 'docs',
-  doFetch: (options) => fetch(options?.force ? queryVariables(true) : undefined, options), getScrollMode: () => scrollMode.value,
-  setupScroll: () => setTimeout(setupSentinelObserver, 100),
-  teardownScroll: () => { observer?.disconnect(); observer = null },
-  onSort: () => { noMore.value = false },
-})
-const {
-  mainStore, app, urlTokenKey,
-  filter, page, q, limit, dataType, sidebarCount, setListCount, listError, setListError,
-  fileInput, dirFileInput, uploadChanged, dirUploadChanged, dropping, fileDragEnter, fileDragLeave,
-  deleteItems, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, bucketsMap, viewBucket, tags,
-  selectedIds, allChecked, realAllChecked, selectRealAll, allCheckedAlertVisible,
-  clearSelection, toggleAllChecked, toggleSelect, total, checked, shiftEffectingIds, handleItemClick, shouldSelect,
-  downloadItems, downloadItemsEach, downloadFile, trashLoading, trash, restoreLoading, restore,
-  gotoPage, onChangePageSize, getQuery, sort, handleMouseOverMode,
-  dropFiles2,
-  uploadMenu,
-} = mp
-
-const queryVariables = (refresh = false) => ({
-  ...mediaListPage(page.value, limit.value, refresh && scrollMode.value),
-  query: q.value,
-  skipCount: sidebarCount.value !== undefined,
-  sortBy: docSortBy.value,
-})
-
-const { loading, fetch } = initLazyQuery({
-  handle: (data: { items: IDoc[]; total?: number }, error: string, context) => {
-    mp.sorting.value = false
-    setListError(error)
-    if (!error && data) {
-      const raw = data.items
-      if (scrollMode.value && Number(context?.variables?.offset ?? 0) > 0) { items.value = items.value.concat(raw) } else { items.value = raw }
-      setListCount(data.total)
-      if (scrollMode.value) { noMore.value = data.items.length < Number(context?.variables?.limit ?? limit.value) }
-    }
-  },
+const route = useMediaRoute(DataType.DOC)
+const { dataType, filter, page, q, limit, gotoPage, onChangePageSize } = route
+const list = useMediaList(route, {
   document: docsGQL,
-  variables: queryVariables,
-})
+  read: (data: { items: IDoc[]; total?: number }) => data,
+}, settings)
+useMediaUpdates(route, list)
 
-const { openFile, deleteItem: deleteDocFile, renameItem, duplicateItem } = useDocsActions(items, urlTokenKey, mp.refreshItems)
+const { items, loading, listError, scrollMode, sentinel } = list
+const { buckets, tags, bucketsMap, viewBucket } = list.catalog
+const selection = proxyRefs(list.selection)
+const actions = proxyRefs(useMediaSelectionActions(route, list.selection))
+const download = useMediaDownload(route, items, list.selection)
+const upload = useMediaPageUpload(dataType, filter, buckets)
+const { fileInput, dirFileInput, dropping, uploadMenu } = upload
+
+const { openFile, deleteItem: deleteDocFile, renameItem, duplicateItem } = useDocsActions(items, urlTokenKey, list.refresh)
 const { mutate: deleteTrashedDoc } = initMutation({ document: deleteMediaItemsGQL }, showActionError)
 
 async function deleteDocItem(item: IDoc): Promise<boolean> {
@@ -177,20 +117,4 @@ async function deleteDocItem(item: IDoc): Promise<boolean> {
   emitter.emit('media_items_actioned', { type: dataType, action: 'DELETE', id: item.id, query })
   return true
 }
-
-const { moveLoading, onMoveClick } = useMoveToFolder('move-docs-picker')
-
-const actionsProps = useMediaPageActions({
-  filterTrash: computed(() => !!filter.trash),
-  checked,
-  sortBy: docSortBy,
-  sortItems,
-  onSort: sort,
-  upload: uploadMenu,
-  options: {
-    show: true,
-    scrollPaging: docsScrollPaging,
-    onUpdateScrollPaging: (v: boolean) => { docsScrollPaging.value = v },
-  },
-})
 </script>

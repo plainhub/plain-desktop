@@ -25,10 +25,7 @@ vi.mock('@/hooks/files', () => ({ useVolumes: () => ({ storageVolumes: ref(state
 vi.mock('@/lib/upload/pick-upload-dir', () => ({ pickUploadDir: state.picker }))
 
 function setup() {
-  const page = useMediaPageUpload({
-    dataType: DataType.IMAGE, filter: {}, buckets: ref([]),
-    fileFilter: () => true, uploadModalId: 'fixture-upload', uploadStorageKey: 'images',
-  })
+  const page = useMediaPageUpload(DataType.IMAGE, {}, ref([]))
   const fileClick = vi.fn()
   const folderClick = vi.fn()
   page.fileInput.value = { value: '', click: fileClick } as unknown as HTMLInputElement
@@ -56,14 +53,14 @@ it.each([
 ])('opens the $kind chooser without a default, then resolves the upload destination', async ({ kind, relativePath, expectedDir }) => {
   const { page, fileClick, folderClick } = setup()
   state.picker.mockResolvedValue('/photos')
-  expect(page.uploadDir.value).toBe('')
+  expect(page.uploadMenu.value.dir).toBe('')
   if (kind === 'file') {
-    page.uploadFilesClick()
+    page.uploadMenu.value.onUploadFiles()
     expect(fileClick).toHaveBeenCalledOnce()
     expect(folderClick).not.toHaveBeenCalled()
     await page.uploadChanged(selection(relativePath))
   } else {
-    page.uploadDirClick()
+    page.uploadMenu.value.onUploadDir()
     expect(folderClick).toHaveBeenCalledOnce()
     expect(fileClick).not.toHaveBeenCalled()
     await page.dirUploadChanged(selection(relativePath))
@@ -75,7 +72,7 @@ it.each([
 it('does not enqueue an upload when destination selection is cancelled', async () => {
   const { page } = setup()
   state.picker.mockResolvedValue(undefined)
-  page.uploadFilesClick()
+  page.uploadMenu.value.onUploadFiles()
   await page.uploadChanged(selection())
   expect(state.picker).toHaveBeenCalledOnce()
   expect(state.temp.uploads.value).toEqual([])
@@ -84,7 +81,7 @@ it('does not enqueue an upload when destination selection is cancelled', async (
 it('uses a configured destination without asking again', async () => {
   state.main.uploadDirs.images = '/saved'
   const { page, fileClick } = setup()
-  page.uploadFilesClick()
+  page.uploadMenu.value.onUploadFiles()
   await page.uploadChanged(selection())
   expect(fileClick).toHaveBeenCalledOnce()
   expect(state.picker).not.toHaveBeenCalled()
@@ -94,8 +91,8 @@ it('uses a configured destination without asking again', async () => {
 it('displays and uses the device download directory when no media directory is available', async () => {
   state.temp.app.downloadsDir = '/fixture/Downloads'
   const { page } = setup()
-  expect(page.uploadDir.value).toBe('/fixture/Downloads')
-  page.uploadFilesClick()
+  expect(page.uploadMenu.value.dir).toBe('/fixture/Downloads')
+  page.uploadMenu.value.onUploadFiles()
   await page.uploadChanged(selection())
   expect(state.temp.uploads.value).toMatchObject([{ dir: '/fixture/Downloads' }])
   expect(state.picker).not.toHaveBeenCalled()
@@ -122,13 +119,10 @@ it.each([
   ['\\\\server\\share\\Photos\\cover.jpg', '\\\\server\\share\\Photos'],
 ])('uploads to the selected album containing %s instead of the saved default', async (path, dir) => {
   state.main.uploadDirs.images = 'C:\\Saved'
-  const page = useMediaPageUpload({
-    dataType: DataType.IMAGE, filter: { bucketId: 'album' }, buckets: ref([{ id: 'album', name: 'Album', itemCount: 1, coverItems: [{ path, updatedAt: '', thumbHash: null }] }]),
-    fileFilter: () => true, uploadModalId: 'fixture-upload', uploadStorageKey: 'images',
-  })
+  const page = useMediaPageUpload(DataType.IMAGE, { bucketId: 'album' }, ref([{ id: 'album', name: 'Album', itemCount: 1, coverItems: [{ path, updatedAt: '', thumbHash: null }] }]))
   await page.uploadChanged(selection())
   expect(state.temp.uploads.value).toMatchObject([{ dir }])
-  expect(page.uploadDir.value).toBe(dir)
+  expect(page.uploadMenu.value.dir).toBe(dir)
   expect(page.uploadMenu.value.editable).toBe(false)
 })
 
@@ -138,7 +132,7 @@ it.each([
 ])('keeps the volume root when uploading a folder under %s', async (path, baseDir, dir) => {
   state.storageVolumes = [{ driveType: 'INTERNAL_STORAGE', path }]
   const { page } = setup()
-  page.uploadDirClick()
+  page.uploadMenu.value.onUploadDir()
   await page.dirUploadChanged(selection('album/photo.png'))
   expect(state.temp.uploads.value).toMatchObject([{ baseDir, dir }])
 })

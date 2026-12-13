@@ -1,41 +1,30 @@
 <template>
   <MediaToolbar
     page-title="page_title.images"
-    :selected-count="selectedIds.length"
-    :all-checked="allChecked" :checked="checked" :real-all-checked="realAllChecked" :total="total"
-    :filter-trash="!!filter.trash"
-    :restore-query-loading="restoreLoading(getQuery())" :trash-query-loading="trashLoading(getQuery())"
-    :limit="limit" :all-checked-alert-visible="allCheckedAlertVisible"
-    :show-secondary="compact && !checked"
-    :confirming-delete="confirmingDelete" :delete-count="deleteCount" :delete-loading="deleteLoading"
-    @toggle-all-checked="toggleAllChecked" @delete="deleteItems"
-    @confirm="doDeleteItems" @cancel="cancelDeleteItems"
-    @restore="restore(dataType, getQuery())" @download="downloadItems(realAllChecked, selectedIds, q)"
-    @download-each="downloadItemsEach(selectedIds)" @download-zip="downloadItems(realAllChecked, selectedIds, q)"
-    @trash="trash(dataType, getQuery())"
-    @select-real-all="selectRealAll" @clear-selection="clearSelection"
+    :selection="selection" :actions="actions" :download="download"
+    :filter-trash="!!filter.trash" :limit="limit" :show-secondary="compact && !selection.checked"
   >
     <template #tag-action>
-      <BulkTagDropdown :type="dataType" :tags="tags" :items="items" :selected-ids="selectedIds" :real-all-checked="realAllChecked" :q="q" />
+      <BulkTagDropdown :type="dataType" :tags="tags" :items="items" :selected-ids="selection.selectedIds" :real-all-checked="selection.realAllChecked" :q="q" />
     </template>
     <template #extra-actions>
-      <v-icon-button v-if="!filter.trash && hasMediaMove(app)" v-tooltip="$t('move_to_folder')" :loading="moveLoading" @click.stop="onMoveClick(dataType, selectedIds, realAllChecked, getQuery())">
+      <v-icon-button v-if="!filter.trash && hasMediaMove(app)" v-tooltip="$t('move_to_folder')" :loading="actions.moveLoading" @click.stop="actions.moveSelected">
         <i-material-symbols:drive-file-move-outline-rounded />
       </v-icon-button>
     </template>
     <template #actions>
       <ImageSearchButton />
-      <MediaPageActions v-bind="actionsProps" placement="top" />
+      <MediaPageActions placement="top" :settings="settings" :filter-trash="!!filter.trash" :checked="selection.checked" :upload="uploadMenu" @sort="list.sort" />
     </template>
     <template #secondary>
-      <MediaPageActions v-bind="actionsProps" placement="secondary" />
+      <MediaPageActions placement="secondary" :settings="settings" :filter-trash="!!filter.trash" :checked="selection.checked" @sort="list.sort" />
     </template>
   </MediaToolbar>
 
-  <div class="scroll-content" @dragover.stop.prevent="fileDragEnter">
-    <div v-show="dropping" class="drag-mask" @drop.stop.prevent="dropFiles2" @dragleave.stop.prevent="fileDragLeave">{{ $t('release_to_send_files') }}</div>
+  <div class="scroll-content" @dragover.stop.prevent="upload.fileDragEnter">
+    <div v-show="dropping" class="drag-mask" @drop.stop.prevent="upload.onDrop" @dragleave.stop.prevent="upload.fileDragLeave">{{ $t('release_to_send_files') }}</div>
 
-    <template v-if="effectiveIsGroupMode">
+    <template v-if="showGroups">
       <template v-if="loading && items.length === 0">
         <div class="media-grid"><section v-for="i in limit" :key="i" class="skeleton-image media-item"></section></div>
       </template>
@@ -43,22 +32,22 @@
         <div class="group-date-label">
           <span class="group-date-text" @click="toggleGroupByText(group)">{{ group.dateLabel }}</span>
           <v-checkbox
-            v-if="checked"
+            v-if="selection.checked"
             touch-target="wrapper"
             :checked="groupCheckboxState(group).checked"
             :indeterminate="groupCheckboxState(group).indeterminate"
             @change="toggleGroup($event, group)"
           />
         </div>
-        <div class="media-grid" :class="{ 'select-mode': checked }">
+        <div class="media-grid" :class="{ 'select-mode': selection.checked }">
           <!-- eslint-disable vue/valid-v-memo -->
           <MediaGridItem
             v-for="{ item, idx } in group.entries" :key="item.id"
-            v-memo="[checked, selectedIdSet.has(item.id), shiftEffectingIdSet.has(item.id), shiftEffectingIdSet.has(item.id) && shouldSelect, item, idx, idx === firstGroupedIndex]"
-            :item="item" :checked="checked"
-            :selected="selectedIdSet.has(item.id)" :shift-selected="shiftEffectingIdSet.has(item.id)" :should-select="shouldSelect" :data-type="dataType"
-            @item-click="(e) => handleItemClick(e, item, idx, view)" @item-mouse-enter="(e) => handleMouseOverMode(e, idx)"
-            @toggle-select="(e) => toggleSelect(e, item, idx)" @view="view(idx)">
+            v-memo="[selection.checked, selection.selectedIdSet.has(item.id), selection.shiftEffectingIdSet.has(item.id), selection.shiftEffectingIdSet.has(item.id) && selection.shouldSelect, item, idx, idx === firstGroupedIndex]"
+            :item="item" :checked="selection.checked"
+            :selected="selection.selectedIdSet.has(item.id)" :shift-selected="selection.shiftEffectingIdSet.has(item.id)" :should-select="selection.shouldSelect" :data-type="dataType"
+            @item-click="selection.handleItemClick($event, item, idx, view)" @item-mouse-enter="selection.handleMouseOver($event, idx)"
+            @toggle-select="selection.toggleSelect($event, item, idx)" @view="view(idx)">
             <template #thumbnail><MediaThumbnail class="image-thumb image" :priority="idx === firstGroupedIndex ? 'high' : undefined" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
             <template v-if="item.size > 0" #info-right>{{ formatFileSize(item.size) }}</template>
           </MediaGridItem>
@@ -67,55 +56,51 @@
       </div>
     </template>
 
-    <div v-else-if="!mainStore.imagesCardView" class="media-grid" :class="{ 'select-mode': checked }">
+    <div v-else-if="!mainStore.imagesCardView" class="media-grid" :class="{ 'select-mode': selection.checked }">
       <MediaGridItem
         v-for="(item, i) in items" :key="item.id"
-        v-memo="[checked, selectedIdSet.has(item.id), shiftEffectingIdSet.has(item.id), shiftEffectingIdSet.has(item.id) && shouldSelect, item, i]"
-        :item="item" :checked="checked"
-        :selected="selectedIdSet.has(item.id)" :shift-selected="shiftEffectingIdSet.has(item.id)" :should-select="shouldSelect" :data-type="dataType"
-        @item-click="(e) => handleItemClick(e, item, i, view)" @item-mouse-enter="(e) => handleMouseOverMode(e, i)"
-        @toggle-select="(e) => toggleSelect(e, item, i)" @view="view(i)">
+        v-memo="[selection.checked, selection.selectedIdSet.has(item.id), selection.shiftEffectingIdSet.has(item.id), selection.shiftEffectingIdSet.has(item.id) && selection.shouldSelect, item, i]"
+        :item="item" :checked="selection.checked"
+        :selected="selection.selectedIdSet.has(item.id)" :shift-selected="selection.shiftEffectingIdSet.has(item.id)" :should-select="selection.shouldSelect" :data-type="dataType"
+        @item-click="selection.handleItemClick($event, item, i, view)" @item-mouse-enter="selection.handleMouseOver($event, i)"
+        @toggle-select="selection.toggleSelect($event, item, i)" @view="view(i)">
         <template #thumbnail><MediaThumbnail class="image-thumb image" :priority="i === 0 ? 'high' : undefined" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
         <template v-if="item.size > 0" #info-right>{{ formatFileSize(item.size) }}</template>
       </MediaGridItem>
       <template v-if="loading && items.length === 0"><section v-for="i in limit" :key="i" class="skeleton-image media-item"></section></template>
     </div>
 
-    <div v-else class="main-list media-list" :class="{ 'select-mode': checked }">
+    <div v-else class="main-list media-list" :class="{ 'select-mode': selection.checked }">
       <ImageListItem
-v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact"
-        :selected-ids="selectedIds" :shift-effecting-ids="shiftEffectingIds" :should-select="shouldSelect"
+        v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact"
+        :selected-ids="selection.selectedIds" :shift-effecting-ids="selection.shiftEffectingIds" :should-select="selection.shouldSelect"
         :buckets-map="bucketsMap" :filter="filter" :data-type="dataType" :tags="tags" :main-store="mainStore"
-        :handle-item-click="handleItemClick" :handle-mouse-over="handleMouseOverMode" :toggle-select="toggleSelect"
-        :view-bucket="viewBucket" :delete-item="deleteItem" :restore="restore" :download-media-file="downloadMediaFile"
-        :trash="trash" :view="view"
-        :restore-loading="restoreLoading" :trash-loading="trashLoading" />
+        :handle-item-click="selection.handleItemClick" :handle-mouse-over="selection.handleMouseOver" :toggle-select="selection.toggleSelect"
+        :view-bucket="viewBucket" :delete-item="deleteItem" :restore="actions.restore" :download-media-file="download.downloadMediaFile"
+        :trash="actions.trash" :view="view"
+        :restore-loading="actions.restoreLoading" :trash-loading="actions.trashLoading" />
       <image-video-list-skeleton v-if="loading && items.length === 0" :limit="limit" :is-phone="compact" />
     </div>
 
     <NoDataPlaceholder v-if="!loading && items.length === 0" :loading="loading" :access="app.access" :placeholder-key="listError" feature="IMAGES" />
-    <v-pagination v-if="!scrollMode && total > limit" :page="page" :go="gotoPage" :total="total" :limit="limit" :page-size="limit" :on-change-page-size="onChangePageSize" />
+    <v-pagination v-if="!scrollMode && selection.total > limit" :page="page" :go="gotoPage" :total="selection.total" :limit="limit" :page-size="limit" :on-change-page-size="onChangePageSize" />
     <div v-if="scrollMode" ref="sentinel" class="scroll-sentinel"><v-circular-progress v-if="loading && items.length > 0" indeterminate class="sm" /></div>
-    <input ref="fileInput" style="display: none" type="file" accept="image/*" multiple @change="uploadChanged" />
-    <input ref="dirFileInput" style="display: none" type="file" accept="image/*" multiple webkitdirectory mozdirectory directory @change="dirUploadChanged" />
+    <input ref="fileInput" style="display: none" type="file" accept="image/*" multiple @change="upload.uploadChanged" />
+    <input ref="dirFileInput" style="display: none" type="file" accept="image/*" multiple webkitdirectory mozdirectory directory @change="upload.dirUploadChanged" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { imagesGQL, initLazyQuery } from '@/lib/api/query'
-import { getFileUrl, getFileId } from '@/lib/api/file'
+import { proxyRefs } from 'vue'
+import { imagesGQL } from '@/lib/api/query'
+import { getFileUrl } from '@/lib/api/file'
 import { formatFileSize } from '@/lib/format'
-import type { IImage, IImageItem } from '@/lib/interfaces'
-import { DataType, Capability } from '@/lib/data'
-import { getImageSortItems, getImageGroupByItems, isImage } from '@/lib/file'
-import { hasFeature, hasMediaMove } from '@/lib/feature'
+import type { IImage } from '@/lib/interfaces'
+import { DataType } from '@/lib/data'
+import { getImageSortItems, getImageGroupByItems } from '@/lib/file'
+import { hasMediaMove } from '@/lib/feature'
 import { storeToRefs } from 'pinia'
 import { useMainStore } from '@/stores/main'
-import { useGroupedScroll, type MediaGroup } from '@/hooks/grouped-scroll'
-import { useMediaPage } from '@/hooks/media-page'
-import { mediaListPage } from '@/lib/media/list-page'
-import { useMediaPageActions } from '@/hooks/media-page-actions'
 import ImageListItem from '@/views/images/ImageListItem.vue'
 import MediaPageActions from '@/components/media/MediaPageActions.vue'
 import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
@@ -124,96 +109,45 @@ import MediaToolbar from '@/components/media/MediaToolbar.vue'
 import ImageSearchButton from '@/components/ai/ImageSearchButton.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import { useMediaPreviewRoute } from '@/hooks/media-preview-route'
-import { useMoveToFolder } from '@/hooks/media'
+import { useTempStore } from '@/stores/temp'
+import { useMediaRoute } from '@/hooks/media-route'
+import { useMediaList, withMediaFileIds } from '@/hooks/media-list'
+import { useMediaUpdates } from '@/hooks/media-updates'
+import { useMediaSelectionActions } from '@/hooks/media-selection'
+import { useMediaDownload } from '@/hooks/media-download'
+import { useMediaPageUpload } from '@/hooks/media-page-upload'
+import { useDeleteMediaItem } from '@/hooks/media'
+import { useMediaGroups } from '@/hooks/media-groups'
+import { useCompactLayout } from '@/hooks/panel-layout'
 
-const { imageSortBy, imagesCardView, imagesGroupBy, imagesScrollPaging } = storeToRefs(useMainStore())
-const items = ref<IImageItem[]>([])
-const sortItems = getImageSortItems()
-const groupByItems = getImageGroupByItems()
+const mainStore = useMainStore()
+const { imageSortBy, imagesScrollPaging, imagesGroupBy, imagesCardView } = storeToRefs(mainStore)
+const { app, urlTokenKey } = storeToRefs(useTempStore())
+const settings = {
+  sortBy: imageSortBy, sortItems: getImageSortItems(), scrollPaging: imagesScrollPaging,
+  groupBy: imagesGroupBy, groupByItems: getImageGroupByItems(), cardView: imagesCardView,
+}
 
-const mp = useMediaPage({
-  dataType: DataType.IMAGE, routePath: 'images',
-  items, sortByRef: imageSortBy, fileFilter: isImage,
-  downloadName: 'images', uploadModalId: 'upload-directory-picker-images', uploadStorageKey: 'images',
-  doFetch: (options) => fetch(options?.force ? queryVariables(true) : undefined, options), getScrollMode: () => scrollMode.value,
-  setupScroll: () => setTimeout(setupSentinelObserver, 100), teardownScroll: () => teardownObserver(),
-  onSort: () => { noMore.value = false },
-})
-const {
-  compact, mainStore, sidebarCount, setListCount, listError, setListError, app, urlTokenKey,
-  filter, page, q, limit, dataType,
-  fileInput, dirFileInput, uploadChanged, dirUploadChanged, dropping, fileDragEnter, fileDragLeave,
-  tags, bucketsMap, deleteItems, deleteItem, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, viewBucket,
-  selectedIds, allChecked, realAllChecked, selectRealAll, allCheckedAlertVisible,
-  clearSelection, toggleAllChecked, toggleSelect, total, checked, shiftEffectingIds, handleItemClick, shouldSelect, groupSelectionState, setGroupChecked, toggleGroupChecked,
-  selectedIdSet, shiftEffectingIdSet,
-  downloadItems, downloadItemsEach, downloadMediaFile, trashLoading, trash, restoreLoading, restore,
-  gotoPage, onChangePageSize, getQuery, sort, handleMouseOverMode,
-  dropFiles2,
-  uploadMenu,
-} = mp
-
-const { noMore, sentinel, isGroupMode, scrollMode, groupedItems, setupSentinelObserver, teardownObserver, prefetchNext } = useGroupedScroll({
-  items, getLoading: () => loading.value, limit, page,
-  doFetch: () => fetch(), getScrollPaging: () => mainStore.imagesScrollPaging, getGroupBy: () => mainStore.imagesGroupBy,
-})
-
-const firstGroupedIndex = computed(() => groupedItems.value[0]?.entries[0]?.idx)
-const effectiveIsGroupMode = computed(() => isGroupMode.value && !filter.text)
-
-const groupItems = (group: MediaGroup<IImageItem>) => group.entries.map((e) => e.item)
-const groupCheckboxState = (group: MediaGroup<IImageItem>) => groupSelectionState(groupItems(group))
-const toggleGroup = (event: Event, group: MediaGroup<IImageItem>) => toggleGroupChecked(event, groupItems(group))
-const toggleGroupByText = (group: MediaGroup<IImageItem>) => setGroupChecked(groupItems(group), !groupCheckboxState(group).checked)
-
-watch(() => mainStore.imagesGroupBy, () => { page.value = 1; noMore.value = false; items.value = []; fetch() })
-watch(() => mainStore.imagesScrollPaging, () => { page.value = 1; items.value = []; fetch() })
-
-const queryVariables = (refresh = false) => ({
-  ...mediaListPage(page.value, limit.value, refresh && scrollMode.value),
-  query: q.value,
-  skipCount: sidebarCount.value !== undefined,
-  sortBy: effectiveIsGroupMode.value ? 'TAKEN_AT_DESC' : imageSortBy.value,
-})
-
-const { loading, fetch } = initLazyQuery({
-  handle: async (data: { images: IImage[]; imageCount?: number }, error: string, context) => {
-    mp.sorting.value = false
-    setListError(error)
-    if (!error && data) {
-      const list = data.images.map((it) => ({ ...it, fileId: getFileId(urlTokenKey.value, it.path, it.id) }))
-      if (scrollMode.value && Number(context?.variables?.offset ?? 0) > 0) {
-        const existingIds = new Set(items.value.map((i) => i.id))
-        items.value = items.value.concat(list.filter((i) => !existingIds.has(i.id)))
-      } else { items.value = list }
-      setListCount(data.imageCount)
-      if (scrollMode.value) { noMore.value = list.length < Number(context?.variables?.limit ?? limit.value); prefetchNext() }
-    }
-  },
+const route = useMediaRoute(DataType.IMAGE)
+const { dataType, filter, page, q, limit, gotoPage, onChangePageSize } = route
+const list = useMediaList(route, {
   document: imagesGQL,
-  variables: queryVariables,
-})
+  read: (data: { images: IImage[]; imageCount?: number }) => ({
+    items: withMediaFileIds(data.images, urlTokenKey.value), total: data.imageCount,
+  }),
+}, settings)
+useMediaUpdates(route, list)
 
-const { moveLoading, onMoveClick } = useMoveToFolder('move-images-picker')
+const { items, loading, listError, scrollMode, sentinel, showGroups } = list
+const { buckets, tags, bucketsMap, viewBucket } = list.catalog
+const selection = proxyRefs(list.selection)
+const actions = proxyRefs(useMediaSelectionActions(route, list.selection))
+const download = useMediaDownload(route, items, list.selection)
+const upload = useMediaPageUpload(dataType, filter, buckets)
+const { fileInput, dirFileInput, dropping, uploadMenu } = upload
+const deleteItem = useDeleteMediaItem()
 
-const view = useMediaPreviewRoute(DataType.IMAGE, items, loading, () => !!filter.trash)
-
-const actionsProps = useMediaPageActions({
-  filterTrash: computed(() => !!filter.trash),
-  checked,
-  sortBy: imageSortBy,
-  sortItems,
-  onSort: sort,
-  upload: uploadMenu,
-  view: { cardView: imagesCardView, hide: isGroupMode, onUpdateCardView: (v: boolean) => { imagesCardView.value = v } },
-  options: {
-    show: true,
-    showGroupBy: true,
-    groupByItems,
-    groupBy: imagesGroupBy,
-    scrollPaging: imagesScrollPaging,
-    onUpdateGroupBy: (v: string) => { imagesGroupBy.value = v },
-    onUpdateScrollPaging: (v: boolean) => { imagesScrollPaging.value = v },
-  },
-})
+const compact = useCompactLayout()
+const { groupedItems, firstGroupedIndex, groupCheckboxState, toggleGroup, toggleGroupByText } = useMediaGroups(items, list.selection)
+const view = useMediaPreviewRoute(dataType, items, loading, () => !!filter.trash)
 </script>

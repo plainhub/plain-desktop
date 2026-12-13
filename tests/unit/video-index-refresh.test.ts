@@ -3,7 +3,7 @@ import { createSSRApp, h, onServerPrefetch, reactive, ref, toRefs } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 
 const state = vi.hoisted(() => ({
-  fetch: vi.fn(), handle: undefined as any, beforeRender: undefined as any,
+  fetch: vi.fn(), items: undefined as any, handle: undefined as any, beforeRender: undefined as any,
   variables: undefined as any, imageRoute: undefined as { query: string; all: number; trash: number } | undefined,
 }))
 vi.mock('pinia', () => ({ storeToRefs: (store: any) => toRefs(store) }))
@@ -20,28 +20,27 @@ vi.mock('@/lib/api/file', () => ({ getFileId: vi.fn(), getFileUrl: vi.fn(), getF
 vi.mock('@/lib/file', () => ({ getSortItems: () => [], getVideoGroupByItems: () => [], isVideo: () => true, getImageSortItems: () => [], getImageGroupByItems: () => [], isImage: () => true, getGroupDateKey: () => '2026-01-01', formatGroupDateLabel: (day: string) => day }))
 vi.mock('@/lib/feature', () => ({ hasFeature: () => true, hasMediaMove: () => false }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
-vi.mock('@/hooks/media', () => ({ useMoveToFolder: () => ({}) }))
-vi.mock('@/hooks/media-page-actions', () => ({ useMediaPageActions: () => ({}) }))
+vi.mock('@/hooks/media', () => ({ useBuckets: () => ({}), useDeleteMediaItem: () => vi.fn() }))
 vi.mock('@/hooks/media-preview-route', () => ({ useMediaPreviewRoute: () => vi.fn() }))
-vi.mock('@/hooks/media-page', () => ({
-  useMediaPage: (options: any) => {
-    const page = ref(1)
-    const total = ref(0)
-    const sidebarCount = ref(state.imageRoute?.query === '' ? state.imageRoute.all
-      : state.imageRoute?.query === 'trash:true' ? state.imageRoute.trash : undefined)
-    onServerPrefetch(() => state.beforeRender(page, options.doFetch))
-    return {
-      mainStore: store, page, limit: ref(2), q: ref(state.imageRoute?.query ?? ''), filter: reactive({}), total, sidebarCount, listError: ref(''), setListError: vi.fn(),
-      setListCount(count = sidebarCount.value) { if (count !== undefined) total.value = count }, sorting: ref(false),
-      tempStore: { counter: { images: state.imageRoute?.all, imagesTrash: state.imageRoute?.trash } },
-      selectedIds: ref([]), selectedIdSet: ref(new Set()), shiftEffectingIdSet: ref(new Set()), shiftEffectingIds: ref([]), tags: ref([]), bucketsMap: ref({}),
-      app: ref({ access: [] }), urlTokenKey: ref(undefined),
-      restoreLoading: () => false, trashLoading: () => false, getQuery: () => '',
-    }
-  },
-}))
+vi.mock('@/hooks/media-selection', () => ({ useMediaSelectionActions: () => ({}) }))
+vi.mock('@/hooks/media-download', () => ({ useMediaDownload: () => ({}) }))
+vi.mock('@/hooks/media-page-upload', () => ({ useMediaPageUpload: () => ({}) }))
+vi.mock('@/hooks/media-facets', () => ({ useMediaFacets: () => {
+  const facets = { tags: ref([]), buckets: ref([]) }
+  return { images: facets, videos: facets, audios: facets, docs: facets }
+} }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => reactive({
+  counter: { images: state.imageRoute?.all, imagesTrash: state.imageRoute?.trash }, app: { access: [] }, urlTokenKey: null,
+}) }))
+vi.mock('@/hooks/media-route', () => ({ useMediaRoute: (dataType: string) => ({
+  dataType, page: ref(1), limit: ref(2), q: ref(state.imageRoute?.query ?? ''), filter: reactive({}), onQueryChange: vi.fn(),
+}) }))
+vi.mock('@/hooks/media-updates', () => ({ useMediaUpdates: (route: any, list: any) => {
+  state.items = list.items
+  onServerPrefetch(() => state.beforeRender(route.page, list.refresh))
+} }))
 vi.mock('@/components/media/MediaToolbar.vue', () => ({ default: {
-  props: ['total'], render() { return h('header', { 'data-total': this.total }) },
+  props: ['selection'], render() { return h('header', { 'data-total': this.selection.total }) },
 } }))
 vi.mock('@/components/media/MediaPageActions.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/components/media/MediaGridItem.vue', () => ({ default: {
@@ -65,11 +64,12 @@ it('replaces the loaded video window when an index update arrives on page two', 
   const respond = (videos: ReturnType<typeof video>[], offset: number, limit: number) =>
     state.handle({ videos, videoCount: 4 }, '', { variables: { offset, limit } })
 
-  state.beforeRender = async (page: ReturnType<typeof ref<number>>, doFetch: (options: { force: boolean; latest: boolean }) => void) => {
+  state.beforeRender = async (page: ReturnType<typeof ref<number>>, refresh: () => void) => {
     await respond([old, second], 0, 2)
     page.value = 2
-    await respond([third, fourth], 2, 2)
-    doFetch({ force: true, latest: true })
+    await respond([second, third], 2, 2)
+    expect(state.items.value.map((item: { id: string }) => item.id)).toEqual(['1', '2', '3'])
+    refresh()
     expect(state.fetch).toHaveBeenLastCalledWith(
       { offset: 0, limit: 4, query: '', skipCount: false, sortBy: 'NAME_ASC' }, { force: true, latest: true },
     )
@@ -102,11 +102,11 @@ it('refreshes the complete loaded window in grouped ImagesView and replaces stal
   const respond = (images: ReturnType<typeof image>[], offset: number, limit: number) =>
     state.handle({ images, imageCount: images.length }, '', { variables: { offset, limit } })
 
-  state.beforeRender = async (page: ReturnType<typeof ref<number>>, doFetch: (options: { force: boolean; latest: boolean }) => void) => {
+  state.beforeRender = async (page: ReturnType<typeof ref<number>>, refresh: () => void) => {
     await respond([first, second], 0, 2)
     page.value = 2
     await respond([third, fourth], 2, 2)
-    doFetch({ force: true, latest: true })
+    refresh()
     expect(state.fetch).toHaveBeenLastCalledWith(
       { offset: 0, limit: 4, query: '', skipCount: false, sortBy: 'TAKEN_AT_DESC' }, { force: true, latest: true },
     )

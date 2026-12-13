@@ -1,150 +1,109 @@
 <template>
   <MediaToolbar
     page-title="page_title.audios"
-    :selected-count="selectedIds.length"
-    :all-checked="allChecked" :checked="checked" :real-all-checked="realAllChecked" :total="total"
-    :filter-trash="!!filter.trash"
-    :restore-query-loading="restoreLoading(getQuery())" :trash-query-loading="trashLoading(getQuery())"
-    :limit="limit" :all-checked-alert-visible="allCheckedAlertVisible"
-    :show-secondary="false"
-    :confirming-delete="confirmingDelete" :delete-count="deleteCount" :delete-loading="deleteLoading"
-    @toggle-all-checked="toggleAllChecked" @delete="deleteItems"
-    @confirm="doDeleteItems" @cancel="cancelDeleteItems"
-    @restore="restore(dataType, getQuery())" @download="downloadItems(realAllChecked, selectedIds, q)"
-    @download-each="downloadItemsEach(selectedIds)" @download-zip="downloadItems(realAllChecked, selectedIds, q)"
-    @trash="trash(dataType, getQuery())"
-    @select-real-all="selectRealAll" @clear-selection="clearSelection"
+    :selection="selection" :actions="actions" :download="download"
+    :filter-trash="!!filter.trash" :limit="limit" :show-secondary="false"
   >
     <template #tag-action>
-      <BulkTagDropdown :type="dataType" :tags="tags" :items="items" :selected-ids="selectedIds" :real-all-checked="realAllChecked" :q="q" />
+      <BulkTagDropdown :type="dataType" :tags="tags" :items="items" :selected-ids="selection.selectedIds" :real-all-checked="selection.realAllChecked" :q="q" />
     </template>
     <template #extra-actions>
-      <v-icon-button v-if="!filter.trash" v-tooltip="$t('add_to_playlist')" @click.stop="addItemsToPlaylist($event, selectedIds, realAllChecked, q)">
+      <v-icon-button v-if="!filter.trash" v-tooltip="$t('add_to_playlist')" @click.stop="addItemsToPlaylist($event, selection.selectedIds, selection.realAllChecked, q)">
         <i-material-symbols:playlist-add />
       </v-icon-button>
-      <v-icon-button v-if="!filter.trash && hasMediaMove(app)" v-tooltip="$t('move_to_folder')" :loading="moveLoading" @click.stop="onMoveClick(dataType, selectedIds, realAllChecked, getQuery())">
+      <v-icon-button v-if="!filter.trash && hasMediaMove(app)" v-tooltip="$t('move_to_folder')" :loading="actions.moveLoading" @click.stop="actions.moveSelected">
         <i-material-symbols:drive-file-move-outline-rounded />
       </v-icon-button>
     </template>
     <template #actions>
-      <MediaPageActions v-bind="actionsProps" placement="top" />
+      <MediaPageActions placement="top" :settings="settings" :filter-trash="!!filter.trash" :checked="selection.checked" :upload="uploadMenu" @sort="list.sort" />
     </template>
   </MediaToolbar>
 
-  <div class="scroll-content" @dragover.stop.prevent="fileDragEnter">
-    <div v-show="dropping" class="drag-mask" @drop.stop.prevent="dropFiles2" @dragleave.stop.prevent="fileDragLeave">{{ $t('release_to_send_files') }}</div>
-    <LayoutPanel v-slot="{ compact }" as="div" :compact-width="640" class="main-list audio-list" :class="{ 'select-mode': checked }">
+  <div class="scroll-content" @dragover.stop.prevent="upload.fileDragEnter">
+    <div v-show="dropping" class="drag-mask" @drop.stop.prevent="upload.onDrop" @dragleave.stop.prevent="upload.fileDragLeave">{{ $t('release_to_send_files') }}</div>
+    <LayoutPanel v-slot="{ compact }" as="div" :compact-width="640" class="main-list audio-list" :class="{ 'select-mode': selection.checked }">
       <AudioListItem
         v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact" :show-updated-at="showUpdatedAt"
-        :selected-ids="selectedIds" :shift-effecting-ids="shiftEffectingIds" :should-select="shouldSelect"
+        :selected-ids="selection.selectedIds" :shift-effecting-ids="selection.shiftEffectingIds" :should-select="selection.shouldSelect"
         :image-error-ids="imageErrorIds" :buckets-map="bucketsMap" :filter="filter" :data-type="dataType" :tags="tags"
         :animating-ids="animatingIds" :play-loading="playLoading" :play-path="playPath" :main-store="mainStore"
-        :handle-item-click="handleItemClick" :handle-mouse-over="handleMouseOverMode" :toggle-select="toggleSelect"
-        :on-image-error="onImageError" :view-bucket="viewBucket" :delete-item="deleteItem" :restore="restore"
-        :download-file="downloadFile" :trash="trash" :handle-remove-from-playlist="handleRemoveFromPlaylist"
+        :handle-item-click="selection.handleItemClick" :handle-mouse-over="selection.handleMouseOver" :toggle-select="selection.toggleSelect"
+        :on-image-error="onImageError" :view-bucket="viewBucket" :delete-item="deleteItem" :restore="actions.restore"
+        :download-file="download.downloadFile" :trash="actions.trash" :handle-remove-from-playlist="handleRemoveFromPlaylist"
         :add-to-playlist="handleAddToPlaylist" :play="play" :pause="pause"
         :is-audio-playing="isAudioPlaying" :is-in-playlist="isInPlaylist"
-        :restore-loading="restoreLoading" :trash-loading="trashLoading" />
+        :restore-loading="actions.restoreLoading" :trash-loading="actions.trashLoading" />
       <template v-if="loading && !loaded && items.length === 0">
         <AudioSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" :show-updated-at="showUpdatedAt" />
       </template>
     </LayoutPanel>
     <NoDataPlaceholder v-if="(loaded || !loading) && items.length === 0" :loading="loading && !loaded" :access="app.access" :placeholder-key="listError" feature="AUDIO" />
-    <v-pagination v-if="!scrollMode && total > limit" :page="page" :go="gotoPage" :total="total" :limit="limit" :page-size="limit" :on-change-page-size="onChangePageSize" />
+    <v-pagination v-if="!scrollMode && selection.total > limit" :page="page" :go="gotoPage" :total="selection.total" :limit="limit" :page-size="limit" :on-change-page-size="onChangePageSize" />
     <div v-if="scrollMode" ref="sentinel" class="scroll-sentinel"></div>
-    <input ref="fileInput" style="display: none" type="file" accept="audio/*" multiple @change="uploadChanged" />
-    <input ref="dirFileInput" style="display: none" type="file" accept="audio/*" multiple webkitdirectory mozdirectory directory @change="dirUploadChanged" />
+    <input ref="fileInput" style="display: none" type="file" accept="audio/*" multiple @change="upload.uploadChanged" />
+    <input ref="dirFileInput" style="display: none" type="file" accept="audio/*" multiple webkitdirectory mozdirectory directory @change="upload.dirUploadChanged" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { audiosGQL, initLazyQuery } from '@/lib/api/query'
+import { computed, proxyRefs, ref } from 'vue'
+import { audiosGQL } from '@/lib/api/query'
 import type { IAudio, IAudioWithFileId } from '@/lib/interfaces'
-import { DataType, Capability } from '@/lib/data'
-import { getSortItems, isAudio } from '@/lib/file'
-import { hasFeature, hasMediaMove } from '@/lib/feature'
-import { getFileId } from '@/lib/api/file'
+import { DataType } from '@/lib/data'
+import { getSortItems } from '@/lib/file'
+import { hasMediaMove } from '@/lib/feature'
 import { storeToRefs } from 'pinia'
 import { useMainStore } from '@/stores/main'
-import { useTempStore } from '@/stores/temp'
 import { useAddToPlaylist, useAudioPlayer } from './hooks/useAudiosHooks'
-import { useMediaPage } from '@/hooks/media-page'
-import { mediaListPage } from '@/lib/media/list-page'
 import { audioPlayback } from '@/hooks/audio-playlist-store'
-import { useMediaPageActions } from '@/hooks/media-page-actions'
-import { useMoveToFolder } from '@/hooks/media'
 import LayoutPanel from '@/components/LayoutPanel.vue'
 import MediaPageActions from '@/components/media/MediaPageActions.vue'
 import MediaToolbar from '@/components/media/MediaToolbar.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import AudioListItem from './AudioListItem.vue'
 import AudioSkeletonItem from './AudioSkeletonItem.vue'
+import { useTempStore } from '@/stores/temp'
+import { useMediaRoute } from '@/hooks/media-route'
+import { useMediaList, withMediaFileIds } from '@/hooks/media-list'
+import { useMediaUpdates } from '@/hooks/media-updates'
+import { useMediaSelectionActions } from '@/hooks/media-selection'
+import { useMediaDownload } from '@/hooks/media-download'
+import { useMediaPageUpload } from '@/hooks/media-page-upload'
+import { useDeleteMediaItem } from '@/hooks/media'
 
-const mainStoreLocal = useMainStore()
-const tempStoreLocal = useTempStore()
-const { audioSortBy, audiosScrollPaging } = storeToRefs(mainStoreLocal)
+const mainStore = useMainStore()
+const { audioSortBy, audiosScrollPaging } = storeToRefs(mainStore)
+const { app, urlTokenKey, audioPlaying } = storeToRefs(useTempStore())
+const settings = {
+  sortBy: audioSortBy, sortItems: getSortItems('title'), scrollPaging: audiosScrollPaging,
+}
+
+const route = useMediaRoute(DataType.AUDIO)
+const { dataType, filter, page, q, limit, gotoPage, onChangePageSize } = route
+const list = useMediaList(route, {
+  document: audiosGQL,
+  read: (data: { items: IAudio[]; total?: number }) => ({
+    items: withMediaFileIds(data.items, urlTokenKey.value), total: data.total,
+  }),
+}, settings)
+useMediaUpdates(route, list)
+
+const { items, loading, listError, scrollMode, sentinel, loaded } = list
+const { buckets, tags, bucketsMap, viewBucket } = list.catalog
+const selection = proxyRefs(list.selection)
+const actions = proxyRefs(useMediaSelectionActions(route, list.selection))
+const download = useMediaDownload(route, items, list.selection)
+const upload = useMediaPageUpload(dataType, filter, buckets)
+const { fileInput, dirFileInput, dropping, uploadMenu } = upload
+const deleteItem = useDeleteMediaItem()
+
 const showUpdatedAt = computed(() => audioSortBy.value === 'UPDATED_AT_ASC' || audioSortBy.value === 'UPDATED_AT_DESC')
-const { audioPlaying } = storeToRefs(tempStoreLocal)
-const items = ref<IAudioWithFileId[]>([])
-const loaded = ref(false)
-const sortItems = getSortItems('title')
 const imageErrorIds = ref<string[]>([])
 const animatingIds = ref<string[]>([])
-
-const scrollMode = computed(() => mainStoreLocal.audiosScrollPaging)
-const noMore = ref(false)
-const sentinel = ref<HTMLElement | null>(null)
-
-let observer: IntersectionObserver | null = null
-function setupSentinelObserver() {
-  if (observer) { observer.disconnect(); observer = null }
-  if (!sentinel.value) return
-  observer = new IntersectionObserver((entries) => { if (entries[0]?.isIntersecting) loadMore() }, { rootMargin: '200px' })
-  observer.observe(sentinel.value)
-}
-function loadMore() {
-  if (noMore.value || loading.value || !scrollMode.value) return
-  mp.page.value++
-  fetch()
-}
-
-watch(scrollMode, (val) => {
-  mp.page.value = 1; items.value = []; noMore.value = false
-  if (val) setTimeout(setupSentinelObserver, 100)
-  else { observer?.disconnect(); observer = null }
-  fetch()
-})
-watch(sentinel, (el) => { if (el && scrollMode.value) setupSentinelObserver() })
-
-const mp = useMediaPage({
-  dataType: DataType.AUDIO, routePath: 'audios',
-  items, sortByRef: audioSortBy, fileFilter: isAudio,
-  downloadName: 'audios', uploadModalId: 'upload-directory-picker-audios', uploadStorageKey: 'audios',
-  doFetch: (options) => fetch(options?.force ? queryVariables(true) : undefined, options), getScrollMode: () => scrollMode.value,
-  setupScroll: () => setTimeout(setupSentinelObserver, 100),
-  teardownScroll: () => { observer?.disconnect(); observer = null },
-  onSort: () => { 
-    noMore.value = false 
-  },
-})
-const {
-  mainStore, app, urlTokenKey,
-  filter, page, q, limit, dataType, sidebarCount, setListCount, listError, setListError,
-  fileInput, dirFileInput, uploadChanged, dirUploadChanged, dropping, fileDragEnter, fileDragLeave,
-  bucketsMap, deleteItems, deleteItem, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, viewBucket, tags,
-  selectedIds, allChecked, realAllChecked, selectRealAll, allCheckedAlertVisible,
-  clearSelection, toggleAllChecked, toggleSelect, total, checked, shiftEffectingIds, handleItemClick, shouldSelect,
-  downloadItems, downloadItemsEach, downloadFile, trashLoading, trash, restoreLoading, restore,
-  gotoPage, onChangePageSize, getQuery, sort, handleMouseOverMode,
-  dropFiles2,
-  uploadMenu,
-} = mp
-
 const isAudioPlaying = (item: IAudioWithFileId) => audioPlaying.value && audioPlayback.value.mediaId === item.id
 const { play, playPath, loading: playLoading, pause } = useAudioPlayer(() => !!filter.trash)
-const { moveLoading, onMoveClick } = useMoveToFolder('move-audios-picker')
-const { addItemsToPlaylist, addToPlaylist, removeFromPlaylist, isInPlaylist } = useAddToPlaylist(items, clearSelection)
+const { addItemsToPlaylist, addToPlaylist, removeFromPlaylist, isInPlaylist } = useAddToPlaylist(items, selection.clearSelection)
 const onImageError = (id: string) => { imageErrorIds.value.push(id) }
 
 function handleRemoveFromPlaylist(e: MouseEvent, item: IAudioWithFileId) {
@@ -155,42 +114,4 @@ function handleAddToPlaylist(e: MouseEvent, item: IAudioWithFileId) {
   animatingIds.value.push(item.id)
   setTimeout(() => { addToPlaylist(e, item); setTimeout(() => { animatingIds.value = animatingIds.value.filter((id) => id !== item.id) }, 200) }, 150)
 }
-
-const queryVariables = (refresh = false) => ({
-  ...mediaListPage(page.value, limit.value, refresh && scrollMode.value),
-  query: q.value,
-  skipCount: sidebarCount.value !== undefined,
-  sortBy: audioSortBy.value,
-})
-
-const { loading, fetch } = initLazyQuery({
-  handle: (data: { items: IAudio[]; total?: number }, error: string, context) => {
-    loaded.value = true
-    mp.sorting.value = false
-    setListError(error)
-    if (!error && data) {
-      const raw = data.items.map((it) => ({ ...it, fileId: getFileId(urlTokenKey.value, it.path, it.id) }))
-      if (scrollMode.value && Number(context?.variables?.offset ?? 0) > 0) { items.value = items.value.concat(raw) }
-      else { items.value = raw }
-      setListCount(data.total)
-      if (scrollMode.value) { noMore.value = data.items.length < Number(context?.variables?.limit ?? limit.value) }
-    }
-  },
-  document: audiosGQL,
-  variables: queryVariables,
-})
-
-const actionsProps = useMediaPageActions({
-  filterTrash: computed(() => !!filter.trash),
-  checked,
-  sortBy: audioSortBy,
-  sortItems,
-  onSort: sort,
-  upload: uploadMenu,
-  options: {
-    show: true,
-    scrollPaging: audiosScrollPaging,
-    onUpdateScrollPaging: (v: boolean) => { audiosScrollPaging.value = v },
-  },
-})
 </script>

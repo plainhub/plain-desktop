@@ -25,11 +25,9 @@ vi.mock('@/lib/api/subscription-client', () => ({
 }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: state.gqlFetch }))
 vi.mock('@/hooks/media', () => ({
-  useBucketsTags: () => ({ tags: ref([]), buckets: ref([]), fetch: vi.fn() }),
+  useMoveToFolder: () => ({}), useBucketsTags: () => ({ tags: ref([]), buckets: ref([]), fetch: vi.fn() }),
   useDeleteMedia: () => ({ remove: state.removeMedia }), useDeleteMediaItem: () => vi.fn(), useBuckets: () => ({ view: vi.fn() }),
 }))
-vi.mock('@/hooks/files', () => ({ useDownload: () => ({ downloadFile: vi.fn() }), useDownloadItems: () => ({ downloadItems: vi.fn() }) }))
-vi.mock('@/hooks/media-page-upload', () => ({ useMediaPageUpload: () => ({}) }))
 vi.mock('@/hooks/media-trash', () => ({ useMediaRestore: () => ({}), useMediaTrash: () => ({}) }))
 vi.mock('@/hooks/key-events', () => ({ useKeyEvents: () => ({ keyDown: vi.fn(), keyUp: vi.fn() }) }))
 vi.mock('@/plugins/router', () => ({ replacePath: vi.fn() }))
@@ -39,53 +37,56 @@ vi.mock('@/lib/api/mutation', () => ({
   deleteMediaItemsGQL: 'deleteMediaItems',
   initMutation: () => ({ mutate: vi.fn(), loading: ref(false) }),
 }))
-vi.mock('@/lib/format', () => ({ generateDownloadFileName: vi.fn() }))
-import { useMediaPage, type MediaPageOptions } from '@/hooks/media-page'
-import { initLazyQuery } from '@/lib/api/query'
+import { useMediaRoute, type MediaType } from '@/hooks/media-route'
+import { useMediaList } from '@/hooks/media-list'
+import { useMediaSelectionActions } from '@/hooks/media-selection'
+import { useMediaUpdates } from '@/hooks/media-updates'
 import { encodeBase64 } from '@/lib/strutil'
 import { DataType } from '@/lib/data'
 import emitter from '@/plugins/eventbus'
 
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
 
-function mountMediaPage(dataType: MediaPageOptions['dataType'], routePath: string) {
+function mountMediaPage(dataType: MediaType, routePath: string) {
   vi.useFakeTimers()
   vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() })
   state.route = reactive({ path: `/${routePath}`, fullPath: `/${routePath}`, query: {} })
   const first = { id: 'first' }
   const second = { id: 'second' }
-  const items = ref([first, second])
+
   const pending: ((response: { data: { id: string; path?: string }[] }) => void)[] = []
   state.gqlFetch.mockImplementation(() => new Promise((resolve) => pending.push(resolve)))
-  let page!: ReturnType<typeof useMediaPage>
+  let page!: ReturnType<typeof setup>
   const active = ref(true)
   const renderer = createRenderer<object, object>({
     insert: vi.fn(), remove: vi.fn(), createElement: () => ({}), createText: () => ({}), createComment: () => ({}),
     setText: vi.fn(), setElementText: vi.fn(), parentNode: () => null, nextSibling: () => null, patchProp: vi.fn(),
   })
-  const doFetch = vi.fn((options) => fetch(undefined, options))
-  let fetch: ReturnType<typeof initLazyQuery>['fetch']
-  const Page = { setup() {
-    page = useMediaPage({
-      routePath, dataType, items, sortByRef: ref('UPDATED_AT_DESC'), fileFilter: () => true,
-      getScrollMode: () => false, doFetch, downloadName: routePath, uploadModalId: routePath, uploadStorageKey: routePath,
-    })
-    const query = initLazyQuery({
+  const doFetch = state.gqlFetch.mockClear()
+  function setup() {
+    const route = useMediaRoute(dataType)
+    const scrollPaging = ref(false)
+    const list = useMediaList(route, {
       document: 'fixture',
-      handle: (data: { id: string; path?: string }[], error) => { if (!error) items.value = data },
-    })
-    fetch = query.fetch
+      read: (items: { id: string; path?: string }[]) => ({ items }),
+    }, { sortBy: ref('UPDATED_AT_DESC'), scrollPaging })
+    list.items.value = [first, second]
+    useMediaUpdates(route, list)
+    const actions = useMediaSelectionActions(route, list.selection)
+    return { ...route, ...list.selection, ...actions, ...list.catalog, items: list.items, sentinel: list.sentinel, sort: list.sort, scrollPaging }
+  }
+  const Page = { setup() {
+    page = setup()
     return () => null
   } }
   const app = renderer.createApp({ render: () => h(KeepAlive, null, () => active.value ? h(Page) : null) })
-  app.provide('compactLayout', ref(false))
   app.mount({})
   const push = (type = dataType) => state.subscriptions.get('mediaUpdated')?.({ types: [type] })
   const respond = async (request: number, data: { id: string; path?: string }[]) => {
     pending[request]({ data })
     await vi.advanceTimersByTimeAsync(0)
   }
-  return { app, active, page, first, second, items, doFetch, push, respond, pending }
+  return { app, active, page, first, second, items: page.items, doFetch, push, respond, pending }
 }
 
 const mediaRoutes = [
@@ -100,12 +101,12 @@ it.each(mediaRoutes)('%s keeps surviving selections while the catalog refreshes'
     page.deleteItems()
     push()
     await vi.advanceTimersByTimeAsync(2000)
-    expect(doFetch).toHaveBeenLastCalledWith({ force: true, latest: true })
-    expect(page.getQuery()).toBe('ids:first,second')
+    expect(doFetch).toHaveBeenLastCalledWith('fixture', expect.objectContaining({ offset: 0, limit: 50 }), { fresh: true })
+    expect(page.query.value).toBe('ids:first,second')
     expect(page.confirmingDelete.value).toBe(true)
 
     await respond(1, [{ id: 'new' }, { ...second }])
-    expect(page.getQuery()).toBe('ids:second')
+    expect(page.query.value).toBe('ids:second')
     expect(page.checked.value).toBe(true)
     expect(page.allChecked.value).toBe(false)
     expect(page.confirmingDelete.value).toBe(false)
@@ -143,7 +144,7 @@ it('keeps explicit targets when a catalog push invalidates a query-wide selectio
     expect(page.confirmingDelete.value).toBe(true)
     push()
     await vi.advanceTimersByTimeAsync(2000)
-    expect(page.getQuery()).toBe('ids:first,second')
+    expect(page.query.value).toBe('ids:first,second')
     expect(page.confirmingDelete.value).toBe(false)
   } finally { app.unmount() }
 })
@@ -157,7 +158,7 @@ it('refreshes a completed upload without clearing selections or making duplicate
       file: new File([], 'fixture.png'), uploadedSize: 0, error: '',
     })
     await vi.advanceTimersByTimeAsync(2000)
-    expect(page.getQuery()).toBe('ids:first,second')
+    expect(page.query.value).toBe('ids:first,second')
     expect(doFetch).toHaveBeenCalledTimes(2)
   } finally { app.unmount() }
 })
@@ -168,7 +169,7 @@ it('removes only the affected selection on a targeted media deletion', async () 
     await respond(0, [first, second])
     page.selectAll()
     emitter.emit('media_items_actioned', { type: DataType.IMAGE, action: 'DELETE', id: first.id, query: 'ids:first' })
-    expect(page.getQuery()).toBe('ids:second')
+    expect(page.query.value).toBe('ids:second')
   } finally { app.unmount() }
 })
 
@@ -207,7 +208,7 @@ it('ignores a reply from before deactivation and retains the selection on return
     await nextTick()
     await respond(2, [second, first])
     await respond(1, [])
-    expect(page.getQuery()).toBe('ids:second')
+    expect(page.query.value).toBe('ids:second')
   } finally { app.unmount() }
 })
 
@@ -276,3 +277,47 @@ it.each([[DataType.IMAGE, 'images'], [DataType.VIDEO, 'videos']] as const)(
     } finally { app.unmount() }
   },
 )
+
+it('loads the next visible image page once, stops at a short page and releases the observer on leave', async () => {
+  let intersect!: () => void
+  const disconnect = vi.fn()
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+      intersect = () => callback([{ isIntersecting: true }])
+    }
+    observe() {}
+    disconnect = disconnect
+  })
+  const { app, page, active, respond, doFetch } = mountMediaPage(DataType.IMAGE, 'images')
+  try {
+    await respond(0, [])
+    page.scrollPaging.value = true
+    page.sentinel.value = {} as HTMLElement
+    await nextTick()
+    expect(doFetch).toHaveBeenCalledTimes(2)
+    const rows = Array.from({ length: 50 }, (_, i) => ({ id: String(i) }))
+    await respond(1, rows)
+    intersect()
+    intersect()
+    expect(doFetch).toHaveBeenCalledTimes(3)
+    expect(doFetch).toHaveBeenLastCalledWith('fixture', expect.objectContaining({ offset: 50, limit: 50 }))
+    await respond(2, [rows[49], { id: '50' }])
+    expect(page.items.value).toHaveLength(51)
+    intersect()
+    expect(doFetch).toHaveBeenCalledTimes(3)
+    page.sort('UPDATED_AT_DESC')
+    expect(doFetch).toHaveBeenCalledTimes(3)
+    page.sort('NAME_ASC')
+    expect(page.items.value).toEqual([])
+    expect(doFetch).toHaveBeenLastCalledWith('fixture', expect.objectContaining({ offset: 0, sortBy: 'NAME_ASC' }), { fresh: true })
+    await respond(3, rows)
+    disconnect.mockClear()
+    active.value = false
+    await nextTick()
+    expect(disconnect).toHaveBeenCalledOnce()
+    intersect()
+    page.scrollPaging.value = false
+    await nextTick()
+    expect(doFetch).toHaveBeenCalledTimes(4)
+  } finally { app.unmount() }
+})

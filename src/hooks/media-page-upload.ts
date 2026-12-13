@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useMainStore } from '@/stores/main'
 import { useTempStore } from '@/stores/temp'
 import type { IBucket, IFilter } from '@/lib/interfaces'
-import { type DataType } from '@/lib/data'
+import type { MediaType } from '@/hooks/media-route'
+import { mediaGroups } from '@/lib/tag'
+import { mediaFileFilters } from '@/lib/media/file-filters'
 import { useDragDropUpload, useFileUpload } from '@/hooks/upload'
 import { createBucketUploadTarget, getDefaultUploadDir } from '@/hooks/media-upload'
 import { pickUploadDir } from '@/lib/upload/pick-upload-dir'
@@ -12,16 +14,9 @@ import { useRecentSelectedDirs } from './recent-selected-dirs'
 import { addRecentDirectory } from '@/lib/recent-directories'
 import { useVolumes } from '@/hooks/files'
 
-export interface MediaPageUploadOptions {
-  dataType: DataType
-  filter: Pick<IFilter, 'bucketId' | 'trash'>
-  buckets: Ref<IBucket[]>
-  fileFilter: (name: string) => boolean
-  uploadModalId: string
-  uploadStorageKey: string
-}
-
-export function useMediaPageUpload(options: MediaPageUploadOptions) {
+export function useMediaPageUpload(dataType: MediaType, filter: Pick<IFilter, 'bucketId' | 'trash'>, buckets: Ref<IBucket[]>) {
+  const name = mediaGroups[dataType]
+  const fileFilter = mediaFileFilters[dataType]
   const mainStore = useMainStore()
   const tempStore = useTempStore()
   const { uploads } = storeToRefs(tempStore)
@@ -32,11 +27,11 @@ export function useMediaPageUpload(options: MediaPageUploadOptions) {
   const picker = {
     title: t('save_location'),
     initialPath: '',
-    modalId: options.uploadModalId,
-    getValue: () => mainStore.uploadDirs[options.uploadStorageKey] ?? '',
-    setValue: (v: string) => { mainStore.uploadDirs = { ...mainStore.uploadDirs, [options.uploadStorageKey]: v } },
+    modalId: `upload-directory-picker-${name}`,
+    getValue: () => mainStore.uploadDirs[name] ?? '',
+    setValue: (v: string) => { mainStore.uploadDirs = { ...mainStore.uploadDirs, [name]: v } },
   }
-  const uploadTarget = createBucketUploadTarget({ filter: options.filter, buckets: options.buckets, picker })
+  const uploadTarget = createBucketUploadTarget({ filter, buckets, picker })
 
   const { input: fileInput, upload: uploadFiles, uploadChanged } = useFileUpload(uploads, uploadTarget.resolveTargetDir)
   const { input: dirFileInput, upload: doUploadDir, uploadChanged: dirUploadChanged } = useFileUpload(uploads, uploadTarget.resolveTargetDir)
@@ -46,7 +41,7 @@ export function useMediaPageUpload(options: MediaPageUploadOptions) {
     const bucketDir = uploadTarget.getSelectedBucketDir()
     if (bucketDir) return bucketDir
     const internalPath = storageVolumes.value.find((m) => m.driveType === 'INTERNAL_STORAGE')?.path ?? ''
-    return mainStore.uploadDirs[options.uploadStorageKey] || getDefaultUploadDir(options.dataType, internalPath) || tempStore.app.downloadsDir || ''
+    return mainStore.uploadDirs[name] || getDefaultUploadDir(dataType, internalPath) || tempStore.app.downloadsDir || ''
   })
   const uploadDirEditable = computed(() => !uploadTarget.getSelectedBucketDir())
 
@@ -58,8 +53,8 @@ export function useMediaPageUpload(options: MediaPageUploadOptions) {
       editable: uploadDirEditable.value,
       folders,
       load: history.load,
-      onUploadFiles: uploadFilesClick,
-      onUploadDir: uploadDirClick,
+      onUploadFiles: () => uploadFiles(uploadDir.value),
+      onUploadDir: () => doUploadDir(uploadDir.value),
       async select(index: number) {
         const dir = folders[index]
         picker.setValue(dir)
@@ -70,12 +65,10 @@ export function useMediaPageUpload(options: MediaPageUploadOptions) {
       },
     }
   })
-  function uploadFilesClick() { uploadFiles(uploadDir.value) }
-  function uploadDirClick() { doUploadDir(uploadDir.value) }
-  function dropFiles2(e: DragEvent) { dropFiles(e, () => Promise.resolve(uploadDir.value || undefined), (file) => options.fileFilter(file.name)) }
+  function onDrop(e: DragEvent) { dropFiles(e, () => Promise.resolve(uploadDir.value || undefined), (file) => fileFilter(file.name)) }
 
   return {
     fileInput, dirFileInput, uploadChanged, dirUploadChanged, dropping, fileDragEnter, fileDragLeave,
-    uploadFilesClick, uploadDirClick, dropFiles2, uploadDir, uploadMenu,
+    onDrop, uploadMenu,
   }
 }

@@ -1,12 +1,11 @@
 import { expect, it, vi } from 'vitest'
 import { createSSRApp, h, onServerPrefetch, reactive, ref, toRefs } from 'vue'
 import { renderToString } from '@vue/server-renderer'
-import { useListError } from '@/hooks/list-error'
 import { compileStyle, parse } from 'vue/compiler-sfc'
 import docListItemSource from '@/views/docs/DocListItem.vue?raw'
 
 const state = vi.hoisted(() => ({
-  fetch: vi.fn(), page: undefined as any, handle: undefined as any, options: undefined as any,
+  fetch: vi.fn(), page: undefined as any, handle: undefined as any, list: undefined as any,
   store: undefined as any, beforeRender: undefined as any, loading: false,
 }))
 vi.mock('pinia', () => ({ storeToRefs: (store: any) => toRefs(store) }))
@@ -19,21 +18,24 @@ vi.mock('@/lib/api/mutation', () => ({ deleteMediaItemsGQL: 'delete', initMutati
 vi.mock('@/lib/file', () => ({ getSortItems: () => [], isDoc: () => true }))
 vi.mock('@/lib/feature', () => ({ hasMediaMove: () => false }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
-vi.mock('@/hooks/media', () => ({ useMoveToFolder: () => ({}) }))
-vi.mock('@/hooks/media-page-actions', () => ({ useMediaPageActions: () => ({}) }))
+vi.mock('@/hooks/media', () => ({ useBuckets: () => ({}), useDeleteMediaItem: () => vi.fn() }))
 vi.mock('@/views/docs/hooks/useDocsActions', () => ({ useDocsActions: () => ({}) }))
-vi.mock('@/hooks/media-page', () => ({ useMediaPage: (options: any) => {
-  state.options = options
-  onServerPrefetch(() => state.beforeRender())
-  const total = ref(0)
-  return {
-    ...useListError(options.items, total), sidebarCount: ref(4), total,
-    setListCount: (count?: number) => { total.value = count ?? 4 },
-    page: state.page, limit: ref(2), q: ref(''), filter: reactive({}), sorting: ref(false),
-    selectedIds: ref([]), shiftEffectingIds: ref([]), tags: ref([]), bucketsMap: ref({}), app: ref({ access: [] }),
-    restoreLoading: () => false, trashLoading: () => false, getQuery: () => '',
-    refreshItems: () => options.doFetch({ force: true, latest: true }),
-  }
+vi.mock('@/hooks/media-selection', () => ({ useMediaSelectionActions: () => ({}) }))
+vi.mock('@/hooks/media-download', () => ({ useMediaDownload: () => ({}) }))
+vi.mock('@/hooks/media-page-upload', () => ({ useMediaPageUpload: () => ({}) }))
+vi.mock('@/hooks/media-facets', () => ({ useMediaFacets: () => {
+  const facets = { tags: ref([]), buckets: ref([]) }
+  return { images: facets, videos: facets, audios: facets, docs: facets }
+} }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => reactive({
+  counter: { docs: 4 }, app: { access: [] }, urlTokenKey: null, audioPlaying: false,
+}) }))
+vi.mock('@/hooks/media-route', () => ({ useMediaRoute: (dataType: string) => ({
+  dataType, page: state.page, limit: ref(2), q: ref(''), filter: reactive({}), onQueryChange: vi.fn(),
+}) }))
+vi.mock('@/hooks/media-updates', () => ({ useMediaUpdates: (_route: unknown, list: any) => {
+  state.list = list
+  onServerPrefetch(() => state.beforeRender?.())
 } }))
 vi.mock('@/components/media/MediaToolbar.vue', () => ({ default: { render: () => h('header') } }))
 vi.mock('@/components/media/MediaPageActions.vue', () => ({ default: { render: () => null } }))
@@ -79,7 +81,7 @@ it('replaces all loaded rows after a successful rename, without losing the curre
     state.handle({ items: [doc('1', 'Agenda.md'), second], total: 4 }, '', { variables: { offset: 0, limit: 2 } })
     state.page.value = 2
     state.handle({ items: [third, fourth], total: 4 }, '', { variables: { offset: 2, limit: 2 } })
-    state.options.doFetch({ force: true, latest: true })
+    state.list.refresh()
     state.handle({ items: [second, third, fourth, doc('1', 'Schedule.md')], total: 4 }, '', { variables: { offset: 0, limit: 4 } })
   }
   const app = createSSRApp(DocsView)
@@ -101,9 +103,9 @@ it('replaces revoked content with the permission placeholder without a toast', a
   state.beforeRender = () => {
     state.handle({ items: [{ id: '1', title: 'Fixture', path: '/docs/fixture' }], total: 1 }, '')
     state.handle(null, 'NETWORK_ERROR')
-    expect(state.options.items.value).toHaveLength(1)
+    expect(state.list.items.value).toHaveLength(1)
     state.handle(null, 'NO_PERMISSION')
-    expect(state.options.items.value).toHaveLength(0)
+    expect(state.list.items.value).toHaveLength(0)
   }
   const app = createSSRApp(DocsView)
   app.config.globalProperties.$t = (key: string) => key

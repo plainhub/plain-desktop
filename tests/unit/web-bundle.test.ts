@@ -30,7 +30,7 @@ it('keeps Web entry points free of unrelated features and bounds media requests'
   expect.soft(startup.match(/@noble\/curves/)?.[0]).toBeUndefined()
   expect.soft(startup.match(/@tauri-apps\/api\/window\.js/)?.[0]).toBeUndefined()
   const chat = load(new Set(loaded), '/ChatView.vue', '/ChatSidebar.vue')
-  expect.soft(chat.match(/CaptureShortcutModal|shortcut-recorder|MediaToolbar|media-page\.ts/)?.[0]).toBeUndefined()
+  expect.soft(chat.match(/CaptureShortcutModal|shortcut-recorder|MediaToolbar|media-(?:list|selection|updates|download|page-upload)\.ts/)?.[0]).toBeUndefined()
   const textFile = load(new Set(loaded), '/TextFileView.vue')
   for (const modules of [chat, textFile]) {
     expect.soft(modules.match(/katex|markdown-renderer|markdown-it/)?.[0]).toBeUndefined()

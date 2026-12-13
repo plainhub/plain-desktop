@@ -1,10 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createSSRApp, defineComponent, h, onServerPrefetch, reactive, ref, toRefs } from 'vue'
 import { renderToString } from '@vue/server-renderer'
-import { useListError } from '@/hooks/list-error'
-const state = vi.hoisted(() => ({ handle: undefined as any, pageOptions: undefined as any, fetch: vi.fn(), loading: undefined as any, store: undefined as any, page: undefined as any, beforeRender: undefined as any, items: undefined as any }))
+const state = vi.hoisted(() => ({ handle: undefined as any, list: undefined as any, fetch: vi.fn(), loading: undefined as any, store: undefined as any, page: undefined as any, beforeRender: undefined as any }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => state.store }))
-vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ audioPlaying: ref(false) }) }))
 vi.mock('pinia', () => ({ storeToRefs: (store: any) => toRefs(reactive(store)) }))
 vi.mock('@/lib/api/query', () => ({ audiosGQL: 'audios', initLazyQuery: ({ handle }: any) => { state.handle = handle; return { loading: state.loading, fetch: state.fetch } } }))
 vi.mock('@/lib/api/file', () => ({ getFileId: (_: unknown, path: string) => path }))
@@ -12,21 +10,24 @@ vi.mock('@/lib/feature', () => ({ hasMediaMove: () => false }))
 vi.mock('@/lib/file', () => ({ getSortItems: () => [], isAudio: () => true }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/hooks/audio-playlist-store', () => ({ audioPlayback: ref({}) }))
-vi.mock('@/hooks/media-page-actions', () => ({ useMediaPageActions: () => ({}) }))
-vi.mock('@/hooks/media', () => ({ useMoveToFolder: () => ({}) }))
+vi.mock('@/hooks/media', () => ({ useBuckets: () => ({}), useDeleteMediaItem: () => vi.fn() }))
 vi.mock('@/views/audios/hooks/useAudiosHooks', () => ({ useAudioPlayer: () => ({}), useAddToPlaylist: () => ({}) }))
-vi.mock('@/hooks/media-page', () => ({ useMediaPage: (options: any) => {
-  state.pageOptions = options
-  state.items = options.items
+vi.mock('@/hooks/media-selection', () => ({ useMediaSelectionActions: () => ({}) }))
+vi.mock('@/hooks/media-download', () => ({ useMediaDownload: () => ({}) }))
+vi.mock('@/hooks/media-page-upload', () => ({ useMediaPageUpload: () => ({}) }))
+vi.mock('@/hooks/media-facets', () => ({ useMediaFacets: () => {
+  const facets = { tags: ref([]), buckets: ref([]) }
+  return { images: facets, videos: facets, audios: facets, docs: facets }
+} }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => reactive({
+  counter: { audios: 4 }, app: { access: [] }, urlTokenKey: null, audioPlaying: false,
+}) }))
+vi.mock('@/hooks/media-route', () => ({ useMediaRoute: (dataType: string) => ({
+  dataType, page: state.page, limit: ref(50), q: ref(''), filter: reactive({}), onQueryChange: vi.fn(),
+}) }))
+vi.mock('@/hooks/media-updates', () => ({ useMediaUpdates: (_route: unknown, list: any) => {
+  state.list = list
   onServerPrefetch(() => state.beforeRender?.())
-  const total = ref(0)
-  return {
-    ...useListError(options.items, total), sidebarCount: ref(4), total,
-    setListCount: (count?: number) => { total.value = count ?? 4 },
-    page: state.page, limit: ref(50), q: ref(''), filter: reactive({}), sorting: ref(false),
-    selectedIds: ref([]), shiftEffectingIds: ref([]), tags: ref([]), bucketsMap: ref({}), app: ref({ access: [] }),
-    restoreLoading: () => false, trashLoading: () => false, getQuery: () => '', urlTokenKey: ref(null),
-  }
 } }))
 vi.mock('@/components/media/MediaToolbar.vue', () => ({ default: defineComponent({ render: () => h('header') }) }))
 vi.mock('@/components/media/MediaPageActions.vue', () => ({ default: defineComponent({ render: () => null }) }))
@@ -52,7 +53,7 @@ it('keeps the empty state visible during index refresh instead of flashing skele
   const html = await render(() => {
     state.handle({ items: [], total: 0 }, '', { variables: { offset: 0, limit: 50 } })
     state.loading.value = true
-    state.pageOptions.doFetch({ force: true, latest: true })
+    state.list.refresh()
   })
   expect(html).not.toContain('class="skeleton"')
   expect(html).toContain('class="empty" data-loading="false"')
@@ -63,11 +64,11 @@ it('replaces the loaded audio window on index refresh and appends only actual ne
     state.handle({ items: [audio('first')], total: 100 }, '', { variables: { offset: 0, limit: 50 } })
     state.page.value = 2
     state.handle({ items: [audio('second')], total: 100 }, '', { variables: { offset: 50, limit: 50 } })
-    expect(state.items.value.map((item: any) => item.id)).toEqual(['first', 'second'])
-    state.pageOptions.doFetch({ force: true, latest: true })
-    expect(state.items.value.map((item: any) => item.id)).toEqual(['first', 'second'])
+    expect(state.list.items.value.map((item: any) => item.id)).toEqual(['first', 'second'])
+    state.list.refresh()
+    expect(state.list.items.value.map((item: any) => item.id)).toEqual(['first', 'second'])
     state.handle({ items: [audio('first'), audio('new')], total: 2 }, '', { variables: { offset: 0, limit: 100 } })
-    expect(state.items.value.map((item: any) => item.id)).toEqual(['first', 'new'])
+    expect(state.list.items.value.map((item: any) => item.id)).toEqual(['first', 'new'])
   })
   expect(state.fetch).toHaveBeenLastCalledWith({ offset: 0, limit: 100, query: '', sortBy: 'UPDATED_AT_DESC', skipCount: true }, { force: true, latest: true })
   expect(html.match(/class="audio"/g)).toHaveLength(2)

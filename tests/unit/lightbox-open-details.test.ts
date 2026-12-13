@@ -34,17 +34,13 @@ vi.mock('@/lib/api/query', async importOriginal => {
   }, videosGQL: 'videos', fileInfoGQL: 'fileInfo', tagRelationsGQL: 'tagRelations', tagsGQL: 'tags' }
 })
 vi.mock('@/lib/video-codec', () => ({ ensurePlayableVideoUrl: fixture.playableVideoUrl }))
-vi.mock('@/hooks/media-page', () => ({ useMediaPage: () => ({
-  dataType: 'VIDEO', page: ref(1), limit: ref(2), q: ref(''), filter: {}, total: ref(0), sorting: ref(false),
-  sidebarCount: ref(undefined), setListCount: vi.fn(), listError: ref(''), setListError: vi.fn(),
-  mainStore: fixture.main, app: ref({ access: [] }), urlTokenKey: ref(undefined),
-  selectedIds: ref([]), selectedIdSet: ref(new Set()), shiftEffectingIdSet: ref(new Set()),
-  checked: ref(false), shouldSelect: ref(false), fileInput: ref(null), dirFileInput: ref(null),
-  handleItemClick: (_event: unknown, _item: unknown, i: number, view: (i: number) => void) => view(i),
-  restoreLoading: () => false, trashLoading: () => false, getQuery: () => '',
-}) }))
-vi.mock('@/hooks/media', async importOriginal => ({ ...(await importOriginal<object>()), useMoveToFolder: () => ({}) }))
-vi.mock('@/hooks/media-page-actions', () => ({ useMediaPageActions: () => ({}) }))
+vi.mock('@/hooks/media-selection', () => ({ useMediaSelectionActions: () => ({}) }))
+vi.mock('@/hooks/media-download', () => ({ useMediaDownload: () => ({}) }))
+vi.mock('@/hooks/media-page-upload', () => ({ useMediaPageUpload: () => ({}) }))
+vi.mock('@/hooks/media', async importOriginal => ({ ...(await importOriginal<object>()), useBuckets: () => ({}) }))
+vi.mock('@/hooks/media-facets', () => ({ useMediaFacets: () => ({ videos: { tags: ref([]), buckets: ref([]) } }) }))
+vi.mock('@/hooks/media-route', () => ({ useMediaRoute: (dataType: string) => ({ dataType, page: ref(1), limit: ref(2), q: ref(''), filter: {}, onQueryChange: vi.fn() }) }))
+vi.mock('@/hooks/media-updates', () => ({ useMediaUpdates: vi.fn() }))
 vi.mock('@/components/media/MediaToolbar.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/components/media/MediaThumbnail.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/components/NoDataPlaceholder.vue', () => ({ default: { render: () => null } }))
@@ -84,11 +80,11 @@ function mountLightbox(phone: boolean, tablet: boolean, components: Record<strin
   setActivePinia(createPinia())
   fixture.store = defineStore('test-temp', { state: () => ({
     lightbox: { visible: false, sources: [] as ISource[], index: -1, readOnly: false },
-    app: { appDir: '/fixture' },
+    counter: {}, app: { appDir: '/fixture' },
     urlTokenKey: null,
   }) })()
   fixture.main = defineStore('test-main', { state: () => ({ lightboxInfoVisible: true, imageViewQuality: 'fast', videoSortBy: 'NAME_ASC', videosCardView: false, videosGroupBy: '', videosScrollPaging: false }) })()
-  vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() })
+  vi.stubGlobal('window', { getSelection: () => null, addEventListener: vi.fn(), removeEventListener: vi.fn() })
   const detailSources = vi.fn()
   const detailInfo = vi.fn()
   const Details: FunctionalComponent<{ current?: ISource; fileInfo?: unknown }> = props => {
@@ -105,6 +101,7 @@ function mountLightbox(phone: boolean, tablet: boolean, components: Record<strin
   } })
   const Shell = defineComponent({
     setup() {
+      provide('compactLayout', ref(phone))
       provide('isPhone', phone)
       provide('isTablet', tablet)
       if (router) {
