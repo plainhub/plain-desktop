@@ -60,14 +60,14 @@ function scheduleWrite(cache: Cache, storage: Storage) {
     try {
       const storedKeys = cache.storedKeys ??= listStoredKeys(storage)
       let remaining = BATCH_SIZE
-      for (const [key, fileId] of cache.pending) {
+      for (const [key, payload] of cache.pending) {
         if (remaining-- === 0) break
         if (!storedKeys.has(key) && storedKeys.size >= LIMIT) {
           const first = storedKeys.values().next().value!
           storage.removeItem(first)
           storedKeys.delete(first)
         }
-        storage.setItem(key, fileId)
+        storage.setItem(key, payload)
         storedKeys.add(key)
         cache.pending.delete(key)
       }
@@ -88,12 +88,12 @@ export function getCachedMediaFileId(key: Uint8Array, mediaId: string): string |
   let stored: string | null | undefined
   try { stored = cache.storage?.getItem(storageKey) } catch { disableStorage(cache) }
   const prefix = resourcePrefix(cache.scope)
-  const persisted = stored?.startsWith(prefix) && /^[\w-]+$/.test(stored.slice(prefix.length)) ? stored : undefined
+  const persisted = stored && /^[\w-]+$/.test(stored) ? prefix + stored : undefined
   const fileId = persisted ?? resourceId(key, cache.scope, { type: 'MEDIA', id: mediaId })
   cache.entries.set(mediaId, fileId)
   if (cache.entries.size > LIMIT) cache.entries.delete(cache.entries.keys().next().value!)
   if (!persisted && cache.storage) {
-    cache.pending.set(storageKey, fileId)
+    cache.pending.set(storageKey, fileId.slice(prefix.length))
     scheduleWrite(cache, cache.storage)
   }
   return fileId

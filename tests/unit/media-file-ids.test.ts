@@ -56,6 +56,8 @@ describe.each([['Web', false], ['桌面', true]])('%s media cache', (_, desktop)
     expect(storage.setItem).toHaveBeenCalledTimes(51)
     expect([...values.keys()].every(k => k.startsWith(prefix))).toBe(true)
 
+    expect([...values.values()]).toEqual(originals.map(id => id.slice(`c.${clientId}.`.length)))
+
     storage.getItem.mockClear()
     storage.key.mockClear()
     const restored = await openMedia()
