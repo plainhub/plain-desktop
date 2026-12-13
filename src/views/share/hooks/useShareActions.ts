@@ -1,6 +1,6 @@
 import { provideFileAudio } from '@/hooks/file-audio'
 import { FileAction } from '@/lib/api/file-action'
-import { computed, ref, type Ref } from 'vue'
+import { computed, type Ref } from 'vue'
 import { download, getFileExtension } from '@/lib/api/file'
 import { canView } from '@/lib/file'
 import type { ISource } from '@/components/lightbox/types'
@@ -16,8 +16,6 @@ export function useShareActions(
   navigateTo: (path: string) => void,
 ) {
   const player = provideFileAudio(path => getSharedFileUrl(info.value!.urlToken, sharedId.value, path))
-  const thumbErrorIds = ref<string[]>([])
-  const extErrorIds = ref<string[]>([])
 
   function fileUrl(entry: SharedFile, query: string = ''): string {
     return getSharedFileUrl(info.value!.urlToken, sharedId.value, entry.relativePath, query)
@@ -28,15 +26,7 @@ export function useShareActions(
   }
 
   function thumbSrc(entry: SharedFile): string {
-    return getSharedFileUrl(info.value!.urlToken, sharedId.value, entry.relativePath, '&size=SM')
-  }
-
-  function onThumbError(relativePath: string) {
-    thumbErrorIds.value.push(relativePath)
-  }
-
-  function onExtError(ext: string) {
-    extErrorIds.value.push(ext)
+    return fileUrl(entry, '&size=SM')
   }
 
   function toSource(entry: SharedFile): ISource {
@@ -73,12 +63,8 @@ export function useShareActions(
 
   return {
     player,
-    thumbErrorIds,
-    extErrorIds,
     entryExt,
     thumbSrc,
-    onThumbError,
-    onExtError,
     downloadEntry,
     onItemClick,
   }

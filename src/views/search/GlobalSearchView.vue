@@ -21,17 +21,18 @@
           <div v-if="page.hits.length || page.loading || page.failed || page.hits.length < page.total" class="search-group">
             <div v-if="(page.domain === 'images' || page.domain === 'videos') && page.hits.length" class="media-grid">
               <template v-for="hit in page.hits" :key="hit.item.id">
-                <MediaGridItem
+                <section
                   v-if="hit.domain === 'images' || hit.domain === 'videos'"
-                  :data-type="hit.domain === 'images' ? DataType.IMAGE : DataType.VIDEO"
-                  :selectable="false"
+                  class="media-item" role="button" tabindex="0"
                   :aria-label="hit.item.title || getFileName(hit.item.path)"
-                  @view="open(group, hit)">
-                  <template #thumbnail>
-                    <img class="image image-thumb" :src="group.client?.thumbnailUrl(hit)" alt="" loading="lazy" @error="showBrokenThumbnail" />
-                  </template>
-                  <template #info-right>{{ hit.domain === 'videos' ? formatDurationMs(hit.item.durationMs) : formatFileSize(hit.item.size) }}</template>
-                </MediaGridItem>
+                  @click.stop="open(group, hit)"
+                  @keydown.enter.self="open(group, hit)"
+                  @keydown.space.self.prevent="open(group, hit)">
+                  <img class="image image-thumb" :src="group.client?.thumbnailUrl(hit)" alt="" @error="showBrokenThumbnail" />
+                  <div class="info">
+                    <span class="right">{{ hit.domain === 'videos' ? formatDurationMs(hit.item.durationMs) : formatFileSize(hit.item.size) }}</span>
+                  </div>
+                </section>
               </template>
             </div>
             <div v-else-if="page.domain === 'docs' && page.hits.length" class="main-list">
@@ -77,7 +78,6 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
 import { useRouter } from 'vue-router'
-import MediaGridItem from '@/components/media/MediaGridItem.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import DocListItem from '@/views/docs/DocListItem.vue'
 import Sidebar2ListItem from '@/components/Sidebar2ListItem.vue'
@@ -93,7 +93,6 @@ import { isLocalMode } from '@/lib/device/local-mode'
 import { openUrl } from '@/lib/browser'
 import { openWindow } from '@/lib/api/tauri-window'
 import { deviceRoutePath } from '@/lib/device/route'
-import { DataType } from '@/lib/data'
 import { canOpenInBrowser, isOfficeFile, isTextFile } from '@/lib/file'
 import { formatDurationMs, formatFileSize, formatTimeAgo } from '@/lib/format'
 

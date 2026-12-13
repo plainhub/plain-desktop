@@ -1,45 +1,30 @@
 <template>
-  <section
-    class="media-item"
-    :role="selectable ? undefined : 'button'"
-    :tabindex="selectable ? undefined : 0"
-    :class="{ selected, selecting: shiftPreview !== null }"
-    @click.stop="selectable ? $emit('item-click', $event) : $emit('view')"
-    @mouseenter.stop="$emit('item-mouse-enter', $event)"
-    @keydown.enter.self="!selectable && $emit('view')"
-    @keydown.space.self.prevent="!selectable && $emit('view')"
-  >
-    <slot name="thumbnail" />
-    <v-icon-button v-if="selectable" class="btn-checkbox" @click.stop="$emit('toggle-select', $event)">
-      <v-check-circle :checked="shiftPreview ?? selected" />
+  <section class="media-item" :class="{ selected, selecting }" @click.stop="click" @mouseenter.stop="mouseEnter">
+    <MediaThumbnail class="image image-thumb" :src="thumbnail" :thumb-hash="item.thumbHash" />
+    <v-icon-button class="btn-checkbox" @click.stop="toggle">
+      <v-check-circle :checked="checked" />
     </v-icon-button>
-    <v-icon-button v-if="selectionMode" v-tooltip="$t('open')" class="btn-zoom sm" @click.stop="$emit('view')">
+    <v-icon-button v-if="selection.checked" v-tooltip="$t('open')" class="btn-zoom sm" @click.stop="view(index)">
       <i-material-symbols:zoom-in-rounded />
     </v-icon-button>
-    <div v-if="item?.tags.length || $slots['info-right']" class="info" :class="{ 'has-tags': !!item?.tags.length }">
-      <item-tags v-if="item" :tags="item.tags" :type="dataType" />
-      <span v-if="$slots['info-right']" class="right"><slot name="info-right" /></span>
+    <div v-if="item.tags.length || info" class="info" :class="{ 'has-tags': item.tags.length }">
+      <item-tags :tags="item.tags" :type="dataType" />
+      <span v-if="info" class="right">{{ info }}</span>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import type { DataType } from '@/lib/data'
-import type { ITag } from '@/lib/interfaces'
+import { computed } from 'vue'
+import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
+import { useMediaItem, type MediaItem } from '@/hooks/media-item'
+import { formatDurationMs, formatFileSize } from '@/lib/format'
 
-withDefaults(defineProps<{
-  item?: { id: string; tags: ITag[] }
-  selectionMode?: boolean
-  selected?: boolean
-  shiftPreview?: boolean | null
-  dataType: DataType
-  selectable?: boolean
-}>(), { item: undefined, selectable: true, shiftPreview: null })
-
-defineEmits<{
-  (e: 'item-click', event: MouseEvent): void
-  (e: 'item-mouse-enter', event: MouseEvent): void
-  (e: 'toggle-select', event: MouseEvent): void
-  (e: 'view'): void
-}>()
+const props = defineProps<{ item: MediaItem; index: number; showSize?: boolean }>()
+const { catalog: { dataType }, video, selection, view, thumbnail, selected, selecting, checked, click, mouseEnter, toggle } = useMediaItem(props)
+const info = computed(() => {
+  const { item, showSize } = props
+  if (video.value) return showSize ? formatFileSize(item.size) : formatDurationMs(video.value.durationMs)
+  return item.size > 0 ? formatFileSize(item.size) : ''
+})
 </script>

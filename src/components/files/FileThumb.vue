@@ -1,26 +1,14 @@
 <template>
-  <img v-if="isDir" class="svg" src="/ficons/folder.svg" draggable="false" />
-  <img v-else-if="extError" class="svg" src="/ficons/default.svg" draggable="false" />
-  <img v-else-if="thumbUrl && !thumbError" class="image-thumb" :src="thumbUrl" loading="lazy" draggable="false" @error="onThumbError" />
-  <img v-else-if="extension" class="svg" :src="`/ficons/${extension}.svg`" draggable="false" @error="onExtError" />
-  <img v-else class="svg" src="/ficons/default.svg" draggable="false" />
+  <img v-if="isDir" class="svg" src="/ficons/folder.svg" />
+  <img v-else-if="thumbUrl && thumbUrl !== failedThumb" class="image-thumb" :src="thumbUrl" @error="failedThumb = thumbUrl" />
+  <img v-else-if="extension && extension !== failedExtension" class="svg" :src="`/ficons/${extension}.svg`" @error="failedExtension = extension" />
+  <img v-else class="svg" src="/ficons/default.svg" />
 </template>
 
 <script setup lang="ts">
-interface Props {
-  isDir: boolean
-  thumbUrl: string
-  extension: string
-  thumbError?: boolean
-  extError?: boolean
-  onThumbError?: () => void
-  onExtError?: () => void
-}
+import { ref } from 'vue'
 
-withDefaults(defineProps<Props>(), {
-  thumbError: false,
-  extError: false,
-  onThumbError: undefined,
-  onExtError: undefined,
-})
+defineProps<{ isDir?: boolean; thumbUrl: string; extension: string }>()
+const failedThumb = ref('')
+const failedExtension = ref('')
 </script>

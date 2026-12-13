@@ -26,10 +26,10 @@
       <AudioListItem
         v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact" :show-updated-at="showUpdatedAt"
         :selected-ids="selection.selectedIds" :shift-effecting-ids="selection.shiftEffectingIds" :should-select="selection.shouldSelect"
-        :image-error-ids="imageErrorIds" :buckets-map="bucketsMap" :filter="filter" :data-type="dataType" :tags="tags"
+        :buckets-map="bucketsMap" :filter="filter" :data-type="dataType" :tags="tags"
         :animating-ids="animatingIds" :play-loading="playLoading" :play-path="playPath" :main-store="mainStore"
         :handle-item-click="selection.handleItemClick" :handle-mouse-over="selection.handleMouseOver" :toggle-select="selection.toggleSelect"
-        :on-image-error="onImageError" :view-bucket="viewBucket" :delete-item="deleteItem" :restore="actions.restore"
+        :view-bucket="viewBucket" :delete-item="deleteItem" :restore="actions.restore"
         :download-file="download.downloadFile" :trash="actions.trash" :handle-remove-from-playlist="handleRemoveFromPlaylist"
         :add-to-playlist="handleAddToPlaylist" :play="play" :pause="pause"
         :is-audio-playing="isAudioPlaying" :is-in-playlist="isInPlaylist"
@@ -99,12 +99,10 @@ const { fileInput, dirFileInput, dropping, uploadMenu } = upload
 const deleteItem = useDeleteMediaItem()
 
 const showUpdatedAt = computed(() => audioSortBy.value === 'UPDATED_AT_ASC' || audioSortBy.value === 'UPDATED_AT_DESC')
-const imageErrorIds = ref<string[]>([])
 const animatingIds = ref<string[]>([])
 const isAudioPlaying = (item: IAudioWithFileId) => audioPlaying.value && audioPlayback.value.mediaId === item.id
 const { play, playPath, loading: playLoading, pause } = useAudioPlayer(() => !!filter.trash)
 const { addItemsToPlaylist, addToPlaylist, removeFromPlaylist, isInPlaylist } = useAddToPlaylist(items, selection.clearSelection)
-const onImageError = (id: string) => { imageErrorIds.value.push(id) }
 
 function handleRemoveFromPlaylist(e: MouseEvent, item: IAudioWithFileId) {
   animatingIds.value.push(item.id)

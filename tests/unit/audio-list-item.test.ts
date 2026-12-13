@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import FileThumb from '@/components/files/FileThumb.vue'
 import ListItemPhone from '@/components/base/ListItemPhone.vue'
 import { formatTimeAgo } from '@/lib/format'
 import { DataType } from '@/lib/data'
@@ -7,6 +8,9 @@ import { clientTemplate, content, nodes, renderView } from '../helpers/vue-node-
 
 vi.mock('@/lib/prefs/appearance', () => ({ get: (_key: string, fallback: unknown) => fallback }))
 vi.mock('@/lib/api/file', () => ({ getFileUrl: () => '/cover.png', getFileExtension: () => 'mp3' }))
+vi.mock('/ficons/default.svg', () => ({ default: '/ficons/default.svg' }))
+vi.mock('/ficons/folder.svg', () => ({ default: '/ficons/folder.svg' }))
+clientTemplate(FileThumb, 'src/components/files/FileThumb.vue')
 clientTemplate(AudioListItem, 'src/views/audios/AudioListItem.vue')
 clientTemplate(ListItemPhone, 'src/components/base/ListItemPhone.vue')
 
@@ -20,18 +24,19 @@ it.each([
   }
   const view = renderView(AudioListItem, {
     item, isPhone, showUpdatedAt, index, selectedIds: [], shiftEffectingIds: [], shouldSelect: false,
-    imageErrorIds: [], bucketsMap: { music: { name: 'Music' } }, filter: {}, tags: [], dataType: DataType.AUDIO,
+    bucketsMap: { music: { name: 'Music' } }, filter: {}, tags: [], dataType: DataType.AUDIO,
     animatingIds: [], playLoading: false, playPath: '', mainStore: {},
     ...Object.fromEntries([
-      'handleItemClick', 'handleMouseOver', 'toggleSelect', 'onImageError', 'viewBucket', 'deleteItem', 'restore',
+      'handleItemClick', 'handleMouseOver', 'toggleSelect', 'viewBucket', 'deleteItem', 'restore',
       'downloadFile', 'trash', 'handleRemoveFromPlaylist', 'addToPlaylist', 'play', 'pause',
       'isAudioPlaying', 'isInPlaylist', 'restoreLoading', 'trashLoading',
     ].map(key => [key, vi.fn()])),
-  }, { ListItemPhone, FieldId: () => null, VCheckbox: () => null, ItemTags: () => null, AudioActionButtons: () => null })
+  }, { FileThumb, ListItemPhone, FieldId: () => null, VCheckbox: () => null, ItemTags: () => null, AudioActionButtons: () => null })
   try {
     const cover = nodes(view.root).find(el => el.tag === 'img')!
-    expect(cover.props.loading).toBe(index === 0 ? 'eager' : 'lazy')
-    expect(cover.props.fetchpriority).toBe(index === 0 ? 'high' : undefined)
+    expect(cover.props.src).toBe('/cover.png')
+    expect(cover.props.loading).toBeUndefined()
+    expect(cover.props.fetchpriority).toBeUndefined()
     const subtitle = nodes(view.root).find(el => el.props.class === 'subtitle')!
     expect(content(subtitle)).toContain('Sample artist')
     expect(content(subtitle)).toContain('03:15')

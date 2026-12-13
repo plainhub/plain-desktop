@@ -7,7 +7,6 @@ import FileAudioControls from '@/components/FileAudioControls.vue'
 import { provideFileAudio } from '@/hooks/file-audio'
 
 vi.mock('@/components/FieldId.vue', () => ({ default: () => null }))
-vi.mock('/ficons/default.svg', () => ({ default: '/ficons/default.svg' }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ urlTokenKey: ref(null) }) }))
 vi.mock('pinia', () => ({ storeToRefs: (value: unknown) => value }))
 vi.mock('@/hooks/files', () => ({ useDownload: () => ({}), useDownloadItems: () => ({}) }))
@@ -36,7 +35,7 @@ it('uses the same fid for opening an App file and showing its inline controls', 
     provide('compactLayout', ref(false))
     return () => h('main', [h('audio', { ref: player.element }), h(KeepAlive, null, () => h(AppFilesView))])
   } }, {}, {
-    NoDataPlaceholder: stub, VCheckbox: stub, DownloadButton: stub, VIconButton: { render: () => h('button') }, FieldId: stub, FileAudioControls,
+    FileThumb: stub, NoDataPlaceholder: stub, VCheckbox: stub, DownloadButton: stub, VIconButton: { render: () => h('button') }, FieldId: stub, FileAudioControls,
   }, element => {
     if (element.tag === 'audio') Object.assign(element, { play: vi.fn(), pause: vi.fn(), removeEventListener: vi.fn() })
   })

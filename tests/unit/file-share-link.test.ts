@@ -42,9 +42,9 @@ function mountRow(overrides: Record<string, unknown> = {}) {
       })
       return () => h(FileListItem, {
         item: file, index: 0, selectedIds: [], shiftEffectingIds: [], shouldSelect: false,
-        isPhone: false, imageErrorIds: [], extensionImageErrorIds: [], canPaste: false,
-        handleItemClick: noop, handleMouseOver: noop, toggleSelect: noop, onImageError: noop,
-        onExtensionImageError: noop, viewItem: noop, clickItem: noop,
+        isPhone: false, canPaste: false,
+        handleItemClick: noop, handleMouseOver: noop, toggleSelect: noop,
+        viewItem: noop, clickItem: noop,
         onShareLink: actions.shareLinkItem, onCopyLink: actions.copyLinkItem, ...overrides,
       })
     },

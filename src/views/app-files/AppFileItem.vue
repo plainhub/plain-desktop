@@ -11,10 +11,7 @@
     </div>
 
     <div class="image">
-      <img v-if="thumbError && extError" class="svg" src="/ficons/default.svg" />
-      <img v-else-if="!thumbError && canThumb" class="image-thumb" :src="thumbUrl" loading="lazy" @error="thumbError = true" />
-      <img v-else-if="ext" :src="`/ficons/${ext}.svg`" class="svg" @error="extError = true" />
-      <img v-else class="svg" src="/ficons/default.svg" />
+      <FileThumb :thumb-url="thumbUrl" :extension="getFileExtension(item.fileName)" />
     </div>
 
     <div class="title">{{ item.fileName }}</div>
@@ -33,7 +30,7 @@
 <script setup lang="ts">
 import { FileAction } from '@/lib/api/file-action'
 
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
 import type { IAppFile } from './useAppFilesData'
@@ -57,12 +54,8 @@ const props = defineProps<{
 defineEmits<{ click: [] }>()
 
 const { urlTokenKey } = storeToRefs(useTempStore())
-const thumbError = ref(false)
-const extError = ref(false)
-
-const ext = computed(() => getFileExtension(props.item.fileName))
-const canThumb = computed(() => isImage(props.item.fileName) || isVideo(props.item.fileName))
 const thumbUrl = computed(() => {
+  if (!isImage(props.item.fileName) && !isVideo(props.item.fileName)) return ''
   const fileId = getFileId(urlTokenKey.value, getAppFilePath(props.item))
   return getFileUrl(fileId, '&size=SM')
 })

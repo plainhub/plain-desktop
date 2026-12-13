@@ -40,33 +40,13 @@
           />
         </div>
         <div class="media-grid" :class="{ 'select-mode': selection.checked }">
-          <!-- eslint-disable vue/valid-v-memo -->
-          <MediaGridItem
-            v-for="{ item, idx } in group.entries" :key="item.id"
-            v-memo="[selection.checked, selection.selectedIdSet.has(item.id), shiftPreview(item.id), item, idx, idx === firstGroupedIndex]"
-            :item="item" :selection-mode="selection.checked"
-            :selected="selection.selectedIdSet.has(item.id)" :shift-preview="shiftPreview(item.id)" :data-type="dataType"
-            @item-click="selection.handleItemClick($event, item, idx, view)" @item-mouse-enter="selection.handleMouseOver($event, idx)"
-            @toggle-select="selection.toggleSelect($event, item, idx)" @view="view(idx)">
-            <template #thumbnail><MediaThumbnail class="image-thumb image" :priority="idx === firstGroupedIndex ? 'high' : undefined" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
-            <template v-if="item.size > 0" #info-right>{{ formatFileSize(item.size) }}</template>
-          </MediaGridItem>
-          <!-- eslint-enable vue/valid-v-memo -->
+          <MediaGridItem v-for="{ item, idx } in group.entries" :key="item.id" :item="item" :index="idx" />
         </div>
       </div>
     </template>
 
     <div v-else-if="!mainStore.imagesCardView" class="media-grid" :class="{ 'select-mode': selection.checked }">
-      <MediaGridItem
-        v-for="(item, i) in items" :key="item.id"
-        v-memo="[selection.checked, selection.selectedIdSet.has(item.id), shiftPreview(item.id), item, i]"
-        :item="item" :selection-mode="selection.checked"
-        :selected="selection.selectedIdSet.has(item.id)" :shift-preview="shiftPreview(item.id)" :data-type="dataType"
-        @item-click="selection.handleItemClick($event, item, i, view)" @item-mouse-enter="selection.handleMouseOver($event, i)"
-        @toggle-select="selection.toggleSelect($event, item, i)" @view="view(i)">
-        <template #thumbnail><MediaThumbnail class="image-thumb image" :priority="i === 0 ? 'high' : undefined" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :thumb-hash="item.thumbHash" /></template>
-        <template v-if="item.size > 0" #info-right>{{ formatFileSize(item.size) }}</template>
-      </MediaGridItem>
+      <MediaGridItem v-for="(item, idx) in items" :key="item.id" :item="item" :index="idx" />
       <template v-if="loading && items.length === 0"><section v-for="i in limit" :key="i" class="skeleton-image media-item"></section></template>
     </div>
 
@@ -86,8 +66,6 @@
 <script setup lang="ts">
 import { provide, proxyRefs } from 'vue'
 import { imagesGQL } from '@/lib/api/query'
-import { getFileUrl } from '@/lib/api/file'
-import { formatFileSize } from '@/lib/format'
 import type { IImage } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
 import { getImageSortItems, getImageGroupByItems } from '@/lib/file'
@@ -95,7 +73,6 @@ import { hasMediaMove } from '@/lib/feature'
 import { storeToRefs } from 'pinia'
 import { useMainStore } from '@/stores/main'
 import MediaPageActions from '@/components/media/MediaPageActions.vue'
-import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
 import MediaGridItem from '@/components/media/MediaGridItem.vue'
 import MediaToolbar from '@/components/media/MediaToolbar.vue'
 import ImageSearchButton from '@/components/ai/ImageSearchButton.vue'
@@ -109,7 +86,7 @@ import { useMediaSelectionActions } from '@/hooks/media-selection'
 import { useMediaDownload } from '@/hooks/media-download'
 import { useMediaPageUpload } from '@/hooks/media-page-upload'
 import { useDeleteMediaItem } from '@/hooks/media'
-import { mediaActionsKey, mediaCatalogKey, provideMediaSelection } from '@/hooks/media-item'
+import { mediaActionsKey, mediaCatalogKey, mediaSelectionKey } from '@/hooks/media-item'
 import { useMediaGroups } from '@/hooks/media-groups'
 import { useCompactLayout } from '@/hooks/panel-layout'
 
@@ -140,10 +117,10 @@ const upload = useMediaPageUpload(dataType, filter, buckets)
 const { fileInput, dirFileInput, dropping, uploadMenu } = upload
 
 const compact = useCompactLayout()
-const { groupedItems, firstGroupedIndex, groupCheckboxState, toggleGroup, toggleGroupByText } = useMediaGroups(items, list.selection)
+const { groupedItems, groupCheckboxState, toggleGroup, toggleGroupByText } = useMediaGroups(items, list.selection)
 const view = useMediaPreviewRoute(dataType, items, loading, () => !!filter.trash)
 
-const shiftPreview = provideMediaSelection(selection, view)
+provide(mediaSelectionKey, { selection, view })
 provide(mediaCatalogKey, { dataType, tags, bucketsMap, viewBucket: id => viewBucket(mainStore, id) })
 provide(mediaActionsKey, { filter, actions, deleteItem: useDeleteMediaItem(), downloadMediaFile: download.downloadMediaFile })
 </script>

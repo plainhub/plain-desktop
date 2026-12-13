@@ -19,6 +19,7 @@ it('encodes the stored chat image as an app-file resource rather than a legacy J
   const hash = 'a'.repeat(64)
   const html = await renderToString(createSSRApp(ChatImages, { data: { content: { __typename: 'ChatMessageContent', items: [{ type: 'IMAGE', attachment: { uri: 'fid:' + hash, fileName: 'image.png', size: 10 } }] } } }))
   expect(html).toContain('class="image-thumb"')
+  expect(html).not.toContain('loading="lazy"')
   const id = new URL(html.match(/src="([^"]+)"/)![1]!).searchParams.get('id')!
   const payload = Buffer.from(id.slice(id.lastIndexOf('.') + 1), 'base64url')
   const plain = xchacha20poly1305(new Uint8Array(32).fill(7), payload.subarray(0, 24), new TextEncoder().encode(['FS', 'c', '706c6169-e2eb-85ac-b78e-a2754bf184e8'].join('.'))).decrypt(payload.subarray(24))

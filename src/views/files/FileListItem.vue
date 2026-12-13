@@ -12,15 +12,11 @@
     <template #image>
       <div class="image" @click="!selectedIds.length && viewItem($event, item)">
         <v-circular-progress v-if="deleting" indeterminate :size="24" class="delete-spinner" />
-        <FileThumb
+        <FileThumb draggable="false"
           v-else
           :is-dir="item.isDir"
           :thumb-url="thumbUrl"
           :extension="item.extension"
-          :thumb-error="imageErrorIds.includes(item.id)"
-          :ext-error="extensionImageErrorIds.includes(item.id)"
-          :on-thumb-error="() => onImageError(item.id)"
-          :on-ext-error="() => onExtensionImageError(item.id)"
         />
       </div>
     </template>
@@ -68,8 +64,6 @@ interface Props {
   shiftEffectingIds: string[]
   shouldSelect: boolean
   isPhone: boolean
-  imageErrorIds: string[]
-  extensionImageErrorIds: string[]
   canPaste: boolean
   inZip?: boolean
   deleting?: boolean
@@ -78,8 +72,6 @@ interface Props {
   handleItemClick: (event: MouseEvent, item: IFile, index: number, callback: () => void) => void
   handleMouseOver: (event: MouseEvent, index: number) => void
   toggleSelect: (event: MouseEvent, item: IFile, index: number) => void
-  onImageError: (id: string) => void
-  onExtensionImageError: (id: string) => void
   viewItem: (event: Event, item: IFile) => void
   clickItem: (item: IFile) => void
 }

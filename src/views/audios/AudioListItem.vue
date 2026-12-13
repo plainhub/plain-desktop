@@ -11,8 +11,7 @@
       <field-id :id="index + 1" class="number" :raw="item" />
     </div>
     <div class="image">
-      <img v-if="imageErrorIds.includes(item.id)" :src="`/ficons/${getFileExtension(item.path)}.svg`" class="svg" />
-      <img v-else class="image-thumb" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :loading="index === 0 ? 'eager' : 'lazy'" :fetchpriority="index === 0 ? 'high' : undefined" @error="onImageError(item.id)" />
+      <FileThumb :thumb-url="cover" :extension="getFileExtension(item.path)" />
     </div>
     <div class="title">{{ item.title }}</div>
     <div class="subtitle">
@@ -62,8 +61,7 @@
   >
     <template #image>
       <div class="image">
-        <img v-if="imageErrorIds.includes(item.id)" :src="`/ficons/${getFileExtension(item.path)}.svg`" class="svg" />
-        <img v-else class="image-thumb" :src="getFileUrl(item.fileId, '&size=SM&v=' + encodeURIComponent(item.updatedAt))" :loading="index === 0 ? 'eager' : 'lazy'" :fetchpriority="index === 0 ? 'high' : undefined" @error="onImageError(item.id)" />
+        <FileThumb :thumb-url="cover" :extension="getFileExtension(item.path)" />
       </div>
     </template>
 
@@ -110,6 +108,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { IAudioWithFileId, IBucket, IFilter, ITag } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
 import { formatFileSize, formatDurationMs, formatDateTime, formatTimeAgo } from '@/lib/format'
@@ -123,7 +122,6 @@ interface Props {
   shouldSelect: boolean
   isPhone: boolean
   showUpdatedAt: boolean
-  imageErrorIds: string[]
   bucketsMap: Record<string, IBucket>
   filter: IFilter
   dataType: DataType
@@ -136,7 +134,6 @@ interface Props {
   handleItemClick: (event: MouseEvent, item: IAudioWithFileId, index: number, callback: () => void) => void
   handleMouseOver: (event: MouseEvent, index: number) => void
   toggleSelect: (event: MouseEvent, item: IAudioWithFileId, index: number) => void
-  onImageError: (id: string) => void
   viewBucket: (store: any, bucketId: string) => void
   deleteItem: (dataType: DataType, item: IAudioWithFileId) => void
   restore: (dataType: DataType, query: string) => void
@@ -152,5 +149,6 @@ interface Props {
   trashLoading: (query: string) => boolean
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
+const cover = computed(() => getFileUrl(props.item.fileId, '&size=SM&v=' + encodeURIComponent(props.item.updatedAt)))
 </script>

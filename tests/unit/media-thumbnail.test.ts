@@ -1,9 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { createSSRApp, h, proxyRefs, ref } from 'vue'
+import { createSSRApp, h, provide, proxyRefs, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { xchacha20poly1305 } from '@noble/ciphers/chacha'
 import MediaListItem from '@/components/media/MediaListItem.vue'
-import { mediaCatalogKey, provideMediaSelection, type MediaItem } from '@/hooks/media-item'
+import { mediaCatalogKey, mediaSelectionKey, type MediaItem } from '@/hooks/media-item'
 import { useSelectable } from '@/hooks/list'
 import { DataType } from '@/lib/data'
 import ListItemPhone from '@/components/base/ListItemPhone.vue'
@@ -33,7 +33,7 @@ function resource(url: URL) {
 function renderListItem(dataType: DataType.IMAGE | DataType.VIDEO, item: MediaItem, isPhone: boolean) {
   const app = createSSRApp({
     setup() {
-      provideMediaSelection(proxyRefs(useSelectable(ref([]))), vi.fn())
+      provide(mediaSelectionKey, { selection: proxyRefs(useSelectable(ref([]))), view: vi.fn() })
       return () => h(MediaListItem, { item, index: 0 })
     },
   })
@@ -59,7 +59,7 @@ it.each([
     item.fileId = getFileId(key, item.path, item.id)
     for (const isPhone of [false, true]) {
       const html = await renderListItem(dataType, item, isPhone)
-      const url = new URL(html.match(/<img[^>]+data-src="([^"]+)"/)![1]!.replaceAll('&amp;', '&'))
+      const url = new URL(html.match(/<img[^>]*\ssrc="([^"]+)"/)![1]!.replaceAll('&amp;', '&'))
       expect(url.pathname).toBe('/fs')
       expect(url.searchParams.get('size')).toBe('SM')
       expect(url.searchParams.get('v')).toBe(item.updatedAt)

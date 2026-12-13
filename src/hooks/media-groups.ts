@@ -20,7 +20,6 @@ export function useMediaGroups<T extends { id: string; takenAt?: string; created
       date, dateLabel: formatGroupDateLabel(date), entries,
     }))
   })
-  const firstGroupedIndex = computed(() => groupedItems.value[0]?.entries[0]?.idx)
   type Group = typeof groupedItems.value[number]
   const rows = (group: Group) => group.entries.map(entry => entry.item)
   const groupCheckboxState = (group: Group) => selection.groupSelectionState(rows(group))
@@ -29,5 +28,5 @@ export function useMediaGroups<T extends { id: string; takenAt?: string; created
     const items = rows(group)
     selection.setGroupChecked(items, !selection.groupSelectionState(items).checked)
   }
-  return { groupedItems, firstGroupedIndex, groupCheckboxState, toggleGroup, toggleGroupByText }
+  return { groupedItems, groupCheckboxState, toggleGroup, toggleGroupByText }
 }

@@ -56,19 +56,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject } from 'vue'
+import { computed } from 'vue'
 import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
-import { mediaCatalogKey, useMediaItemSelection, type MediaItem } from '@/hooks/media-item'
+import { useMediaItem, type MediaItem } from '@/hooks/media-item'
 import { useCompactLayout } from '@/hooks/panel-layout'
-import { getFileUrl } from '@/lib/api/file'
 import { formatFileSize, formatDateTime, formatDurationMs, formatTimeAgo } from '@/lib/format'
 import { mediaDisplayTitle } from '@/lib/media/file-name'
 
 const props = defineProps<{ item: MediaItem; index: number }>()
 const compact = useCompactLayout()
-const { dataType, bucketsMap, viewBucket } = inject(mediaCatalogKey)!
-const { selected, selecting, checked, click, mouseEnter, toggle } = useMediaItemSelection(props)
-const video = computed(() => 'durationMs' in props.item ? props.item : undefined)
+const { catalog: { dataType, bucketsMap, viewBucket }, video, thumbnail, selected, selecting, checked, click, mouseEnter, toggle } = useMediaItem(props)
 const displayTitle = computed(() => mediaDisplayTitle(props.item))
-const thumbnail = computed(() => getFileUrl(props.item.fileId, '&size=SM&v=' + encodeURIComponent(props.item.updatedAt)))
 </script>

@@ -6,14 +6,14 @@ import DocListItem from '@/views/docs/DocListItem.vue'
 import Sidebar2ListItem from '@/components/Sidebar2ListItem.vue'
 import GlobalSearchView from '@/views/search/GlobalSearchView.vue'
 import { globalSearchKey, type GlobalSearch } from '@/hooks/global-search'
-import { clientTemplate, content, nodes, renderView } from '../helpers/vue-node-renderer'
+import { click, clientTemplate, content, fire, nodes, renderView } from '../helpers/vue-node-renderer'
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ resolve: ({ path }: { path: string }) => ({ href: path }) }) }))
-vi.mock('@/hooks/open-media', () => ({ useOpenMedia: () => ({ open: vi.fn() }) }))
+const open = vi.hoisted(() => vi.fn())
+vi.mock('@/hooks/open-media', () => ({ useOpenMedia: () => ({ open }) }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({}) }))
 vi.mock('@/views/docs/DocActionButtons.vue', () => ({ default: defineComponent({ setup: () => () => h('div', { 'data-doc-actions': true }) }) }))
 vi.mock('@/components/OnlinePreviewIcon.vue', () => ({ default: defineComponent({ setup: () => () => h('span') }) }))
-vi.mock('@/components/media/MediaGridItem.vue', () => ({ default: defineComponent({ setup: () => () => h('div') }) }))
 
 vi.mock('@/components/base/VListItem.vue', () => ({ default: defineComponent({ setup: () => () => h('li') }) }))
 
@@ -32,7 +32,8 @@ it('spaces visible search groups consistently and reuses the document and sideba
   }))
   const otherDevice = { ...device, id: 'other' }
   const pages = ref(hits.map(hit => ({ domain: hit.domain, hits: [hit], total: hit.domain === 'videos' ? 2 : 1, loading: hit.domain === 'videos' })))
-  const groups = ref([{ device, status: 'ready', pages }, { device: otherDevice, status: 'loading', pages: [] }])
+  const client = { url: () => '/media', thumbnailUrl: () => '/thumbnail' }
+  const groups = ref([{ device, status: 'ready', pages, client }, { device: otherDevice, status: 'loading', pages: [] }])
   const search = {
     groups,
     targets: ref([device, otherDevice]), total: ref(hits.length), request: ref({}),
@@ -55,6 +56,14 @@ it('spaces visible search groups consistently and reuses the document and sideba
     const resultGroups = childGroups(ready!)
     expect(resultGroups).toHaveLength(5)
     expect(resultGroups.slice(0, 3).map(group => group.children.find(node => node.tag === 'div')?.props.class)).toEqual(['media-grid', 'media-grid', 'main-list'])
+    const tile = nodes(resultGroups[0]!).find(node => node.props.role === 'button')!
+    expect(nodes(tile).some(node => node.tag === 'button')).toBe(false)
+    click(tile)
+    expect(open).toHaveBeenCalledOnce()
+    for (const key of ['Enter', ' ']) {
+      fire(tile, 'onKeydown', { key, target: tile, currentTarget: tile, preventDefault() {} })
+    }
+    expect(open).toHaveBeenCalledTimes(3)
     const pageSpinner = nodes(resultGroups[1]!).find(node => node.props.role === 'progressbar')
     expect(pageSpinner?.parent?.props.class).toBe('secondary-actions search-page-loading')
     const deviceSpinner = nodes(loading!).find(node => node.props.role === 'progressbar')

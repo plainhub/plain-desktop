@@ -1,7 +1,7 @@
 <template>
   <div class="image-container">
     <div v-for="(item, i) in sources" :key="i" class="media-item" data-ctx="media" :data-path="item.path" :data-name="item.name" @click="view(item)">
-      <img v-if="getPreview(item)" class="image-thumb" :src="getPreview(item)" loading="lazy" onerror="this.src='/broken-image.png'" />
+      <img v-if="getPreview(item)" class="image-thumb" :src="getPreview(item)" onerror="this.src='/broken-image.png'" />
       <span class="duration">{{ isVideo(item.name) && item.durationMs > 0 ? formatDurationMs(item.durationMs) : formatFileSize(item.size) }}</span>
       <ChatDownloadOverlay v-if="item.path.startsWith('fsid:')" :download-info="downloadInfo" :ring-size="48" border-radius="6px" @action="onDownloadAction" />
     </div>

@@ -9,10 +9,8 @@
   >
     <template #image>
       <div class="image">
-        <FileThumb
+        <FileThumb draggable="false"
           :is-dir="item.isDir" :thumb-url="thumbUrl" :extension="item.extension"
-          :thumb-error="thumbError" :ext-error="extError"
-          :on-thumb-error="() => thumbError = true" :on-ext-error="() => extError = true"
         />
       </div>
     </template>
@@ -51,7 +49,5 @@ const temp = useTempStore()
 const thumbUrl = computed(() => fileThumbUrl(temp.urlTokenKey, props.item))
 const selected = computed(() => props.list.selection.selectedIdSet.value.has(props.item.id))
 const selecting = computed(() => props.list.selection.shiftEffectingIdSet.value.has(props.item.id))
-const thumbError = ref(false)
-const extError = ref(false)
 const infoOpen = ref(false)
 </script>

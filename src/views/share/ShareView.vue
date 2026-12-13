@@ -44,14 +44,10 @@
           >
             <template #image>
               <div class="image">
-                <FileThumb
+                <FileThumb draggable="false"
                   :is-dir="entry.isDir"
                   :thumb-url="entry.hasThumb ? thumbSrc(entry) : ''"
                   :extension="entryExt(entry)"
-                  :thumb-error="thumbErrorIds.includes(entry.relativePath)"
-                  :ext-error="extErrorIds.includes(entryExt(entry))"
-                  :on-thumb-error="() => onThumbError(entry.relativePath)"
-                  :on-ext-error="() => onExtError(entryExt(entry))"
                 />
               </div>
             </template>
@@ -87,7 +83,7 @@ const sharedToken = computed(() => route.hash.replace(/^#/, ''))
 
 const { state, errorCode, info, entries, shareTitle, errorTitle, errorTip, load } = useShareData(sharedId, sharedToken)
 const { currentPath, breadcrumbs, navigateTo, goUp } = useShareNavigation(shareTitle)
-const { player, thumbErrorIds, extErrorIds, entryExt, thumbSrc, onThumbError, onExtError, downloadEntry, onItemClick } =
+const { player, entryExt, thumbSrc, downloadEntry, onItemClick } =
   useShareActions(sharedId, info, entries, navigateTo)
 
 const audioElement = player.element

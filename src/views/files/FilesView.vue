@@ -41,17 +41,17 @@
       </template>
       <template #item="{ index, item }">
         <div :class="{ 'system-file-row': systemItems.length && item.isSystem, 'system-file-last': systemItems.length && index === systemItems.length - 1 }">
-        <FileListItem
-:item="item" :index="index" :selected-ids="selectedIds" :shift-effecting-ids="shiftEffectingIds"
-          :should-select="shouldSelect" :is-phone="compact" :image-error-ids="imageErrorIds"
-          :extension-image-error-ids="extensionImageErrorIds" :can-paste="canPaste()" :in-zip="inZip" :handle-item-click="handleItemClick"
-          :handle-mouse-over="handleMouseOver" :toggle-select="toggleSelect" :on-image-error="onImageError"
-          :on-extension-image-error="onExtensionImageError" :view-item="viewItem" :click-item="clickItem"
-          :deleting="trashingIds.includes(item.id)" :collapsing="collapsingIds.includes(item.id)"
-          @download-dir="downloadDir" @download-file="downloadFile" @save-as="downloadFileAs" @upload-files="uploadFilesClick"
-          @upload-dir="uploadDirClick" @trash-item="trashItem" @duplicate-item="duplicateItem" @cut-item="cutItem"
-          @copy-item="copyItem" @paste-item="pasteItem" @copy-link="copyLinkItem" @share-link="shareLinkItem" @rename-item="renameItemClick"
-          @add-to-favorites="addToFavoritesClick" />
+          <FileListItem
+            :item="item" :index="index" :selected-ids="selectedIds" :shift-effecting-ids="shiftEffectingIds"
+            :should-select="shouldSelect" :is-phone="compact"
+            :can-paste="canPaste()" :in-zip="inZip" :handle-item-click="handleItemClick"
+            :handle-mouse-over="handleMouseOver" :toggle-select="toggleSelect"
+            :view-item="viewItem" :click-item="clickItem"
+            :deleting="trashingIds.includes(item.id)" :collapsing="collapsingIds.includes(item.id)"
+            @download-dir="downloadDir" @download-file="downloadFile" @save-as="downloadFileAs" @upload-files="uploadFilesClick"
+            @upload-dir="uploadDirClick" @trash-item="trashItem" @duplicate-item="duplicateItem" @cut-item="cutItem"
+            @copy-item="copyItem" @paste-item="pasteItem" @copy-link="copyLinkItem" @share-link="shareLinkItem" @rename-item="renameItemClick"
+            @add-to-favorites="addToFavoritesClick" />
         </div>
       </template>
     </VirtualList>
@@ -64,7 +64,7 @@
 <script setup lang="ts">
 import { fileRowEstimate } from './FileItemLayout.vue'
 import { useCompactLayout } from '@/hooks/panel-layout'
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import VBreadcrumb from '@/components/base/VBreadcrumb.vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -129,11 +129,6 @@ const view = useFileLightbox(visibleItems)
 const { loading: pasting, canPaste, copy, cut, paste } = useCopyPaste(items, isCut, selectedFiles, fetch)
 const { input: fileInput, upload: uploadFiles, uploadChanged } = useFileUpload(uploads)
 const { input: dirFileInput, upload: uploadDir, uploadChanged: dirUploadChanged } = useFileUpload(uploads)
-
-const imageErrorIds = ref<string[]>([])
-const extensionImageErrorIds = ref<string[]>([])
-const onImageError = (id: string) => { imageErrorIds.value.push(id) }
-const onExtensionImageError = (id: string) => { extensionImageErrorIds.value.push(id) }
 
 // --- Breadcrumb ---
 const { breadcrumbPaths, getPageStats } = useFilesBreadcrumb(filter, rootDir, storageVolumes, t)
