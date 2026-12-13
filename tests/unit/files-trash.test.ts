@@ -24,7 +24,7 @@ it('sends all selected paths once and removes rows after successful completion',
   await vi.advanceTimersByTimeAsync(FILE_TRASH_COLLAPSE_MS)
   expect(view.onDeleted).toHaveBeenCalledExactlyOnceWith(files)
   expect(view.refresh).not.toHaveBeenCalled()
-  expect(view.trashingIds.value).toEqual([])
+  expect(view.trashingIds.size).toBe(0)
   expect(view.collapsingIds.value).toEqual([])
 })
 
@@ -34,7 +34,7 @@ it('refreshes actual state on a GraphQL failure without removing every selected 
   await view.startTrash(files, { bulk: true })
   expect(view.refresh).toHaveBeenCalledTimes(1)
   expect(view.onDeleted).not.toHaveBeenCalled()
-  expect(view.trashingIds.value).toEqual([])
+  expect(view.trashingIds.size).toBe(0)
   expect(view.collapsingIds.value).toEqual([])
   expect(view.bulkTrashing.value).toBe(false)
   expect(vi.getTimerCount()).toBe(0)
@@ -46,7 +46,7 @@ it('refreshes after a transport failure whose physical effects are unknown', asy
   await view.startTrash(files)
   expect(view.refresh).toHaveBeenCalledTimes(1)
   expect(view.onDeleted).not.toHaveBeenCalled()
-  expect(view.trashingIds.value).toEqual([])
+  expect(view.trashingIds.size).toBe(0)
 })
 
 it('keeps the bulk move busy when a separate row move finishes first', async () => {
@@ -56,6 +56,8 @@ it('keeps the bulk move busy when a separate row move finishes first', async () 
     .mockReturnValueOnce(new Promise(resolve => { finishBulk = resolve }))
   const single = view.startTrash([files[0]])
   const bulk = view.startTrash([files[1]], { bulk: true })
+  expect(view.trashingIds.get('one')).toBe('row')
+  expect(view.trashingIds.get('two')).toBe('bulk')
   await single
   expect(view.bulkTrashing.value).toBe(true)
   finishBulk({ data: { trashFiles: { status: 'DONE', completedPaths: [files[1].path] } } })

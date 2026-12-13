@@ -2,10 +2,9 @@
   <div class="top-app-bar">
     <v-checkbox touch-target="wrapper" :checked="allChecked" :indeterminate="!allChecked && checked" @change="toggleAllChecked" />
     <div class="title">{{ selectedIds.length ? $t('x_selected', { count: selectedIds.length }) : $t('trash') }}</div>
-    <template v-if="selectedIds.length">
-      <v-icon-button v-tooltip="$t('restore')" :aria-label="$t('restore')" :disabled="!availableSelection.length" @click="apply(availableSelection, false)"><i-material-symbols:restore-from-trash-outline-rounded /></v-icon-button>
-      <v-icon-button id="files-trash-bulk" v-tooltip="$t('delete')" :aria-label="$t('delete')" :disabled="!availableSelection.length" @click="confirm(availableSelection, 'files-trash-bulk', true)"><i-material-symbols:delete-forever-outline-rounded /></v-icon-button>
-    </template>
+    <FileTrashActions v-if="selectedIds.length" bulk :busy="!availableSelection.length"
+      :restoring="actions.has('bulkRestore')" :deleting="actions.has('bulkDelete')"
+      @restore="apply(availableSelection, 'restore', true)" @delete="confirm(availableSelection, $event, true)" />
   </div>
   <div class="scroller-wrapper">
     <div class="scroller main-list">
@@ -15,7 +14,9 @@
           :item="item" :index="index" :is-phone="compact" :list="list"
         >
           <template #actions>
-            <FileTrashActions :busy="busyPaths.has(item.path)" @restore="apply([item.path], false)" @delete="confirm([item.path], $event)" />
+            <FileTrashActions :busy="busyPaths.has(item.path)"
+              :restoring="busyPaths.get(item.path) === 'restore'" :deleting="busyPaths.get(item.path) === 'delete'"
+              @restore="apply([item.path], 'restore')" @delete="confirm([item.path], $event)" />
           </template>
         </FilePreviewListItem>
       </div>
@@ -57,7 +58,9 @@ const items = ref<(IFile & Pick<TrashItem, 'childCount'>)[]>([])
 const { listError, setListError } = useListError(items)
 const list = useFilePreviewList(items, true)
 const { selectedIds, selectedIdSet, checked, allChecked, toggleAllChecked, clearSelection } = list.selection
-const busyPaths = reactive(new Set<string>())
+type Action = 'restore' | 'delete'
+const busyPaths = reactive(new Map<string, Action | 'bulkRestore' | 'bulkDelete'>())
+const actions = computed(() => new Set(busyPaths.values()))
 const availableSelection = computed(() => selectedIds.value.filter((path) => !busyPaths.has(path)))
 const paths = computed(() => new Set(items.value.map((item) => item.path)))
 const { pending, open, close } = useListConfirmation<{ paths: string[]; anchor: string; bulk: boolean }>((target) =>
@@ -81,7 +84,7 @@ function purgeConfirmed() {
   const target = pending.value
   if (!target) return
   close()
-  return apply(target.paths, true)
+  return apply(target.paths, 'delete', target.bulk)
 }
 
 async function refresh() {
@@ -111,9 +114,11 @@ async function refresh() {
   }
 }
 
-async function apply(paths: string[], purge: boolean) {
+async function apply(paths: string[], action: Action, bulk = false) {
   if (!canSubmit(paths)) return
-  for (const path of paths) busyPaths.add(path)
+  const purge = action === 'delete'
+  const button = bulk ? (purge ? 'bulkDelete' : 'bulkRestore') : action
+  for (const path of paths) busyPaths.set(path, button)
   try {
     const response = await gqlFetch(purge ? deleteFilesGQL : restoreFilesGQL, { paths }, { dedupe: false })
     if (response.errors?.length) throw GqlError.fromGraphql(response.errors[0])

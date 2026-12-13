@@ -204,10 +204,13 @@ it('allows disjoint restore and delete requests without unlocking each other or 
     await flush()
     expect(state.purge).toHaveBeenCalledExactlyOnceWith({ paths: [state.rows[1]!.path] })
     expect(disabled('restore')).toEqual([true, true])
+    expect(byLabel('restore').map(node => node.props.loading)).toEqual([true, false])
+    expect(byLabel('delete').map(node => node.props.loading)).toEqual([false, true])
 
     deleting.reject(new Error('delete failed'))
     await flush()
     expect(disabled('delete')).toEqual([true, false])
+    expect(byLabel('delete')[1]!.props.loading).toBe(false)
     expect(showActionError).toHaveBeenCalledOnce()
     restoring.resolve({ data: { restoreFiles: { status: "DONE", completedPaths: [] } } })
     await flush()
@@ -218,6 +221,8 @@ it('allows disjoint restore and delete requests without unlocking each other or 
 it('confirms and submits only the available paths in a mixed bulk selection', async () => {
   const restoring = Promise.withResolvers<unknown>()
   state.restore.mockReturnValueOnce(restoring.promise)
+  const purge = Promise.withResolvers<unknown>()
+  state.purge.mockReturnValueOnce(purge.promise)
   const view = mountTrash()
   const element = (key: string, value: unknown) => nodes(view.root).find(node => node.props[key] === value)!
   try {
@@ -233,8 +238,29 @@ it('confirms and submits only the available paths in a mixed bulk selection', as
     expect(element('data-popup', true).props.count).toBe(1)
     fire(element('data-popup', true), 'onConfirm', {})
     expect(state.purge).toHaveBeenCalledExactlyOnceWith({ paths: [state.rows[1]!.path] })
+    await flush()
+    expect(nodes(view.root).filter(n => n.props.loading).map(n => n.props['aria-label'])).toEqual(['delete', 'restore'])
+    purge.resolve({})
     restoring.resolve({ data: { restoreFiles: { status: "DONE", completedPaths: [] } } })
     await flush()
+  } finally { view.unmount() }
+})
+
+it('shows bulk restore progress only in the toolbar', async () => {
+  const restoring = Promise.withResolvers<unknown>()
+  state.restore.mockReturnValueOnce(restoring.promise)
+  const view = mountTrash()
+  try {
+    await flush()
+    fire(nodes(view.root).find(n => n.tag === 'input')!, 'onChange', { target: { checked: true } })
+    await flush()
+    const buttons = () => nodes(view.root).filter(n => n.props['aria-label'] === 'restore')
+    click(buttons()[0]!)
+    await flush()
+    expect(buttons().map(n => n.props.loading)).toEqual([true, false, false])
+    restoring.resolve({})
+    await flush()
+    expect(buttons().every(n => !n.props.loading)).toBe(true)
   } finally { view.unmount() }
 })
 
@@ -242,7 +268,7 @@ it('requires a new permanent-delete confirmation if selected Trash paths disappe
   const view = mountTrash()
   const element = (key: string, value: unknown) => nodes(view.root).find((node) => node.props[key] === value)!
   const openBulk = async () => {
-    fire(element('id', 'files-trash-bulk'), 'onClick', {})
+    click(element('id', 'files-trash-bulk'))
     await flush()
   }
   try {

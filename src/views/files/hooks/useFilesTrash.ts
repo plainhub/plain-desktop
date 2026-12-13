@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import type { IFile } from '@/lib/file'
 import toast from '@/components/toaster'
 import { waitForFileTask } from '@/lib/api/file-tasks'
@@ -13,17 +13,16 @@ interface UseFilesTrashOptions {
 }
 
 export function useFilesTrash(opts: UseFilesTrashOptions) {
-  const trashingIds = ref<string[]>([])
+  const trashingIds = reactive(new Map<string, 'row' | 'bulk'>())
   const collapsingIds = ref<string[]>([])
-  const bulkTrashing = ref(false)
+  const bulkTrashing = computed(() => [...trashingIds.values()].includes('bulk'))
 
-  const isTrashing = (id: string) => trashingIds.value.includes(id) || collapsingIds.value.includes(id)
+  const isTrashing = (id: string) => trashingIds.has(id) || collapsingIds.value.includes(id)
 
   const startTrash = async (files: IFile[], options?: { bulk?: boolean }) => {
     if (files.length === 0) return
-    if (options?.bulk) bulkTrashing.value = true
     const ids = files.map((f) => f.id)
-    trashingIds.value = [...trashingIds.value, ...ids]
+    for (const id of ids) trashingIds.set(id, options?.bulk ? 'bulk' : 'row')
     let result: any
     let done = false
     try {
@@ -35,17 +34,15 @@ export function useFilesTrash(opts: UseFilesTrashOptions) {
       }
     } catch {
     } finally {
-      if (options?.bulk) bulkTrashing.value = false
+      for (const id of ids) trashingIds.delete(id)
     }
     if (done) {
       collapsingIds.value = [...collapsingIds.value, ...ids]
-      trashingIds.value = trashingIds.value.filter((id) => !ids.includes(id))
       setTimeout(() => {
         opts.onDeleted(files)
         collapsingIds.value = collapsingIds.value.filter((id) => !ids.includes(id))
       }, FILE_TRASH_COLLAPSE_MS)
     } else {
-      trashingIds.value = trashingIds.value.filter((id) => !ids.includes(id))
       opts.refresh()
       if (result) toast(opts.t('trash_failed_name', { name: files.map((f) => f.name).join(', ') }), 'error')
     }

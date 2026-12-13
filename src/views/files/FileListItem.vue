@@ -3,17 +3,15 @@
     :item="item" :index="index" :is-phone="isPhone"
     :selected="selectedIds.includes(item.id)" :selecting="shiftEffectingIds.includes(item.id)"
     :checked="shiftEffectingIds.includes(item.id) ? shouldSelect : selectedIds.includes(item.id)"
-    :class="{ deleting, collapsing }"
-    @click="handleItemClick($event, item, index, () => clickItem(item))"
+    :class="{ collapsing }"
+    @click="handleItemClick($event, item, index, () => !deleting && clickItem(item))"
     @mouseenter="handleMouseOver($event, index)"
     @contextmenu="shareMenu"
     @checkbox-click="toggleSelect($event, item, index)"
   >
     <template #image>
-      <div class="image" @click="!selectedIds.length && viewItem($event, item)">
-        <v-circular-progress v-if="deleting" indeterminate :size="24" class="delete-spinner" />
+      <div class="image" @click="!deleting && !selectedIds.length && viewItem($event, item)">
         <FileThumb draggable="false"
-          v-else
           :is-dir="item.isDir"
           :thumb-url="thumbUrl"
           :extension="item.extension"
@@ -24,21 +22,22 @@
     <template #actions>
       <FileActionButtons
         :item="item"
+        :deleting="deleting"
         :can-paste="canPaste"
         :in-zip="inZip"
-        @download-dir="downloadDir"
-        @download-file="downloadFile"
-        @save-as="saveAs"
-        @upload-files="uploadFiles"
-        @upload-dir="uploadDir"
-        @trash-item="trashItem"
-        @duplicate-item="duplicateItem"
-        @cut-item="cutItem"
-        @copy-item="copyItem"
-        @paste-item="pasteItem"
-        @copy-link="copyLink"
-        @rename-item="renameItem"
-        @add-to-favorites="addToFavorites"
+        @download-dir="$emit('downloadDir', $event)"
+        @download-file="$emit('downloadFile', $event)"
+        @save-as="$emit('saveAs', $event)"
+        @upload-files="$emit('uploadFiles', $event)"
+        @upload-dir="$emit('uploadDir', $event)"
+        @trash-item="$emit('trashItem', $event)"
+        @duplicate-item="$emit('duplicateItem', $event)"
+        @cut-item="$emit('cutItem', $event)"
+        @copy-item="$emit('copyItem', $event)"
+        @paste-item="$emit('pasteItem', $event)"
+        @copy-link="$emit('copyLink', $event)"
+        @rename-item="$emit('renameItem', $event)"
+        @add-to-favorites="$emit('addToFavorites', $event)"
       />
     </template>
   </FileItemLayout>
@@ -66,7 +65,7 @@ interface Props {
   isPhone: boolean
   canPaste: boolean
   inZip?: boolean
-  deleting?: boolean
+  deleting?: 'row' | 'bulk'
   collapsing?: boolean
   // Functions passed from parent
   handleItemClick: (event: MouseEvent, item: IFile, index: number, callback: () => void) => void
@@ -101,7 +100,7 @@ const emit = defineEmits<{
 
 function shareMenu(event: MouseEvent) {
   const { item } = props
-  if (!__IS_TAURI__ || item.isDir || props.inZip || props.selectedIds.length > 1 || event.defaultPrevented) return
+  if (props.deleting || !__IS_TAURI__ || item.isDir || props.inZip || props.selectedIds.length > 1 || event.defaultPrevented) return
   event.preventDefault()
   contextmenu({
     x: event.clientX,
@@ -109,91 +108,13 @@ function shareMenu(event: MouseEvent) {
     items: [{ label: t('share_link'), onClick: () => emit('shareLink', item) }],
   })
 }
-
-function downloadDir(path: string) {
-  emit('downloadDir', path)
-}
-
-function downloadFile(path: string) {
-  emit('downloadFile', path)
-}
-
-function saveAs(item: IFile) {
-  emit('saveAs', item)
-}
-
-function uploadFiles(path: string) {
-  emit('uploadFiles', path)
-}
-
-function uploadDir(path: string) {
-  emit('uploadDir', path)
-}
-
-function trashItem(item: IFile) {
-  emit('trashItem', item)
-}
-
-function duplicateItem(item: IFile) {
-  emit('duplicateItem', item)
-}
-
-function cutItem(item: IFile) {
-  emit('cutItem', item)
-}
-
-function copyItem(item: IFile) {
-  emit('copyItem', item)
-}
-
-function pasteItem(item: IFile) {
-  emit('pasteItem', item)
-}
-
-function copyLink(item: IFile) {
-  emit('copyLink', item)
-}
-
-function renameItem(item: IFile) {
-  emit('renameItem', item)
-}
-
-function addToFavorites(item: IFile) {
-  emit('addToFavorites', item)
-}
 </script>
 
 <style scoped lang="scss">
-.file-item.deleting,
-.list-item-phone.deleting {
-  opacity: 0.45;
-  pointer-events: none;
-}
-
 .file-item.collapsing,
 .list-item-phone.collapsing {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease;
 }
-
-.file-item .image,
-.list-item-phone .image {
-  position: relative;
-}
-
-.delete-spinner {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  opacity: 0;
-  animation: delete-spinner-in 0.01s linear 0.2s forwards;
-}
-
-@keyframes delete-spinner-in {
-  to {
-    opacity: 1;
-  }
-}
-
 </style>

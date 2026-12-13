@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { computed, h, ref } from 'vue'
+import FileActionButtons from '@/views/files/FileActionButtons.vue'
 import FileListItem from '@/views/files/FileListItem.vue'
 import { useFilesActions } from '@/views/files/hooks/useFilesActions'
 import type { IFile } from '@/lib/file'
@@ -8,6 +9,7 @@ import { clientTemplate, fire, flush, nodes, renderView } from '../helpers/vue-n
 const mocks = vi.hoisted(() => ({
   menu: vi.fn(), prompt: vi.fn(), create: vi.fn(), copy: vi.fn(), toast: vi.fn(), context: 'device-one',
 }))
+vi.mock('@/components/TransferDropdown.vue', () => ({ default: () => null }))
 vi.mock('@/components/contextmenu', () => ({ contextmenu: mocks.menu }))
 vi.mock('@/components/modal', () => ({ openModal: vi.fn(), promptModal: mocks.prompt, Modal: { EVENT_PROMPT: 'prompt' } }))
 vi.mock('@/lib/api/gql-client', () => ({ getGraphqlContextKey: () => mocks.context }))
@@ -23,6 +25,7 @@ vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ urlTokenKey: ref(null) 
 vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
+clientTemplate(FileActionButtons, 'src/views/files/FileActionButtons.vue')
 clientTemplate(FileListItem, 'src/views/files/FileListItem.vue')
 
 const file = { id: 'report', name: 'report.txt', path: '/fixtures/report.txt', isDir: false } as IFile
@@ -48,7 +51,11 @@ function mountRow(overrides: Record<string, unknown> = {}) {
         onShareLink: actions.shareLinkItem, onCopyLink: actions.copyLinkItem, ...overrides,
       })
     },
-  }, {}, { FileItemLayout: { render: () => h('article') }, VCircularProgress: {}, FileThumb: {}, FileActionButtons: {} })
+  }, {}, {
+    FileItemLayout: { setup: (_, { slots }) => () => h('article', [slots.image?.(), slots.actions?.()]) },
+    FileActionButtons, FileThumb: () => h('img'), VCircularProgress: () => h('progress'),
+    VIconButton: { render: () => h('button') }, DownloadButton: () => null, VDropdown: () => null,
+  })
   const row = nodes(view.root).find(node => node.tag === 'article')!
   return { view, row }
 }
@@ -115,4 +122,16 @@ it.each([
     expect(rightClick(row)).not.toHaveBeenCalled()
     expect(mocks.menu).not.toHaveBeenCalled()
   } finally { view.unmount() }
+})
+
+it('keeps the thumbnail and shows progress on the trash button only for row actions', () => {
+  for (const deleting of ['row', 'bulk']) {
+    const { row, view } = mountRow({ deleting, item: { ...file, isDir: true } })
+    try {
+      expect(nodes(row).some(n => n.tag === 'img')).toBe(true)
+      const trash = nodes(row).find(n => n.tag === 'button')!
+      expect(trash.props.loading).toBe(deleting === 'row')
+      expect(trash.props.disabled).toBe(true)
+    } finally { view.unmount() }
+  }
 })

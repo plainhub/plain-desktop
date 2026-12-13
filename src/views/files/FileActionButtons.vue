@@ -1,9 +1,9 @@
 <template>
   <div class="actions">
     <DownloadButton small @download="item.isDir ? downloadDir(item.path) : downloadFile(item.path)" />
-    <TransferDropdown v-if="item.isDir && !inZip" mode="upload" small :destination="item.path" @first="uploadFiles(item.path)" @second="uploadDir(item.path)" />
+    <TransferDropdown v-if="item.isDir && !inZip" mode="upload" :inert="!!deleting" small :destination="item.path" @first="uploadFiles(item.path)" @second="uploadDir(item.path)" />
 
-    <v-icon-button v-if="!inZip" v-tooltip="$t('move_to_trash')" class="sm" @click.stop="$emit('trashItem', item)">
+    <v-icon-button v-if="!inZip" v-tooltip="$t('move_to_trash')" class="sm" :loading="deleting === 'row'" :disabled="!!deleting" @click.stop="$emit('trashItem', item)">
       <i-material-symbols:delete-outline-rounded />
     </v-icon-button>
 
@@ -25,7 +25,7 @@
 
     <v-dropdown v-if="!inZip" v-model="actionsMenuVisible">
       <template #trigger>
-        <v-icon-button v-tooltip="$t('actions')" class="sm">
+        <v-icon-button v-tooltip="$t('actions')" :disabled="!!deleting" class="sm">
           <i-material-symbols:more-horiz />
         </v-icon-button>
       </template>
@@ -66,6 +66,7 @@ interface Props {
   item: IFile
   canPaste: boolean
   inZip?: boolean
+  deleting?: 'row' | 'bulk'
 }
 
 defineProps<Props>()

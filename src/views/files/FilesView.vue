@@ -47,7 +47,7 @@
             :can-paste="canPaste()" :in-zip="inZip" :handle-item-click="handleItemClick"
             :handle-mouse-over="handleMouseOver" :toggle-select="toggleSelect"
             :view-item="viewItem" :click-item="clickItem"
-            :deleting="trashingIds.includes(item.id)" :collapsing="collapsingIds.includes(item.id)"
+            :deleting="trashingIds.get(item.id)" :collapsing="collapsingIds.includes(item.id)"
             @download-dir="downloadDir" @download-file="downloadFile" @save-as="downloadFileAs" @upload-files="uploadFilesClick"
             @upload-dir="uploadDirClick" @trash-item="trashItem" @duplicate-item="duplicateItem" @cut-item="cutItem"
             @copy-item="copyItem" @paste-item="pasteItem" @copy-link="copyLinkItem" @share-link="shareLinkItem" @rename-item="renameItemClick"

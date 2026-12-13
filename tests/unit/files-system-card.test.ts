@@ -52,7 +52,7 @@ vi.mock('@/lib/api/mutation', async () => {
 })
 vi.mock('@/views/files/hooks/useFilesTrash', async () => {
   const { ref } = await import('vue')
-  return { useFilesTrash: () => ({ trashingIds: ref([]), collapsingIds: ref([]), bulkTrashing: ref(false), isTrashing: () => false, startTrash: vi.fn() }) }
+  return { useFilesTrash: () => ({ trashingIds: new Map(), collapsingIds: ref([]), bulkTrashing: ref(false), isTrashing: () => false, startTrash: vi.fn() }) }
 })
 vi.mock('@/views/files/hooks/useFilesData', async () => {
   const { ref, reactive } = await import('vue')
