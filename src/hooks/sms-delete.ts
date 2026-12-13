@@ -2,7 +2,7 @@ import { showActionError } from '@/hooks/show-action-error'
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
-import { initMutation, deleteSmsGQL } from '@/lib/api/mutation'
+import { initMutation, runMutation, deleteSmsGQL } from '@/lib/api/mutation'
 import emitter from '@/plugins/eventbus'
 
 /**
@@ -17,23 +17,12 @@ export const useSmsDeleteAvailable = () => {
 }
 
 export const useSmsDelete = () => {
-  const { mutate, onDone: onDeleted, onError } = initMutation({
-    document: deleteSmsGQL,
-  }, showActionError)
-
-  const pending: string[] = []
-
-  onDeleted(() => {
-    const query = pending.shift()
-    if (query === undefined) return
-    emitter.emit('media_items_actioned', { type: 'SMS', action: 'DELETE', query })
-  })
-
+  const { mutate } = initMutation({ document: deleteSmsGQL }, showActionError)
   return {
-    delete(query: string) {
-      pending.push(query)
-      mutate({ query })
+    async delete(query: string) {
+      const success = await runMutation(mutate, { query })
+      if (success) emitter.emit('media_items_actioned', { type: 'SMS', action: 'DELETE', query })
+      return success
     },
-    onError: onError,
   }
 }

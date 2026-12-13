@@ -1,5 +1,5 @@
 import { showActionError } from '@/hooks/show-action-error'
-import { initMutation, trashSmsGQL, restoreSmsGQL } from '@/lib/api/mutation'
+import { initMutation, runMutation, trashSmsGQL, restoreSmsGQL } from '@/lib/api/mutation'
 import emitter from '@/plugins/eventbus'
 
 export const useSmsTrash = () => {
@@ -24,22 +24,12 @@ export const useSmsTrash = () => {
 }
 
 export const useSmsRestore = () => {
-  const { mutate, onDone: onRestored } = initMutation({
-    document: restoreSmsGQL,
-  }, showActionError)
-
-  const pending: string[] = []
-
-  onRestored(() => {
-    const query = pending.shift()
-    if (query === undefined) return
-    emitter.emit('media_items_actioned', { type: 'SMS', action: 'restore', query })
-  })
-
+  const { mutate } = initMutation({ document: restoreSmsGQL }, showActionError)
   return {
-    restore(query: string) {
-      pending.push(query)
-      mutate({ query })
+    async restore(query: string) {
+      const success = await runMutation(mutate, { query })
+      if (success) emitter.emit('media_items_actioned', { type: 'SMS', action: 'restore', query })
+      return success
     },
   }
 }

@@ -4,7 +4,7 @@
       <ul class="nav">
         <SidebarListItem
           :title="$t('all')"
-          :active="!selectedTagId && !type && !isArchived"
+          :active="!selectedTagId && !type && !isArchived && !isTrash"
           @click="viewAll"
         >
           <template #start>
@@ -12,6 +12,11 @@
           </template>
           <template v-if="counter.messages >= 0" #end>
             <span class="count">{{ counter.messages.toLocaleString() }}</span>
+          </template>
+        </SidebarListItem>
+        <SidebarListItem :title="$t('trash')" :active="isTrash" @click="replacePath(mainStore, '/messages/trash')">
+          <template #start>
+            <i-lucide:trash />
           </template>
         </SidebarListItem>
         <SidebarListItem
@@ -68,6 +73,7 @@ const filter = reactive<IFilter>({
 })
 const type = ref('')
 const isArchived = ref(false)
+const isTrash = ref(false)
 const selectedTagId = ref('')
 
 function getTypeCount(id: SmsType) {
@@ -76,14 +82,11 @@ function getTypeCount(id: SmsType) {
 
 function updateActive() {
   const route = router.currentRoute.value
-  const q = decodeBase64(route.query.q?.toString() ?? '')
-  parseQ(filter, q)
+  isTrash.value = route.path === '/messages/trash'
+  isArchived.value = route.path.startsWith('/messages/archived')
+  parseQ(filter, isTrash.value ? '' : decodeBase64(route.query.q?.toString() ?? ''))
   type.value = filter.type ?? ''
-  selectedTagId.value = filter.tagIds.length === 1 ? filter.tagIds[0] : ''
-  isArchived.value = router.currentRoute.value.path.startsWith('/messages/archived')
-  if (type.value) {
-    selectedTagId.value = ''
-  }
+  selectedTagId.value = !type.value && filter.tagIds.length === 1 ? filter.tagIds[0] : ''
   smsStore.fetchCounts()
 }
 

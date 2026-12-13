@@ -58,6 +58,14 @@ const router = createRouter({
           meta: { group: 'messages', className: 'messages' },
         },
         {
+          path: 'messages/trash',
+          components: {
+            default: () => import('@/views/messages/MessagesTrashView.vue'),
+            LeftSidebar: () => import('@/views/messages/MessagesSidebar.vue'),
+          },
+          meta: { group: 'messages' },
+        },
+        {
           path: 'messages/archived',
           components: {
             LeftSidebar: () => import('@/views/messages/MessagesSidebar.vue'),
