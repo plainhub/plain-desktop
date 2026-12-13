@@ -197,6 +197,10 @@ function selectOption(option: VSelectOption) {
     border-radius: 12px;
     gap: 16px;
 
+    & + .v-select-filled-item {
+      margin-top: 4px;
+    }
+
     &.selected {
       background: var(--md-sys-color-primary-container);
       color: var(--md-sys-color-on-primary-container);

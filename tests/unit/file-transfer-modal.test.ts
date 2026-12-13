@@ -92,7 +92,8 @@ it.each([1, 3, 8])('previews at most three of %i selected files without a device
     name: `Report ${index}.pdf`, path: `/Report ${index}.pdf`, extension: 'pdf', size: 3200000, isDir: false,
   }))
   const button = { render: () => h('button') }
-  const page = renderView(FileTransferModal, { title: 'Move', action: 'move', initialPath: '/', files }, {
+  const tooltip = { mounted: vi.fn() }
+  const page = renderView({ ...FileTransferModal, directives: { tooltip } }, { title: 'Move', action: 'move', initialPath: '/', files }, {
     VModal: ModalShell, VFilledButton: button, VTextButton: button, VSelect: { render: () => h('select') },
   })
   try {
@@ -100,7 +101,11 @@ it.each([1, 3, 8])('previews at most three of %i selected files without a device
     await flush()
     const all = nodes(page.root)
     expect(all.some(n => n.tag === 'select')).toBe(false)
-    expect(all.filter(n => n.tag === 'img').map(n => n.props.title)).toEqual(files.slice(0, 3).map(file => file.name))
+    const images = all.filter(n => n.tag === 'img')
+    const names = files.slice(0, 3).map(file => file.name)
+    expect(images.map(image => image.props.alt)).toEqual(names)
+    expect(tooltip.mounted.mock.calls.map(([, binding]) => binding.value)).toEqual(names)
+    expect(images.every(image => image.props.title === undefined)).toBe(true)
     const text = content(page.root)
     if (count === 1) {
       expect(text).toContain('Report 0.pdf')

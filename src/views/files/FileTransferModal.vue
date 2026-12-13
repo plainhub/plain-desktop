@@ -9,8 +9,8 @@
       <div class="transfer-summary">
         <div class="selection-info">
           <div class="previews">
-            <span v-for="file in previews" :key="file.path">
-              <FileThumb :title="file.name" :alt="file.name" :is-dir="file.isDir" :extension="file.extension" :thumb-url="fileThumbUrl(store.urlTokenKey, file)" />
+            <span v-for="file in previews" :key="file.path" v-tooltip="file.name">
+              <FileThumb :alt="file.name" :is-dir="file.isDir" :extension="file.extension" :thumb-url="fileThumbUrl(store.urlTokenKey, file)" />
             </span>
             <span v-if="files.length > previews.length" class="more">+{{ files.length - previews.length }}</span>
           </div>
