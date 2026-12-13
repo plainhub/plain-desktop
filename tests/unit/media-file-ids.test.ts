@@ -9,7 +9,7 @@ vi.mock('@/lib/download-dir', () => ({ downloadToDir: vi.fn(), downloadAs: vi.fn
 vi.mock('@/components/toaster', () => ({ default: vi.fn(), toastWithAction: vi.fn() }))
 
 const key = new Uint8Array(32).fill(7)
-const prefix = 'media-file-ids:'
+const sessionKey = 'media-session'
 const mediaId = (i: number) => '01900000-0000-7000-8000-' + i.toString(16).padStart(12, '0')
 let values: Map<string, string>
 let storage: Storage & { key: ReturnType<typeof vi.fn>; getItem: ReturnType<typeof vi.fn>; setItem: ReturnType<typeof vi.fn>; removeItem: ReturnType<typeof vi.fn>; clear: ReturnType<typeof vi.fn> }
@@ -48,20 +48,23 @@ describe.each([['Web', false], ['桌面', true]])('%s media cache', (_, desktop)
   it('restores thumbnail URLs after reload without enumerating sessionStorage on read', async () => {
     vi.stubGlobal('__IS_TAURI__', desktop)
     const media = await openMedia()
+    expect([...values.keys()]).toEqual([sessionKey])
+    storage.setItem.mockClear()
     const originals = Array.from({ length: 51 }, (_, i) => media(i))
     expect(storage.setItem).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(0)
     expect(storage.setItem).toHaveBeenCalledTimes(50)
     await vi.runAllTimersAsync()
     expect(storage.setItem).toHaveBeenCalledTimes(51)
-    expect([...values.keys()].every(k => k.startsWith(prefix))).toBe(true)
-
-    expect([...values.values()]).toEqual(originals.map(id => id.slice(`c.${clientId}.`.length)))
+    expect(values.size).toBe(52)
+    originals.forEach((id, i) => expect(values.get(mediaId(i))).toBe(id.slice(`c.${clientId}.`.length)))
 
     storage.getItem.mockClear()
     storage.key.mockClear()
     const restored = await openMedia()
-    expect(storage.getItem).not.toHaveBeenCalled()
+    expect(storage.getItem).toHaveBeenCalledExactlyOnceWith(sessionKey)
+    expect(storage.clear).not.toHaveBeenCalled()
+    storage.getItem.mockClear()
     expect(restored(0)).toBe(originals[0])
     expect(restored(0)).toBe(originals[0])
     expect(storage.getItem).toHaveBeenCalledTimes(1)
@@ -70,15 +73,45 @@ describe.each([['Web', false], ['桌面', true]])('%s media cache', (_, desktop)
   })
 })
 
-it('isolates the same media ID by device, client and token', async () => {
+it('clears the tab on device changes and never restores the previous device cache', async () => {
   const original = (await openMedia())(0)
   await vi.runAllTimersAsync()
-  expect((await openMedia('other-device'))(0)).not.toBe(original)
-  expect((await openMedia('fixture-device', new Uint8Array(32).fill(8)))(0)).not.toBe(original)
-  clientId = 'other-client'
-  expect((await openMedia())(0)).toMatch(/^c\.other-client\./)
-  clientId = 'fixture-client'
-  expect((await openMedia())(0)).toBe(original)
+  values.set('other', 'fixture')
+  const next = await openMedia('other-device')
+  expect(storage.clear).toHaveBeenCalledOnce()
+  expect([...values.keys()]).toEqual([sessionKey])
+  expect(next(0)).not.toBe(original)
+  await vi.runAllTimersAsync()
+  expect((await openMedia())(0)).not.toBe(original)
+})
+
+it.each(['client', 'token'])('invalidates only media entries when the %s changes', async field => {
+  const original = (await openMedia())(0)
+  await vi.runAllTimersAsync()
+  values.set('other', 'fixture')
+  if (field === 'client') clientId = 'other-client'
+  const next = await openMedia('fixture-device', field === 'token' ? new Uint8Array(32).fill(8) : key)
+  expect(values.has(mediaId(0))).toBe(false)
+  expect(values.get('other')).toBe('fixture')
+  expect(next(0)).not.toBe(original)
+  expect(next(0)).toMatch(new RegExp('^c[.]' + clientId + '[.]'))
+})
+
+it('clears storage before navigating away and cancels pending writes only for a different device', async () => {
+  const media = await openMedia()
+  const location = { pathname: '/' + mediaId(1) + '/images', search: '', hash: '', href: '' }
+  vi.stubGlobal('window', { location })
+  const { switchDevice } = await import('@/lib/device/switch-device')
+  media(0)
+  switchDevice(mediaId(1))
+  await vi.runAllTimersAsync()
+  expect(values.has(mediaId(0))).toBe(true)
+  media(2)
+  switchDevice(mediaId(3))
+  expect(location.href).toBe('/' + mediaId(3) + '/images')
+  expect(storage.clear).toHaveBeenCalledOnce()
+  await vi.runAllTimersAsync()
+  expect(values.size).toBe(0)
 })
 
 it('cancels pending writes when the media context changes', async () => {
@@ -87,38 +120,38 @@ it('cancels pending writes when the media context changes', async () => {
   const api = await import('@/lib/api/file')
   api.initMediaFileIds('other-device', key)
   await vi.runAllTimersAsync()
-  expect(storage.setItem).not.toHaveBeenCalled()
+  expect([...values.keys()]).toEqual([sessionKey])
 })
 
-it('does not read or migrate the old storage scheme', async () => {
+it('ignores media entries without a session marker', async () => {
   values.set(mediaId(0), 'old-payload')
-  values.set('image-file-ids:index', 'legacy')
   const media = await openMedia()
   expect(media(0)).not.toBe('c.fixture-client.old-payload')
-  expect(storage.getItem).toHaveBeenCalledTimes(1)
-  expect(storage.getItem.mock.calls[0][0]).toMatch(/^media-file-ids:/)
   await vi.runAllTimersAsync()
-  expect(storage.removeItem).not.toHaveBeenCalled()
+  expect(values.get(mediaId(0))).not.toBe('old-payload')
 })
 
 it('keeps the storage budget without removing unrelated keys', async () => {
+  await openMedia()
   values.set('unrelated', 'keep')
-  for (let i = 0; i < 4000; i++) values.set(prefix + 'existing:' + i, 'fixture')
+  for (let i = 1; i <= 4000; i++) values.set(mediaId(i), 'fixture')
   const media = await openMedia()
   const original = media(0)
   await vi.runAllTimersAsync()
-  expect(values.size).toBe(4001)
+  expect(values.size).toBe(4002)
   expect(values.get('unrelated')).toBe('keep')
-  expect(storage.removeItem).toHaveBeenCalledExactlyOnceWith(prefix + 'existing:0')
+  expect(storage.removeItem).toHaveBeenCalledExactlyOnceWith(mediaId(1))
   expect((await openMedia())(0)).toBe(original)
 })
 
-it('persists a single photo-library ID', async () => {
+it.each([
+  ['photos:photo/L0/001', 'ph://photo/L0/001'],
+  ['1000000042', '/fixtures/video.mp4'],
+])('persists a single system media ID %s', async (id, path) => {
   await openMedia()
-  const path = 'ph://photo/L0/001'
-  const id = 'photos:photo/L0/001'
   const original = (await import('@/lib/api/file')).getFileId(key, path, id)
   await vi.runAllTimersAsync()
+  expect(values.get(id)).toBe(original.slice(`c.${clientId}.`.length))
   await openMedia()
   expect((await import('@/lib/api/file')).getFileId(key, path, id)).toBe(original)
 })
@@ -129,8 +162,9 @@ it('keeps URLs stable when sessionStorage reads or writes fail', async () => {
   const first = media(0)
   expect(media(0)).toBe(first)
   expect(storage.setItem).not.toHaveBeenCalled()
-  storage.setItem.mockImplementationOnce(() => { throw new Error('Storage quota exceeded') })
   const reopened = await openMedia()
+  storage.setItem.mockClear()
+  storage.setItem.mockImplementationOnce(() => { throw new Error('Storage quota exceeded') })
   const second = reopened(1)
   await vi.runAllTimersAsync()
   expect(reopened(1)).toBe(second)
@@ -139,6 +173,7 @@ it('keeps URLs stable when sessionStorage reads or writes fail', async () => {
 
 it('clears session storage and cancels pending work at logout', async () => {
   const media = await openMedia()
+  storage.setItem.mockClear()
   values.set('other-session-data', 'fixture')
   media(0)
   const { clearBrowserSessionStorage } = await import('@/lib/api/media-file-ids')
