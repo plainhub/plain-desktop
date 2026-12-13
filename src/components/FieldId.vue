@@ -1,6 +1,6 @@
 <template>
-  <RawDataPopup :data="raw">
-    <span class="nowrap">{{ id }}</span>
+  <RawDataPopup v-slot="{ attrs }" :data="raw">
+    <span v-bind="attrs" class="nowrap">{{ id }}</span>
   </RawDataPopup>
 </template>
 <script setup lang="ts">
