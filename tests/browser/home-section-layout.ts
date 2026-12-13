@@ -25,6 +25,10 @@ if (!panelElement.querySelector('section > #short') || !panelElement.querySelect
   throw new Error('Home cards must be direct children of their section')
 }
 const rect = (id: string) => document.querySelector<HTMLElement>('#' + id)!.getBoundingClientRect()
+const titleGap = () => rect('short').top - title.getBoundingClientRect().bottom
+if (titleGap() !== 4) {
+  throw new Error('Home titles must be 4px above their cards')
+}
 if (rect('short').top !== rect('tall').top || rect('short').height !== rect('tall').height) {
   throw new Error('Management cards must share a row and height in a wide panel')
 }
@@ -34,6 +38,9 @@ if (rect('tall').right !== panelElement.getBoundingClientRect().right) {
 }
 
 panelElement.style.width = '420px'
+if (titleGap() !== 4 || rect('tall').top - rect('short').bottom !== 12) {
+  throw new Error('Compact titles must stay 4px above cards without changing the card gap')
+}
 if (rect('short').bottom >= rect('tall').top || rect('short').height >= rect('tall').height) {
   throw new Error('Management cards must keep their natural heights when stacked')
 }

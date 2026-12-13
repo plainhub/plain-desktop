@@ -27,6 +27,7 @@ defineProps<{ group: HomeCardGroup; title: string }>()
 
 .home-section > .section-title {
   grid-column: 1 / -1;
+  margin-block-end: calc(4px - var(--card-gap));
 }
 
 @container panel (max-width: 768px) {
