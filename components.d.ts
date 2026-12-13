@@ -89,6 +89,7 @@ declare module 'vue' {
     DeviceTypeIcon: typeof import('./src/components/DeviceTypeIcon.vue')['default']
     DirectoryBrowser: typeof import('./src/components/DirectoryBrowser.vue')['default']
     DirectoryPickerModal: typeof import('./src/components/DirectoryPickerModal.vue')['default']
+    DirectoryPickerPanel: typeof import('./src/components/DirectoryPickerPanel.vue')['default']
     DiscoveredDeviceLogin: typeof import('./src/views/login/DiscoveredDeviceLogin.vue')['default']
     DiskManagerModal: typeof import('./src/components/storage/DiskManagerModal.vue')['default']
     DocActionButtons: typeof import('./src/views/docs/DocActionButtons.vue')['default']

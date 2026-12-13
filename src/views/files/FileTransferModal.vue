@@ -1,6 +1,5 @@
 <template>
   <DirectoryPickerModal
-    :key="selectedId"
     :title="title"
     :description="description"
     :initial-path="selectedId ? '' : initialPath"

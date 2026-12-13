@@ -2,6 +2,7 @@ import { h, ref, toHandlerKey } from 'vue'
 import { expect, it, vi } from 'vitest'
 import { click, clientTemplate, content, flush, ModalShell, nodes, renderView } from '../helpers/vue-node-renderer'
 import FileTransferModal from '@/views/files/FileTransferModal.vue'
+import DirectoryPickerPanel from '@/components/DirectoryPickerPanel.vue'
 import DirectoryPickerModal from '@/components/DirectoryPickerModal.vue'
 import { Modal } from '@/components/modal'
 
@@ -27,9 +28,11 @@ vi.mock('@/components/EditValueModal.vue', () => ({ default: {} }))
 vi.mock('@/lib/api/mutation', () => ({ initMutation: vi.fn(), createDirGQL: 'create' }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 clientTemplate(FileTransferModal, 'src/views/files/FileTransferModal.vue')
+clientTemplate(DirectoryPickerPanel, 'src/components/DirectoryPickerPanel.vue')
 clientTemplate(DirectoryPickerModal, 'src/components/DirectoryPickerModal.vue')
 
-it('switches only the picker to a managed device and returns both device and directory', async () => {
+it.each(['move', 'copy'])('keeps the %s dialog open while switching devices and returns the destination', async action => {
+  vi.clearAllMocks()
   io.query.mockResolvedValue({ data: { app: { clientId: 'source' }, peers: [
     { id: 'target', name: 'Archive', managed: true }, { id: 'chat', name: 'Chat', managed: false },
   ] } })
@@ -41,7 +44,7 @@ it('switches only the picker to a managed device and returns both device and dir
   const selected = vi.fn()
   const button = { setup(_: unknown, { slots }: any) { return () => h('button', slots.default?.()) } }
   const page = renderView(FileTransferModal, {
-    title: 'Copy', description: '1', initialPath: '/source', action: 'copy', directories: ['/same'],
+    title: action, description: '1', initialPath: '/source', action, directories: ['/same'],
     [toHandlerKey(Modal.EVENT_PROMPT)]: selected,
   }, {
     VModal: ModalShell, VFilledButton: button, VTextButton: button,
@@ -56,8 +59,11 @@ it('switches only the picker to a managed device and returns both device and dir
     expect(content(selector)).toBe('Source,Archive')
     const confirm = () => nodes(page.root).find(n => n.props.value === 'ok')!
     expect(confirm().props.disabled).toBe(true)
+    const dialog = nodes(page.root).find(n => n.tag === 'section')!
     click(selector)
     await flush()
+    expect(nodes(page.root).includes(dialog)).toBe(true)
+    expect(nodes(page.root).includes(selector)).toBe(true)
     expect(io.picker).toHaveBeenLastCalledWith('', undefined, 'target', request)
     expect(confirm().props.disabled).toBe(false)
     click(confirm())
