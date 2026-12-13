@@ -17,7 +17,7 @@ export interface HomeFeatureCard {
   id: AppFeatureType
   icon: Component
   titleKey: string
-  sectionType: 'feature' | 'call_phone'
+  sectionType: 'feature' | 'call_phone' | 'speaker'
   to: string
   count?: number
   showStorageInfo: boolean

@@ -16,4 +16,5 @@ export const Capability = Object.freeze({
   CLIPBOARD: 'CLIPBOARD',
   DISK_MANAGER: 'DISK_MANAGER',
   HTTP_SERVER: 'HTTP_SERVER',
+  HARDWARE_SPEAKER: 'HARDWARE_SPEAKER',
 })

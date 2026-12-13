@@ -26,6 +26,7 @@ export interface Feature {
   titleKey: string
   /** Server-declared capability required to show this feature. */
   capability?: Capability
+  nativeOnly?: boolean
 }
 
 export const ALL_FEATURES: Feature[] = [
@@ -48,6 +49,6 @@ export const ALL_FEATURES: Feature[] = [
 
 export const DEFAULT_RAIL_FEATURES = [AppFeatureType.FILES, AppFeatureType.AUDIO, AppFeatureType.IMAGES, AppFeatureType.VIDEOS, AppFeatureType.CHAT]
 
-export function getAvailableFeatures(features?: string[]): Feature[] {
-  return ALL_FEATURES.filter((f) => !f.capability || hasFeature(f.capability, features))
+export function getAvailableFeatures(features?: string[], native = typeof __IS_TAURI__ !== 'undefined' && __IS_TAURI__): Feature[] {
+  return ALL_FEATURES.filter((f) => (!f.nativeOnly || native) && (!f.capability || hasFeature(f.capability, features)))
 }

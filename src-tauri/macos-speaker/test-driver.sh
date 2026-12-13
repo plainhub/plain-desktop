@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+: "${1:?Pass a build output directory}"
+mkdir -p "$1"
+out="$(cd "$1" && pwd)"
+flags=(-Wall -Wextra -Wno-unused-parameter -Werror -framework CoreAudio -framework CoreFoundation)
+xcrun clang "${flags[@]}" -bundle driver.c -o "$out/PlainAppSpeaker-test.bundle"
+xcrun clang "${flags[@]}" driver-test.c -o "$out/plainapp-speaker-driver-test"
+"$out/plainapp-speaker-driver-test" "$out/PlainAppSpeaker-test.bundle"
+xcrun clang -Wall -Wextra -Werror pcm-test.c -o "$out/plainapp-speaker-pcm-test"
+"$out/plainapp-speaker-pcm-test"

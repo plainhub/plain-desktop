@@ -17,6 +17,9 @@
       </FeatureCard>
 
       <CallPhoneCard v-else-if="item.sectionType === 'call_phone'" />
+      <SpeakerCard v-else-if="item.sectionType === 'speaker'">
+        <template #icon><component :is="item.icon" /></template>
+      </SpeakerCard>
       <FileIndexCard v-else-if="item.sectionType === 'file_index'" :storage-volumes="storageVolumes" />
       <RemoteAccessCard v-else-if="item.sectionType === 'remote_access'" />
     </template>
@@ -34,6 +37,7 @@ import { DriveType } from '@/lib/status'
 import { useHomeData } from './home'
 import { useHomeFeatureCards } from './useHomeFeatureCards'
 import CallPhoneCard from './CallPhoneCard.vue'
+import SpeakerCard from './SpeakerCard.vue'
 import FeatureCard from './FeatureCard.vue'
 import FileIndexCard from './file-index/FileIndexCard.vue'
 import RemoteAccessCard from './remote-access/RemoteAccessCard.vue'

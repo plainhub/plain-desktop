@@ -98,7 +98,8 @@
 }
 
 .remote-access-card,
-.file-index-card {
+.file-index-card,
+.speaker-card {
   grid-column: span 2;
   align-self: start;
   min-width: 0;
@@ -106,7 +107,8 @@
 
 @include panel.compact {
   .remote-access-card,
-  .file-index-card {
+  .file-index-card,
+  .speaker-card {
     grid-column: 1 / -1;
   }
 }

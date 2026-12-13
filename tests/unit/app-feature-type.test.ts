@@ -13,9 +13,16 @@ import { DEFAULT_HOME_FEATURES } from '@/views/home/feature-list'
 
 it('uses common uppercase feature names independently of route groups', () => {
   expect(DEFAULT_RAIL_FEATURES).toEqual(['FILES', 'AUDIO', 'IMAGES', 'VIDEOS', 'CHAT'])
-  expect(DEFAULT_HOME_FEATURES).toEqual(['AUDIO', 'IMAGES', 'VIDEOS', 'DOCS', 'FILES', 'APPS', 'NOTES', 'FEEDS', 'SMS', 'CALLS', 'CONTACTS', 'SCREEN_MIRROR', 'CMD', 'IMAGE_EDITOR', 'CALL_PHONE'])
+  expect(DEFAULT_HOME_FEATURES).toEqual(['AUDIO', 'IMAGES', 'VIDEOS', 'DOCS', 'FILES', 'APPS', 'NOTES', 'FEEDS', 'SMS', 'CALLS', 'CONTACTS', 'SCREEN_MIRROR', 'HARDWARE_SHARING', 'CMD', 'IMAGE_EDITOR', 'CALL_PHONE'])
   expect(ALL_FEATURES.find(feature => feature.group === 'audios')?.id).toBe('AUDIO')
   expect(ALL_FEATURES.find(feature => feature.group === 'messages')?.id).toBe('SMS')
+})
+
+it('keeps the speaker after screen mirroring without adding a sidebar route', () => {
+  const index = DEFAULT_HOME_FEATURES.indexOf(AppFeatureType.SCREEN_MIRROR)
+  expect(DEFAULT_HOME_FEATURES[index + 1]).toBe(AppFeatureType.HARDWARE_SHARING)
+  expect(getAvailableFeatures([], false).some(feature => feature.id === AppFeatureType.HARDWARE_SHARING)).toBe(false)
+  expect(getAvailableFeatures([], true).some(feature => feature.id === AppFeatureType.HARDWARE_SHARING)).toBe(false)
 })
 
 it('renders stored feature order with existing routes, counts and file navigation', () => {

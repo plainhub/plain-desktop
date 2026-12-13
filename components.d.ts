@@ -480,6 +480,7 @@ declare module 'vue' {
     SimSelector: typeof import('./src/views/messages/SimSelector.vue')['default']
     SkeletonItemPhone: typeof import('./src/components/base/SkeletonItemPhone.vue')['default']
     SmsReviewModal: typeof import('./src/views/messages/SmsReviewModal.vue')['default']
+    SpeakerCard: typeof import('./src/views/home/SpeakerCard.vue')['default']
     SplitPanels: typeof import('./src/views/text-file/SplitPanels.vue')['default']
     StatusBar: typeof import('./src/views/text-file/StatusBar.vue')['default']
     SystemFilesHeader: typeof import('./src/views/files/SystemFilesHeader.vue')['default']

@@ -1045,3 +1045,15 @@ export const trashedFilesGQL = `
     }
   }
 `
+
+export const hardwareSpeakerTargetGQL = `
+  query hardwareSpeakerTarget {
+    app { capabilities access }
+  }
+`
+
+export const hardwareSessionsGQL = `
+  query hardwareSessions {
+    hardwareSessions { id peerId type status closeReason }
+  }
+`
