@@ -1,5 +1,5 @@
 <template>
-  <div class="browser">
+  <div class="browser" :class="{ transfer }">
     <aside v-if="!volume || recentItems.length" class="browser-sidebar">
       <div v-if="!volume && loadingVolumes" class="volumes-loading">
         <v-circular-progress indeterminate class="sm" />
@@ -44,7 +44,10 @@
             @keydown.enter.prevent="selectRecent(item.path)"
             @keydown.space.prevent="selectRecent(item.path)"
           >
-            <template #start><i-material-symbols:folder-outline-rounded width="20" height="20" /></template>
+            <template #start>
+              <i-lucide:history v-if="transfer" width="20" height="20" />
+              <i-material-symbols:folder-outline-rounded v-else width="20" height="20" />
+            </template>
           </v-list-item>
         </ul>
       </section>
@@ -52,7 +55,7 @@
 
     <section class="browser-main">
       <div class="selection" aria-live="polite">
-        <span class="subtle">{{ t('folder_picker_current') }}</span>
+        <span v-if="!transfer" class="subtle">{{ t('folder_picker_current') }}</span>
         <span v-if="loadingVolumes">{{ t('loading') }}</span>
         <VBreadcrumb v-else :items="breadcrumbs" :label="t('current_path')" wrap @navigate="emit('enterDir', $event)" />
       </div>
@@ -104,6 +107,7 @@ import type { DirectoryPickerVolume } from '@/hooks/directory-picker'
 const { t } = useI18n()
 
 const props = defineProps<{
+  transfer?: boolean
   volumes: Volume[]
   volume?: DirectoryPickerVolume
   loadingVolumes?: boolean
@@ -234,6 +238,33 @@ function volumeCount(m: Volume): string {
   overflow-y: auto;
 }
 
+.transfer .recent-heading {
+  font-size: 0.875rem;
+}
+
+.transfer .volume-item {
+  min-height: 64px;
+  padding-inline: 16px;
+}
+
+.transfer .browser-main {
+  border-radius: 20px;
+  background: var(--md-sys-color-surface-container-lowest);
+}
+
+.transfer .selection {
+  padding: 16px 24px 8px;
+}
+
+.transfer .directory-item {
+  min-height: 48px;
+  gap: 16px;
+}
+
+.transfer .directory-item :deep(.start) {
+  color: color-mix(in srgb, var(--md-sys-color-primary) 64%, var(--md-sys-color-surface-container-lowest));
+}
+
 .browser-main {
   border-radius: 16px;
   background: var(--md-sys-color-surface-container-low);
@@ -274,6 +305,10 @@ function volumeCount(m: Volume): string {
     flex: 1 1 auto;
     min-height: 0;
     height: min(480px, 58vh);
+  }
+
+  .browser.transfer {
+    height: min(376px, 58vh);
   }
 
   .browser-sidebar {

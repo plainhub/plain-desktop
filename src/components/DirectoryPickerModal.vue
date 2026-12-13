@@ -6,8 +6,9 @@
 
     <template #content>
       <div class="directory-picker">
-        <p class="subtle">{{ description || $t('folder_picker_hint') }}</p>
-        <slot name="device" />
+        <slot name="summary">
+          <p class="subtle">{{ description || $t('folder_picker_hint') }}</p>
+        </slot>
         <DirectoryPickerPanel
           :key="transfer?.device"
           ref="picker"
@@ -21,7 +22,10 @@
     </template>
 
     <template #actions>
-      <v-text-button v-if="transfer" :disabled="!picker?.canSelect" @click="picker?.createFolder()">{{ $t('create_folder') }}</v-text-button>
+      <v-text-button v-if="transfer" class="create-folder" :disabled="!picker?.canSelect" @click="picker?.createFolder()">
+        <i-material-symbols:create-new-folder-outline-rounded width="20" height="20" />
+        {{ $t('create_folder') }}
+      </v-text-button>
       <v-text-button value="cancel" @click="cancel">{{ $t('cancel') }}</v-text-button>
       <v-filled-button :disabled="!picker?.canSelect" value="ok" @click="picker?.chooseCurrent()">
         {{ $t(transfer ? transfer.action === 'copy' ? 'copy_here' : 'move_here' : 'select_this_folder') }}
@@ -60,6 +64,20 @@ function cancel() { emit(Modal.EVENT_PROMPT, undefined) }
 </script>
 
 <style scoped>
+.create-folder {
+  margin-inline-end: auto;
+}
+
+.create-folder,
+.create-folder ~ button {
+  height: 40px;
+}
+
+.create-folder ~ .v-filled-button {
+  border-radius: 999px;
+  padding-inline: 24px;
+}
+
 .directory-picker {
   display: flex;
   flex-direction: column;

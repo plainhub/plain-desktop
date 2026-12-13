@@ -229,6 +229,7 @@ it.each([
 
 it.each(['copy', 'move'] as const)('blocks the source and its descendants for %s only', async action => {
   const { html, findButton, selected } = await view([], undefined, true, { action, directories: ['/media/archive/Reports'] })
+  expect(html).not.toContain('folder_picker_current')
   expect(html).toContain(action + '_here')
   expect(html).toContain('create_folder')
   click(findButton('ok'))

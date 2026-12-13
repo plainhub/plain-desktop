@@ -50,7 +50,7 @@ it.each(['copy', 'move'] as const)('opens a picker and submits one batch for %s'
   vi.mocked(gqlFetch).mockImplementation(() => new Promise(resolve => { finish = resolve }))
   const completed = action === 'copy' ? f.view.copyItems() : f.view.moveItems()
   expect(target.prompt.mock.calls[0][1]).toMatchObject({
-    initialPath: '/source', action, directories: ['/source/one'],
+    initialPath: '/source', action, files: sources,
   })
   await flush()
   expect(gqlFetch).toHaveBeenCalledTimes(1)

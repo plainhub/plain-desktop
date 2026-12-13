@@ -1,9 +1,11 @@
 <template>
-  <v-dropdown v-model="isOpen" class="v-select" :full-width="fullWidth" :match-trigger-width="fullWidth">
+  <v-dropdown v-model="isOpen" class="v-select" :borderless="filled" :full-width="fullWidth" :match-trigger-width="fullWidth">
     <template #trigger>
       <button
-        :class="['v-select-trigger', `v-select-trigger--${size}`, { 'v-select-trigger--full-width': fullWidth }]"
+        :class="['v-select-trigger', `v-select-trigger--${size}`, { 'v-select-trigger--full-width': fullWidth, 'v-select-trigger--filled': filled }]"
         :disabled="disabled"
+        :aria-label="ariaLabel && [ariaLabel, selectedOption?.label].join(' ')"
+        :aria-expanded="isOpen"
         type="button"
       >
         <component :is="selectedOption?.icon" v-if="selectedOption?.icon" class="v-select-trigger__icon" />
@@ -18,7 +20,7 @@
       v-for="option in options"
       :key="option.value"
       class="dropdown-item"
-      :class="{ selected: option.value === modelValue, disabled: option.disabled }"
+      :class="{ 'v-select-filled-item': filled, selected: option.value === modelValue, disabled: option.disabled }"
       @click="selectOption(option)"
     >
       <component :is="option.icon" v-if="option.icon" class="v-select-option__icon" />
@@ -51,6 +53,8 @@ interface Props {
   options?: VSelectOption[]
   size?: 'sm' | 'lg'
   fullWidth?: boolean
+  filled?: boolean
+  ariaLabel?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -119,6 +123,26 @@ function selectOption(option: VSelectOption) {
     font-size: 1rem;
   }
 
+  &--filled {
+    height: 48px;
+    border: 0;
+    border-radius: 16px;
+    padding: 0 16px;
+    gap: 16px;
+    color: var(--md-sys-color-on-primary-container);
+    background: var(--md-sys-color-primary-container);
+
+    .v-select-trigger__icon {
+      width: 20px;
+      height: 20px;
+      color: inherit;
+    }
+
+    &:is(:hover, [aria-expanded="true"]):not(:disabled) {
+      background: color-mix(in srgb, var(--md-sys-color-primary) 8%, var(--md-sys-color-primary-container));
+    }
+  }
+
   &:hover:not(:disabled) {
     background-color: rgba(0, 0, 0, 0.08);
   }
@@ -161,6 +185,31 @@ function selectOption(option: VSelectOption) {
 </style>
 
 <style lang="scss">
+.v-dropdown-portal:has(> .v-select-filled-item) {
+  padding: 8px;
+  border-radius: 20px;
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+
+  .v-select-filled-item {
+    box-sizing: border-box;
+    min-height: 48px;
+    border-radius: 12px;
+    gap: 16px;
+
+    &.selected {
+      background: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-on-primary-container);
+    }
+
+    .v-select-option__icon {
+      width: 20px;
+      height: 20px;
+      color: inherit;
+    }
+  }
+}
+
 .v-select-option {
   &__icon {
     width: 18px;

@@ -1,5 +1,6 @@
 <template>
   <DirectoryBrowser
+    :transfer="!!transfer"
     :volumes="volumes"
     :volume="volume"
     :loading-volumes="loadingVolumes"
