@@ -35,7 +35,7 @@ vi.mock('@/lib/api/query', async importOriginal => {
     if (params.document === 'videos') fixture.respondVideos = params.handle
     if (fixture.useRealDetailQueries && params.document !== 'videos') return actual.initLazyQuery(params)
     return { loading: ref(false), fetch: vi.fn() }
-  }, videosGQL: 'videos', fileInfoGQL: 'fileInfo', tagRelationsGQL: 'tagRelations', tagsGQL: 'tags' }
+  }, videosGQL: 'videos', mediaPlayHistoryGQL: 'history', fileInfoGQL: 'fileInfo', tagRelationsGQL: 'tagRelations', tagsGQL: 'tags' }
 })
 vi.mock('@/lib/video-codec', () => ({ ensurePlayableVideoUrl: fixture.playableVideoUrl }))
 vi.mock('@/hooks/media-selection', () => ({ useMediaSelectionActions: () => ({}) }))
@@ -313,8 +313,12 @@ it('plays a PhotoKit video selected in Videos even though its asset path has no 
     durationMs: 4000, tags: [], updatedAt: '2026-01-01T00:00:00Z',
   }
   try {
-    await fixture.respondVideos({ videos: [item], videoCount: 1 }, '')
+    const query = vi.mocked(gqlFetch).mockClear()
+    let reply!: (result: any) => void
+    query.mockImplementationOnce(() => new Promise(resolve => { reply = resolve }))
+    await fixture.respondVideos({ videos: [item, { ...item, id: 'second' }], videoCount: 2 }, '')
     await flush()
+    expect(query).toHaveBeenCalledExactlyOnceWith('history', { query: 'type:VIDEO ids:"movie,second"', offset: 0, limit: 2 }, { fresh: true })
     const tile = nodes(view.root).find(node => node.tag === 'section' && node.props.class === 'media-item')
     expect(tile).toBeDefined()
     click(tile!)
@@ -325,6 +329,10 @@ it('plays a PhotoKit video selected in Videos even though its asset path has no 
     const video = nodes(view.portal).find(node => node.tag === 'video')
     if (video) Object.assign(video, { removeAttribute: vi.fn(), load: vi.fn() })
     expect(video?.props.src).toBe('/fixture/movie-stream')
+    expect(query).toHaveBeenCalledOnce()
+    reply({ data: { mediaPlayHistory: [{ mediaId: 'second', positionMs: 2100 }, { mediaId: 'movie', positionMs: 900 }] } })
+    await flush()
+    expect(fixture.store.lightbox.sources.map((source: ISource) => source.data.positionMs)).toEqual([900, 2100])
   } finally {
     view.unmount()
   }

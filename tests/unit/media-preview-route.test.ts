@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { computed, createRenderer, h, KeepAlive, nextTick, reactive, ref } from 'vue'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
+import { mediaPlayHistoryGQL } from '@/lib/api/query'
 import { resourceId } from '@/lib/api/resource-link'
 import { DataType } from '@/lib/data'
 import { mediaPageKey } from '@/lib/media/preview-route'
@@ -12,9 +13,16 @@ import { useShareNavigation } from '@/views/share/hooks/useShareNavigation'
 import type { IImageItem } from '@/lib/interfaces'
 import type { ILightBox } from '@/stores/temp'
 
-const mock = vi.hoisted(() => ({ store: {} as { lightbox: ILightBox, urlTokenKey: Uint8Array }, fetch: vi.fn() }))
+const mock = vi.hoisted(() => ({
+  store: {} as { lightbox: ILightBox, urlTokenKey: Uint8Array },
+  fetch: vi.fn(),
+  positions: vi.fn(async (..._args: unknown[]) => ({ data: { mediaPlayHistory: [] as { mediaId: string; positionMs: number }[] } })),
+  error: vi.fn(),
+}))
+vi.mock('@/hooks/show-action-error', () => ({ showActionError: mock.error }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => mock.store }))
-vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: mock.fetch }))
+vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: (doc: string, ...args: unknown[]) =>
+  doc === mediaPlayHistoryGQL ? mock.positions(...args) : mock.fetch(doc, ...args) }))
 vi.mock('@/lib/api/file', () => ({ getFileExtension: () => 'png', getFileName: (path: string) => path.split('/').at(-1), getFileId: () => 'session-file-id', getFileUrl: (id: string) => '/fs?id=' + id }))
 
 vi.mock('@/lib/device/client-id', () => ({ getDesktopClientId: () => 'fixture' }))
@@ -27,13 +35,15 @@ const renderer = createRenderer<object, object>({
   setText: vi.fn(), setElementText: vi.fn(), parentNode: () => null, nextSibling: () => null, patchProp: vi.fn(),
 })
 let unmount: (() => void) | undefined
-afterEach(() => { unmount?.(); unmount = undefined; mock.fetch.mockReset() })
+afterEach(() => { unmount?.(); unmount = undefined; mock.fetch.mockReset(); mock.positions.mockReset(); mock.error.mockReset() })
 
 async function mount(kind: DataType.IMAGE | DataType.VIDEO | 'files' | 'share', query: string, pending = false) {
   const path = kind === 'share' ? '/s/share' : kind === 'files' ? '/files' : kind === DataType.IMAGE ? '/images' : '/videos'
   mock.store = reactive({ lightbox: { sources: [], index: -1, visible: false, readOnly: false }, urlTokenKey: key })
   const items = ref([row('a'), row('b')].map(item => ({ ...item, name: item.title, isDir: false })))
-  const loading = ref(pending)
+  const initial = items.value
+  if (kind === DataType.VIDEO) items.value = []
+  const loading = ref(pending || kind === DataType.VIDEO)
   let select!: (index: number) => void
   let navigate!: (path: string) => void
   const setups = vi.fn()
@@ -62,6 +72,11 @@ async function mount(kind: DataType.IMAGE | DataType.VIDEO | 'files' | 'share', 
   app.use(router)
   await router.isReady()
   app.mount({})
+  if (kind === DataType.VIDEO) {
+    items.value = initial
+    loading.value = pending
+    await nextTick()
+  }
   unmount = () => app.unmount()
   return { router, loading, setups, path, items, open: (index: number) => select(index), navigate: (path: string) => navigate(path) }
 }
@@ -172,4 +187,56 @@ it.each([
   await nextTick()
   expect(mock.store.lightbox.visible).toBe(false)
   expect(mock.fetch).not.toHaveBeenCalled()
+})
+
+it('requests positions once per new video batch and ignores a deactivated page', async () => {
+  let reply!: (result: Awaited<ReturnType<typeof mock.positions>>) => void
+  mock.positions.mockImplementationOnce(() => new Promise(resolve => { reply = resolve }))
+  const { items, open, router } = await mount(DataType.VIDEO, '')
+  expect(mock.positions).toHaveBeenCalledExactlyOnceWith({ query: 'type:VIDEO ids:"a,b"', offset: 0, limit: 2 }, { fresh: true })
+  open(0)
+  await vi.waitFor(() => expect(router.currentRoute.value.query.preview).toBeTruthy())
+  expect(mock.positions).toHaveBeenCalledOnce()
+  items.value = [...items.value, { ...row('c'), name: 'c.mp4', isDir: false }]
+  await nextTick()
+  expect(mock.positions).toHaveBeenLastCalledWith({ query: 'type:VIDEO ids:"c"', offset: 0, limit: 1 }, { fresh: true })
+  await router.push('/other')
+  await nextTick()
+  reply({ data: { mediaPlayHistory: [{ mediaId: 'a', positionMs: 500 }] } })
+  await nextTick()
+  expect(items.value[0]).not.toHaveProperty('positionMs')
+  await router.push('/videos')
+  await nextTick()
+  expect(mock.positions).toHaveBeenCalledTimes(2)
+  items.value = []
+  await nextTick()
+  expect(mock.positions).toHaveBeenCalledTimes(2)
+})
+
+it('does not query video history on an image list', async () => {
+  await mount(DataType.IMAGE, '')
+  expect(mock.positions).not.toHaveBeenCalled()
+})
+
+it('reports a failed position batch without blocking video selection or retrying on click', async () => {
+  const error = new Error('history unavailable')
+  mock.positions.mockRejectedValueOnce(error)
+  const { open } = await mount(DataType.VIDEO, '')
+  open(1)
+  await nextTick()
+  expect(mock.error).toHaveBeenCalledExactlyOnceWith(error)
+  expect(mock.store.lightbox).toMatchObject({ visible: true, index: 1 })
+  expect(mock.positions).toHaveBeenCalledOnce()
+})
+
+it('does not replace newer progress with a delayed batch result', async () => {
+  let reply!: (result: Awaited<ReturnType<typeof mock.positions>>) => void
+  mock.positions.mockImplementationOnce(() => new Promise(resolve => { reply = resolve }))
+  const { open } = await mount(DataType.VIDEO, '')
+  open(0)
+  const video = mock.store.lightbox.sources[0].data
+  video.positionMs = 8000
+  reply({ data: { mediaPlayHistory: [{ mediaId: 'a', positionMs: 2000 }] } })
+  await nextTick()
+  expect(video.positionMs).toBe(8000)
 })

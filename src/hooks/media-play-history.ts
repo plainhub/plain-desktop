@@ -5,7 +5,7 @@ import { getGraphqlContextKey, gqlFetch } from '@/lib/api/gql-client'
 import emitter from '@/plugins/eventbus'
 import { isLocalMode } from '@/lib/device/local-mode'
 
-type PlaybackMedia = { mediaId: string | null; type: 'AUDIO' | 'VIDEO' }
+type PlaybackMedia = { mediaId: string | null; type: 'AUDIO' | 'VIDEO'; video?: { positionMs?: number } }
 
 export function useMediaPlayHistory() {
   const { mutate: recordPlay } = initMutation({ document: recordMediaPlayGQL })
@@ -14,7 +14,7 @@ export function useMediaPlayHistory() {
   const pendingWrites = new Map<string, Promise<void>>()
   const historyKey = (context: string, media: PlaybackMedia) => JSON.stringify([context, media.type, media.mediaId])
 
-  function bind(element: HTMLMediaElement, { mediaId, type }: PlaybackMedia, current: () => boolean, onEnded?: () => unknown) {
+  function bind(element: HTMLMediaElement, { mediaId, type, video }: PlaybackMedia, current: () => boolean, onEnded?: () => unknown) {
     const context = getGraphqlContextKey()
     const key = historyKey(context, { mediaId, type })
     let timer: ReturnType<typeof setInterval> | undefined
@@ -24,6 +24,7 @@ export function useMediaPlayHistory() {
     const save = (record = false) => {
       if (!active() || !mediaId || (!record && !isLocalMode())) return
       const variables = { mediaId, type, positionMs: Number.isFinite(element.currentTime) ? Math.max(0, Math.trunc(element.currentTime * 1000)) : 0 }
+      if (video) video.positionMs = variables.positionMs
       const write = lastWrite.then(async () => {
         if (context === getGraphqlContextKey()) await (record ? recordPlay : saveProgress)(variables)
       }).catch(error => emitter.emit('toast', error instanceof Error ? error.message : HttpErrorCode.NetworkError))
@@ -73,10 +74,6 @@ export function useMediaPlayHistory() {
     }
   }
 
-  function applyPosition(element: HTMLMediaElement, position: number | undefined) {
-    if (position !== undefined && element.currentTime !== position) element.currentTime = position
-  }
-
   async function restorePosition(element: HTMLMediaElement, media: PlaybackMedia | undefined, current: () => boolean) {
     const context = getGraphqlContextKey()
     const position = await readPosition(media, current)
@@ -85,13 +82,10 @@ export function useMediaPlayHistory() {
 
   async function restoreAndPlay(ready: HTMLMediaElement | Promise<HTMLMediaElement | undefined>, media: PlaybackMedia | undefined, current: () => boolean) {
     const context = getGraphqlContextKey()
-    const [element, result] = await Promise.all([
-      ready,
-      readPosition(media, current).then(position => ({ position }), (error: unknown) => ({ error })),
-    ])
+    const element = await ready
     if (!element || !current() || context !== getGraphqlContextKey()) return
-    if ('error' in result) throw result.error
-    applyPosition(element, result.position)
+    const position = (media?.video?.positionMs ?? 0) / 1000
+    if (position && element.currentTime !== position) element.currentTime = position
     const release = media ? bind(element, media, current) : undefined
     try { await element.play() }
     catch (error) { release?.(); throw error }

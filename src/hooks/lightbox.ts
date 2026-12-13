@@ -438,7 +438,7 @@ export function useLightboxNavigation(
         release?.()
       }
       const mediaId = source.type === DataType.VIDEO ? source.data?.id : undefined
-      void history.restoreAndPlay(ready, mediaId ? { mediaId, type: 'VIDEO' } : undefined, playbackActive).then(stop => {
+      void history.restoreAndPlay(ready, mediaId ? { mediaId, type: 'VIDEO', video: source.data } : undefined, playbackActive).then(stop => {
         if (playbackActive()) release = stop
         else stop?.()
       }).catch(error => {

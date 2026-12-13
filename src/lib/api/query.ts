@@ -512,6 +512,7 @@ export const appGQL = `
 export const mediaPlayHistoryGQL = `
   query mediaPlayHistory($query: String!, $offset: Int!, $limit: Int!) {
     mediaPlayHistory(query: $query, offset: $offset, limit: $limit) {
+      mediaId
       positionMs
     }
   }

@@ -2029,6 +2029,7 @@ export interface GqlOperations {
   mediaPlayHistoryGQL: {
     result: {
       mediaPlayHistory: Array<{
+        mediaId: string
         positionMs: number
       }>
     }

@@ -55,28 +55,13 @@ it.each(['AUDIO', 'VIDEO'] as const)('records actual %s play once, samples posit
 
 it('restores a video before play and records the resumed position from the actual playing event', async () => {
   const media = element()
-  const release = await useMediaPlayHistory().restoreAndPlay(media, { mediaId: 'owned', type: 'VIDEO' }, () => true)
+  const release = await useMediaPlayHistory().restoreAndPlay(media, { mediaId: 'owned', type: 'VIDEO', video: { positionMs: 18000 } }, () => true)
   await vi.advanceTimersByTimeAsync(0)
-  expect(io.fetch.mock.calls[0]).toEqual(['history', { query: 'type:VIDEO ids:"owned"', offset: 0, limit: 1 }, { fresh: true }])
+  expect(io.fetch.mock.calls.some(([doc]) => doc === 'history')).toBe(false)
   expect(media.currentTime).toBe(18)
   expect(media.play).toHaveBeenCalledOnce()
   expect(writes()[0]![1]).toEqual({ mediaId: 'owned', type: 'VIDEO', positionMs: 18000 })
   release?.()
-})
-
-it('does not start a retired video after a delayed history response', async () => {
-  let finish!: (value: unknown) => void
-  io.fetch.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
-  const media = element()
-  let active = true
-  const start = useMediaPlayHistory().restoreAndPlay(media, { mediaId: 'retired', type: 'VIDEO' }, () => active)
-  await vi.advanceTimersByTimeAsync(0)
-  active = false
-  finish({ data: { mediaPlayHistory: [{ positionMs: 18000 }] } })
-  await start
-  expect(media.play).not.toHaveBeenCalled()
-  expect(media.currentTime).toBe(0)
-  expect(writes()).toHaveLength(0)
 })
 
 it('keeps anonymous and unindexed playback independent of management history', async () => {
@@ -86,51 +71,31 @@ it('keeps anonymous and unindexed playback independent of management history', a
   expect(io.fetch).not.toHaveBeenCalled()
 })
 
-it('rejects a history read failure before playback and leaves it visible to the caller', async () => {
-  io.fetch.mockResolvedValueOnce({ errors: [{ message: 'Access denied' }] })
-  const media = element()
-  await expect(useMediaPlayHistory().restoreAndPlay(media, { mediaId: 'owned', type: 'VIDEO' }, () => true)).rejects.toThrow('Access denied')
-  expect(media.play).not.toHaveBeenCalled()
-  expect(writes()).toHaveLength(0)
-})
-
-it('waits for pending progress before reading the same video on reopen', async () => {
-  let finish!: (value: unknown) => void
-  let saved = 0
-  io.fetch.mockImplementation(async (document: string, variables: { positionMs?: number }) => {
-    if (document === 'history') return { data: { mediaPlayHistory: [{ positionMs: saved }] } }
-    if (document.includes('mutation saveMediaPlayProgress')) saved = variables.positionMs!
-    return { data: document.includes('mutation recordMediaPlay') ? { recordMediaPlay: true } : { saveMediaPlayProgress: true } }
-  })
-  io.fetch.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+it('uses the latest position without waiting for pending writes on reopen', async () => {
+  let finish!: () => void
+  io.fetch.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve({ data: { recordMediaPlay: true } }) }))
   const history = useMediaPlayHistory()
   const first = element()
-  const release = history.bind(first, { mediaId: 'owned', type: 'VIDEO' }, () => true)
-  await first.play()
+  const entry = { mediaId: 'owned', type: 'VIDEO' as const, video: { positionMs: 3000 } }
+  const release = await history.restoreAndPlay(first, entry, () => true)
   await vi.advanceTimersByTimeAsync(0)
   first.currentTime = 24
   first.dispatchEvent(new Event('pause'))
-  release()
+  release?.()
   const reopened = element()
-  const start = history.restoreAndPlay(reopened, { mediaId: 'owned', type: 'VIDEO' }, () => true)
+  const start = history.restoreAndPlay(reopened, entry, () => true)
   await vi.advanceTimersByTimeAsync(0)
-  expect(io.fetch.mock.calls.some(([document]) => document === 'history')).toBe(false)
-  expect(reopened.play).not.toHaveBeenCalled()
-  finish({ data: { recordMediaPlay: true } })
-  const stop = await start
-  expect(reopened.currentTime).toBe(24)
-  expect(reopened.play).toHaveBeenCalledOnce()
-  stop?.()
+  try {
+    expect(io.fetch.mock.calls.some(([document]) => document === 'history')).toBe(false)
+    expect(reopened.play).toHaveBeenCalledOnce()
+    expect(reopened.currentTime).toBe(24)
+  } finally { finish(); (await start)?.() }
 })
 
-it('does not apply a history result from a previous device', async () => {
-  let finish!: (value: unknown) => void
-  io.fetch.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+it('does not start a previous device video when metadata arrives', async () => {
   const media = element()
   const start = useMediaPlayHistory().restoreAndPlay(media, { mediaId: 'owned', type: 'VIDEO' }, () => true)
-  await vi.advanceTimersByTimeAsync(0)
   io.context = 'owner-b'
-  finish({ data: { mediaPlayHistory: [{ positionMs: 18000 }] } })
   await start
   expect(media.play).not.toHaveBeenCalled()
   expect(media.currentTime).toBe(0)
@@ -169,32 +134,27 @@ it.each(['AUDIO', 'VIDEO'] as const)('does not save remote %s progress on sampli
   release()
 })
 
-it('starts history while metadata is pending and only starts the latest A after A/B/A switches', async () => {
+it('uses positions delivered before metadata and only starts the latest A after A/B/A switches', async () => {
   const history = useMediaPlayHistory()
   let selection = 0
-  const reads: Array<(positionMs: number) => void> = []
-  io.fetch.mockImplementation(async (doc: string) => doc === 'history'
-    ? new Promise(resolve => reads.push(ms => resolve({ data: { mediaPlayHistory: [{ positionMs: ms }] } })))
-    : { data: {} })
   async function select(id: string) {
     const request = ++selection
     const video = element()
     let ready!: (el: HTMLMediaElement) => void
     const metadata = new Promise<HTMLMediaElement>(resolve => { ready = resolve })
-    const started = history.restoreAndPlay(metadata, { mediaId: id, type: 'VIDEO' }, () => selection === request)
-    await vi.advanceTimersByTimeAsync(0)
-    expect(reads).toHaveLength(request)
-    return { video, ready: () => ready(video), started }
+    const row = { positionMs: 0 }
+    const started = history.restoreAndPlay(metadata, { mediaId: id, type: 'VIDEO', video: row }, () => selection === request)
+    return { video, row, ready: () => ready(video), started }
   }
   const a = await select('a')
   const b = await select('b')
   const latest = await select('a')
-  reads[2]!(7000)
+  latest.row.positionMs = 7000
   expect(latest.video.play).not.toHaveBeenCalled()
   latest.ready()
   const release = await latest.started
   a.ready(); b.ready()
-  reads[1]!(9000); reads[0]!(11000)
+  b.row.positionMs = 9000; a.row.positionMs = 11000
   await Promise.all([a.started, b.started])
   expect([a.video.currentTime, b.video.currentTime, latest.video.currentTime]).toEqual([0, 0, 7])
   expect(a.video.play).not.toHaveBeenCalled()
@@ -220,12 +180,23 @@ it('starts another video while the previous play is still being recorded', async
 })
 
 it('starts an unplayed video without seeking back to its current position', async () => {
-  io.fetch.mockResolvedValueOnce({ data: { mediaPlayHistory: [] } })
   const player = element()
   const seek = vi.fn()
   Object.defineProperty(player, 'currentTime', { get: () => 0, set: seek })
   const stop = await useMediaPlayHistory().restoreAndPlay(player, { mediaId: 'new', type: 'VIDEO' }, () => true)
   expect(player.play).toHaveBeenCalledOnce()
   expect(seek).not.toHaveBeenCalled()
+  stop?.()
+})
+
+it('plays as soon as metadata arrives without waiting for a history request or a late seek', async () => {
+  const player = element()
+  const video = { id: 'fixture', positionMs: undefined as number | undefined }
+  const stop = await useMediaPlayHistory().restoreAndPlay(player, { mediaId: video.id, type: 'VIDEO', video }, () => true)
+  expect(io.fetch.mock.calls.some(([doc]) => doc === 'history')).toBe(false)
+  expect(player.play).toHaveBeenCalledOnce()
+  video.positionMs = 25000
+  await vi.advanceTimersByTimeAsync(0)
+  expect(player.currentTime).toBe(0)
   stop?.()
 })
