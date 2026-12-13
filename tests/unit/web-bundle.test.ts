@@ -1,12 +1,16 @@
 import { expect, it } from 'vitest'
 import { build } from 'vite'
+import { isTauriBuildMode } from '../../build-support/app-mode'
 
-it('keeps Web entry points free of unrelated features and bounds media requests', async () => {
+it('keeps app entry points free of unrelated features and bounds media requests', async () => {
   const result = await build({ logLevel: 'error', build: { write: false } })
   if (!('output' in result)) throw new Error('Expected a single Web build')
   const chunks = result.output.filter(chunk => chunk.type === 'chunk')
-  expect(chunks.some(chunk => chunk.moduleIds.some(id => id.endsWith('/screen-capture/bootstrap.ts')))).toBe(false)
-  expect(chunks.some(chunk => chunk.moduleIds.some(id => id.endsWith('/ChatCaptureButton.vue')))).toBe(false)
+  const isTauri = isTauriBuildMode('production', process.env.VITE_APP_MODE)
+  const capture = ['/screen-capture/bootstrap.ts', '/ChatCaptureButton.vue']
+  for (const suffix of capture) {
+    expect(chunks.some(chunk => chunk.moduleIds.some(id => id.endsWith(suffix))), suffix).toBe(isTauri)
+  }
   function load(loaded: Set<string>, ...entries: string[]) {
     const files = new Set<string>()
     function visit(name: string) {
@@ -25,7 +29,9 @@ it('keeps Web entry points free of unrelated features and bounds media requests'
   }
   const loaded = new Set<string>()
   const startup = load(loaded, '/src/main.ts', '/bootstrap/full-app.ts', '/home/HomeView.vue')
-  expect.soft(loaded.size).toBeLessThanOrEqual(20)
+  for (const suffix of capture) expect.soft(startup).not.toContain(suffix)
+  // Only Web groups shared chunks to limit HTTP requests.
+  if (!isTauri) expect.soft(loaded.size).toBeLessThanOrEqual(20)
   expect.soft(startup).not.toMatch(/emoji-shortcodes-iamcal|ImagesView\.vue|TerminalView\.vue|\/locales\/(?!en-US\/)/)
   expect.soft(startup.match(/@noble\/curves/)?.[0]).toBeUndefined()
   expect.soft(startup.match(/@tauri-apps\/api\/window\.js/)?.[0]).toBeUndefined()
@@ -39,7 +45,7 @@ it('keeps Web entry points free of unrelated features and bounds media requests'
   for (const page of ['Images', 'Files']) {
     const route = new Set(loaded)
     const modules = load(route, `/${page}View.vue`, `/${page}Sidebar.vue`)
-    expect.soft(route.size - before).toBeLessThanOrEqual(12)
+    if (!isTauri) expect.soft(route.size - before).toBeLessThanOrEqual(12)
     if (page === 'Files') expect(modules.match(/MediaToolbar\.vue|katex|markdown-renderer|emoji-shortcodes-iamcal/)?.[0]).toBeUndefined()
   }
 }, 30000)
