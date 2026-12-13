@@ -206,6 +206,7 @@ export default {
   invalid_value: '잘못된 값',
   space: ' ',
   content: '컨텐츠',
+  home_management: '관리',
   from: '보낸 이',
   type: '유형',
   time: '시간',

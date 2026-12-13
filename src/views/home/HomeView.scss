@@ -1,5 +1,3 @@
-@use '@/styles/panel';
-
 .home-title {
   display: flex;
   align-items: center;
@@ -16,13 +14,19 @@
   text-overflow: ellipsis;
 }
 
-.grids {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  grid-auto-rows: minmax(max-content, auto);
-  gap: 16px;
+.home-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
   overflow-y: auto;
   padding: 16px;
+}
+
+@container panel (max-width: 768px) {
+  .home-sections {
+    gap: 20px;
+    padding: 12px;
+  }
 }
 
 :deep(.feature-card) {
@@ -86,27 +90,5 @@
       color: var(--md-sys-color-on-surface-variant);
       margin-top: 4px;
     }
-  }
-}
-
-@container panel (max-width: 768px) {
-  .grids {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 12px;
-    padding: 12px;
-  }
-}
-
-.remote-access-card,
-.file-index-card {
-  grid-column: span 2;
-  align-self: start;
-  min-width: 0;
-}
-
-@include panel.compact {
-  .remote-access-card,
-  .file-index-card {
-    grid-column: 1 / -1;
   }
 }

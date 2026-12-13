@@ -205,6 +205,7 @@ export default {
   invalid_value: 'Giá trị không hợp lệ',
   space: ' ',
   content: 'Nội dung',
+  home_management: 'Quản lý',
   from: 'Từ',
   type: 'Loại',
   time: 'Thời gian',

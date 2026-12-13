@@ -145,6 +145,7 @@ declare module 'vue' {
     GlobalSearchView: typeof import('./src/views/search/GlobalSearchView.vue')['default']
     HeaderActions: typeof import('./src/components/HeaderActions.vue')['default']
     HeaderSearch: typeof import('./src/components/HeaderSearch.vue')['default']
+    HomeSection: typeof import('./src/views/home/HomeSection.vue')['default']
     HomeView: typeof import('./src/views/home/HomeView.vue')['default']
     HttpSecurityNotice: typeof import('./src/components/HttpSecurityNotice.vue')['default']
     'ILucide:archive': typeof import('~icons/lucide/archive')['default']

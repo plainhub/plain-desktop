@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { KeepAlive, h, provide, ref } from 'vue'
 import { createMemoryHistory, createRouter, routerKey, routeLocationKey, RouterLink } from 'vue-router'
 import HomeView from '@/views/home/HomeView.vue'
+import HomeSection from '@/views/home/HomeSection.vue'
 import FeatureCard from '@/views/home/FeatureCard.vue'
 import NavigationProgress from '@/components/NavigationProgress.vue'
 import AppRail from '@/views/app-rail/AppRail.vue'
@@ -13,7 +14,7 @@ vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ capabilities
 vi.mock('@/views/app-rail/RailSettingsPopup.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/views/home/home', () => ({ useHomeData: () => ({ storageVolumes: ref([]) }) }))
 vi.mock('@/views/home/useHomeFeatureCards', () => ({
-  useHomeFeatureCards: () => ({ homeFeatureCards: [{ id: 'images', sectionType: 'feature', titleKey: 'images', to: '/images' }] }),
+  useHomeFeatureCards: () => ({ homeFeatureCards: ref([{ id: 'images', sectionType: 'feature', titleKey: 'images', to: '/images' }]) }),
 }))
 vi.mock('@/views/home/CallPhoneCard.vue', () => ({ default: {} }))
 vi.mock('@/views/home/file-index/FileIndexCard.vue', () => ({ default: {} }))
@@ -21,6 +22,7 @@ vi.mock('@/views/home/remote-access/RemoteAccessCard.vue', () => ({ default: {} 
 
 clientTemplate(NavigationProgress, 'src/components/NavigationProgress.vue')
 clientTemplate(HomeView, 'src/views/home/HomeView.vue')
+clientTemplate(HomeSection, 'src/views/home/HomeSection.vue')
 clientTemplate(FeatureCard, 'src/views/home/FeatureCard.vue')
 clientTemplate(AppRail, 'src/views/app-rail/AppRail.vue')
 

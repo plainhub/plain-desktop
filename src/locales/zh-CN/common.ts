@@ -257,6 +257,7 @@ export default {
   space: '',
   creator: '创建者',
   content: '内容',
+  home_management: '管理',
   from: '来自',
   type: '类型',
   time: '时间',

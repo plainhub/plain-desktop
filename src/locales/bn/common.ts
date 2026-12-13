@@ -209,6 +209,7 @@ export default {
   invalid_value: 'অবৈধ মান',
   space: ' ',
   content: 'কন্টেন্ট',
+  home_management: 'ব্যবস্থাপনা',
   from: 'থেকে',
   type: 'টাইপ',
   time: 'সময়',

@@ -205,6 +205,7 @@ export default {
   invalid_value: 'Ongeldige waarde',
   space: ' ',
   content: 'Inhoud',
+  home_management: 'Beheer',
   from: 'Van',
   type: 'Typ',
   time: 'Tijd',

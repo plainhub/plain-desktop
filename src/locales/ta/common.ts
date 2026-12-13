@@ -207,6 +207,7 @@ export default {
   invalid_value: 'தவறான மதிப்பு',
   space: ' ',
   content: 'உள்ளடக்கம்',
+  home_management: 'மேலாண்மை',
   from: 'இருந்து',
   type: 'வகை',
   time: 'நேரம்',
