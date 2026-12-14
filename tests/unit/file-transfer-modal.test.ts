@@ -1,3 +1,4 @@
+import DeviceSelect from '@/components/DeviceSelect.vue'
 import { h, ref, toHandlerKey } from 'vue'
 import { expect, it, vi } from 'vitest'
 import { click, clientTemplate, content, flush, ModalShell, nodes, renderView } from '../helpers/vue-node-renderer'
@@ -30,6 +31,12 @@ vi.mock('@/lib/api/mutation', () => ({ initMutation: vi.fn(), createDirGQL: 'cre
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('/ficons/default.svg', () => ({ default: '/ficons/default.svg' }))
 vi.mock('/ficons/folder.svg', () => ({ default: '/ficons/folder.svg' }))
+vi.mock('@/components/base/VSelect.vue', () => ({
+  default: { props: ['options', 'modelValue'], emits: ['update:modelValue'], setup(props: any, { emit }: any) {
+      return () => h('select', { onClick: () => emit('update:modelValue', 'target') }, props.options.map((o: any) => o.label).join(','))
+    } },
+}))
+clientTemplate(DeviceSelect, 'src/components/DeviceSelect.vue')
 clientTemplate(FileThumb, 'src/components/files/FileThumb.vue')
 clientTemplate(FileTransferModal, 'src/views/files/FileTransferModal.vue')
 clientTemplate(DirectoryPickerPanel, 'src/components/DirectoryPickerPanel.vue')
@@ -53,9 +60,6 @@ it.each(['move', 'copy'])('keeps the %s dialog open while switching devices and 
     [toHandlerKey(Modal.EVENT_PROMPT)]: selected,
   }, {
     VModal: ModalShell, VFilledButton: button, VTextButton: button,
-    VSelect: { props: ['options', 'modelValue'], emits: ['update:modelValue'], setup(props: any, { emit }: any) {
-      return () => h('select', { onClick: () => emit('update:modelValue', 'target') }, props.options.map((o: any) => o.label).join(','))
-    } },
   })
   try {
     io.ready()
@@ -94,7 +98,7 @@ it.each([1, 3, 8])('previews at most three of %i selected files without a device
   const button = { render: () => h('button') }
   const tooltip = { mounted: vi.fn() }
   const page = renderView({ ...FileTransferModal, directives: { tooltip } }, { title: 'Move', action: 'move', initialPath: '/', files }, {
-    VModal: ModalShell, VFilledButton: button, VTextButton: button, VSelect: { render: () => h('select') },
+    VModal: ModalShell, VFilledButton: button, VTextButton: button,
   })
   try {
     io.ready()

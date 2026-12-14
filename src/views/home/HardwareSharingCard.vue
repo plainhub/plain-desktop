@@ -1,24 +1,44 @@
 <template>
   <section class="card hardware-sharing-card">
     <h2 class="card-title"><slot name="icon" />{{ $t('hardware_sharing') }}</h2>
-    <div v-for="row in rows" :key="row.kind" class="hardware-row">
-      <div class="controls">
-        <strong>{{ $t(row.label) }}</strong>
-        <VSelect v-model="row.id" size="sm" :disabled="row.busy || !!row.session" :options="row.options" :placeholder="$t('hardware_choose_device')" />
-        <VOutlinedButton v-if="row.session" :disabled="row.busy" @click="disconnect(row)">{{ $t('hardware_disconnect') }}</VOutlinedButton>
-        <VFilledButton v-else-if="row.kind === 'SPEAKER' && state === 'setup'" @click="install">{{ $t('hardware_install_component') }}</VFilledButton>
-        <VFilledButton v-else :loading="row.busy" :disabled="!canConnect(row)" @click="connect(row)">
-          {{ $t(row.kind === 'SPEAKER' && state === 'restore-output' ? 'hardware_reconnect' : 'connect') }}
-        </VFilledButton>
+    <div :class="{ compact }">
+      <div v-for="row in rows" :key="row.kind" class="hardware-row">
+        <div class="controls">
+          <strong>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path v-if="row.kind === 'SPEAKER'" d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+              <g v-else-if="row.kind === 'MICROPHONE'">
+                <rect x="9" y="2" width="6" height="13" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6" />
+              </g>
+              <g v-else>
+                <rect x="2" y="6" width="14" height="12" rx="3" />
+                <path d="m16 10 6-3v10l-6-3z" />
+              </g>
+            </svg>
+            {{ $t(row.label) }}
+          </strong>
+          <template v-if="!compact">
+            <div v-if="row.session && row.target" class="session" :class="{ active: row.session.status === 'ACTIVE' && !row.target.offline }">
+              <span>{{ row.target.name }}</span>
+            </div>
+            <DeviceSelect v-else v-model="row.id" class="device" size="sm" :aria-label="$t(row.label)" :disabled="row.busy || !!row.session" :devices="row.devices" :placeholder="$t('hardware_choose_device')" />
+            <VOutlinedButton v-if="row.session" :disabled="row.busy" @click="disconnect(row)">{{ $t('hardware_disconnect') }}</VOutlinedButton>
+            <VFilledButton v-else-if="row.kind === 'SPEAKER' && state === 'setup'" @click="install">{{ $t('hardware_install_component') }}</VFilledButton>
+            <VFilledButton v-else :loading="row.busy" :disabled="!canConnect(row)" @click="connect(row)">
+              {{ $t(row.kind === 'SPEAKER' && state === 'restore-output' ? 'hardware_reconnect' : 'connect') }}
+            </VFilledButton>
+          </template>
+        </div>
+        <p v-if="row.error" class="help-text" role="alert">{{ row.error }}</p>
+        <p v-else-if="row.target?.offline" class="help-text">{{ $t('offline') }}</p>
+        <p v-else-if="row.target && !row.allowed" class="help-text">{{ $t('hardware_enable', { name: $t(row.label) }) }}</p>
+        <p v-else-if="row.message" class="help-text" role="status">{{ row.message }}</p>
+        <template v-if="row.kind === 'SPEAKER'">
+          <p v-if="speakerMessage" class="help-text" role="status">{{ speakerMessage }}</p>
+          <VOutlinedButton v-if="state === 'select-output' || state === 'restore-output'" @click="openSettings">{{ $t('hardware_open_sound_settings') }}</VOutlinedButton>
+        </template>
       </div>
-      <p v-if="row.error" class="help-text" role="alert">{{ row.error }}</p>
-      <p v-else-if="row.target?.offline" class="help-text">{{ $t('offline') }}</p>
-      <p v-else-if="row.target && !row.allowed" class="help-text">{{ $t('hardware_enable', { name: $t(row.label) }) }}</p>
-      <p v-else-if="row.message" class="help-text" role="status">{{ row.message }}</p>
-      <template v-if="row.kind === 'SPEAKER'">
-        <p v-if="speakerMessage" class="help-text" role="status">{{ speakerMessage }}</p>
-        <VOutlinedButton v-if="state === 'select-output' || state === 'restore-output'" @click="openSettings">{{ $t('hardware_open_sound_settings') }}</VOutlinedButton>
-      </template>
     </div>
     <p v-if="!loading && !targets.length" class="help-text">{{ $t('hardware_no_devices') }}</p>
   </section>
@@ -27,7 +47,7 @@
 <script setup lang="ts">
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import VSelect from '@/components/base/VSelect.vue'
+import DeviceSelect from '@/components/DeviceSelect.vue'
 import VFilledButton from '@/components/base/VFilledButton.vue'
 import VOutlinedButton from '@/components/base/VOutlinedButton.vue'
 import { preloadLoginPeers } from '@/lib/device/login-peers'
@@ -46,6 +66,7 @@ const candidates = computed(hardwareCandidates)
 const ready = reactive(new Set<string>())
 const subscriptions = new Map<string, ReturnType<typeof subscribe>>()
 const rows = [makeRow('SPEAKER'), makeRow('MICROPHONE'), makeRow('CAMERA')]
+const compact = computed(() => !targets.value.length && !rows.some(row => row.session || row.busy || row.error || row.message) && !speakerMessage.value)
 const speaker = rows[0]
 type Row = ReturnType<typeof makeRow>
 
@@ -57,7 +78,7 @@ function makeRow(kind: HardwareKind) {
   return reactive({
     kind, label: `hardware_${kind.toLowerCase()}`, id, target,
     allowed: computed(() => target.value?.app.access.includes(feature)),
-    options: computed(() => devices.value.map(peer => ({ value: peer.id, label: peer.name, disabled: peer.offline, subtitle: peer.offline ? t('offline') : undefined }))),
+    devices,
     session: ref<HardwareSession>(), busy: false, error: '', message: '',
   })
 }
@@ -111,7 +132,7 @@ async function refreshTargets() {
   }
 }
 
-watch(() => candidates.value.map(({ id, name }) => [id, name]).flat().join('\0'), () => {
+watch(() => candidates.value.map(({ id, name, deviceType }) => [id, name, deviceType]).flat().join('\0'), () => {
   if (live.value) void refreshTargets()
 })
 
@@ -256,8 +277,121 @@ onBeforeUnmount(leave)
 </script>
 
 <style scoped>
-.hardware-sharing-card { padding: 16px; display: grid; gap: 16px; }
-.card-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
-.controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.controls strong { min-width: 104px; }
+.hardware-sharing-card {
+  container-type: inline-size;
+  gap: 16px;
+  border-radius: 16px;
+}
+
+.hardware-sharing-card .card-title,
+.controls strong,
+.session,
+.compact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hardware-sharing-card .card-title {
+  margin: 0;
+  min-height: 32px;
+  text-transform: none;
+  font-size: 1.125rem;
+}
+
+.compact {
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.hardware-row + .hardware-row {
+  margin-top: 24px;
+}
+
+.compact .hardware-row {
+  margin: 0;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 144px minmax(0, 1fr) minmax(104px, max-content);
+  align-items: center;
+  gap: 8px;
+}
+
+.compact .controls {
+  display: flex;
+}
+
+.controls strong {
+  font-weight: 500;
+  font-size: 0.9375rem;
+}
+
+.controls strong svg {
+  width: 20px;
+  height: 20px;
+  color: var(--md-sys-color-primary);
+}
+
+.controls > button {
+  min-height: 40px;
+  height: auto;
+  border-radius: 24px;
+  padding: 4px 8px;
+}
+
+.controls .v-outlined-button {
+  border: 0;
+  background: var(--md-sys-color-primary-container);
+}
+
+.device,
+.session {
+  min-width: 0;
+}
+
+.device :deep(.v-select-trigger),
+.session {
+  height: 40px;
+  padding: 0 16px;
+  gap: 8px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface);
+}
+
+.session span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.active::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #168464;
+}
+
+.hardware-sharing-card .help-text {
+  margin: 0;
+}
+
+.hardware-row .help-text {
+  margin-top: 8px;
+}
+
+@container (width < 448px) {
+  .controls {
+    grid-template-columns: minmax(0, 1fr) minmax(104px, max-content);
+  }
+
+  .controls strong {
+    grid-column: 1 / -1;
+  }
+}
 </style>

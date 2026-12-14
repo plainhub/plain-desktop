@@ -9,11 +9,11 @@ vi.mock('@/lib/device/login-peers', () => {
 
 import { nativeGqlFetch } from '@/lib/api/gql-client'
 import { loginPeers, type LoginPeer } from '@/lib/device/login-peers'
-import { PeerStatus } from '@/lib/status'
+import { DeviceType, PeerStatus } from '@/lib/status'
 import { loadHardwareTargets, readHardwareSessions, retainOfflineTargets, hardwareCandidates, startHardware, stopHardware } from '@/views/home/hardware-sharing'
 
 const peer = (id: string, online = true, status = PeerStatus.PAIRED) =>
-  ({ id, name: id, online, status }) as LoginPeer
+  ({ id, name: id, deviceType: DeviceType.PHONE, online, status }) as LoginPeer
 
 beforeEach(() => vi.mocked(nativeGqlFetch).mockReset())
 
@@ -27,8 +27,8 @@ it('checks only online paired peers and does not offer a device without speaker 
     .mockRejectedValueOnce(new Error('connection lost'))
 
   expect(await loadHardwareTargets(hardwareCandidates())).toEqual([
-    { id: 'phone', name: 'phone', app: { capabilities: ['HARDWARE_SPEAKER'], access: ['HARDWARE_SPEAKER'] } },
-    { id: 'tablet', name: 'tablet', app: { capabilities: ['HARDWARE_SPEAKER'], access: [] } },
+    { id: 'phone', name: 'phone', deviceType: DeviceType.PHONE, app: { capabilities: ['HARDWARE_SPEAKER'], access: ['HARDWARE_SPEAKER'] } },
+    { id: 'tablet', name: 'tablet', deviceType: DeviceType.PHONE, app: { capabilities: ['HARDWARE_SPEAKER'], access: [] } },
   ])
   expect(vi.mocked(nativeGqlFetch).mock.calls.map(call => call[3])).toEqual(
     ['phone', 'tablet', 'unsupported', 'unreachable'].map(peerId => ({ kind: 'PEER', peerId })),
@@ -55,7 +55,7 @@ it('pins session calls to the selected peer and retains READY rather than claimi
 it('retains only known paired speakers while offline', () => {
   loginPeers.value = [peer('phone', false), peer('revoked', false, PeerStatus.UNPAIRED)]
   expect(retainOfflineTargets([], [
-    { id: 'phone', name: 'phone', app: { capabilities: ['HARDWARE_SPEAKER'], access: ['HARDWARE_SPEAKER'] } },
-    { id: 'revoked', name: 'revoked', app: { capabilities: ['HARDWARE_SPEAKER'], access: ['HARDWARE_SPEAKER'] } },
-  ])).toEqual([{ id: 'phone', name: 'phone', app: { capabilities: ['HARDWARE_SPEAKER'], access: ['HARDWARE_SPEAKER'] }, offline: true }])
+    { id: 'phone', name: 'phone', deviceType: DeviceType.PHONE, app: { capabilities: ['HARDWARE_SPEAKER'], access: ['HARDWARE_SPEAKER'] } },
+    { id: 'revoked', name: 'revoked', deviceType: DeviceType.PHONE, app: { capabilities: ['HARDWARE_SPEAKER'], access: ['HARDWARE_SPEAKER'] } },
+  ])).toEqual([{ id: 'phone', name: 'phone', deviceType: DeviceType.PHONE, app: { capabilities: ['HARDWARE_SPEAKER'], access: ['HARDWARE_SPEAKER'] }, offline: true }])
 })

@@ -7,7 +7,7 @@ import { GqlError, type GraphqlFailure } from '@/lib/api/gql-error'
 import { startHardwareSessionGQL, stopHardwareSessionGQL } from '@/lib/api/mutation'
 import { hardwareSessionsGQL, hardwareTargetGQL } from '@/lib/api/query'
 import { findLoginPeer, loginPeers } from '@/lib/device/login-peers'
-import { PeerStatus } from '@/lib/status'
+import { type DeviceType, PeerStatus } from '@/lib/status'
 import type { GqlResultType } from '@/lib/api/graphql/operations'
 
 export type HardwareSession = GqlResultType<'startHardwareSessionGQL'>['startHardwareSession']
@@ -15,6 +15,7 @@ export type HardwareKind = HardwareSession['type']
 export interface HardwareTarget {
   id: string
   name: string
+  deviceType: DeviceType
   app: GqlResultType<'hardwareTargetGQL'>['app']
   offline?: boolean
 }
@@ -36,7 +37,7 @@ export async function loadHardwareTargets(peers: ReturnType<typeof hardwareCandi
   for (let offset = 0; offset < peers.length; offset += 4) {
     const responses = await Promise.allSettled(peers.slice(offset, offset + 4).map(async (peer) => {
       const { app } = await call<'hardwareTargetGQL'>(peer.id, hardwareTargetGQL)
-      return app.capabilities.some(value => value.startsWith('HARDWARE_')) ? { id: peer.id, name: peer.name, app } : null
+      return app.capabilities.some(value => value.startsWith('HARDWARE_')) ? { id: peer.id, name: peer.name, deviceType: peer.deviceType, app } : null
     }))
     for (const entry of responses) if (entry.status === 'fulfilled' && entry.value) result.push(entry.value)
   }

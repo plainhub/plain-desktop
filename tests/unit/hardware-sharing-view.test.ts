@@ -1,8 +1,10 @@
+import DeviceSelect from '@/components/DeviceSelect.vue'
 import { h } from 'vue'
 import { expect, it, vi } from 'vitest'
 import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 const fixture = vi.hoisted(() => ({
+  empty: false,
   events: undefined as ((session: any) => void) | undefined,
   start: vi.fn(),
   stop: vi.fn(),
@@ -45,7 +47,7 @@ vi.mock('@/components/base/VOutlinedButton.vue', () => ({
 }))
 vi.mock('@/views/home/hardware-sharing', () => ({
   hardwareCandidates: () => [],
-  loadHardwareTargets: async () => [
+  loadHardwareTargets: async () => fixture.empty ? [] : [
     { id: 'shared', name: 'Shared', app: { capabilities: ['HARDWARE_SPEAKER', 'HARDWARE_MICROPHONE'], access: ['HARDWARE_SPEAKER', 'HARDWARE_MICROPHONE'] } },
     { id: 'input', name: 'Camera phone', app: { capabilities: ['HARDWARE_CAMERA'], access: ['HARDWARE_CAMERA'] } },
     { id: 'mic', name: 'Mic phone', app: { capabilities: ['HARDWARE_MICROPHONE'], access: ['HARDWARE_MICROPHONE'] } },
@@ -64,6 +66,8 @@ vi.mock('@/views/home/hardware-sharing', () => ({
 }))
 
 import View from '@/views/home/HardwareSharingCard.vue'
+
+clientTemplate(DeviceSelect, 'src/components/DeviceSelect.vue')
 
 it('selects a speaker device but still asks for the Mac output after an ACTIVE event', async () => {
   vi.stubGlobal('__IS_TAURI__', true)
@@ -175,6 +179,28 @@ it('restores the second input on a selected peer without opening a second subscr
     expect(fixture.events).toBe(listener)
     expect(buttons('hardware_disconnect')).toHaveLength(1)
   } finally {
+    page.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('keeps hardware labels but hides unusable controls without devices', async () => {
+  vi.stubGlobal('window', new EventTarget())
+  fixture.empty = true
+  fixture.readOutput.mockResolvedValue('available')
+  const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
+  try {
+    await flush()
+    for (const key of ['speaker', 'microphone', 'camera', 'no_devices']) {
+      expect(content(page.root)).toContain('hardware_' + key)
+    }
+    expect(nodes(page.root).filter(item => item.tag === 'button')).toHaveLength(0)
+    fixture.readOutput.mockResolvedValue('missing')
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(content(page.root)).toContain('hardware_install_component')
+  } finally {
+    fixture.empty = false
     page.unmount()
     vi.unstubAllGlobals()
   }

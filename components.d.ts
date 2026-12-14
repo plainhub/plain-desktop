@@ -86,6 +86,7 @@ declare module 'vue' {
     DeveloperPrefsView: typeof import('./src/views/developer/DeveloperPrefsView.vue')['default']
     DeviceDiscoveryStatus: typeof import('./src/components/DeviceDiscoveryStatus.vue')['default']
     DeviceInfoView: typeof import('./src/views/device-info/DeviceInfoView.vue')['default']
+    DeviceSelect: typeof import('./src/components/DeviceSelect.vue')['default']
     DeviceTypeIcon: typeof import('./src/components/DeviceTypeIcon.vue')['default']
     DirectoryBrowser: typeof import('./src/components/DirectoryBrowser.vue')['default']
     DirectoryPickerModal: typeof import('./src/components/DirectoryPickerModal.vue')['default']
