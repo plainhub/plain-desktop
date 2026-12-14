@@ -48,7 +48,7 @@ function item(id: string) {
     silent: false,
     title: id,
     body: '',
-    icon: 'https://device.example/fs?id=fixture',
+    icon: 'https://device.example/fs?id=fixture&action=PREVIEW',
     actions: [],
     replyActions: [],
   }
@@ -71,7 +71,7 @@ function group(peerId: string) {
 it('projects recovery and peer deltas, rejects stale frames and removes retired peers', async () => {
   const { applyPeerNotificationUpdate: apply, peerNotificationGroups: groups } = await import('../../src/lib/peer/local-peer-data')
   expect(apply({ revision: 10, groups: [group('peer'), group('other')] })).toEqual([])
-  expect(groups.value[0].items[0].icon).toBe('proxy:https://device.example/fs?id=fixture')
+  expect(groups.value[0].items[0].icon).toBe('proxy:https://device.example/fs?id=fixture&action=PREVIEW')
   const changed = group('peer')
   changed.items = [item('new')]
   expect(apply({ revision: 11, peerId: 'peer', group: changed, alerts: [item('new')] })).toHaveLength(1)
