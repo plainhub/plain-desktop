@@ -42,6 +42,13 @@ it.each([item.label, ''])('keeps the label and source out of the card header (la
   } finally { view.unmount() }
 })
 
+it('renders records directly so their container owns the spacing', () => {
+  const view = mount(item.label)
+  try {
+    expect(view.root.children.filter(node => node.tag === 'article')).toHaveLength(1)
+  } finally { view.unmount() }
+})
+
 it('opens the raw record from the timestamp and keeps copy and delete working', async () => {
   const view = mount(item.label)
   try {
@@ -63,7 +70,9 @@ it('opens the raw record from the timestamp and keeps copy and delete working', 
     click(action('copy'))
     await flush()
     expect(view.writeText).toHaveBeenCalledExactlyOnceWith(item.text)
-    click(action('delete'))
+    const remove = action('delete')
+    expect(nodes(remove).some(node => node.tag === 'i-material-symbols:close-rounded')).toBe(true)
+    click(remove)
     expect(view.onDelete).toHaveBeenCalledExactlyOnceWith(item)
   } finally { view.unmount() }
 })

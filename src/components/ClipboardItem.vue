@@ -18,7 +18,7 @@
           </template>
         </v-copy-button>
         <button v-tooltip="$t('delete')" type="button" class="btn-icon del" :aria-label="$t('delete')" @click.stop="$emit('delete', item)">
-          <i-material-symbols:delete-outline-rounded />
+          <i-material-symbols:close-rounded />
         </button>
       </div>
       <div class="clip-text" :class="{ sensitive: item.sensitive, collapsed: isLong && !expanded }">{{ item.text }}</div>

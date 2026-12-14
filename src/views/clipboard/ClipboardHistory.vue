@@ -1,7 +1,5 @@
 <template>
-  <section class="quick-list">
-    <clipboard-item v-for="item in items" :key="item.id" :item="item" @delete="$emit('delete', $event)" />
-  </section>
+  <clipboard-item v-for="item in items" :key="item.id" :item="item" @delete="$emit('delete', $event)" />
 </template>
 
 <script setup lang="ts">

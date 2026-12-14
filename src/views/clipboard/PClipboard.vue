@@ -33,9 +33,11 @@
           </v-filled-button>
         </div>
       </template>
-      <clipboard-history v-if="items.length" :items="items" @delete="deleteItem" />
+      <section v-if="items.length" class="quick-list">
+        <clipboard-history :items="items" @delete="deleteItem" />
+      </section>
       <NoDataPlaceholder
-        v-if="!items.length"
+        v-else
         :loading="loading"
         :access="clipboardSync ? ['CLIPBOARD'] : []"
         :placeholder-key="clipboardSync ? listError : 'clipboard_disabled_on_device'"
