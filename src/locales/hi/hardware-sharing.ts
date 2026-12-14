@@ -3,6 +3,7 @@ export default {
   hardware_speaker: "स्पीकर",
   hardware_choose_device: "डिवाइस चुनें",
   hardware_disconnect: "डिस्कनेक्ट करें",
+  hardware_update_driver: "ड्राइवर अपडेट करें",
   hardware_install_component: "ड्राइवर इंस्टॉल करें",
   hardware_microphone_help: "फ़ोन को Mac के माइक्रोफ़ोन की तरह इस्तेमाल करने के लिए वर्चुअल माइक्रोफ़ोन ड्राइवर इंस्टॉल करें।",
   hardware_enable_camera: "कैमरा चालू करें",

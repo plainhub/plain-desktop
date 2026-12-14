@@ -3,6 +3,7 @@ export default {
   hardware_speaker: "Динамик",
   hardware_choose_device: "Выберите устройство",
   hardware_disconnect: "Отключить",
+  hardware_update_driver: "Обновить драйвер",
   hardware_install_component: "Установить драйвер",
   hardware_microphone_help: "Установите драйвер виртуального микрофона, чтобы использовать телефон как микрофон Mac.",
   hardware_enable_camera: "Включить камеру",

@@ -3,6 +3,7 @@ export default {
   hardware_speaker: "Loa",
   hardware_choose_device: "Chọn thiết bị",
   hardware_disconnect: "Ngắt kết nối",
+  hardware_update_driver: "Cập nhật trình điều khiển",
   hardware_install_component: "Cài trình điều khiển",
   hardware_microphone_help: "Cài trình điều khiển micrô ảo để dùng điện thoại làm micrô cho máy Mac.",
   hardware_enable_camera: "Bật camera",

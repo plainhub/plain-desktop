@@ -3,6 +3,7 @@ export default {
   hardware_speaker: "Altavoz",
   hardware_choose_device: "Elegir un dispositivo",
   hardware_disconnect: "Desconectar",
+  hardware_update_driver: "Actualizar controlador",
   hardware_install_component: "Instalar controlador",
   hardware_microphone_help: "Instala el controlador de micrófono virtual para usar el teléfono como micrófono del Mac.",
   hardware_enable_camera: "Activar cámara",

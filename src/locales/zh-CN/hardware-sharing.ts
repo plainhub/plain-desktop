@@ -3,6 +3,7 @@ export default {
   hardware_speaker: "扬声器",
   hardware_choose_device: "选择设备",
   hardware_disconnect: "断开",
+  hardware_update_driver: "更新驱动",
   hardware_install_component: "安装驱动",
   hardware_microphone_help: "安装虚拟麦克风驱动后，即可用手机作为 Mac 的麦克风。",
   hardware_enable_camera: "启用摄像头",

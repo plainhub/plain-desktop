@@ -277,6 +277,11 @@ it('keeps hardware labels but hides unusable controls without devices', async ()
       expect(content(page.root)).toContain('hardware_' + key)
     }
     expect(nodes(page.root).filter(item => item.props.class === 'controls').flatMap(item => nodes(item).filter(n => n.tag === 'button'))).toHaveLength(0)
+    const outdated = { routing: 'settings', speaker: 'ready', speakerUpdateAvailable: true, microphone: 'ready', camera: 'ready' }
+    fixture.inputs.mockResolvedValueOnce(outdated)
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(content(page.root)).toContain('hardware_update_driver')
     fixture.inputs.mockResolvedValueOnce({ routing: 'settings', speaker: 'missing', microphone: 'ready', camera: 'ready' })
     fixture.readOutput.mockResolvedValue('missing')
     window.dispatchEvent(new Event('focus'))
@@ -320,6 +325,41 @@ it('requires explicit microphone setup and camera activation before starting a p
     await flush()
     expect(fixture.installer).toHaveBeenLastCalledWith('MICROPHONE', true)
     expect(fixture.start).not.toHaveBeenCalled()
+  } finally {
+    fixture.inputs.mockRestore()
+    page.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('offers the speaker driver update only on request and refreshes after installation', async () => {
+  vi.stubGlobal('window', new EventTarget())
+  fixture.installer.mockClear()
+  fixture.start.mockClear()
+  fixture.readOutput.mockResolvedValue('selected')
+  const status = { routing: 'settings', speaker: 'inUse', microphone: 'ready', camera: 'ready', speakerUpdateAvailable: true }
+  fixture.inputs.mockResolvedValue(status)
+  const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
+  const button = (label: string) => nodes(page.root).find(n => n.tag === 'button' && content(n) === label)!
+  try {
+    await flush()
+    expect(button('hardware_update_driver')).toBeDefined()
+    expect(button('hardware_reconnect')).toBeUndefined()
+    expect(button('hardware_uninstall_speaker').props.disabled).toBe(true)
+    expect(fixture.installer).not.toHaveBeenCalled()
+    click(button('hardware_update_driver'))
+    await flush()
+    expect(fixture.installer).toHaveBeenCalledExactlyOnceWith('SPEAKER', false)
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(button('hardware_update_driver')).toBeDefined()
+    fixture.inputs.mockResolvedValue({ ...status, speakerUpdateAvailable: false })
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(button('hardware_update_driver')).toBeUndefined()
+    expect(button('hardware_reconnect')).toBeDefined()
+    expect(fixture.start).not.toHaveBeenCalled()
+    expect(fixture.installer).toHaveBeenCalledTimes(1)
   } finally {
     fixture.inputs.mockRestore()
     page.unmount()

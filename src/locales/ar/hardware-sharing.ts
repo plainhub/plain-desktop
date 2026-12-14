@@ -3,6 +3,7 @@ export default {
   hardware_speaker: "مكبر الصوت",
   hardware_choose_device: "اختر جهازًا",
   hardware_disconnect: "قطع الاتصال",
+  hardware_update_driver: "تحديث برنامج التشغيل",
   hardware_install_component: "تثبيت برنامج التشغيل",
   hardware_microphone_help: "ثبّت برنامج تشغيل الميكروفون الافتراضي لاستخدام هاتفك كميكروفون لجهاز Mac.",
   hardware_enable_camera: "تمكين الكاميرا",

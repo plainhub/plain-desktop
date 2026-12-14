@@ -47,6 +47,10 @@ static AudioObjectPropertyAddress levels[] = {
     { kAudioDevicePropertyMute, kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMain },
 };
 
+bool plain_speaker_has_controls(AudioObjectID device) {
+    return AudioObjectHasProperty(device, &levels[0]) && AudioObjectHasProperty(device, &levels[1]);
+}
+
 @interface PlainSpeakerCapture : NSObject {
     @public
     _Atomic bool selected;

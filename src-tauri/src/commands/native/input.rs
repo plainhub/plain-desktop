@@ -18,6 +18,7 @@ mod desktop {
     #[cfg(target_os = "macos")]
     unsafe extern "C" {
         fn plain_audio_device(input: bool) -> u32;
+        fn plain_speaker_has_controls(device: u32) -> bool;
         fn plain_audio_in_use(device: u32, input: bool) -> bool;
         fn plain_camera_bundled() -> bool;
         fn plain_camera_request(
@@ -144,6 +145,7 @@ mod desktop {
     pub struct InputStatus {
         routing: &'static str,
         speaker: Driver,
+        speaker_update_available: bool,
         microphone: Driver,
         camera: Camera,
     }
@@ -169,11 +171,10 @@ mod desktop {
             Camera::Unavailable
         };
         let resources = app.path().resource_dir().map_err(|e| e.to_string())?;
-        let driver = |name: &str, input: bool, active: bool| {
+        let driver = |name: &str, device: u32, input: bool, active: bool| {
             let installed = std::path::Path::new("/Library/Audio/Plug-Ins/HAL")
                 .join(format!("PlainApp{name}.driver"))
                 .is_dir();
-            let device = unsafe { plain_audio_device(input) };
             if installed != (device != 0) {
                 return Driver::Updating;
             }
@@ -197,10 +198,22 @@ mod desktop {
                 Driver::Ready
             }
         };
+        let output = unsafe { plain_audio_device(false) };
+        let speaker = driver("Speaker", output, false, speaker.active());
         Ok(InputStatus {
             routing: "settings",
-            speaker: driver("Speaker", false, speaker.active()),
-            microphone: driver("Microphone", true, inputs.microphone.lock().unwrap().is_some()),
+            speaker_update_available: matches!(
+                speaker,
+                Driver::Ready | Driver::InUse | Driver::Installed
+            ) && !unsafe { plain_speaker_has_controls(output) }
+                && resources.join("PlainApp-Speaker.pkg").is_file(),
+            speaker,
+            microphone: driver(
+                "Microphone",
+                unsafe { plain_audio_device(true) },
+                true,
+                inputs.microphone.lock().unwrap().is_some(),
+            ),
             camera,
         })
     }
@@ -231,6 +244,7 @@ mod desktop {
         Ok(InputStatus {
             routing: platform::ROUTING,
             speaker: driver(speaker),
+            speaker_update_available: false,
             microphone: driver(microphone),
             camera: if camera {
                 Camera::Ready

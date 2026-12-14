@@ -3,6 +3,7 @@ export default {
   hardware_speaker: "ஒலிபெருக்கி",
   hardware_choose_device: "சாதனத்தைத் தேர்ந்தெடுக்கவும்",
   hardware_disconnect: "இணைப்பைத் துண்டிக்கவும்",
+  hardware_update_driver: "இயக்கியைப் புதுப்பி",
   hardware_install_component: "இயக்கியை நிறுவு",
   hardware_microphone_help: "ஃபோனை Mac மைக்ரோஃபோனாகப் பயன்படுத்த மெய்நிகர் மைக்ரோஃபோன் இயக்கியை நிறுவவும்.",
   hardware_enable_camera: "கேமராவை இயக்கு",

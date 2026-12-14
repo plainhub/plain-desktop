@@ -88,6 +88,7 @@ type DriverState = 'missing' | 'ready' | 'installed' | 'inUse' | 'updating' | 'u
 export interface InputStatus {
   routing: 'settings' | 'sink' | 'loopback'
   speaker: DriverState
+  speakerUpdateAvailable: boolean
   microphone: DriverState
   camera: 'ready' | 'notDetected' | 'enable' | 'approval' | 'unavailable' | 'location' | 'signature' | 'failed'
 }

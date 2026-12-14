@@ -49,6 +49,9 @@
               {{ $t('device_discovery.open_system_settings') }}
               <i-material-symbols:open-in-new-rounded />
             </VFilledButton>
+            <VFilledButton v-else-if="row === speaker && inputs?.speakerUpdateAvailable" :disabled="row.busy" @click="setup(row, false)">
+              {{ $t('hardware_update_driver') }}
+            </VFilledButton>
             <VFilledButton v-else-if="row.setup" :title="row.kind === 'CAMERA' ? undefined : $t(row === speaker ? 'hardware_install_component_help' : 'hardware_microphone_help')" :disabled="row.busy" @click="setup(row, false)">
               {{ $t(row.kind === 'CAMERA' ? 'hardware_enable_camera' : 'hardware_install_component') }}
             </VFilledButton>
@@ -117,7 +120,7 @@ const camera = makeRow('CAMERA')
 const rows = [speaker, microphone, camera]
 const installed = computed(() => rows.filter(row => row.kind !== 'CAMERA' && (row.local === 'ready' || row.local === 'inUse')))
 const cameraSettingsNeeded = computed(() => camera.local === 'approval' || camera.local === 'notDetected')
-const compact = computed(() => !targets.value.length && !camera.setup && !cameraSettingsNeeded.value && !speaker.setup && !rows.some(row => row.local === 'updating' || row.session || row.busy || row.error || row.message) && state.value !== 'unsupported' && state.value !== 'restore-output')
+const compact = computed(() => !targets.value.length && !camera.setup && !cameraSettingsNeeded.value && !speaker.setup && !inputs.value?.speakerUpdateAvailable && !rows.some(row => row.local === 'updating' || row.session || row.busy || row.error || row.message) && state.value !== 'unsupported' && state.value !== 'restore-output')
 type Row = ReturnType<typeof makeRow>
 
 function makeRow(kind: HardwareType) {

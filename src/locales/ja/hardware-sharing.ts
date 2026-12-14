@@ -3,6 +3,7 @@ export default {
   hardware_speaker: "スピーカー",
   hardware_choose_device: "デバイスを選択",
   hardware_disconnect: "切断",
+  hardware_update_driver: "ドライバを更新",
   hardware_install_component: "ドライバをインストール",
   hardware_microphone_help: "仮想マイクのドライバをインストールすると、スマートフォンを Mac のマイクとして使えます。",
   hardware_enable_camera: "カメラを有効にする",

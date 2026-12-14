@@ -3,6 +3,7 @@ export default {
   hardware_speaker: "Luidspreker",
   hardware_choose_device: "Kies een apparaat",
   hardware_disconnect: "Verbinding verbreken",
+  hardware_update_driver: "Stuurprogramma bijwerken",
   hardware_install_component: "Stuurprogramma installeren",
   hardware_microphone_help: "Installeer het virtuele microfoonstuurprogramma om je telefoon als Mac-microfoon te gebruiken.",
   hardware_enable_camera: "Camera inschakelen",

@@ -3,6 +3,7 @@ export default {
   hardware_speaker: "스피커",
   hardware_choose_device: "기기 선택",
   hardware_disconnect: "연결 해제",
+  hardware_update_driver: "드라이버 업데이트",
   hardware_install_component: "드라이버 설치",
   hardware_microphone_help: "휴대폰을 Mac 마이크로 사용하려면 가상 마이크 드라이버를 설치하세요.",
   hardware_enable_camera: "카메라 활성화",

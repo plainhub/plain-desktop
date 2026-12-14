@@ -3,6 +3,7 @@ export default {
   hardware_speaker: "揚聲器",
   hardware_choose_device: "選擇裝置",
   hardware_disconnect: "中斷連線",
+  hardware_update_driver: "更新驅動程式",
   hardware_install_component: "安裝驅動程式",
   hardware_microphone_help: "安裝虛擬麥克風驅動程式，即可將手機當作 Mac 的麥克風。",
   hardware_enable_camera: "啟用相機",

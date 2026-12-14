@@ -3,6 +3,7 @@ export default {
   hardware_speaker: "Hoparlör",
   hardware_choose_device: "Bir cihaz seç",
   hardware_disconnect: "Bağlantıyı kes",
+  hardware_update_driver: "Sürücüyü güncelle",
   hardware_install_component: "Sürücüyü yükle",
   hardware_microphone_help: "Telefonunuzu Mac mikrofonu olarak kullanmak için sanal mikrofon sürücüsünü yükleyin.",
   hardware_enable_camera: "Kamerayı etkinleştir",

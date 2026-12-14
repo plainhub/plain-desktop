@@ -3,6 +3,7 @@ export default {
   hardware_speaker: "Lautsprecher",
   hardware_choose_device: "Gerät auswählen",
   hardware_disconnect: "Trennen",
+  hardware_update_driver: "Treiberupdate",
   hardware_install_component: "Treiber installieren",
   hardware_microphone_help: "Installiere den virtuellen Mikrofontreiber, um dein Smartphone als Mac-Mikrofon zu nutzen.",
   hardware_enable_camera: "Kamera aktivieren",

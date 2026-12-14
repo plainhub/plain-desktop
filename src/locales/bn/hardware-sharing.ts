@@ -3,6 +3,7 @@ export default {
   hardware_speaker: "স্পিকার",
   hardware_choose_device: "একটি ডিভাইস বেছে নিন",
   hardware_disconnect: "সংযোগ বিচ্ছিন্ন করুন",
+  hardware_update_driver: "ড্রাইভার আপডেট",
   hardware_install_component: "ড্রাইভার ইনস্টল করুন",
   hardware_microphone_help: "ফোনকে Mac-এর মাইক্রোফোন হিসেবে ব্যবহার করতে ভার্চুয়াল মাইক্রোফোন ড্রাইভার ইনস্টল করুন।",
   hardware_enable_camera: "ক্যামেরা চালু করুন",
