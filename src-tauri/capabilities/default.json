@@ -30,7 +30,7 @@
       "identifier": "opener:allow-open-url",
       "allow": [
         { "url": "x-apple.systempreferences:com.apple.Sound-Settings.extension" },
-        { "url": "x-apple.systempreferences:com.apple.LoginItems-Settings.extension" }
+        { "url": "x-apple.systempreferences:com.apple.ExtensionsPreferences[?]extensionPointIdentifier=com.apple.system_extension.cmio.extension-point" }
       ]
     },
     {

@@ -94,7 +94,7 @@ export interface InputStatus {
 }
 
 export const readInputStatus = () => invoke<InputStatus>('native_input_status')
-export const openCameraSettings = () => openUrl('x-apple.systempreferences:com.apple.LoginItems-Settings.extension')
+export const openCameraSettings = () => openUrl('x-apple.systempreferences:com.apple.ExtensionsPreferences?extensionPointIdentifier=com.apple.system_extension.cmio.extension-point')
 export const activateCamera = (update: (state: InputStatus['camera']) => void) =>
   invoke<void>('native_camera_activate', { channel: new Channel(update) })
 
