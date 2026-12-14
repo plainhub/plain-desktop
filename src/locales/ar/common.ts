@@ -271,6 +271,11 @@ export default {
   clipboard_direction_off: 'عدم المزامنة',
   clipboard_direction_send: 'الإرسال فقط',
   clipboard_direction_receive: 'الاستقبال فقط',
+  clipboard_help: {
+    label: "مساعدة الحافظة",
+    on: "تشغيل: يحفظ النص المنسوخ ويزامنه حسب إعدادات كل جهاز.",
+    off: "إيقاف: يتوقف الحفظ والمزامنة مع الأجهزة الأخرى.",
+  },
   clipboard_sync_direction: 'اتجاه المزامنة',
   clipboard_disabled_on_device: 'مزامنة الحافظة متوقفة على هذا الجهاز.',
   clipboard_direction_save_failed: 'تعذر حفظ اتجاه المزامنة.',

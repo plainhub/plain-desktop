@@ -215,6 +215,11 @@ export default {
   clipboard_direction_off: 'ஒத்திசைக்க வேண்டாம்',
   clipboard_direction_send: "அனுப்ப மட்டும்",
   clipboard_direction_receive: "பெற மட்டும்",
+  clipboard_help: {
+    label: "கிளிப்போர்டு உதவி",
+    on: "இயக்கம்: நகலெடுத்த உரையைச் சேமித்து, சாதன அமைப்புகளின்படி ஒத்திசைக்கும்.",
+    off: "நிறுத்தம்: சேமிப்பையும் பிற சாதனங்களுடனான ஒத்திசைவையும் நிறுத்தும்.",
+  },
   clipboard_sync_direction: "ஒத்திசைவு திசை",
   clipboard_disabled_on_device: "இந்தச் சாதனத்தில் கிளிப்போர்டு ஒத்திசைவு முடக்கப்பட்டுள்ளது.",
   clipboard_direction_save_failed: "ஒத்திசைவு திசையைச் சேமிக்க முடியவில்லை.",

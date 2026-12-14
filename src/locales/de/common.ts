@@ -216,6 +216,11 @@ export default {
   clipboard_direction_off: 'Nicht synchronisieren',
   clipboard_direction_send: "Nur senden",
   clipboard_direction_receive: "Nur empfangen",
+  clipboard_help: {
+    label: "Hilfe zur Zwischenablage",
+    on: "An: Speichert kopierten Text und synchronisiert ihn gemäß den Geräteeinstellungen.",
+    off: "Aus: Speichert keinen Text mehr und stoppt die Synchronisierung.",
+  },
   clipboard_sync_direction: "Synchronisierungsrichtung",
   clipboard_disabled_on_device: "Die Zwischenablage wird auf diesem Gerät nicht synchronisiert.",
   clipboard_direction_save_failed: "Die Synchronisierungsrichtung konnte nicht gespeichert werden.",

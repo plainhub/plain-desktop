@@ -216,6 +216,11 @@ export default {
   clipboard_direction_off: 'No sincronizar',
   clipboard_direction_send: "Solo enviar",
   clipboard_direction_receive: "Solo recibir",
+  clipboard_help: {
+    label: "Ayuda del portapapeles",
+    on: "Activado: guarda el texto copiado y lo sincroniza según los ajustes de cada dispositivo.",
+    off: "Desactivado: deja de guardar y sincronizar con otros dispositivos.",
+  },
   clipboard_sync_direction: "Dirección de sincronización",
   clipboard_disabled_on_device: "La sincronización del portapapeles está desactivada en este dispositivo.",
   clipboard_direction_save_failed: "No se pudo guardar la dirección de sincronización.",

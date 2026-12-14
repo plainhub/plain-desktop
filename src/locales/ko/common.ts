@@ -214,6 +214,11 @@ export default {
   clipboard_direction_off: '동기화 안 함',
   clipboard_direction_send: "보내기만",
   clipboard_direction_receive: "받기만",
+  clipboard_help: {
+    label: "클립보드 도움말",
+    on: "켜짐: 복사한 텍스트를 기록하고 기기 설정에 따라 동기화합니다.",
+    off: "꺼짐: 기록과 다른 기기로의 동기화를 중지합니다.",
+  },
   clipboard_sync_direction: "동기화 방향",
   clipboard_disabled_on_device: "이 기기에서는 클립보드 동기화가 꺼져 있습니다.",
   clipboard_direction_save_failed: "동기화 방향을 저장하지 못했습니다.",

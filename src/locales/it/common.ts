@@ -217,6 +217,11 @@ export default {
   clipboard_direction_off: 'Non sincronizzare',
   clipboard_direction_send: "Solo invio",
   clipboard_direction_receive: "Solo ricezione",
+  clipboard_help: {
+    label: "Guida agli appunti",
+    on: "Attivo: salva il testo copiato e lo sincronizza in base alle impostazioni di ogni dispositivo.",
+    off: "Disattivo: interrompe il salvataggio e la sincronizzazione con altri dispositivi.",
+  },
   clipboard_sync_direction: "Direzione di sincronizzazione",
   clipboard_disabled_on_device: "La sincronizzazione degli appunti è disattivata su questo dispositivo.",
   clipboard_direction_save_failed: "Impossibile salvare la direzione di sincronizzazione.",

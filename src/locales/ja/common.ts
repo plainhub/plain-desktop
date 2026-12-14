@@ -214,6 +214,11 @@ export default {
   clipboard_direction_off: '同期しない',
   clipboard_direction_send: "送信のみ",
   clipboard_direction_receive: "受信のみ",
+  clipboard_help: {
+    label: "クリップボードのヘルプ",
+    on: "オン：コピーしたテキストを記録し、端末ごとの設定に従って同期します。",
+    off: "オフ：記録と他の端末への同期を停止します。",
+  },
   clipboard_sync_direction: "同期の方向",
   clipboard_disabled_on_device: "このデバイスではクリップボードの同期がオフです。",
   clipboard_direction_save_failed: "同期の方向を保存できませんでした。",

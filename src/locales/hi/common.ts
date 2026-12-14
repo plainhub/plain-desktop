@@ -214,6 +214,11 @@ export default {
   clipboard_direction_off: 'सिंक न करें',
   clipboard_direction_send: "सिर्फ़ भेजें",
   clipboard_direction_receive: "सिर्फ़ पाएं",
+  clipboard_help: {
+    label: "क्लिपबोर्ड सहायता",
+    on: "चालू: कॉपी किया हुआ टेक्स्ट सहेजता है और डिवाइस की सेटिंग के अनुसार सिंक करता है।",
+    off: "बंद: टेक्स्ट सहेजना और दूसरे डिवाइस से सिंक करना बंद करता है।",
+  },
   clipboard_sync_direction: "सिंक की दिशा",
   clipboard_disabled_on_device: "इस डिवाइस पर क्लिपबोर्ड सिंक बंद है।",
   clipboard_direction_save_failed: "सिंक की दिशा सेव नहीं हो सकी।",

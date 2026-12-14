@@ -213,6 +213,11 @@ export default {
   clipboard_direction_off: 'Niet synchroniseren',
   clipboard_direction_send: "Alleen verzenden",
   clipboard_direction_receive: "Alleen ontvangen",
+  clipboard_help: {
+    label: "Klembordhulp",
+    on: "Aan: bewaart gekopieerde tekst en synchroniseert volgens de instellingen per apparaat.",
+    off: "Uit: bewaart geen nieuwe tekst en stopt de synchronisatie met andere apparaten.",
+  },
   clipboard_sync_direction: "Synchronisatierichting",
   clipboard_disabled_on_device: "Klembordsynchronisatie staat uit op dit apparaat.",
   clipboard_direction_save_failed: "De synchronisatierichting kon niet worden opgeslagen.",

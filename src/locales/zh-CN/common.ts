@@ -265,6 +265,11 @@ export default {
   clipboard_direction_off: '不同步',
   clipboard_direction_send: "仅发送",
   clipboard_direction_receive: "仅接收",
+  clipboard_help: {
+    label: "剪贴板帮助",
+    on: "开启：记录复制的文字，按设备设置同步。",
+    off: "关闭：停止记录和同步到其他设备。",
+  },
   clipboard_sync_direction: "同步方向",
   clipboard_disabled_on_device: "这台设备未开启剪贴板同步。",
   clipboard_direction_save_failed: "无法保存同步方向。",

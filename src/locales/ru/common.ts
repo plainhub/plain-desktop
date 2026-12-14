@@ -214,6 +214,11 @@ export default {
   clipboard_direction_off: 'Не синхронизировать',
   clipboard_direction_send: "Только отправлять",
   clipboard_direction_receive: "Только получать",
+  clipboard_help: {
+    label: "Справка о буфере обмена",
+    on: "Вкл.: сохраняет скопированный текст и синхронизирует его по настройкам устройств.",
+    off: "Выкл.: прекращает сохранение и синхронизацию с другими устройствами.",
+  },
   clipboard_sync_direction: "Направление синхронизации",
   clipboard_disabled_on_device: "Синхронизация буфера обмена на этом устройстве выключена.",
   clipboard_direction_save_failed: "Не удалось сохранить направление синхронизации.",

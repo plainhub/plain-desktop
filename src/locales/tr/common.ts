@@ -213,6 +213,11 @@ export default {
   clipboard_direction_off: 'Eşitleme yapma',
   clipboard_direction_send: "Yalnızca gönder",
   clipboard_direction_receive: "Yalnızca al",
+  clipboard_help: {
+    label: "Pano yardımı",
+    on: "Açık: Kopyalanan metni kaydeder ve cihaz ayarlarına göre eşitler.",
+    off: "Kapalı: Kayıt ve diğer cihazlarla eşitleme durur.",
+  },
   clipboard_sync_direction: "Eşitleme yönü",
   clipboard_disabled_on_device: "Bu cihazda pano eşitlemesi kapalı.",
   clipboard_direction_save_failed: "Eşitleme yönü kaydedilemedi.",

@@ -217,6 +217,11 @@ export default {
   clipboard_direction_off: 'সিঙ্ক বন্ধ',
   clipboard_direction_send: "শুধু পাঠান",
   clipboard_direction_receive: "শুধু গ্রহণ করুন",
+  clipboard_help: {
+    label: "ক্লিপবোর্ড সহায়তা",
+    on: "চালু: কপি করা লেখা রাখে এবং ডিভাইসের সেটিং অনুযায়ী সিঙ্ক করে।",
+    off: "বন্ধ: লেখা রাখা ও অন্য ডিভাইসে সিঙ্ক বন্ধ করে।",
+  },
   clipboard_sync_direction: "সিঙ্কের দিক",
   clipboard_disabled_on_device: "এই ডিভাইসে ক্লিপবোর্ড সিঙ্ক বন্ধ আছে।",
   clipboard_direction_save_failed: "সিঙ্কের দিক সেভ করা যায়নি।",

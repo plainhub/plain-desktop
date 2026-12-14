@@ -217,6 +217,11 @@ export default {
   clipboard_direction_off: 'Ne pas synchroniser',
   clipboard_direction_send: "Envoyer seulement",
   clipboard_direction_receive: "Recevoir seulement",
+  clipboard_help: {
+    label: "Aide du presse-papiers",
+    on: "Activé : enregistre le texte copié et le synchronise selon les réglages de chaque appareil.",
+    off: "Désactivé : arrête l’enregistrement et la synchronisation avec les autres appareils.",
+  },
   clipboard_sync_direction: "Sens de synchronisation",
   clipboard_disabled_on_device: "La synchronisation du presse-papiers est désactivée sur cet appareil.",
   clipboard_direction_save_failed: "Impossible d’enregistrer le sens de synchronisation.",

@@ -213,6 +213,11 @@ export default {
   clipboard_direction_off: 'Não sincronizar',
   clipboard_direction_send: "Apenas enviar",
   clipboard_direction_receive: "Apenas receber",
+  clipboard_help: {
+    label: "Ajuda da área de transferência",
+    on: "Ativado: guarda o texto copiado e sincroniza conforme os ajustes de cada dispositivo.",
+    off: "Desativado: para de guardar e sincronizar com outros dispositivos.",
+  },
   clipboard_sync_direction: "Direção da sincronização",
   clipboard_disabled_on_device: "A sincronização da área de transferência está desativada neste dispositivo.",
   clipboard_direction_save_failed: "Não foi possível salvar a direção da sincronização.",

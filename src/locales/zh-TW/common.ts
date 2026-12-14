@@ -216,6 +216,11 @@ export default {
   clipboard_direction_off: '不同步',
   clipboard_direction_send: "只傳送",
   clipboard_direction_receive: "只接收",
+  clipboard_help: {
+    label: "剪貼簿說明",
+    on: "開啟：記錄複製的文字，依裝置設定同步。",
+    off: "關閉：停止記錄，不再與其他裝置同步。",
+  },
   clipboard_sync_direction: "同步方向",
   clipboard_disabled_on_device: "這部裝置未開啟剪貼簿同步。",
   clipboard_direction_save_failed: "無法儲存同步方向。",

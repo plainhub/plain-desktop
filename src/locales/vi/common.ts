@@ -213,6 +213,11 @@ export default {
   clipboard_direction_off: 'Không đồng bộ',
   clipboard_direction_send: "Chỉ gửi",
   clipboard_direction_receive: "Chỉ nhận",
+  clipboard_help: {
+    label: "Trợ giúp bảng tạm",
+    on: "Bật: Lưu văn bản đã sao chép và đồng bộ theo cài đặt từng thiết bị.",
+    off: "Tắt: Ngừng lưu và đồng bộ với thiết bị khác.",
+  },
   clipboard_sync_direction: "Hướng đồng bộ",
   clipboard_disabled_on_device: "Tính năng đồng bộ bảng nhớ tạm đang tắt trên thiết bị này.",
   clipboard_direction_save_failed: "Không lưu được hướng đồng bộ.",
