@@ -25,7 +25,7 @@ mod desktop {
             context: *mut c_void,
             notify: extern "C" fn(*mut c_void, u32, bool),
         );
-        fn plain_input_open(video: bool) -> *mut c_void;
+        fn plain_input_open(video: bool, detected: *mut bool) -> *mut c_void;
         fn plain_input_write(handle: *mut c_void, bytes: *const u8, length: usize) -> bool;
         fn plain_input_close(handle: *mut c_void);
     }
@@ -41,9 +41,16 @@ mod desktop {
     #[cfg(target_os = "macos")]
     impl Device {
         fn open(kind: HardwareType) -> Result<Self, String> {
-            let raw = unsafe { plain_input_open(kind == HardwareType::Camera) };
+            let video = kind == HardwareType::Camera;
+            let mut detected = false;
+            let raw = unsafe { plain_input_open(video, &mut detected) };
             if raw.is_null() {
-                return Err("Could not open the system input device.".into());
+                let code = match (video, detected) {
+                    (true, false) => "CAMERA_NOT_DETECTED",
+                    (true, true) => "CAMERA_START_FAILED",
+                    (false, _) => "MICROPHONE_OPEN_FAILED",
+                };
+                return Err(code.into());
             }
             Ok(Self(raw as usize))
         }
@@ -96,6 +103,7 @@ mod desktop {
         Location,
         Signature,
         Failed,
+        NotDetected,
         Unavailable,
     }
 
@@ -108,6 +116,7 @@ mod desktop {
                 2 => Self::Ready,
                 3 => Self::Location,
                 4 => Self::Signature,
+                6 => Self::NotDetected,
                 _ => Self::Failed,
             }
         }

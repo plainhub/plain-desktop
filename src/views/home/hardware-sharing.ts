@@ -90,7 +90,7 @@ export interface InputStatus {
   speaker: DriverState
   microphone: DriverState
   microphoneSelected: boolean
-  camera: 'ready' | 'enable' | 'approval' | 'unavailable' | 'location' | 'signature' | 'failed'
+  camera: 'ready' | 'notDetected' | 'enable' | 'approval' | 'unavailable' | 'location' | 'signature' | 'failed'
 }
 
 export const readInputStatus = () => invoke<InputStatus>('native_input_status')

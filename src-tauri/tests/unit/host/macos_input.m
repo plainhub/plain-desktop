@@ -10,11 +10,18 @@
 - (BOOL)isUninstalling { return NO; }
 @end
 
+@interface TestActivation : CameraActivation
+@property BOOL cameraDetected;
+@end
+@implementation TestActivation
+@end
+
 int main(void) {
     @autoreleasepool {
         OSSystemExtensionRequest *request = [OSSystemExtensionRequest
             activationRequestForExtension:@PLAIN_CAMERA_ID queue:dispatch_get_main_queue()];
-        CameraActivation *activation = [CameraActivation new];
+        TestActivation *activation = [TestActivation new];
+        activation.cameraDetected = YES;
         activation.activating = YES;
         __block CameraState state = CameraEnable;
         activation.report = ^(CameraState next) { state = next; };
@@ -42,6 +49,13 @@ int main(void) {
             [activation request:request foundProperties:@[(OSSystemExtensionProperties *)installed]];
             assert(state == CameraReady);
         }
+        activation.cameraDetected = NO;
+        activation.report = ^(CameraState next) { state = next; };
+        [activation request:request foundProperties:@[(OSSystemExtensionProperties *)installed]];
+        assert(state == CameraNotDetected && "Enabled extension without a CMIO device cannot accept frames");
+        activation.report = ^(CameraState next) { state = next; };
+        [activation request:request didFinishWithResult:OSSystemExtensionRequestCompleted];
+        assert(state == CameraNotDetected);
         static uint8_t rgb[1280 * 720 * 3] = { 255, 32, 9 };
         assert(!camera_sample(rgb, sizeof(rgb) - 1));
         CMSampleBufferRef frame = camera_sample(rgb, sizeof(rgb));

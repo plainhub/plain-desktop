@@ -9,8 +9,10 @@
 #import "../../macos-camera/camera.h"
 
 typedef enum : uint32_t {
-    CameraEnable, CameraApproval, CameraReady, CameraLocation, CameraSignature, CameraFailed
+    CameraEnable, CameraApproval, CameraReady, CameraLocation, CameraSignature, CameraFailed, CameraNotDetected
 } CameraState;
+
+static CMIODeviceID camera(void);
 
 @interface CameraActivation : NSObject <OSSystemExtensionRequestDelegate>
 @property (copy) void (^report)(CameraState);
@@ -19,7 +21,11 @@ typedef enum : uint32_t {
 @end
 
 @implementation CameraActivation
+- (BOOL)cameraDetected {
+    return camera() != 0;
+}
 - (void)finish:(CameraState)state {
+    if (state == CameraReady && !self.cameraDetected) state = CameraNotDetected;
     if (self.report) self.report(state);
     self.report = nil;
 }
@@ -191,9 +197,10 @@ typedef struct {
 
 static void queue_changed(CMIOStreamID stream, void *token, void *context) {}
 
-void *plain_input_open(bool video) {
+void *plain_input_open(bool video, bool *detected) {
     @autoreleasepool {
         UInt32 device = video ? camera() : audio_device(CFSTR(PLAIN_MIC_UID));
+        *detected = device != 0;
         if (!device) return NULL;
         Input *input = calloc(1, sizeof(Input));
         if (!input) return NULL;
@@ -206,8 +213,14 @@ void *plain_input_open(bool video) {
             UInt32 direction = 1, size = sizeof(direction);
             if (CMIOObjectGetPropertyData(ids[i], &property, 0, NULL, size, &size, &direction) || direction) continue;
             input->stream = ids[i];
-            if (!CMIOStreamCopyBufferQueue(ids[i], queue_changed, NULL, &input->queue) && input->queue &&
-                !CMIODeviceStartStream(device, ids[i])) return input;
+            OSStatus status = CMIOStreamCopyBufferQueue(ids[i], queue_changed, NULL, &input->queue);
+            if (!status && input->queue) {
+                status = CMIODeviceStartStream(device, ids[i]);
+                if (!status) return input;
+                NSLog(@"PlainApp Camera stream start failed (%d)", status);
+            } else {
+                NSLog(@"PlainApp Camera queue unavailable (%d)", status);
+            }
             if (input->queue) CFRelease(input->queue);
             break;
         }

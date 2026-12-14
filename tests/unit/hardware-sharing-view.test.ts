@@ -533,3 +533,63 @@ it('shows a PipeWire routing hint only until the phone sink starts streaming', a
     vi.unstubAllGlobals()
   }
 })
+
+it('offers settings for an enabled but missing camera and rechecks on focus without starting a session', async () => {
+  vi.stubGlobal('window', new EventTarget())
+  fixture.readOutput.mockResolvedValue('available')
+  const status = { routing: 'settings', speaker: 'ready', microphone: 'ready', camera: 'notDetected' }
+  fixture.inputs.mockResolvedValue(status)
+  fixture.start.mockClear()
+  fixture.cameraSettings.mockClear()
+  const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
+  const buttons = (label: string) => nodes(page.root).filter(n => n.tag === 'button' && content(n).trim() === label)
+  try {
+    await flush()
+    expect(content(page.root)).toContain('hardware_camera_not_detected')
+    expect(buttons('connect')).toHaveLength(2)
+    expect(buttons('hardware_enable_camera')).toHaveLength(0)
+    click(buttons('device_discovery.open_system_settings')[0])
+    await flush()
+    expect(fixture.cameraSettings).toHaveBeenCalledOnce()
+    fixture.inputs.mockResolvedValue({ ...status, camera: 'ready' })
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(content(page.root)).not.toContain('hardware_camera_not_detected')
+    expect(buttons('connect')).toHaveLength(3)
+    expect(fixture.start).not.toHaveBeenCalled()
+  } finally {
+    fixture.inputs.mockRestore()
+    page.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
+it.each([
+  ['Camera phone', 2, 'CAMERA_NOT_DETECTED', 'hardware_camera_not_detected'],
+  ['Camera phone', 2, 'CAMERA_START_FAILED', 'hardware_camera_start_failed'],
+  ['Mic phone', 1, 'MICROPHONE_OPEN_FAILED', 'hardware_microphone_open_failed'],
+] as const)('explains %s stream failure %s %s and releases the phone session', async (phone, index, code, message) => {
+  vi.stubGlobal('window', new EventTarget())
+  fixture.readOutput.mockResolvedValue('available')
+  fixture.inputs.mockResolvedValue({ routing: 'settings', speaker: 'ready', microphone: 'ready', camera: 'ready' })
+  fixture.start.mockResolvedValueOnce({ id: 'pending', status: 'READY' })
+  fixture.startAudio.mockRejectedValueOnce(code)
+  fixture.stop.mockResolvedValueOnce(true)
+  const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
+  const buttons = (label: string) => nodes(page.root).filter(n => n.tag === 'button' && content(n).trim() === label)
+  try {
+    await flush()
+    click(buttons(phone)[0])
+    await flush()
+    click(buttons('connect')[index])
+    await flush()
+    expect(fixture.stop).toHaveBeenCalledWith(index === 2 ? 'input' : 'mic', 'pending')
+    expect(content(page.root)).toContain(message)
+    expect(content(page.root)).not.toContain(code)
+    expect(buttons('device_discovery.open_system_settings')).toHaveLength(code === 'CAMERA_NOT_DETECTED' ? 1 : 0)
+  } finally {
+    fixture.inputs.mockRestore()
+    page.unmount()
+    vi.unstubAllGlobals()
+  }
+})

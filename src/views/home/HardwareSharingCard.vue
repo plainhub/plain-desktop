@@ -42,7 +42,7 @@
             </div>
             <DeviceSelect v-else v-model="row.id" class="device" size="sm" :aria-label="$t(row.label)" :disabled="row.busy || !!row.session" :devices="row.devices" :placeholder="$t('hardware_choose_device')" />
             <VOutlinedButton v-if="row.session" :disabled="row.busy" @click="disconnect(row)">{{ $t('hardware_disconnect') }}</VOutlinedButton>
-            <VFilledButton v-else-if="row === camera && row.local === 'approval'" @click="openSettings(row)">
+            <VFilledButton v-else-if="row === camera && cameraSettingsNeeded" @click="openSettings(row)">
               {{ $t('device_discovery.open_system_settings') }}
               <i-material-symbols:open-in-new-rounded />
             </VFilledButton>
@@ -117,7 +117,8 @@ const microphone = makeRow('MICROPHONE')
 const camera = makeRow('CAMERA')
 const rows = [speaker, microphone, camera]
 const installed = computed(() => rows.filter(row => row.kind !== 'CAMERA' && (row.local === 'ready' || row.local === 'inUse')))
-const compact = computed(() => !targets.value.length && !camera.setup && camera.local !== 'approval' && !speaker.setup && !rows.some(row => row.local === 'updating' || row.session || row.busy || row.error || row.message) && state.value !== 'unsupported' && state.value !== 'restore-output')
+const cameraSettingsNeeded = computed(() => camera.local === 'approval' || camera.local === 'notDetected')
+const compact = computed(() => !targets.value.length && !camera.setup && !cameraSettingsNeeded.value && !speaker.setup && !rows.some(row => row.local === 'updating' || row.session || row.busy || row.error || row.message) && state.value !== 'unsupported' && state.value !== 'restore-output')
 type Row = ReturnType<typeof makeRow>
 
 function makeRow(kind: HardwareType) {
@@ -135,7 +136,7 @@ function makeRow(kind: HardwareType) {
     allowed: computed(() => target.value?.app.access.includes(feature)),
     devices, local,
     setup: computed(() => kind === 'CAMERA'
-      ? !!local.value && !['ready', 'approval', 'unavailable'].includes(local.value)
+      ? !!local.value && ['enable', 'location', 'signature', 'failed'].includes(local.value)
       : local.value === 'missing' && (kind !== 'SPEAKER' || output.value === 'missing')),
     session: ref<HardwareSession>(), busy: false, error: '', message: '',
   })
@@ -167,6 +168,7 @@ const cameraGuide = computed(() => {
   if (camera.session) return ''
   switch (inputs.value?.camera) {
     case 'enable': return t('hardware_camera_setup')
+    case 'notDetected': return t('hardware_camera_not_detected')
     case 'approval': return t('hardware_camera_approval')
     case 'location': return t('hardware_camera_location')
     case 'signature': return t('hardware_camera_signature')
@@ -381,7 +383,17 @@ async function connect(row: Row) {
       if (row.session?.id === created.id) row.session = undefined
     }
     if (!live.value || row.id !== id) return
-    row.error = cause instanceof Error ? cause.message : typeof cause === 'string' ? cause : t('hardware_connect_failed')
+    const error = cause instanceof Error ? cause.message : cause
+    if (error === 'CAMERA_NOT_DETECTED' && inputs.value) {
+      check++
+      inputs.value.camera = 'notDetected'
+    } else if (error === 'CAMERA_START_FAILED') {
+      row.error = t('hardware_camera_start_failed')
+    } else if (error === 'MICROPHONE_OPEN_FAILED') {
+      row.error = t('hardware_microphone_open_failed')
+    } else {
+      row.error = typeof error === 'string' ? error : t('hardware_connect_failed')
+    }
     void refreshTargets()
   } finally {
     row.busy = false
