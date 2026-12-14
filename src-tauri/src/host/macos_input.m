@@ -16,6 +16,7 @@ typedef enum : uint32_t {
 @interface CameraActivation : NSObject <OSSystemExtensionRequestDelegate>
 @property (copy) void (^report)(CameraState);
 @property BOOL activating;
+@property(copy) NSString *bundledVersion;
 @end
 
 @implementation CameraActivation
@@ -35,7 +36,10 @@ typedef enum : uint32_t {
     CameraState state = CameraEnable;
     for (OSSystemExtensionProperties *item in properties) {
         if (item.isUninstalling) continue;
-        if (item.isEnabled) { state = CameraReady; break; }
+        if (item.isEnabled && [item.bundleVersion compare:self.bundledVersion options:NSNumericSearch] != NSOrderedAscending) {
+            state = CameraReady;
+            break;
+        }
         if (item.isAwaitingUserApproval) state = CameraApproval;
     }
     [self finish:state];
@@ -54,18 +58,22 @@ typedef enum : uint32_t {
 }
 @end
 
+static NSString *camera_version(void) {
+    NSString *path = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:
+        @"Contents/Library/SystemExtensions/" PLAIN_CAMERA_ID ".systemextension"];
+    if (![NSFileManager.defaultManager fileExistsAtPath:[path stringByAppendingPathComponent:@"Contents/embedded.provisionprofile"]]) return nil;
+    return [NSBundle bundleWithPath:path].infoDictionary[@"CFBundleVersion"];
+}
+
 bool plain_camera_bundled(void) {
-    @autoreleasepool {
-        NSString *path = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:
-            @"Contents/Library/SystemExtensions/" PLAIN_CAMERA_ID ".systemextension"];
-        return [NSFileManager.defaultManager fileExistsAtPath:[path stringByAppendingPathComponent:@"Contents/embedded.provisionprofile"]];
-    }
+    @autoreleasepool { return camera_version().length != 0; }
 }
 
 void plain_camera_request(bool activate, void *context, void (*notify)(void *, CameraState, bool)) {
     dispatch_async(dispatch_get_main_queue(), ^{
         CameraActivation *delegate = [CameraActivation new];
         delegate.activating = activate;
+        delegate.bundledVersion = camera_version();
         delegate.report = ^(CameraState state) {
             notify(context, state, !activate || state != CameraApproval);
         };

@@ -1,6 +1,31 @@
 #import <CoreMediaIO/CMIOExtension.h>
 #import <Foundation/Foundation.h>
 #import "camera.h"
+#import <Security/Security.h>
+
+static BOOL isDesktopWriter(pid_t pid) {
+    if (pid <= 0 || !PLAIN_CAMERA_TEAM[0]) return NO;
+    NSDictionary *attributes = @{(__bridge NSString *)kSecGuestAttributePid: @(pid),
+                                  (__bridge NSString *)kSecGuestAttributeDynamicCode: @YES};
+    SecCodeRef code = NULL;
+    OSStatus status = SecCodeCopyGuestWithAttributes(NULL, (__bridge CFDictionaryRef)attributes, kSecCSDefaultFlags, &code);
+    if (status) {
+        NSLog(@"Camera writer lookup failed (%d)", status);
+        return NO;
+    }
+    SecRequirementRef requirement = NULL;
+    status = SecRequirementCreateWithString(CFSTR("identifier \"com.ismartcoding.plain.desktop\" and anchor apple generic "
+        "and certificate 1[field.1.2.840.113635.100.6.2.6] exists "
+        "and certificate leaf[field.1.2.840.113635.100.6.1.13] exists "
+        "and certificate leaf[subject.OU] = \"" PLAIN_CAMERA_TEAM "\""), kSecCSDefaultFlags, &requirement);
+    if (!status) {
+        status = SecCodeCheckValidity(code, kSecCSDefaultFlags, requirement);
+        CFRelease(requirement);
+    }
+    CFRelease(code);
+    if (status) NSLog(@"Camera writer validation failed (%d)", status);
+    return !status;
+}
 
 @interface CameraStream : NSObject <CMIOExtensionStreamSource>
 @property(nonatomic, strong) CMIOExtensionStream *stream;
@@ -36,7 +61,7 @@
 }
 - (BOOL)authorizedToStartStreamForClient:(CMIOExtensionClient *)client {
     if (!self.output) return YES;
-    if (![client.signingID isEqualToString:@"com.ismartcoding.plain.desktop"] || self.sender) return NO;
+    if (self.sender || !isDesktopWriter(client.pid)) return NO;
     self.sender = client;
     return YES;
 }

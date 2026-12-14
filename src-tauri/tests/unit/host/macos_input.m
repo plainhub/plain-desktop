@@ -1,6 +1,15 @@
 #import "../../../src/host/macos_input.m"
 #include <assert.h>
 
+@interface InstalledCamera : NSObject
+@property(copy) NSString *bundleVersion;
+@end
+@implementation InstalledCamera
+- (BOOL)isEnabled { return YES; }
+- (BOOL)isAwaitingUserApproval { return NO; }
+- (BOOL)isUninstalling { return NO; }
+@end
+
 int main(void) {
     @autoreleasepool {
         OSSystemExtensionRequest *request = [OSSystemExtensionRequest
@@ -21,6 +30,18 @@ int main(void) {
         [activation request:request foundProperties:@[]];
         assert(state == CameraEnable);
 
+        InstalledCamera *installed = [InstalledCamera new];
+        activation.bundledVersion = @"10";
+        installed.bundleVersion = @"2";
+        activation.report = ^(CameraState next) { state = next; };
+        [activation request:request foundProperties:@[(OSSystemExtensionProperties *)installed]];
+        assert(state == CameraEnable && "A newer bundled camera must be offered for activation");
+        for (NSString *version in @[@"10", @"11"]) {
+            installed.bundleVersion = version;
+            activation.report = ^(CameraState next) { state = next; };
+            [activation request:request foundProperties:@[(OSSystemExtensionProperties *)installed]];
+            assert(state == CameraReady);
+        }
         const uint8_t bad[] = {0xff, 0xd8, 0xff, 0xd9};
         assert(!decode_frame(bad, sizeof(bad)));
         for (size_t width = 640; width <= 641; width++) {
