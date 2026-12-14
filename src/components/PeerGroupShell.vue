@@ -9,9 +9,11 @@
       <button
         v-if="canClear"
         v-tooltip="$t('clear_list')"
+        :id="clearAnchor"
         type="button"
         class="btn-icon"
         :aria-label="$t('clear_list')"
+        aria-haspopup="dialog"
         :aria-expanded="confirming"
         @click.stop="confirming = !confirming"
       >
@@ -21,13 +23,13 @@
         <i-material-symbols:keyboard-arrow-down-rounded />
       </span>
     </div>
-    <div v-if="confirming && canClear" class="group-clear-confirm" @keydown.esc.stop="confirming = false">
-      <span>{{ clearPrompt }}</span>
-      <div class="group-clear-actions">
-        <v-text-button @click="confirming = false">{{ $t('cancel') }}</v-text-button>
-        <v-filled-button class="danger" @click="confirmClear">{{ $t('clear_list') }}</v-filled-button>
-      </div>
-    </div>
+    <DeleteConfirmPopup
+      v-if="canClear && confirming"
+      v-model="confirming"
+      :anchor="clearAnchor"
+      :confirm-text="clearPrompt"
+      @confirm="confirmClear"
+    />
     <div v-if="!collapsed" class="grp-body">
       <slot></slot>
     </div>
@@ -35,7 +37,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
+import DeleteConfirmPopup from '@/components/base/DeleteConfirmPopup.vue'
 import DeviceTypeIcon from '@/components/DeviceTypeIcon.vue'
 import type { DeviceType } from '@/lib/status'
 
@@ -53,6 +56,7 @@ const emit = defineEmits<{
 }>()
 
 const collapsed = ref(false)
+const clearAnchor = useId()
 const confirming = ref(false)
 const canClear = computed(() => props.online && props.clearable && props.count > 0)
 
@@ -140,20 +144,6 @@ function confirmClear() {
   &.off {
     background-color: var(--md-sys-color-outline-variant);
   }
-}
-
-.group-clear-confirm,
-.group-clear-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.group-clear-confirm {
-  justify-content: space-between;
-  padding: 0 8px 8px;
-  overflow-wrap: anywhere;
 }
 
 .grp-body {

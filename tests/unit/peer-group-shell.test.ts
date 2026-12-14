@@ -1,21 +1,24 @@
 import { h, ref } from 'vue'
 import { expect, it, vi } from 'vitest'
+import DeleteConfirmPopup from '@/components/base/DeleteConfirmPopup.vue'
 import PeerGroupShell from '@/components/PeerGroupShell.vue'
 import { DeviceType } from '@/lib/status'
 import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 vi.mock('@/components/DeviceTypeIcon.vue', () => ({ default: { render: () => h('span') } }))
 
+clientTemplate(DeleteConfirmPopup, 'src/components/base/DeleteConfirmPopup.vue')
 clientTemplate(PeerGroupShell, 'src/components/PeerGroupShell.vue')
 
-it('confirms within the selected group and disarms when that device goes offline', async () => {
+it('uses the shared popup for the selected group and disarms when that device goes offline', async () => {
   const online = ref(true)
   const clear = vi.fn(), clearOther = vi.fn()
   const button = { render: function (this: any) { return h('button', this.$slots.default()) } }
+  const dropdown = { props: ['modelValue', 'anchor'], emits: ['update:modelValue'], render: function (this: any) { return this.modelValue ? this.$slots.default() : null } }
   const view = renderView({
     render: () => [h(PeerGroupShell, { name: 'Phone', deviceType: DeviceType.PHONE, online: online.value, count: 12, clearable: true, clearPrompt: 'Clear Phone?', onClear: clear }),
       h(PeerGroupShell, { name: 'Other', deviceType: DeviceType.PHONE, online: true, count: 1, clearable: true, clearPrompt: 'Clear Other?', onClear: clearOther })],
-  }, {}, { 'v-text-button': button, 'v-filled-button': button })
+  }, {}, { 'v-dropdown-menu': dropdown, 'v-outlined-button': button, 'v-filled-button': button })
   try {
     const card = () => nodes(view.root).find(n => n.props.class?.toString().startsWith('peer-group'))!
     const header = () => nodes(card()).find(n => n.props.class === 'group-head')!
@@ -30,7 +33,8 @@ it('confirms within the selected group and disarms when that device goes offline
     expect(clear).not.toHaveBeenCalled()
     expect(content(card())).toContain('Clear Phone?')
     expect(content(view.root)).not.toContain('Clear Other?')
-    expect(nodes(view.root).some(n => n.tag === 'dialog' || n.props.role === 'dialog')).toBe(false)
+    const dialog = nodes(view.root).find(n => n.props.role === 'dialog')!
+    expect(dialog.props['aria-labelledby']).toBe(clearButton()!.props.id + '-delete-message')
     click(buttonWith('cancel'))
     await flush()
     expect(content(card())).not.toContain('Clear Phone?')
@@ -46,7 +50,7 @@ it('confirms within the selected group and disarms when that device goes offline
     expect(content(card())).not.toContain('Clear Phone?')
     click(clearButton()!)
     await flush()
-    click(buttonWith('clear_list'))
+    click(buttonWith('confirm'))
     await flush()
     expect(clear).toHaveBeenCalledTimes(1)
     expect(clearOther).not.toHaveBeenCalled()
