@@ -1,15 +1,18 @@
-#[cfg(target_os = "macos")]
-mod macos {
+mod desktop {
+    #[cfg(target_os = "linux")]
+    use super::super::linux_hardware::Device;
     use super::super::views::NativeViews;
     use plain_rs::features::services::hardware_sharing::HardwareKind;
+    #[cfg(not(target_os = "windows"))]
     use plain_server::server::ContentServer;
-    use std::{
-        ffi::c_void,
-        sync::{Arc, Mutex},
-    };
-    use tauri::{AppHandle, Manager, State, WebviewWindow, ipc::Channel};
+    #[cfg(target_os = "macos")]
+    use std::ffi::c_void;
+    use std::sync::{Arc, Mutex};
+    #[cfg(target_os = "macos")]
+    use tauri::{AppHandle, Manager, ipc::Channel};
+    use tauri::{State, WebviewWindow};
     use tokio::sync::oneshot;
-
+    #[cfg(target_os = "macos")]
     unsafe extern "C" {
         fn plain_audio_device(input: bool) -> u32;
         fn plain_audio_in_use(device: u32, input: bool, selected: *mut bool) -> bool;
@@ -24,13 +27,23 @@ mod macos {
         fn plain_input_close(handle: *mut c_void);
     }
 
+    #[cfg(target_os = "macos")]
     struct Device(usize);
+    #[cfg(target_os = "macos")]
     impl Drop for Device {
         fn drop(&mut self) {
             unsafe { plain_input_close(self.0 as *mut c_void) }
         }
     }
+    #[cfg(target_os = "macos")]
     impl Device {
+        fn open(kind: HardwareKind) -> Result<Self, String> {
+            let raw = unsafe { plain_input_open(kind == HardwareKind::Camera) };
+            if raw.is_null() {
+                return Err("Could not open the system input device.".into());
+            }
+            Ok(Self(raw as usize))
+        }
         fn write(&self, frame: &[u8]) -> Result<(), String> {
             if unsafe { plain_input_write(self.0 as *mut c_void, frame.as_ptr(), frame.len()) } {
                 Ok(())
@@ -83,6 +96,7 @@ mod macos {
         Unavailable,
     }
 
+    #[cfg(target_os = "macos")]
     impl From<u32> for Camera {
         fn from(value: u32) -> Self {
             match value {
@@ -96,11 +110,13 @@ mod macos {
         }
     }
 
+    #[cfg(target_os = "macos")]
     extern "C" fn camera_snapshot(context: *mut c_void, state: u32, _: bool) {
         let reply = unsafe { Box::from_raw(context.cast::<oneshot::Sender<Camera>>()) };
         let _ = reply.send(Camera::from(state));
     }
 
+    #[cfg(target_os = "macos")]
     extern "C" fn camera_update(context: *mut c_void, state: u32, finished: bool) {
         let channel = context.cast::<Channel<Camera>>();
         if let Err(error) = unsafe { &*channel }.send(Camera::from(state)) {
@@ -114,12 +130,14 @@ mod macos {
     #[derive(serde::Serialize)]
     #[serde(rename_all = "camelCase")]
     pub struct InputStatus {
+        routing: &'static str,
         speaker: Driver,
         microphone: Driver,
         microphone_selected: bool,
         camera: Camera,
     }
 
+    #[cfg(target_os = "macos")]
     #[tauri::command]
     pub async fn native_input_status(
         app: AppHandle,
@@ -170,6 +188,7 @@ mod macos {
         };
         let mut microphone_selected = false;
         Ok(InputStatus {
+            routing: "settings",
             speaker: driver("Speaker", false, speaker.active(), &mut false),
             microphone: driver(
                 "Microphone",
@@ -182,6 +201,7 @@ mod macos {
         })
     }
 
+    #[cfg(target_os = "macos")]
     #[tauri::command]
     pub fn native_camera_activate(channel: Channel<Camera>) -> Result<(), String> {
         if !unsafe { plain_camera_bundled() } {
@@ -193,6 +213,56 @@ mod macos {
         Ok(())
     }
 
+    #[cfg(target_os = "linux")]
+    #[tauri::command]
+    pub async fn native_input_status() -> Result<InputStatus, String> {
+        let available = super::super::linux_hardware::available();
+        Ok(InputStatus {
+            routing: "sink",
+            speaker: if available {
+                Driver::Installed
+            } else {
+                Driver::Unavailable
+            },
+            microphone: if available {
+                Driver::Installed
+            } else {
+                Driver::Unavailable
+            },
+            microphone_selected: false,
+            camera: if available {
+                Camera::Ready
+            } else {
+                Camera::Unavailable
+            },
+        })
+    }
+    #[cfg(target_os = "windows")]
+    #[tauri::command]
+    pub async fn native_input_status() -> Result<InputStatus, String> {
+        Ok(InputStatus {
+            routing: "loopback",
+            speaker: if super::super::windows_audio::available() {
+                Driver::Installed
+            } else {
+                Driver::Unavailable
+            },
+            microphone: Driver::Unavailable,
+            microphone_selected: false,
+            camera: Camera::Unavailable,
+        })
+    }
+    #[cfg(not(target_os = "macos"))]
+    #[tauri::command]
+    pub fn native_camera_activate() -> Result<(), String> {
+        Err("UNSUPPORTED".into())
+    }
+    #[cfg(target_os = "windows")]
+    #[tauri::command]
+    pub fn native_input_start() -> Result<(), String> {
+        Err("System input is unavailable".into())
+    }
+    #[cfg(not(target_os = "windows"))]
     #[tauri::command]
     pub async fn native_input_start(
         window: WebviewWindow,
@@ -212,16 +282,12 @@ mod macos {
             if current.is_some() {
                 return Err("System input is already in use".into());
             }
-            let video = kind == HardwareKind::Camera;
-            let raw = unsafe { plain_input_open(video) };
-            if raw.is_null() {
-                return Err("Could not open the system input device.".into());
-            }
+            let device = Device::open(kind)?;
             *current = Some(Active {
                 owner: scope.id().to_owned(),
                 cancel: Some(cancel),
             });
-            Device(raw as usize)
+            device
         };
         let (reply, result) = oneshot::channel();
         tokio::spawn(async move {
@@ -280,28 +346,4 @@ mod macos {
         Ok(())
     }
 }
-#[cfg(target_os = "macos")]
-pub use macos::*;
-#[cfg(not(target_os = "macos"))]
-#[derive(Default)]
-pub struct Inputs;
-#[cfg(not(target_os = "macos"))]
-#[tauri::command]
-pub fn native_input_start() -> Result<(), String> {
-    Err("System input is unavailable".into())
-}
-#[cfg(not(target_os = "macos"))]
-#[tauri::command]
-pub fn native_input_stop() {}
-
-#[cfg(not(target_os = "macos"))]
-#[tauri::command]
-pub fn native_input_status() -> Result<(), String> {
-    Err("UNSUPPORTED".into())
-}
-
-#[cfg(not(target_os = "macos"))]
-#[tauri::command]
-pub fn native_camera_activate() -> Result<(), String> {
-    Err("UNSUPPORTED".into())
-}
+pub use desktop::*;

@@ -97,8 +97,8 @@ it('places Terminal immediately after screen mirroring in the default home order
   expect(tools?.items.map(({ id }) => id)).toContain('CALL_PHONE')
 })
 
-it('renders the Mac speaker in Tools between screen mirroring and Terminal', async () => {
-  vi.stubGlobal('navigator', { userAgent: 'Macintosh' })
+it.each(['Macintosh', 'Linux x86_64', 'Windows NT'])('renders hardware sharing in native Tools on %s', async (userAgent) => {
+  vi.stubGlobal('navigator', { userAgent })
   vi.stubGlobal('__IS_TAURI__', true)
   try {
     state.homeFeatures = []

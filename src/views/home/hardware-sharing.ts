@@ -86,6 +86,7 @@ export const openSoundSettings = () => openUrl('x-apple.systempreferences:com.ap
 
 type DriverState = 'missing' | 'ready' | 'installed' | 'inUse' | 'updating' | 'unavailable'
 export interface InputStatus {
+  routing: 'settings' | 'sink' | 'loopback'
   speaker: DriverState
   microphone: DriverState
   microphoneSelected: boolean

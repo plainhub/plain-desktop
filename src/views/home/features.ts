@@ -2,7 +2,6 @@ import { AppFeatureType } from '@/lib/app-feature.generated'
 import type { Component } from 'vue'
 import ILucidePhoneCall from '~icons/lucide/phone-call'
 import IDevices from '~icons/lucide/monitor-smartphone'
-import { isMacPlatform, isMobilePlatform } from '@/lib/platform'
 import { isLocalMode } from '@/lib/device/local-mode'
 import { getAvailableFeatures, type Feature } from '@/views/app-rail/features'
 import { Capability } from '@/lib/data'
@@ -64,7 +63,7 @@ export function getAvailableHomeFeatures(features?: string[]): HomeSectionFeatur
     }))
 
   const hasCallPhone = !!features?.includes(Capability.TELEPHONY)
-  const hasHardwareSharing = typeof __IS_TAURI__ !== 'undefined' && isLocalMode() && isMacPlatform() && !isMobilePlatform()
+  const hasHardwareSharing = typeof __IS_TAURI__ !== 'undefined' && isLocalMode()
   const featureMap = new Map<AppFeatureType, HomeSectionFeature>([
     ...routeFeatures.map((feature) => [feature.id, feature] as const),
     ...(hasCallPhone ? [[calls.id, calls] as const] : []),
