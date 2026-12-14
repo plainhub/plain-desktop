@@ -11,10 +11,18 @@ build() {
 if [ "$(uname)" = "Darwin" ]; then
   config='{"bundle":{"macOS":{"entitlements":"./entitlements.plist.identity"}}}'
   if [ -n "${PLAINAPP_HAL_PACKAGE:-}" ]; then
-    # Only distribute the audio installer after signing and notarization.
-    /usr/sbin/pkgutil --check-signature "$PLAINAPP_HAL_PACKAGE" | grep -q 'Developer ID Installer:'
-    xcrun stapler validate "$PLAINAPP_HAL_PACKAGE"
-    config="$(node -e 'const x=JSON.parse(process.argv[1]); x.bundle.resources={[require("node:path").resolve(process.env.PLAINAPP_HAL_PACKAGE)]:"PlainApp-Speaker.pkg"};process.stdout.write(JSON.stringify(x))' "$config")"
+    packages="$(dirname "$PLAINAPP_HAL_PACKAGE")"
+    test "$(basename "$PLAINAPP_HAL_PACKAGE")" = PlainApp-Speaker.pkg
+    for package in "$packages"/{,Uninstall-}PlainApp-{Speaker,Microphone}.pkg; do
+      /usr/sbin/pkgutil --check-signature "$package" | grep -q 'Developer ID Installer:'
+      xcrun stapler validate "$package"
+    done
+    config="$(node -e '
+      const x = JSON.parse(process.argv[1])
+      const path = require("node:path")
+      x.bundle.resources = Object.fromEntries(process.argv.slice(2).map(p => [path.resolve(p), path.basename(p)]))
+      process.stdout.write(JSON.stringify(x))
+    ' "$config" "$packages"/{,Uninstall-}PlainApp-{Speaker,Microphone}.pkg)"
   fi
   if [ -n "${PLAINAPP_CAMERA_PROFILE:-}" ]; then
     : "${PLAINAPP_CAMERA_APP_PROFILE:?Provide the Mac host profile for system extension installation}"

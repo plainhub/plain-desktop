@@ -81,5 +81,18 @@ export async function readSpeakerOutput(): Promise<SpeakerOutput> {
 
 export const openSoundSettings = () => openUrl('x-apple.systempreferences:com.apple.Sound-Settings.extension')
 
-export const openSpeakerInstaller = async () =>
-  invoke<void>('plugin:opener|open_path', { path: await resolveResource('PlainApp-Speaker.pkg') })
+type DriverState = 'missing' | 'ready' | 'installed' | 'inUse' | 'restart' | 'unavailable'
+export interface InputStatus {
+  speaker: DriverState
+  microphone: DriverState
+  camera: 'ready' | 'enable' | 'unavailable'
+}
+
+export const readInputStatus = () => invoke<InputStatus>('native_input_status')
+export const activateCamera = () => invoke<void>('native_camera_activate')
+
+export async function openDriverPackage(kind: 'SPEAKER' | 'MICROPHONE', uninstall: boolean) {
+  const name = kind === 'SPEAKER' ? 'Speaker' : 'Microphone'
+  const path = await resolveResource(`${uninstall ? 'Uninstall-' : ''}PlainApp-${name}.pkg`)
+  await invoke<void>('plugin:opener|open_path', { path })
+}

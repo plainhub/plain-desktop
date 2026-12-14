@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run as administrator, with PlainApp closed and the Mac using another output.
+# Run as administrator, after disconnecting and selecting another audio device.
 # Restarting the Mac is left to the operator.
 set -euo pipefail
 bundle=/Library/Audio/Plug-Ins/HAL/PlainAppSpeaker.driver
@@ -18,7 +18,7 @@ if [[ -L "$bundle" ]]; then
   exit 1
 fi
 if [[ -e "$bundle" ]]; then
-  [[ -d "$bundle" && -f "$bundle/Contents/Info.plist" ]] || exit 1
+  [[ -d "$bundle" && ! -L "$bundle/Contents" && ! -L "$bundle/Contents/Info.plist" && -f "$bundle/Contents/Info.plist" ]] || exit 1
   id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$bundle/Contents/Info.plist")"
   [[ "$id" = com.ismartcoding.plain.speaker ]] || exit 1
   /bin/rm -rf -- "$bundle"

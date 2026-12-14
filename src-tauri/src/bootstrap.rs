@@ -254,6 +254,8 @@ pub fn run() {
             crate::commands::native::sockets::native_socket_read,
             crate::commands::native::sockets::native_socket_send,
             crate::commands::native::sockets::native_socket_close,
+            crate::commands::native::input::native_input_status,
+            crate::commands::native::input::native_camera_activate,
             crate::commands::native::input::native_input_start,
             crate::commands::native::input::native_input_stop,
             crate::commands::native::speaker::native_speaker_status,

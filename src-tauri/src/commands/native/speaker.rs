@@ -19,6 +19,12 @@ mod macos {
     #[derive(Clone, Default)]
     pub struct SpeakerState(Arc<Mutex<Option<Active>>>);
 
+    impl SpeakerState {
+        pub(crate) fn active(&self) -> bool {
+            self.0.lock().unwrap().is_some()
+        }
+    }
+
     struct Active {
         owner: String,
         cancel: watch::Sender<bool>,

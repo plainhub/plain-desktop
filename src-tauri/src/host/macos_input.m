@@ -28,11 +28,17 @@
 }
 @end
 
-bool plain_camera_request_activation(void) {
+bool plain_camera_bundled(void) {
     @autoreleasepool {
         NSString *path = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:
             @"Contents/Library/SystemExtensions/" PLAIN_CAMERA_ID ".systemextension"];
-        if (![NSFileManager.defaultManager fileExistsAtPath:path]) return false;
+        return [NSFileManager.defaultManager fileExistsAtPath:[path stringByAppendingPathComponent:@"Contents/embedded.provisionprofile"]];
+    }
+}
+
+bool plain_camera_request_activation(void) {
+    @autoreleasepool {
+        if (!plain_camera_bundled()) return false;
         dispatch_async(dispatch_get_main_queue(), ^{
             static CameraActivation *delegate;
             if (!delegate) delegate = [CameraActivation new];
@@ -45,8 +51,7 @@ bool plain_camera_request_activation(void) {
     }
 }
 
-static AudioObjectID microphone(void) {
-    CFStringRef uid = CFSTR(PLAIN_MIC_UID);
+static AudioObjectID audio_device(CFStringRef uid) {
     AudioObjectID device = 0;
     UInt32 size = sizeof(device);
     AudioObjectPropertyAddress property = {kAudioHardwarePropertyTranslateUIDToDevice,
@@ -79,6 +84,31 @@ static CMIODeviceID camera(void) {
         }
     }
     return 0;
+}
+
+bool plain_camera_available(void) {
+    @autoreleasepool {
+        return camera() != 0;
+    }
+}
+
+static bool audio_property(AudioObjectID device, UInt32 selector, UInt32 *value) {
+    AudioObjectPropertyAddress property = {selector, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+    UInt32 size = sizeof(*value);
+    return AudioObjectGetPropertyData(device, &property, 0, NULL, &size, value) == noErr;
+}
+
+AudioObjectID plain_audio_device(bool input) {
+    return audio_device(input ? CFSTR(PLAIN_MIC_UID) : CFSTR(PLAIN_SPEAKER_UID));
+}
+
+bool plain_audio_in_use(AudioObjectID device, bool input) {
+    UInt32 selected, running;
+    if (!audio_property(kAudioObjectSystemObject, input ? kAudioHardwarePropertyDefaultInputDevice :
+            kAudioHardwarePropertyDefaultOutputDevice, &selected) || selected == device) return true;
+    if (!input && (!audio_property(kAudioObjectSystemObject, kAudioHardwarePropertyDefaultSystemOutputDevice,
+            &selected) || selected == device)) return true;
+    return !audio_property(device, kAudioDevicePropertyDeviceIsRunningSomewhere, &running) || running != 0;
 }
 
 static bool microphone_write(AudioObjectID device, const uint8_t *bytes, size_t length) {
@@ -142,7 +172,7 @@ static void queue_changed(CMIOStreamID stream, void *token, void *context) {}
 
 void *plain_input_open(bool video) {
     @autoreleasepool {
-        UInt32 device = video ? camera() : microphone();
+        UInt32 device = video ? camera() : audio_device(CFSTR(PLAIN_MIC_UID));
         if (!device) return NULL;
         Input *input = calloc(1, sizeof(Input));
         if (!input) return NULL;

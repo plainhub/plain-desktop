@@ -5,6 +5,8 @@ import { click, clientTemplate, content, flush, nodes, renderView } from '../hel
 
 const fixture = vi.hoisted(() => ({
   empty: false,
+  inputs: vi.fn(async () => ({ speaker: 'ready', microphone: 'ready', camera: 'ready' })),
+  activate: vi.fn(),
   events: undefined as ((session: any) => void) | undefined,
   start: vi.fn(),
   stop: vi.fn(),
@@ -31,6 +33,9 @@ vi.mock('@/lib/api/subscription-client', () => ({
     stop() {}
   },
 }))
+vi.mock('@/components/base/VDropdown.vue', () => ({
+  default: { setup: (_: any, { slots }: any) => () => h('nav', slots.default()) },
+}))
 vi.mock('@/components/base/VSelect.vue', () => ({
   default: {
     props: ['options'],
@@ -40,6 +45,9 @@ vi.mock('@/components/base/VSelect.vue', () => ({
   },
 }))
 vi.mock('@/components/base/VFilledButton.vue', () => ({
+  default: { setup: (_: any, { slots }: any) => () => h('button', slots.default()) },
+}))
+vi.mock('@/components/base/VTextButton.vue', () => ({
   default: { setup: (_: any, { slots }: any) => () => h('button', slots.default()) },
 }))
 vi.mock('@/components/base/VOutlinedButton.vue', () => ({
@@ -62,7 +70,9 @@ vi.mock('@/views/home/hardware-sharing', () => ({
   stopStream: fixture.stopAudio,
   readSpeakerOutput: fixture.readOutput,
   openSoundSettings: fixture.soundSettings,
-  openSpeakerInstaller: fixture.installer,
+  readInputStatus: fixture.inputs,
+  activateCamera: fixture.activate,
+  openDriverPackage: fixture.installer,
 }))
 
 import View from '@/views/home/HardwareSharingCard.vue'
@@ -77,7 +87,7 @@ it('selects a speaker device but still asks for the Mac output after an ACTIVE e
   fixture.start.mockResolvedValue(ready)
   fixture.stop.mockResolvedValue(true)
   const page = renderView(clientTemplate(View, "src/views/home/HardwareSharingCard.vue"))
-  const button = (label: string) => nodes(page.root).find(entry => entry.tag === 'button' && content(entry) === label)!
+  const button = (label: string) => nodes(page.root).find(entry => entry.tag === 'button' && content(entry).trim() === label)!
   try {
     await flush()
     click(button('Test tablet'))
@@ -92,13 +102,17 @@ it('selects a speaker device but still asks for the Mac output after an ACTIVE e
     await flush()
     expect(content(page.root)).toContain('hardware_select_system_output')
     expect(content(page.root)).not.toContain('hardware_system_playing')
-    click(button('hardware_open_sound_settings'))
+    const status = () => nodes(page.root).find(node => node.props.class?.split(' ').includes('session'))!.props.class
+    expect(status()).toContain('pending')
+    expect(status()).not.toContain('active')
+    click(button('hardware_select_system_output'))
     await flush()
     expect(fixture.soundSettings).toHaveBeenCalled()
     fixture.readOutput.mockResolvedValue('selected')
     window.dispatchEvent(new Event('focus'))
     await flush()
     expect(content(page.root)).toContain('hardware_system_playing')
+    expect(status()).toContain('active')
     click(button('hardware_disconnect'))
     await flush()
     expect(fixture.stopAudio).toHaveBeenCalled()
@@ -115,6 +129,7 @@ it('offers the installer instead of connecting when Core Audio has not registere
   vi.stubGlobal('window', new EventTarget())
   fixture.start.mockClear()
   fixture.installer.mockClear().mockResolvedValue(undefined)
+  fixture.inputs.mockResolvedValueOnce({ speaker: 'missing', microphone: 'ready', camera: 'ready' })
   fixture.readOutput.mockResolvedValue('missing')
   const card = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
   try {
@@ -194,13 +209,52 @@ it('keeps hardware labels but hides unusable controls without devices', async ()
     for (const key of ['speaker', 'microphone', 'camera', 'no_devices']) {
       expect(content(page.root)).toContain('hardware_' + key)
     }
-    expect(nodes(page.root).filter(item => item.tag === 'button')).toHaveLength(0)
+    expect(nodes(page.root).filter(item => item.props.class === 'controls').flatMap(item => nodes(item).filter(n => n.tag === 'button'))).toHaveLength(0)
+    fixture.inputs.mockResolvedValueOnce({ speaker: 'missing', microphone: 'ready', camera: 'ready' })
     fixture.readOutput.mockResolvedValue('missing')
     window.dispatchEvent(new Event('focus'))
     await flush()
     expect(content(page.root)).toContain('hardware_install_component')
   } finally {
     fixture.empty = false
+    page.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('requires explicit microphone setup and camera activation before starting a phone session', async () => {
+  vi.stubGlobal('window', new EventTarget())
+  fixture.start.mockClear()
+  fixture.installer.mockClear()
+  fixture.readOutput.mockResolvedValue('available')
+  fixture.inputs.mockResolvedValue({ speaker: 'inUse', microphone: 'missing', camera: 'enable' })
+  const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
+  const button = (label: string) => nodes(page.root).find(n => n.tag === 'button' && content(n) === label)!
+  try {
+    await flush()
+    expect(fixture.installer).not.toHaveBeenCalled()
+    expect(fixture.activate).not.toHaveBeenCalled()
+    expect(button('hardware_install_component')).toBeDefined()
+    click(button('hardware_install_component'))
+    await flush()
+    expect(fixture.installer).toHaveBeenCalledWith('MICROPHONE', false)
+    click(button('hardware_enable_camera'))
+    await flush()
+    expect(fixture.activate).toHaveBeenCalledOnce()
+    expect(fixture.start).not.toHaveBeenCalled()
+    expect(button('hardware_uninstall_speaker').props.disabled).toBe(true)
+    fixture.inputs.mockResolvedValue({ speaker: 'ready', microphone: 'ready', camera: 'unavailable' })
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(button('hardware_install_component')).toBeUndefined()
+    expect(button('hardware_unavailable').props.title).toBe('hardware_camera_unavailable')
+    expect(button('hardware_enable_camera')).toBeUndefined()
+    click(button('hardware_uninstall_microphone'))
+    await flush()
+    expect(fixture.installer).toHaveBeenLastCalledWith('MICROPHONE', true)
+    expect(fixture.start).not.toHaveBeenCalled()
+  } finally {
+    fixture.inputs.mockRestore()
     page.unmount()
     vi.unstubAllGlobals()
   }

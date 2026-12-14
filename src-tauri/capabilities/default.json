@@ -32,7 +32,12 @@
     },
     {
       "identifier": "opener:allow-open-path",
-      "allow": [{ "path": "$RESOURCE/PlainApp-Speaker.pkg" }]
+      "allow": [
+        { "path": "$RESOURCE/PlainApp-Speaker.pkg" },
+        { "path": "$RESOURCE/PlainApp-Microphone.pkg" },
+        { "path": "$RESOURCE/Uninstall-PlainApp-Speaker.pkg" },
+        { "path": "$RESOURCE/Uninstall-PlainApp-Microphone.pkg" }
+      ]
     }
   ]
 }

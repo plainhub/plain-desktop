@@ -1,6 +1,16 @@
 <template>
   <section class="card hardware-sharing-card">
-    <h2 class="card-title"><slot name="icon" />{{ $t('hardware_sharing') }}</h2>
+    <header>
+      <h2 class="card-title"><slot name="icon" />{{ $t('hardware_sharing') }}</h2>
+      <VDropdown v-if="installed.length" v-model="menu" borderless @update:model-value="open => open && refreshInputs()">
+        <template #trigger>
+          <VIconButton :aria-label="$t('show_more')"><i-material-symbols:more-horiz /></VIconButton>
+        </template>
+        <button v-for="row in installed" :key="row.kind" class="dropdown-item driver-action" :disabled="!canRemove(row)" @click="setup(row, true)">
+          {{ $t(row.kind === 'SPEAKER' ? 'hardware_uninstall_speaker' : 'hardware_uninstall_microphone') }}
+        </button>
+      </VDropdown>
+    </header>
     <div :class="{ compact }">
       <div v-for="row in rows" :key="row.kind" class="hardware-row">
         <div class="controls">
@@ -19,24 +29,33 @@
             {{ $t(row.label) }}
           </strong>
           <template v-if="!compact">
-            <div v-if="row.session && row.target" class="session" :class="{ active: row.session.status === 'ACTIVE' && !row.target.offline }">
+            <div v-if="row.session && row.target" class="session" :class="{ pending: row === speaker && state === 'select-output', active: !row.target.offline && (row === speaker ? state === 'playing' : row.session.status === 'ACTIVE') }">
               <span>{{ row.target.name }}</span>
             </div>
             <DeviceSelect v-else v-model="row.id" class="device" size="sm" :aria-label="$t(row.label)" :disabled="row.busy || !!row.session" :devices="row.devices" :placeholder="$t('hardware_choose_device')" />
             <VOutlinedButton v-if="row.session" :disabled="row.busy" @click="disconnect(row)">{{ $t('hardware_disconnect') }}</VOutlinedButton>
-            <VFilledButton v-else-if="row.kind === 'SPEAKER' && state === 'setup'" @click="install">{{ $t('hardware_install_component') }}</VFilledButton>
+            <VFilledButton v-else-if="row.setup" :title="row.kind === 'CAMERA' ? undefined : $t(row === speaker ? 'hardware_install_component_help' : 'hardware_microphone_help')" :disabled="row.busy" @click="setup(row, false)">
+              {{ $t(row.kind === 'CAMERA' ? 'hardware_enable_camera' : 'hardware_install_component') }}
+            </VFilledButton>
+            <VFilledButton v-else-if="row.local === 'unavailable'" disabled :title="$t(row.kind === 'CAMERA' ? 'hardware_camera_unavailable' : 'hardware_installer_unavailable')">
+              {{ $t('hardware_unavailable') }}
+            </VFilledButton>
             <VFilledButton v-else :loading="row.busy" :disabled="!canConnect(row)" @click="connect(row)">
               {{ $t(row.kind === 'SPEAKER' && state === 'restore-output' ? 'hardware_reconnect' : 'connect') }}
             </VFilledButton>
           </template>
         </div>
         <p v-if="row.error" class="help-text" role="alert">{{ row.error }}</p>
+        <p v-else-if="row.local === 'restart'" class="help-text" role="status">{{ $t('hardware_restart') }}</p>
         <p v-else-if="row.target?.offline" class="help-text">{{ $t('offline') }}</p>
         <p v-else-if="row.target && !row.allowed" class="help-text">{{ $t('hardware_enable', { name: $t(row.label) }) }}</p>
         <p v-else-if="row.message" class="help-text" role="status">{{ row.message }}</p>
         <template v-if="row.kind === 'SPEAKER'">
           <p v-if="speakerMessage" class="help-text" role="status">{{ speakerMessage }}</p>
-          <VOutlinedButton v-if="state === 'select-output' || state === 'restore-output'" @click="openSettings">{{ $t('hardware_open_sound_settings') }}</VOutlinedButton>
+          <VTextButton v-if="state === 'select-output' || state === 'restore-output'" class="sound-settings" @click="openSettings">
+            {{ $t(state === 'select-output' ? 'hardware_select_system_output' : 'hardware_open_sound_settings') }}
+            <i-material-symbols:open-in-new-rounded />
+          </VTextButton>
         </template>
       </div>
     </div>
@@ -47,6 +66,9 @@
 <script setup lang="ts">
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import VTextButton from '@/components/base/VTextButton.vue'
+import VDropdown from '@/components/base/VDropdown.vue'
+import VIconButton from '@/components/base/VIconButton.vue'
 import DeviceSelect from '@/components/DeviceSelect.vue'
 import VFilledButton from '@/components/base/VFilledButton.vue'
 import VOutlinedButton from '@/components/base/VOutlinedButton.vue'
@@ -55,30 +77,40 @@ import { openNative } from '@/lib/api/subscription-connection'
 import { SubscriptionClient } from '@/lib/api/subscription-client'
 import { hardwareSessionChanged } from '@/lib/api/subscription-operations'
 import { speakerCardState, type SpeakerOutput } from './speaker-state'
-import { openSoundSettings, openSpeakerInstaller, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTargets, readHardwareSessions, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareKind } from './hardware-sharing'
+import { openSoundSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTargets, readHardwareSessions, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareKind } from './hardware-sharing'
 
 const { t } = useI18n()
 const live = ref(false)
 const loading = ref(false)
 const targets = ref<HardwareTarget[]>([])
 const output = ref<SpeakerOutput>()
+const inputs = ref<InputStatus>()
+const menu = ref(false)
 const candidates = computed(hardwareCandidates)
 const ready = reactive(new Set<string>())
 const subscriptions = new Map<string, ReturnType<typeof subscribe>>()
-const rows = [makeRow('SPEAKER'), makeRow('MICROPHONE'), makeRow('CAMERA')]
-const compact = computed(() => !targets.value.length && !rows.some(row => row.session || row.busy || row.error || row.message) && !speakerMessage.value)
-const speaker = rows[0]
+const speaker = makeRow('SPEAKER')
+const camera = makeRow('CAMERA')
+const rows = [speaker, makeRow('MICROPHONE'), camera]
+const installed = computed(() => rows.filter(row => row.kind !== 'CAMERA' && (row.local === 'ready' || row.local === 'inUse')))
+const compact = computed(() => !targets.value.length && !speaker.setup && !rows.some(row => row.local === 'restart' || row.session || row.busy || row.error || row.message) && !speakerMessage.value)
 type Row = ReturnType<typeof makeRow>
 
 function makeRow(kind: HardwareKind) {
   const feature = `HARDWARE_${kind}` as const
   const id = ref<string>()
   const devices = computed(() => targets.value.filter(peer => peer.app.capabilities.includes(feature)))
+  const local = computed(() => {
+    if (kind === 'CAMERA') return inputs.value?.camera
+    if (kind === 'MICROPHONE') return inputs.value?.microphone
+    return inputs.value?.speaker
+  })
   const target = computed(() => devices.value.find(peer => peer.id === id.value))
   return reactive({
     kind, label: `hardware_${kind.toLowerCase()}`, id, target,
     allowed: computed(() => target.value?.app.access.includes(feature)),
-    devices,
+    devices, local,
+    setup: computed(() => local.value === 'enable' || (local.value === 'missing' && (kind !== 'SPEAKER' || output.value === 'missing'))),
     session: ref<HardwareSession>(), busy: false, error: '', message: '',
   })
 }
@@ -86,16 +118,14 @@ function makeRow(kind: HardwareKind) {
 const state = computed(() => output.value && speakerCardState(output.value, speaker.session?.status))
 const speakerMessage = computed(() => {
   if (state.value === 'unsupported') return t('hardware_system_version')
-  if (state.value === 'setup') return t('hardware_install_component_help')
   if (state.value === 'connecting') return t('hardware_speaker_waiting_audio')
-  if (state.value === 'select-output') return t('hardware_select_system_output')
   if (state.value === 'restore-output') return t('hardware_restore_system_output')
   if (state.value === 'playing') return t('hardware_system_playing', { device: speaker.target?.name ?? '' })
   return ''
 })
 
 function canConnect(row: Row) {
-  return !row.busy && !!row.id && ready.has(row.id) && !row.session && !row.target?.offline && !!row.allowed &&
+  return (row.local === 'ready' || row.local === 'installed' || row.local === 'inUse') && !row.busy && !!row.id && ready.has(row.id) && !row.session && !row.target?.offline && !!row.allowed &&
     (row.kind !== 'SPEAKER' || state.value === 'ready' || state.value === 'restore-output')
 }
 
@@ -107,8 +137,46 @@ async function refreshOutput() {
     if (live.value && !output.value) speaker.error = t('hardware_output_check_failed')
   }
 }
-async function install() {
-  try { await openSpeakerInstaller() } catch { speaker.error = t('hardware_installer_unavailable') }
+function canRemove(row: Row) {
+  return !row.busy && !row.session && row.local === 'ready' && (row !== speaker || output.value !== 'selected')
+}
+
+let check = 0
+async function refreshInputs() {
+  const current = ++check
+  try {
+    const result = await readInputStatus()
+    if (!live.value || current !== check) return
+    inputs.value = result
+    if (result.camera === 'ready' && camera.message === t('hardware_camera_approval')) camera.message = ''
+  } catch {
+    if (live.value && current === check) {
+      inputs.value = undefined
+      speaker.error = t('hardware_output_check_failed')
+    }
+  }
+}
+
+async function setup(row: Row, uninstall: boolean) {
+  menu.value = false
+  if (uninstall) {
+    await refreshInputs()
+    if (!live.value || !canRemove(row)) return
+  }
+  row.busy = true
+  row.error = row.message = ''
+  try {
+    if (row.kind === 'CAMERA') {
+      await activateCamera()
+      row.message = t('hardware_camera_approval')
+    } else {
+      await openDriverPackage(row.kind, uninstall)
+    }
+  } catch {
+    row.error = t(row.kind === 'CAMERA' ? 'hardware_camera_unavailable' : 'hardware_installer_unavailable')
+  } finally {
+    row.busy = false
+  }
 }
 async function openSettings() {
   try { await openSoundSettings() } catch { speaker.error = t('hardware_open_sound_failed') }
@@ -242,6 +310,7 @@ async function disconnect(row: Row) {
     await stopStream(row.kind)
     await stopHardware(row.id, current.id)
     if (row.session?.id === current.id) row.session = undefined
+    void refreshInputs()
     if (row.kind === 'SPEAKER') await refreshOutput()
   } catch (cause) {
     if (live.value) row.error = cause instanceof Error ? cause.message : t('hardware_connect_failed')
@@ -251,6 +320,7 @@ async function disconnect(row: Row) {
 }
 
 function focus() {
+  void refreshInputs()
   void refreshOutput()
   void refreshTargets()
 }
@@ -258,6 +328,7 @@ async function activate() {
   if (live.value) return
   live.value = true
   window.addEventListener('focus', focus)
+  void refreshInputs()
   void refreshOutput()
   await preloadLoginPeers()
   if (live.value) void refreshTargets()
@@ -265,6 +336,7 @@ async function activate() {
 function leave() {
   if (!live.value) return
   for (const row of rows) if (row.session?.status === 'READY') void disconnect(row)
+  menu.value = false
   live.value = false
   window.removeEventListener('focus', focus)
   scan++
@@ -277,6 +349,29 @@ onBeforeUnmount(leave)
 </script>
 
 <style scoped>
+.hardware-sharing-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dropdown-item.driver-action {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  background-color: transparent;
+}
+
+.dropdown-item.driver-action:hover:enabled {
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.driver-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .hardware-sharing-card {
   container-type: inline-size;
   gap: 16px;
@@ -305,7 +400,7 @@ onBeforeUnmount(leave)
 }
 
 .hardware-row + .hardware-row {
-  margin-top: 24px;
+  margin-top: 16px;
 }
 
 .compact .hardware-row {
@@ -314,7 +409,7 @@ onBeforeUnmount(leave)
 
 .controls {
   display: grid;
-  grid-template-columns: 144px minmax(0, 1fr) minmax(104px, max-content);
+  grid-template-columns: 128px minmax(0, 1fr) 120px;
   align-items: center;
   gap: 8px;
 }
@@ -336,6 +431,9 @@ onBeforeUnmount(leave)
 
 .controls > button {
   min-height: 40px;
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   height: auto;
   border-radius: 24px;
   padding: 4px 8px;
@@ -354,7 +452,7 @@ onBeforeUnmount(leave)
 .device :deep(.v-select-trigger),
 .session {
   height: 40px;
-  padding: 0 16px;
+  padding: 0 8px;
   gap: 8px;
   border-radius: 12px;
   font-size: 0.875rem;
@@ -368,7 +466,20 @@ onBeforeUnmount(leave)
   text-overflow: ellipsis;
 }
 
-.active::before {
+.hardware-row .sound-settings {
+  height: auto;
+  margin-top: 8px;
+  padding: 0;
+  text-align: start;
+  font-size: 0.8125rem;
+}
+
+.sound-settings svg {
+  flex-shrink: 0;
+}
+
+.session.pending::before,
+.session.active::before {
   content: '';
   flex: none;
   width: 8px;
@@ -385,9 +496,13 @@ onBeforeUnmount(leave)
   margin-top: 8px;
 }
 
-@container (width < 448px) {
+.session.pending::before {
+  background: #c7810b;
+}
+
+@container (width < 384px) {
   .controls {
-    grid-template-columns: minmax(0, 1fr) minmax(104px, max-content);
+    grid-template-columns: minmax(0, 1fr) 120px;
   }
 
   .controls strong {

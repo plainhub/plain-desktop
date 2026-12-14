@@ -24,14 +24,6 @@ fi
 /usr/bin/pkgbuild ${args[@]+"${args[@]}"} --component "$bundle" \
   --identifier com.ismartcoding.plain.speaker.pkg --version "$version" \
   --install-location /Library/Audio/Plug-Ins/HAL "$out/PlainApp-Speaker.pkg"
-scripts="$staging/uninstall"
-mkdir "$scripts"
-cp uninstall.sh "$scripts/postinstall"
-chmod +x "$scripts/postinstall"
-/usr/bin/pkgbuild ${args[@]+"${args[@]}"} --nopayload --scripts "$scripts" \
-  --identifier com.ismartcoding.plain.speaker.uninstall.pkg --version "$version" \
-  "$out/Uninstall-PlainApp-Speaker.pkg"
-
 mic="$staging/payload/PlainAppMicrophone.driver"
 mkdir -p "$mic/Contents/MacOS"
 sed -e 's/com.ismartcoding.plain.speaker/com.ismartcoding.plain.microphone/g' \
@@ -46,8 +38,19 @@ codesign --verify --strict "$mic"
   --identifier com.ismartcoding.plain.microphone.pkg --version "$version" \
   --install-location /Library/Audio/Plug-Ins/HAL "$out/PlainApp-Microphone.pkg"
 
+scripts="$staging/uninstall"
+mkdir "$scripts"
+for driver in Speaker Microphone; do
+  id="$(printf '%s' "$driver" | tr '[:upper:]' '[:lower:]')"
+  sed -e "s/Speaker/$driver/g" -e "s/plain.speaker/plain.$id/g" uninstall.sh > "$scripts/postinstall"
+  chmod +x "$scripts/postinstall"
+  /usr/bin/pkgbuild ${args[@]+"${args[@]}"} --nopayload --scripts "$scripts" \
+    --identifier "com.ismartcoding.plain.$id.uninstall.pkg" --version "$version" \
+    "$out/Uninstall-PlainApp-$driver.pkg"
+done
+
 if [[ -n "${PLAINAPP_HAL_NOTARY_PROFILE:-}" ]]; then
-  for package in "$out/PlainApp-Microphone.pkg" "$out/PlainApp-Speaker.pkg" "$out/Uninstall-PlainApp-Speaker.pkg"; do
+  for package in "$out"/{,Uninstall-}PlainApp-{Speaker,Microphone}.pkg; do
     xcrun notarytool submit "$package" --keychain-profile "$PLAINAPP_HAL_NOTARY_PROFILE" --wait
     xcrun stapler staple "$package"
     xcrun stapler validate "$package"

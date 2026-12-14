@@ -7,10 +7,14 @@ mod macos {
         ffi::c_void,
         sync::{Arc, Mutex},
     };
-    use tauri::{State, WebviewWindow};
+    use tauri::{AppHandle, Manager, State, WebviewWindow};
     use tokio::sync::oneshot;
 
     unsafe extern "C" {
+        fn plain_audio_device(input: bool) -> u32;
+        fn plain_audio_in_use(device: u32, input: bool) -> bool;
+        fn plain_camera_available() -> bool;
+        fn plain_camera_bundled() -> bool;
         fn plain_camera_request_activation() -> bool;
         fn plain_input_open(video: bool) -> *mut c_void;
         fn plain_input_write(handle: *mut c_void, bytes: *const u8, length: usize) -> bool;
@@ -53,6 +57,90 @@ mod macos {
         }
     }
 
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    enum Driver {
+        Missing,
+        Restart,
+        Ready,
+        InUse,
+        Installed,
+        Unavailable,
+    }
+
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    enum Camera {
+        Ready,
+        Enable,
+        Unavailable,
+    }
+
+    #[derive(serde::Serialize)]
+    pub struct InputStatus {
+        speaker: Driver,
+        microphone: Driver,
+        camera: Camera,
+    }
+
+    #[tauri::command]
+    pub fn native_input_status(
+        app: AppHandle,
+        inputs: State<'_, Inputs>,
+        speaker: State<'_, super::super::speaker::SpeakerState>,
+    ) -> Result<InputStatus, String> {
+        let resources = app.path().resource_dir().map_err(|e| e.to_string())?;
+        let driver = |name: &str, input: bool, active: bool| {
+            let installed = std::path::Path::new("/Library/Audio/Plug-Ins/HAL")
+                .join(format!("PlainApp{name}.driver"))
+                .is_dir();
+            let device = unsafe { plain_audio_device(input) };
+            if installed != (device != 0) {
+                return Driver::Restart;
+            }
+            if !installed {
+                return if resources.join(format!("PlainApp-{name}.pkg")).is_file() {
+                    Driver::Missing
+                } else {
+                    Driver::Unavailable
+                };
+            }
+            if !resources
+                .join(format!("Uninstall-PlainApp-{name}.pkg"))
+                .is_file()
+            {
+                return Driver::Installed;
+            }
+            if active || unsafe { plain_audio_in_use(device, input) } {
+                Driver::InUse
+            } else {
+                Driver::Ready
+            }
+        };
+        Ok(InputStatus {
+            speaker: driver("Speaker", false, speaker.active()),
+            microphone: driver(
+                "Microphone",
+                true,
+                inputs.microphone.lock().unwrap().is_some(),
+            ),
+            camera: if !unsafe { plain_camera_bundled() } {
+                Camera::Unavailable
+            } else if unsafe { plain_camera_available() } {
+                Camera::Ready
+            } else {
+                Camera::Enable
+            },
+        })
+    }
+
+    #[tauri::command]
+    pub fn native_camera_activate() -> Result<(), String> {
+        unsafe { plain_camera_request_activation() }
+            .then_some(())
+            .ok_or_else(|| "Camera extension unavailable".into())
+    }
+
     #[tauri::command]
     pub async fn native_input_start(
         window: WebviewWindow,
@@ -75,14 +163,7 @@ mod macos {
             let video = kind == HardwareKind::Camera;
             let raw = unsafe { plain_input_open(video) };
             if raw.is_null() {
-                return Err(if video && unsafe { plain_camera_request_activation() } {
-                    "Approve PlainApp Camera in System Settings, then connect again."
-                } else if video {
-                    "This build does not include the signed PlainApp Camera extension."
-                } else {
-                    "Install PlainApp Microphone on this Mac first."
-                }
-                .into());
+                return Err("Could not open the system input device.".into());
             }
             *current = Some(Active {
                 owner: scope.id().to_owned(),
@@ -160,3 +241,15 @@ pub fn native_input_start() -> Result<(), String> {
 #[cfg(not(target_os = "macos"))]
 #[tauri::command]
 pub fn native_input_stop() {}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+pub fn native_input_status() -> Result<(), String> {
+    Err("UNSUPPORTED".into())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+pub fn native_camera_activate() -> Result<(), String> {
+    Err("UNSUPPORTED".into())
+}

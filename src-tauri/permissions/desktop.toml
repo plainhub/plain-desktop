@@ -34,6 +34,8 @@ commands.allow = [
   "native_socket_read",
   "native_socket_send",
   "native_socket_close",
+  "native_input_status",
+  "native_camera_activate",
   "native_input_start",
   "native_input_stop",
   "native_speaker_status",
