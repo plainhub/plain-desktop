@@ -1,11 +1,12 @@
 import { expect, it, vi } from 'vitest'
-import { h, ref, type FunctionalComponent } from 'vue'
+import { h, provide, ref, type FunctionalComponent } from 'vue'
+import { createMemoryHistory, createRouter, routeLocationKey, routerKey, RouterLink } from 'vue-router'
 import VListItem from '@/components/base/VListItem.vue'
 import AccessSettingsDialog from '@/views/home/remote-access/AccessSettingsDialog.vue'
 import RemoteAccessCard from '@/views/home/remote-access/RemoteAccessCard.vue'
 import { click, clientTemplate, content, fire, flush, ModalShell, nodes, renderView } from '../helpers/vue-node-renderer'
 
-const mock = vi.hoisted(() => ({ local: true, modal: vi.fn(), close: vi.fn(), native: vi.fn(), invoke: vi.fn() }))
+const mock = vi.hoisted(() => ({ local: true, count: null as number | null, failed: false, modal: vi.fn(), close: vi.fn(), native: vi.fn(), invoke: vi.fn() }))
 vi.mock('@/lib/api/native-invoke', () => ({ invoke: mock.invoke }))
 vi.mock('@/lib/api/native-client', () => ({ nativeGraphql: mock.native }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => mock.local }))
@@ -14,20 +15,41 @@ vi.mock('@/views/home/remote-access/use-remote-access', () => ({
   useRemoteAccess: () => ({ enabled: ref(true), hostname: ref('device.local') }),
 }))
 vi.mock('@/views/home/remote-access/use-http-server', () => ({
-  useHttpServer: () => ({ httpAddresses: [], httpsAddresses: [], count: ref(0) }),
+  useHttpServer: () => ({ httpAddresses: [], httpsAddresses: [], count: ref(mock.count), clientsFailed: ref(mock.failed) }),
 }))
 vi.mock('@/views/home/remote-access/use-mdns', () => ({ useMdns: () => ({}) }))
 vi.mock('@/views/home/remote-access/RemoteAccessAddresses.vue', async () => ({ default: { render: () => null } }))
 
 const Button: FunctionalComponent = (_props, { attrs, slots }) => h('button', attrs, slots.default?.())
 
-it.each([true, false])('offers Access Settings only when local mode is %s', (local) => {
+const Card = clientTemplate({ ...RemoteAccessCard }, 'src/views/home/remote-access/RemoteAccessCard.vue')
+const Placeholder = { render: () => null }
+
+async function renderCard(local: boolean, count: number | null, failed = false) {
   mock.local = local
-  mock.modal.mockClear()
-  const card = renderView(clientTemplate({ ...RemoteAccessCard }, 'src/views/home/remote-access/RemoteAccessCard.vue'), {}, {
-    VTextButton: Button,
-    VSwitch: Button, VIconButton: Button,
+  mock.count = count
+  mock.failed = failed
+  const router = createRouter({
+    history: createMemoryHistory('/test-device'),
+    routes: [
+      { path: '/', component: Placeholder },
+      { path: '/settings/sessions', component: Placeholder },
+    ],
   })
+  await router.push('/')
+  const view = renderView({
+    setup() {
+      provide(routerKey, router)
+      provide(routeLocationKey, router.currentRoute.value)
+      return () => h(Card)
+    },
+  }, {}, { RouterLink, VSwitch: Button, VTextButton: Button })
+  return { ...view, router }
+}
+
+it.each([true, false])('offers Access Settings only when local mode is %s', async (local) => {
+  mock.modal.mockClear()
+  const card = await renderCard(local, local ? 0 : null)
   try {
     const footer = nodes(card.root).find((node) => node.tag === 'footer')!
     const settings = nodes(footer).find((node) => node.tag === 'button' && content(node) === 'access_settings')
@@ -41,6 +63,33 @@ it.each([true, false])('offers Access Settings only when local mode is %s', (loc
     }
   } finally {
     card.unmount()
+  }
+})
+
+it.each([0, 1])('opens Sessions for the current device when the online count is %i', async count => {
+  const view = await renderCard(true, count)
+  try {
+    const link = nodes(view.root).find(node => node.tag === 'a' && content(node) === 'remote_access_clients_online')
+    expect(link?.props.href).toBe('/test-device/settings/sessions')
+    const navigated = new Promise(resolve => view.router.afterEach(resolve))
+    click(link!)
+    await navigated
+    expect(view.router.currentRoute.value.path).toBe('/settings/sessions')
+  } finally {
+    view.unmount()
+  }
+})
+
+it.each([
+  { failed: false, label: 'loading' },
+  { failed: true, label: 'remote_access_clients_unavailable' },
+])('keeps $label as plain status text', async ({ failed, label }) => {
+  const view = await renderCard(true, null, failed)
+  try {
+    const status = nodes(view.root).find(node => node.text === label)
+    expect(status?.tag).toBe('span')
+  } finally {
+    view.unmount()
   }
 })
 
