@@ -1,13 +1,15 @@
 import { isPairingActive } from '@/lib/device/pairing'
 import { isLocalMode } from '@/lib/device/local-mode'
-import { graphqlSubscriptions } from '@/lib/api/subscription-client'
+import { graphqlSubscriptions, SubscriptionClient } from '@/lib/api/subscription-client'
+import { openNative } from '@/lib/api/subscription-connection'
+import { subscriptionOperations } from '@/lib/api/subscription-operations'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import emitter from '@/plugins/eventbus'
 import toast from '@/components/toaster'
 import { setLocalServerPort, setLocalServerHttpsPort } from '@/lib/api/api'
-import { subscribeLoginPeerUpdates } from '@/lib/device/login-peers'
+import { preloadLoginPeers } from '@/lib/device/login-peers'
 import { changeColor, getCurrentMode } from '@/lib/theme'
 import { preload as preloadPrefs } from '@/lib/prefs/core'
 import { apply as applyAppearance } from '@/lib/prefs/appearance'
@@ -24,7 +26,6 @@ export function useAppSocket() {
   const connected = ref<boolean | null>(null)
   const showDisconnectBanner = computed(() => route.name !== 'login' && connected.value === false)
   const tapPhoneMessage = ref('')
-  let stopPeerUpdates: (() => void) | undefined
   let disposed = false
   let stopPrefsChanges: (() => void) | undefined
   let stopHttpStatus: (() => void) | undefined
@@ -133,10 +134,13 @@ export function useAppSocket() {
           await applyAppearance()
         }).catch(console.error)
       })).then((stop) => { if (disposed) stop(); else stopPrefsChanges = stop }).catch(console.error)
-      void subscribeLoginPeerUpdates().then((stop) => {
-        if (disposed) stop()
-        else stopPeerUpdates = stop
-      }).catch(console.error)
+      const local = isLocalMode() ? graphqlSubscriptions : new SubscriptionClient(openNative)
+      stopSubscriptions.push(local.subscribe('peersChanged', preloadLoginPeers, undefined, preloadLoginPeers))
+      if (local !== graphqlSubscriptions) {
+        local.setOperations(subscriptionOperations)
+        local.start()
+        stopSubscriptions.push(() => local.stop())
+      }
     }
     stopConnection = graphqlSubscriptions.onConnectionChange(status => {
       if (status !== true) emitter.emit('media_action_finished', null)
@@ -148,7 +152,6 @@ export function useAppSocket() {
   onUnmounted(() => {
     disposed = true
     stopConnection?.()
-    stopPeerUpdates?.()
     stopPrefsChanges?.()
     stopHttpStatus?.()
   })

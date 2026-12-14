@@ -1,5 +1,5 @@
 import DeviceSelect from '@/components/DeviceSelect.vue'
-import { h } from 'vue'
+import { h, KeepAlive, ref } from 'vue'
 import { expect, it, vi } from 'vitest'
 import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
@@ -17,7 +17,6 @@ const fixture = vi.hoisted(() => ({
   installer: vi.fn(),
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
-vi.mock('@/lib/device/login-peers', () => ({ preloadLoginPeers: async () => {} }))
 vi.mock('@/lib/api/subscription-connection', () => ({ openNative: vi.fn() }))
 vi.mock('@/lib/api/subscription-client', () => ({
   SubscriptionClient: class {
@@ -75,6 +74,7 @@ vi.mock('@/views/home/hardware-sharing', () => ({
   openDriverPackage: fixture.installer,
 }))
 
+import * as hardware from '@/views/home/hardware-sharing'
 import View from '@/views/home/HardwareSharingCard.vue'
 
 clientTemplate(DeviceSelect, 'src/components/DeviceSelect.vue')
@@ -337,6 +337,46 @@ it('guides a connected microphone to Sound Settings until it is the selected inp
   } finally {
     page.unmount()
     fixture.inputs.mockRestore()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('updates all three selectors after a late online event and ignores scans from a previous activation', async () => {
+  vi.stubGlobal('__IS_TAURI__', true)
+  vi.stubGlobal('window', new EventTarget())
+  fixture.readOutput.mockResolvedValue('available')
+  const active = ref(true)
+  const peers = ref<any[]>([])
+  const phone = { id: 'phone', name: 'Phone', app: { capabilities: ['HARDWARE_CAMERA', 'HARDWARE_MICROPHONE', 'HARDWARE_SPEAKER'], access: [] } }
+  const candidates = vi.spyOn(hardware, 'hardwareCandidates').mockImplementation(() => peers.value)
+  const load = vi.spyOn(hardware, 'loadHardwareTargets').mockImplementation(async rows => rows as any)
+  const Card = clientTemplate(View, 'src/views/home/HardwareSharingCard.vue')
+  const page = renderView({ setup: () => () => h(KeepAlive, () => active.value ? h(Card) : null) })
+  try {
+    await flush()
+    expect(content(page.root)).not.toContain('Phone')
+    peers.value = [phone]
+    await flush()
+    expect(content(page.root).match(/Phone/g)).toHaveLength(3)
+    let resolve!: (result: []) => void
+    load.mockImplementationOnce(() => new Promise(done => { resolve = done }))
+    peers.value = []
+    await flush()
+    active.value = false
+    await flush()
+    peers.value = [phone]
+    await flush()
+    expect(load).toHaveBeenCalledTimes(3)
+    active.value = true
+    await flush()
+    resolve([])
+    await flush()
+    expect(content(page.root).match(/Phone/g)).toHaveLength(3)
+    expect(load).toHaveBeenCalledTimes(4)
+  } finally {
+    page.unmount()
+    load.mockRestore()
+    candidates.mockRestore()
     vi.unstubAllGlobals()
   }
 })

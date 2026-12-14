@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DeviceType } from '../../src/lib/status'
 
-const { native, remote, listen, invoke } = vi.hoisted(() => ({ native: vi.fn(), remote: vi.fn(), listen: vi.fn(), invoke: vi.fn() }))
+const { native, remote, invoke } = vi.hoisted(() => ({ native: vi.fn(), remote: vi.fn(), invoke: vi.fn() }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke }))
-vi.mock('@tauri-apps/api/event', () => ({ listen }))
 vi.mock('@/lib/api/native-client', () => ({ nativeGraphql: native }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: remote }))
 
-import { loginPeers, preloadLoginPeers, clearLoginPeer, subscribeLoginPeerUpdates, getBrowserIdentity, saveBrowserIdentity, replaceBrowserIdentity, forgetBrowserIdentity, saveBrowserSession } from '../../src/lib/device/login-peers'
+import { loginPeers, preloadLoginPeers, clearLoginPeer, getBrowserIdentity, saveBrowserIdentity, replaceBrowserIdentity, forgetBrowserIdentity, saveBrowserSession } from '../../src/lib/device/login-peers'
 
 function browserStorage() {
   const values = new Map<string, string>()
@@ -77,27 +76,6 @@ it('clears sessions through local native management independently of the selecte
   expect(invoke).toHaveBeenCalledWith('native_logout_peer', { id: 'peer' })
   expect(loginPeers.value).toEqual([])
   expect(remote).not.toHaveBeenCalled()
-})
-
-it('subscribes to actual local peer changes and reconciles immediately after registration', async () => {
-  const stop = vi.fn()
-  let changed: (() => Promise<void>) | undefined
-  listen.mockImplementation(async (type, handler) => {
-    expect(type).toBe('PEER_UPDATED')
-    changed = handler
-    return stop
-  })
-  const row = { id: 'peer', name: 'New', token: 'token', createdAt: '' }
-  native.mockResolvedValue({ data: { peers: [row] } })
-  const unlisten = await subscribeLoginPeerUpdates()
-  expect(loginPeers.value[0].name).toBe('New')
-  native.mockResolvedValue({ data: { peers: [{ ...row, name: 'Renamed' }] } })
-  await changed!()
-  expect(loginPeers.value[0].name).toBe('Renamed')
-  expect(native).toHaveBeenCalledTimes(2)
-  expect(remote).not.toHaveBeenCalled()
-  unlisten()
-  expect(stop).toHaveBeenCalledTimes(1)
 })
 
 it('coalesces changes while a snapshot is pending and never applies an older result after a newer one', async () => {

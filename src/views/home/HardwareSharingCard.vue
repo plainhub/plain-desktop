@@ -71,7 +71,6 @@ import VIconButton from '@/components/base/VIconButton.vue'
 import DeviceSelect from '@/components/DeviceSelect.vue'
 import VFilledButton from '@/components/base/VFilledButton.vue'
 import VOutlinedButton from '@/components/base/VOutlinedButton.vue'
-import { preloadLoginPeers } from '@/lib/device/login-peers'
 import { openNative } from '@/lib/api/subscription-connection'
 import { SubscriptionClient } from '@/lib/api/subscription-client'
 import { hardwareSessionChanged } from '@/lib/api/subscription-operations'
@@ -342,14 +341,13 @@ function focus() {
   void refreshOutput()
   void refreshTargets()
 }
-async function activate() {
+function activate() {
   if (live.value) return
   live.value = true
   window.addEventListener('focus', focus)
   void refreshInputs()
   void refreshOutput()
-  await preloadLoginPeers()
-  if (live.value) void refreshTargets()
+  void refreshTargets()
 }
 function leave() {
   if (!live.value) return
