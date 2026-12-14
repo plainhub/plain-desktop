@@ -1,6 +1,5 @@
 #!/bin/bash
 # Run as administrator, after disconnecting and selecting another audio device.
-# Restarting the Mac is left to the operator.
 set -euo pipefail
 bundle=/Library/Audio/Plug-Ins/HAL/PlainAppSpeaker.driver
 receipt=com.ismartcoding.plain.speaker.pkg
@@ -26,4 +25,3 @@ fi
 if /usr/sbin/pkgutil --pkg-info "$receipt" >/dev/null 2>&1; then
   /usr/sbin/pkgutil --forget "$receipt"
 fi
-printf '%s\n' 'PlainApp Speaker removed. Restart the Mac to finish.'

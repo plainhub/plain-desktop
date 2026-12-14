@@ -12,7 +12,7 @@ mod macos {
 
     unsafe extern "C" {
         fn plain_audio_device(input: bool) -> u32;
-        fn plain_audio_in_use(device: u32, input: bool) -> bool;
+        fn plain_audio_in_use(device: u32, input: bool, selected: *mut bool) -> bool;
         fn plain_camera_available() -> bool;
         fn plain_camera_bundled() -> bool;
         fn plain_camera_request_activation() -> bool;
@@ -61,7 +61,7 @@ mod macos {
     #[serde(rename_all = "camelCase")]
     enum Driver {
         Missing,
-        Restart,
+        Updating,
         Ready,
         InUse,
         Installed,
@@ -77,9 +77,11 @@ mod macos {
     }
 
     #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
     pub struct InputStatus {
         speaker: Driver,
         microphone: Driver,
+        microphone_selected: bool,
         camera: Camera,
     }
 
@@ -90,13 +92,13 @@ mod macos {
         speaker: State<'_, super::super::speaker::SpeakerState>,
     ) -> Result<InputStatus, String> {
         let resources = app.path().resource_dir().map_err(|e| e.to_string())?;
-        let driver = |name: &str, input: bool, active: bool| {
+        let driver = |name: &str, input: bool, active: bool, selected: &mut bool| {
             let installed = std::path::Path::new("/Library/Audio/Plug-Ins/HAL")
                 .join(format!("PlainApp{name}.driver"))
                 .is_dir();
             let device = unsafe { plain_audio_device(input) };
             if installed != (device != 0) {
-                return Driver::Restart;
+                return Driver::Updating;
             }
             if !installed {
                 return if resources.join(format!("PlainApp-{name}.pkg")).is_file() {
@@ -105,25 +107,29 @@ mod macos {
                     Driver::Unavailable
                 };
             }
+            let in_use = unsafe { plain_audio_in_use(device, input, selected) };
             if !resources
                 .join(format!("Uninstall-PlainApp-{name}.pkg"))
                 .is_file()
             {
                 return Driver::Installed;
             }
-            if active || unsafe { plain_audio_in_use(device, input) } {
+            if active || in_use {
                 Driver::InUse
             } else {
                 Driver::Ready
             }
         };
+        let mut microphone_selected = false;
         Ok(InputStatus {
-            speaker: driver("Speaker", false, speaker.active()),
+            speaker: driver("Speaker", false, speaker.active(), &mut false),
             microphone: driver(
                 "Microphone",
                 true,
                 inputs.microphone.lock().unwrap().is_some(),
+                &mut microphone_selected,
             ),
+            microphone_selected,
             camera: if !unsafe { plain_camera_bundled() } {
                 Camera::Unavailable
             } else if unsafe { plain_camera_available() } {

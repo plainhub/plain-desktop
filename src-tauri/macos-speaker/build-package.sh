@@ -7,6 +7,9 @@ mkdir -p "$1"
 out="$(cd "$1" && pwd)"
 staging="$(mktemp -d "$out/.hal.XXXXXX")"
 trap 'rm -rf -- "$staging"' EXIT
+scripts="$staging/scripts"
+mkdir "$scripts"
+install -m 755 restart-audio.sh "$scripts/postinstall"
 bundle="$staging/payload/PlainAppSpeaker.driver"
 mkdir -p "$bundle/Contents/MacOS"
 cp Info.plist "$bundle/Contents/Info.plist"
@@ -21,7 +24,7 @@ args=()
 if [[ -n "${PLAINAPP_HAL_INSTALLER_IDENTITY:-}" ]]; then
   args=(--sign "$PLAINAPP_HAL_INSTALLER_IDENTITY")
 fi
-/usr/bin/pkgbuild ${args[@]+"${args[@]}"} --component "$bundle" \
+/usr/bin/pkgbuild ${args[@]+"${args[@]}"} --scripts "$scripts" --component "$bundle" \
   --identifier com.ismartcoding.plain.speaker.pkg --version "$version" \
   --install-location /Library/Audio/Plug-Ins/HAL "$out/PlainApp-Speaker.pkg"
 mic="$staging/payload/PlainAppMicrophone.driver"
@@ -34,16 +37,14 @@ xcrun clang -std=c11 -Wall -Wextra -Wno-unused-parameter -Werror -O2 -DPLAIN_MIC
   -bundle -framework CoreAudio -framework CoreFoundation driver.c -o "$mic/Contents/MacOS/PlainAppMicrophone"
 codesign --force --options runtime --sign "${PLAINAPP_HAL_APP_IDENTITY:--}" "$mic"
 codesign --verify --strict "$mic"
-/usr/bin/pkgbuild ${args[@]+"${args[@]}"} --component "$mic" \
+/usr/bin/pkgbuild ${args[@]+"${args[@]}"} --scripts "$scripts" --component "$mic" \
   --identifier com.ismartcoding.plain.microphone.pkg --version "$version" \
   --install-location /Library/Audio/Plug-Ins/HAL "$out/PlainApp-Microphone.pkg"
 
-scripts="$staging/uninstall"
-mkdir "$scripts"
 for driver in Speaker Microphone; do
   id="$(printf '%s' "$driver" | tr '[:upper:]' '[:lower:]')"
   sed -e "s/Speaker/$driver/g" -e "s/plain.speaker/plain.$id/g" uninstall.sh > "$scripts/postinstall"
-  chmod +x "$scripts/postinstall"
+  cat restart-audio.sh >> "$scripts/postinstall"
   /usr/bin/pkgbuild ${args[@]+"${args[@]}"} --nopayload --scripts "$scripts" \
     --identifier "com.ismartcoding.plain.$id.uninstall.pkg" --version "$version" \
     "$out/Uninstall-PlainApp-$driver.pkg"

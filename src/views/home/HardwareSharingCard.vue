@@ -46,17 +46,16 @@
           </template>
         </div>
         <p v-if="row.error" class="help-text" role="alert">{{ row.error }}</p>
-        <p v-else-if="row.local === 'restart'" class="help-text" role="status">{{ $t('hardware_restart') }}</p>
+        <p v-else-if="row.local === 'updating'" class="help-text" role="status">{{ $t(audioFailed ? 'hardware_audio_failed' : 'hardware_audio_updating') }}</p>
         <p v-else-if="row.target?.offline" class="help-text">{{ $t('offline') }}</p>
         <p v-else-if="row.target && !row.allowed" class="help-text">{{ $t('hardware_enable', { name: $t(row.label) }) }}</p>
         <p v-else-if="row.message" class="help-text" role="status">{{ row.message }}</p>
-        <template v-if="row.kind === 'SPEAKER'">
-          <p v-if="speakerMessage" class="help-text" role="status">{{ speakerMessage }}</p>
-          <VTextButton v-if="state === 'select-output' || state === 'restore-output'" class="sound-settings" @click="openSettings">
-            {{ $t(state === 'select-output' ? 'hardware_select_system_output' : 'hardware_open_sound_settings') }}
-            <i-material-symbols:open-in-new-rounded />
-          </VTextButton>
-        </template>
+        <p v-else-if="row === camera && row.session" class="help-text" role="status">{{ $t('hardware_select_camera') }}</p>
+        <p v-if="row === speaker && speakerMessage" class="help-text" role="status">{{ speakerMessage }}</p>
+        <VTextButton v-if="soundAction(row)" class="sound-settings" @click="openSettings(row)">
+          {{ $t(soundAction(row)) }}
+          <i-material-symbols:open-in-new-rounded />
+        </VTextButton>
       </div>
     </div>
     <p v-if="!loading && !targets.length" class="help-text">{{ $t('hardware_no_devices') }}</p>
@@ -90,10 +89,11 @@ const candidates = computed(hardwareCandidates)
 const ready = reactive(new Set<string>())
 const subscriptions = new Map<string, ReturnType<typeof subscribe>>()
 const speaker = makeRow('SPEAKER')
+const microphone = makeRow('MICROPHONE')
 const camera = makeRow('CAMERA')
-const rows = [speaker, makeRow('MICROPHONE'), camera]
+const rows = [speaker, microphone, camera]
 const installed = computed(() => rows.filter(row => row.kind !== 'CAMERA' && (row.local === 'ready' || row.local === 'inUse')))
-const compact = computed(() => !targets.value.length && !speaker.setup && !rows.some(row => row.local === 'restart' || row.session || row.busy || row.error || row.message) && !speakerMessage.value)
+const compact = computed(() => !targets.value.length && !speaker.setup && !rows.some(row => row.local === 'updating' || row.session || row.busy || row.error || row.message) && !speakerMessage.value)
 type Row = ReturnType<typeof makeRow>
 
 function makeRow(kind: HardwareKind) {
@@ -141,6 +141,17 @@ function canRemove(row: Row) {
   return !row.busy && !row.session && row.local === 'ready' && (row !== speaker || output.value !== 'selected')
 }
 
+const audioFailed = ref(false)
+watch(() => live.value && rows.some(row => row.local === 'updating'), (pending, _, cleanup) => {
+  audioFailed.value = false
+  if (!pending) return
+  const timer = setTimeout(async () => {
+    await Promise.all([refreshInputs(), refreshOutput()])
+    if (live.value) audioFailed.value = rows.some(row => row.local === 'updating')
+  }, 10000)
+  cleanup(() => clearTimeout(timer))
+})
+
 let check = 0
 async function refreshInputs() {
   const current = ++check
@@ -178,8 +189,15 @@ async function setup(row: Row, uninstall: boolean) {
     row.busy = false
   }
 }
-async function openSettings() {
-  try { await openSoundSettings() } catch { speaker.error = t('hardware_open_sound_failed') }
+function soundAction(row: Row) {
+  if (row === microphone && row.session && inputs.value && !inputs.value.microphoneSelected) return 'hardware_select_system_input'
+  if (row === speaker && state.value === 'select-output') return 'hardware_select_system_output'
+  if (row === speaker && state.value === 'restore-output') return 'hardware_open_sound_settings'
+  return ''
+}
+
+async function openSettings(row: Row) {
+  try { await openSoundSettings() } catch { row.error = t('hardware_open_sound_failed') }
 }
 
 watch([() => speaker.session, live], ([current, active], _, cleanup) => {
