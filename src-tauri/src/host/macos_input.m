@@ -158,8 +158,10 @@ static CMSampleBufferRef decode_frame(const uint8_t *bytes, size_t length) {
     if (!source) return NULL;
     NSDictionary *meta = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0, NULL));
     CGImageRef image = NULL;
-    if ([meta[(__bridge NSString *)kCGImagePropertyPixelWidth] intValue] == 640 &&
-        [meta[(__bridge NSString *)kCGImagePropertyPixelHeight] intValue] == 480 &&
+    int width = [meta[(__bridge NSString *)kCGImagePropertyPixelWidth] intValue];
+    int height = [meta[(__bridge NSString *)kCGImagePropertyPixelHeight] intValue];
+    int orientation = [meta[(__bridge NSString *)kCGImagePropertyOrientation] intValue];
+    if (((width == 640 && height == 480) || (width == 480 && height == 640)) &&
         [(__bridge NSString *)CGImageSourceGetType(source) isEqualToString:@"public.jpeg"])
         image = CGImageSourceCreateImageAtIndex(source, 0, NULL);
     CFRelease(source);
@@ -178,7 +180,13 @@ static CMSampleBufferRef decode_frame(const uint8_t *bytes, size_t length) {
         CVPixelBufferGetBytesPerRow(pixels), rgb, kCGBitmapByteOrder32Little | kCGImageAlphaPremultipliedFirst);
     CGColorSpaceRelease(rgb);
     if (context) {
-        CGContextDrawImage(context, CGRectMake(0, 0, 640, 480), image);
+        CGContextTranslateCTM(context, 320, 240);
+        bool quarterTurn = orientation == kCGImagePropertyOrientationRight || orientation == kCGImagePropertyOrientationLeft;
+        if (quarterTurn) CGContextRotateCTM(context, orientation == kCGImagePropertyOrientationRight ? -M_PI_2 : M_PI_2);
+        else if (orientation == kCGImagePropertyOrientationDown) CGContextRotateCTM(context, M_PI);
+        CGFloat scale = MAX(640.0 / (quarterTurn ? height : width), 480.0 / (quarterTurn ? width : height));
+        CGContextScaleCTM(context, scale, scale);
+        CGContextDrawImage(context, CGRectMake(-width / 2, -height / 2, width, height), image);
         CGContextRelease(context);
     }
     CGImageRelease(image);
