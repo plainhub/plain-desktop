@@ -206,6 +206,7 @@ export default {
   invalid_value: 'Valor inválido',
   space: ' ',
   content: 'Conteúdo',
+  home_management: 'Gerenciamento',
   from: 'De',
   type: 'Tipo',
   NO_PERMISSION: 'O recurso não está ativado no telefone. Ative-o em APP > "Configurações de acesso".',

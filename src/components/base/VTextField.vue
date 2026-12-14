@@ -1,6 +1,7 @@
 <template>
   <div class="text-field-wrapper">
     <div class="v-text-field" :class="{ 'error': error, 'focused': isFocused, 'filled': modelValue, 'is-textarea': type === 'textarea', 'is-filled': variant === 'filled' }">
+      <slot name="header" />
       <div class="field-container">
         <textarea
           v-if="type === 'textarea'"

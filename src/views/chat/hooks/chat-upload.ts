@@ -10,7 +10,7 @@ import { resetUploadProgress } from '@/lib/upload/batch-progress'
 import { removeUpload } from '@/lib/upload/upload-queue'
 import { normalizeChatItem } from './chat-subscriptions'
 import { generateRecordId } from '@/lib/record-id.generated'
-import type { ChatTextFormat, DraftAttachment } from '@/lib/chat/message-draft'
+import type { ChatTextFormat, StagedAttachment } from '@/lib/chat/message-draft'
 import { formatFileSize } from '@/lib/format'
 import { getVideoData, getImageData, isVideo } from '@/lib/file'
 import { gqlFetch } from '@/lib/api/gql-client'
@@ -26,7 +26,7 @@ export function messageNeedsDownload(item: IChatItem): boolean {
 type MessageContent = Extract<IChatItem['content'], { __typename: 'ChatMessageContent' }>
 type Attachment = MessageContent['items'][number]['attachment'] & { thumbnail: string }
 type OutgoingMessage = IChatItem & {
-  content: MessageContent & { items: Array<{ type: DraftAttachment['type']; attachment: Attachment }> }
+  content: MessageContent & { items: Array<{ type: StagedAttachment['type']; attachment: Attachment }> }
 }
 
 interface OutgoingTask {
@@ -70,10 +70,10 @@ export function useChatUpload(chatId: ComputedRef<string>, channelId: ComputedRe
     }
   }
 
-  async function sendMessage(attachments: readonly DraftAttachment[], text: string, format: ChatTextFormat) {
+  async function sendMessage(attachments: readonly StagedAttachment[], text: string, format: ChatTextFormat) {
     const uploads = attachments.length ? getUploads(appDir, attachments.map(({ file }) => file)) : []
-    const items = uploads.map(({ id, file }, index) => ({
-      type: attachments[index]!.type,
+    const items = attachments.map(({ id, file, type }) => ({
+      type,
       attachment: { id, fileName: file.name, uri: file.name, size: file.size, durationMs: 0, width: 0, height: 0, summary: '', thumbnail: '' },
     }))
     const item: OutgoingMessage = {

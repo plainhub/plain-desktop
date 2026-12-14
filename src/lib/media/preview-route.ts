@@ -15,7 +15,7 @@ export function mediaPreviewLocation(route: RouteLocationNormalizedLoaded, id?: 
 }
 
 export function mediaPageKey(route: RouteLocationNormalizedLoaded): string {
-  if (!(previewKey in route.query) || route.path === '/media-preview') return route.fullPath
+  if (route.path === '/media-preview') return route.fullPath
   const { path, query, hash } = mediaPreviewLocation(route)
   const encoded = stringifyQuery(query)
   return path + (encoded ? '?' + encoded : '') + hash

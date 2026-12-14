@@ -263,6 +263,7 @@ export default {
   space: ' ',
   creator: 'المنشئ',
   content: 'المحتوى',
+  home_management: 'الإدارة',
   from: 'من',
   type: 'النوع',
   time: 'الوقت',

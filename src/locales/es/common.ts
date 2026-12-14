@@ -208,6 +208,7 @@ export default {
   invalid_value: 'Valor no válido',
   space: ' ',
   content: 'Contenido',
+  home_management: 'Administración',
   from: 'De',
   type: 'Tipo',
   time: 'Hora',

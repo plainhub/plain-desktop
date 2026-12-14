@@ -1,6 +1,9 @@
-import { beforeEach, expect, it, vi } from 'vitest'
-import { createSSRApp, ref } from 'vue'
+import { onTestFinished, beforeEach, expect, it, vi } from 'vitest'
+import { createSSRApp, h, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
+import { click, clientTemplate, flush, ModalShell, nodes, renderView } from '../helpers/vue-node-renderer'
+import DirectoryPickerPanel from '@/components/DirectoryPickerPanel.vue'
+import DirectoryBrowser from '@/components/DirectoryBrowser.vue'
 import DirectoryPickerModal from '@/components/DirectoryPickerModal.vue'
 import VListItem from '@/components/base/VListItem.vue'
 import VTextButton from '@/components/base/VTextButton.vue'
@@ -19,6 +22,14 @@ vi.mock('@/hooks/recent-selected-dirs', () => ({
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/components/modal', () => ({ Modal: { EVENT_PROMPT: 'prompt' }, pushModal: mock.push }))
 
+clientTemplate(DirectoryPickerModal, 'src/components/DirectoryPickerModal.vue')
+clientTemplate(DirectoryPickerPanel, 'src/components/DirectoryPickerPanel.vue')
+Object.assign(DirectoryBrowser, {
+  render(ctx: InstanceType<typeof DirectoryBrowser>) {
+    return h('main', ctx.recentDirs.map((path: string) => h('button', { value: path, onClick: () => ctx.$emit('selectRecent', path) })))
+  },
+})
+
 beforeEach(() => {
   vi.clearAllMocks()
   mock.recents = []
@@ -36,14 +47,10 @@ beforeEach(() => {
 })
 
 async function view(recentDirs: string[] = [], volume?: DirectoryPickerVolume, allowRoot?: boolean, transfer?: { action: 'copy' | 'move'; directories: string[] }) {
-  let bindings!: { createFolder(): void; chooseCurrent(): void; cancel(): void; selectDirectory(path: string): void }
   const selected = vi.fn()
-  const component = DirectoryPickerModal as any
   mock.recents = recentDirs
-  const app = createSSRApp({ ...component, setup(props: unknown, context: unknown) {
-    bindings = component.setup(props, context)
-    return bindings
-  } }, { volume, allowRoot, transfer, onPrompt: selected })
+  const props = { volume, allowRoot, transfer, onPrompt: selected }
+  const app = createSSRApp(DirectoryPickerModal, props)
   app.config.globalProperties.$t = (key: string) => key
   app.use(tooltip)
   app.component('VModal', VModal)
@@ -54,7 +61,12 @@ async function view(recentDirs: string[] = [], volume?: DirectoryPickerVolume, a
   const context = { teleports: {} as Record<string, string> }
   await renderToString(app, context)
   const html = context.teleports.body
-  return { html, bindings, selected }
+  const button = { render: () => h('button') }
+  const page = renderView(DirectoryPickerModal, props, { VModal: ModalShell, VTextButton: button, VFilledButton: button })
+  onTestFinished(page.unmount)
+  await flush()
+  const findButton = (value?: string) => nodes(page.root).find(n => n.tag === 'button' && n.props.value === value)!
+  return { html, findButton, selected }
 }
 
 it('shows named volumes and one complete current selection with one explicit confirmation action', async () => {
@@ -72,9 +84,9 @@ it('shows named volumes and one complete current selection with one explicit con
 })
 
 it('emits the unchanged absolute directory only when the user confirms', async () => {
-  const { bindings, selected } = await view()
+  const { findButton, selected } = await view()
   expect(selected).not.toHaveBeenCalled()
-  bindings.chooseCurrent()
+  click(findButton('ok'))
   expect(selected).toHaveBeenCalledExactlyOnceWith('/media/archive/Reports')
 })
 
@@ -89,16 +101,16 @@ it('shows only the specified volume path without presenting a volume list', asyn
 })
 
 it('opens recent directories for review before confirmation and preserves cancellation', async () => {
-  const { html, bindings, selected } = await view(['/media/archive/Backups'])
+  const { html, findButton, selected } = await view(['/media/archive/Backups'])
   expect(html).toContain('recent_folders')
-  bindings.selectDirectory('/media/archive/Backups')
+  click(findButton('/media/archive/Backups'))
   expect(mock.picker.selectDirectory).toHaveBeenCalledExactlyOnceWith('/media/archive/Backups')
   expect(selected).not.toHaveBeenCalled()
   expect(mock.remember).not.toHaveBeenCalled()
   mock.picker.currentDir.value = '/media/archive/Backups'
-  bindings.chooseCurrent()
+  click(findButton('ok'))
   expect(selected).toHaveBeenCalledExactlyOnceWith('/media/archive/Backups')
-  bindings.cancel()
+  click(findButton('cancel'))
   expect(selected).toHaveBeenLastCalledWith(undefined)
   expect(mock.remember).toHaveBeenCalledExactlyOnceWith('/media/archive/Backups')
 })
@@ -107,9 +119,8 @@ it.each(['storageVolumes', 'directory', 'failure'])('disables confirmation durin
   mock.picker.loadingVolumes.value = state === 'storageVolumes'
   mock.picker.listing.value = state === 'directory'
   mock.picker.listingError.value = state === 'failure' ? 'access_denied' : ''
-  const { html } = await view()
-  const confirm = html.match(/<button[^>]*value="ok"[^>]*>/)?.[0]
-  expect(confirm).toContain('disabled')
+  const { html, findButton } = await view()
+  expect(findButton('ok').props.disabled).toBe(true)
   expect(html).not.toContain('Invoices')
   if (state === 'failure') {
     expect(html).toContain('access_denied')
@@ -140,9 +151,9 @@ it('shows the empty-folder guidance when only system directories remain', async 
 
 it('explains that a folder without children can still be selected', async () => {
   mock.picker.dirItems.value = []
-  const { html } = await view()
+  const { html, findButton } = await view()
   expect(html).toContain('folder_picker_empty')
-  expect(html.match(/<button[^>]*value="ok"[^>]*>/)?.[0]).not.toContain('disabled')
+  expect(findButton('ok').props.disabled).toBe(false)
 })
 
 
@@ -202,36 +213,37 @@ it.each([
   mock.picker.rootPath.value = root
   mock.picker.currentDir.value = current
   const standard = await view()
-  expect(standard.html.match(/<button[^>]*value="ok"[^>]*>/)?.[0]).not.toContain('disabled')
-  standard.bindings.chooseCurrent()
+  expect(standard.findButton('ok').props.disabled).toBe(false)
+  click(standard.findButton('ok'))
   expect(standard.selected).toHaveBeenCalledExactlyOnceWith(current)
   mock.remember.mockClear()
   const chat = await view([], undefined, false)
-  expect(chat.html.match(/<button[^>]*value="ok"[^>]*>/)?.[0]).toContain('disabled')
-  chat.bindings.chooseCurrent()
+  expect(chat.findButton('ok').props.disabled).toBe(true)
+  click(chat.findButton('ok'))
   expect(chat.selected).not.toHaveBeenCalled()
   expect(mock.remember).not.toHaveBeenCalled()
   mock.picker.currentDir.value = child
-  chat.bindings.chooseCurrent()
+  click(chat.findButton('ok'))
   expect(chat.selected).toHaveBeenCalledExactlyOnceWith(child)
 })
 
 it.each(['copy', 'move'] as const)('blocks the source and its descendants for %s only', async action => {
-  const { html, bindings, selected } = await view([], undefined, true, { action, directories: ['/media/archive/Reports'] })
+  const { html, findButton, selected } = await view([], undefined, true, { action, directories: ['/media/archive/Reports'] })
+  expect(html).not.toContain('folder_picker_current')
   expect(html).toContain(action + '_here')
   expect(html).toContain('create_folder')
-  bindings.chooseCurrent()
+  click(findButton('ok'))
   mock.picker.currentDir.value = '/media/archive/Reports/Invoices'
-  bindings.chooseCurrent()
+  click(findButton('ok'))
   expect(selected).not.toHaveBeenCalled()
   mock.picker.currentDir.value = '/media/archive/Reports-old'
-  bindings.chooseCurrent()
+  click(findButton('ok'))
   expect(selected).toHaveBeenCalledWith('/media/archive/Reports-old')
 })
 
 it('enters the newly created folder without submitting the transfer', async () => {
-  const { bindings, selected } = await view([], undefined, true, { action: 'copy', directories: [] })
-  bindings.createFolder()
+  const { findButton, selected } = await view([], undefined, true, { action: 'copy', directories: [] })
+  click(findButton())
   const options = mock.push.mock.calls[0][1]
   expect(options.validate('..')).toBe('invalid_file_path')
   expect(options.getVariables('Archive')).toEqual({ path: '/media/archive/Reports/Archive' })

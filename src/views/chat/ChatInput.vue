@@ -2,9 +2,6 @@
   <div class="chat-input">
     <div class="textarea-wrapper" @dragenter="fileDragEnter" @dragover="fileDragOver" @dragleave="fileDragLeave" @drop="dropFiles">
       <div v-show="displayDragMask" class="drag-mask">{{ $t('release_to_send_files') }}</div>
-      <div v-if="attachments?.length" class="staged-attachments">
-        <ChatDraftAttachment v-for="(attachment, index) of attachments" :key="index" :attachment="attachment" :disabled="createLoading" @remove="$emit('remove-attachment', index)" />
-      </div>
       <EmojiTextField
         :model-value="modelValue"
         type="textarea"
@@ -18,6 +15,17 @@
         @compositionstart="onCompositionStart"
         @compositionend="onCompositionEnd"
       >
+        <template v-if="attachments?.length" #header>
+          <div class="staged-attachments">
+            <ChatDraftAttachment
+              v-for="attachment of attachments"
+              :key="attachment.id"
+              :attachment="attachment"
+              :disabled="createLoading"
+              @remove="$emit('remove-attachment', attachment.id)"
+            />
+          </div>
+        </template>
         <template #footer>
           <div class="input-toolbar">
             <div class="toolbar-actions">
@@ -48,7 +56,7 @@
 <script setup lang="ts">
 import { getFileName } from '@/lib/file-path'
 import { defineAsyncComponent, ref } from 'vue'
-import type { ChatTextFormat, DraftAttachment } from '@/lib/chat/message-draft'
+import type { ChatTextFormat, DraftAttachment, StagedAttachment } from '@/lib/chat/message-draft'
 import { isImage, isVideo } from '@/lib/file'
 import ChatDraftAttachment from './components/ChatDraftAttachment.vue'
 
@@ -57,7 +65,7 @@ const ChatCaptureButton = __IS_TAURI__ ? defineAsyncComponent(() => import('./co
 interface Props {
   modelValue: string
   createLoading: boolean
-  attachments?: readonly DraftAttachment[]
+  attachments?: readonly StagedAttachment[]
   format?: ChatTextFormat
 }
 
@@ -65,7 +73,7 @@ interface Emits {
   (e: 'update:modelValue', value: string): void
   (e: 'send-message', message: string): void
   (e: 'stage-attachments', items: DraftAttachment[]): void
-  (e: 'remove-attachment', index: number): void
+  (e: 'remove-attachment', id: string): void
   (e: 'toggle-format'): void
   (e: 'request-capture'): void
   (e: 'share-folder'): void
@@ -259,7 +267,7 @@ function pasteFiles(e: ClipboardEvent) {
 </script>
 
 <style lang="scss" scoped>
-.staged-attachments { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; }
+.staged-attachments { display: flex; overflow-x: auto; gap: 8px; padding: 8px 16px 0; }
 .format-toggle { margin-left: auto; border: 0; border-radius: 8px; padding: 4px 8px; color: var(--md-sys-color-on-surface-variant); background: transparent; }
 .format-toggle[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 </style>

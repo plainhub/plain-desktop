@@ -208,6 +208,7 @@ export default {
   invalid_value: 'Valeur invalide',
   space: ' ',
   content: 'Contenu',
+  home_management: 'Gestion',
   from: 'De',
   type: 'Tapez',
   time: 'Heure',

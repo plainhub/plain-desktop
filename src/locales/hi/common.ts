@@ -206,6 +206,7 @@ export default {
   invalid_value: 'इनवैलिड वैल्यू',
   space: ' ',
   content: 'कंटेंट',
+  home_management: 'प्रबंधन',
   from: 'फ्रॉम',
   type: 'टाइप',
   time: 'टाइम',

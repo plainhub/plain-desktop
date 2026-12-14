@@ -5,24 +5,26 @@
       <slot />
     </h1>
   </Teleport>
-  <div class="grids">
-    <template v-for="item in homeFeatureCards" :key="item.id">
-      <FeatureCard v-if="item.sectionType === 'feature'" :to="item.to" :title="$t(item.titleKey)" :count="item.count">
-        <template #icon>
-          <component :is="item.icon" />
-        </template>
-        <div v-if="item.showStorageInfo && storage" class="storage-info">
-          {{ $t('storage_free_total', { free: formatFileSize(storage.free), total: formatFileSize(storage.total) }) }}
-        </div>
-      </FeatureCard>
+  <div class="home-sections">
+    <HomeSection v-for="group in groups" :key="group.id" :group="group.id" :title="$t(group.titleKey)">
+      <template v-for="item in group.items" :key="item.id">
+        <FeatureCard v-if="item.sectionType === 'feature'" :to="item.to" :title="$t(item.titleKey)" :count="item.count">
+          <template #icon>
+            <component :is="item.icon" />
+          </template>
+          <div v-if="item.showStorageInfo && storage" class="storage-info">
+            {{ $t('storage_free_total', { free: formatFileSize(storage.free), total: formatFileSize(storage.total) }) }}
+          </div>
+        </FeatureCard>
 
-      <CallPhoneCard v-else-if="item.sectionType === 'call_phone'" />
-      <SpeakerCard v-else-if="item.sectionType === 'speaker'">
-        <template #icon><component :is="item.icon" /></template>
-      </SpeakerCard>
-      <FileIndexCard v-else-if="item.sectionType === 'file_index'" :storage-volumes="storageVolumes" />
-      <RemoteAccessCard v-else-if="item.sectionType === 'remote_access'" />
-    </template>
+        <CallPhoneCard v-else-if="item.sectionType === 'call_phone'" />
+        <SpeakerCard v-else-if="item.sectionType === 'speaker'">
+          <template #icon><component :is="item.icon" /></template>
+        </SpeakerCard>
+        <FileIndexCard v-else-if="item.sectionType === 'file_index'" :storage-volumes="storageVolumes" />
+        <RemoteAccessCard v-else-if="item.sectionType === 'remote_access'" />
+      </template>
+    </HomeSection>
   </div>
 </template>
 
@@ -36,6 +38,8 @@ import { encodeBase64 } from '@/lib/strutil'
 import { DriveType } from '@/lib/status'
 import { useHomeData } from './home'
 import { useHomeFeatureCards } from './useHomeFeatureCards'
+import { groupHomeCards } from './home-card-groups'
+import HomeSection from './HomeSection.vue'
 import CallPhoneCard from './CallPhoneCard.vue'
 import SpeakerCard from './SpeakerCard.vue'
 import FeatureCard from './FeatureCard.vue'
@@ -60,6 +64,7 @@ const filesPath = computed(() => {
 })
 
 const { homeFeatureCards } = useHomeFeatureCards(filesPath)
+const groups = computed(() => groupHomeCards(homeFeatureCards.value))
 </script>
 
 <style lang="scss" scoped src="./HomeView.scss"></style>

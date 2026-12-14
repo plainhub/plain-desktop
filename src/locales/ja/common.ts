@@ -206,6 +206,7 @@ export default {
   invalid_value: '無効な値',
   space: ' ',
   content: 'コンテンツ',
+  home_management: '管理',
   from: '送信元',
   type: 'タイプ',
   time: '時間',

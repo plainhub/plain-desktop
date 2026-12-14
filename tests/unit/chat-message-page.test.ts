@@ -1,6 +1,10 @@
 import { computed, h, ref } from 'vue'
 import { expect, it, vi } from 'vitest'
 import ChatView from '@/views/chat/ChatView.vue'
+import VIconButton from '@/components/base/VIconButton.vue'
+import VTextField from '@/components/base/VTextField.vue'
+import EmojiTextField from '@/components/EmojiTextField.vue'
+import FileThumb from '@/components/files/FileThumb.vue'
 import ChatInput from '@/views/chat/ChatInput.vue'
 import ChatDraftAttachment from '@/views/chat/components/ChatDraftAttachment.vue'
 import { ChatStatus } from '@/lib/status'
@@ -107,7 +111,7 @@ it('replaces an attachment upload with one server message when the creation even
   let sent: Promise<void> | undefined
   try {
     await flush()
-    sent = attachments.sendMessage([{ file, type: 'FILE' }], 'Fixture caption', 'PLAIN')
+    sent = attachments.sendMessage([{ id: 'fixture-id', file, type: 'FILE' }], 'Fixture caption', 'PLAIN')
     await flush()
     expect(content(view.root)).toBe('uploading')
     const temporary = attachments.messages.value[0]!
@@ -199,8 +203,112 @@ vi.mock('@/views/chat/ChatMessageItem.vue', () => ({ default: {
   },
 } }))
 clientTemplate(ChatView, 'src/views/chat/ChatView.vue')
+vi.mock('/ficons/default.svg', () => ({ default: '/ficons/default.svg' }))
+vi.mock('/ficons/folder.svg', () => ({ default: '/ficons/folder.svg' }))
+clientTemplate(EmojiTextField, 'src/components/EmojiTextField.vue')
+clientTemplate(VIconButton, 'src/components/base/VIconButton.vue')
+clientTemplate(VTextField, 'src/components/base/VTextField.vue')
+clientTemplate(FileThumb, 'src/components/files/FileThumb.vue')
 clientTemplate(ChatInput, 'src/views/chat/ChatInput.vue')
 clientTemplate(ChatDraftAttachment, 'src/views/chat/components/ChatDraftAttachment.vue')
+
+const openMedia = vi.hoisted(() => vi.fn())
+vi.mock('@/hooks/open-media', () => ({ useOpenMedia: () => ({ open: openMedia }) }))
+
+it('previews local media inside the field and removes only the selected attachment', async () => {
+  vi.stubGlobal('__IS_TAURI__', false)
+  const files = [new File(['image'], 'photo.png'), new File(['video'], 'clip.mp4'), new File(['text'], 'notes.txt')]
+  const remove = vi.fn()
+  const revoke = vi.spyOn(URL, 'revokeObjectURL')
+  const attachments = files.map((file, index) => ({ type: 'FILE', file, id: 'photo-' + index }))
+  const view = renderView(ChatInput, {
+    modelValue: 'caption', createLoading: false, attachments, onRemoveAttachment: remove,
+  }, {
+    EmojiTextField, VTextField, VDropdown: { render: () => null },
+    VIconButton, VCircularProgress: { render: () => null },
+  })
+  try {
+    const field = nodes(view.root).find(node => node.props.class?.split(' ').includes('v-text-field'))!
+    expect(field.props.class).not.toContain('is-filled')
+    const inside = nodes(field)
+    expect(inside.some(node => node.props.class === 'staged-attachments')).toBe(true)
+    expect(content(field)).toContain('notes.txt')
+    expect(content(field)).not.toContain('photo.png')
+    expect(inside.some(node => node.props.src === '/ficons/txt.svg')).toBe(true)
+    for (const [tag, name] of [['img', 'photo.png'], ['video', 'clip.mp4']] as const) {
+      const media = inside.find(node => node.tag === tag && node.props.src?.startsWith('blob:'))!
+      expect(media.parent?.tag).toBe('button')
+      click(media.parent!)
+      expect(openMedia).toHaveBeenLastCalledWith(0, [expect.objectContaining({ name, src: media.props.src })], true)
+    }
+    const removeClip = inside.find(node => node.props['aria-label'] === 'remove: clip.mp4')!
+    expect(removeClip.props.class.split(' ')).toContain('filled')
+    const send = inside.find(node => node.props.class?.split(' ').includes('toolbar-send'))!
+    expect(send.props.class.split(' ')).not.toContain('filled')
+    click(removeClip)
+    expect(remove).toHaveBeenCalledExactlyOnceWith(attachments[1]!.id)
+    expect(openMedia).toHaveBeenCalledTimes(2)
+    expect(revoke).not.toHaveBeenCalled()
+    view.unmount()
+    expect(revoke).toHaveBeenCalledTimes(2)
+    for (const [, sources] of openMedia.mock.calls) expect(revoke).toHaveBeenCalledWith(sources[0].src)
+  } finally {
+    vi.unstubAllGlobals()
+    revoke.mockRestore()
+  }
+})
+
+it('keeps each remaining thumbnail, preview URL and remove button when a same-name photo is removed', async () => {
+  vi.stubGlobal('__IS_TAURI__', false)
+  destination.value = 'peer:first'
+  const view = renderView(ChatView, {}, {
+    EmojiTextField, VTextField, VDropdown: { render: () => null },
+    VIconButton, VCircularProgress: { render: () => null },
+  })
+  const all = () => nodes(view.root)
+  const images = () => all().filter(n => n.tag === 'img' && n.props.src?.startsWith('blob:'))
+  const buttons = () => all().filter(n => n.props['aria-label'] === 'remove: same.png')
+  const revoke = vi.spyOn(URL, 'revokeObjectURL')
+  try {
+    await flush()
+    const files = ['first', 'second', 'third'].map(data => new File([data], 'same.png', { type: 'image/png' }))
+    fire(all().find(n => n.tag === 'input')!, 'onChange', { target: { files } })
+    await flush()
+    expect(images()).toHaveLength(3)
+    const previewId = (image: ReturnType<typeof images>[number]) => {
+      click(image.parent!)
+      return openMedia.mock.lastCall![1][0].previewIdentity
+    }
+    const ids = images().map(previewId)
+    expect(new Set(ids).size).toBe(3)
+    const [, second, third] = images()
+    const [firstUrl, secondUrl, thirdUrl] = images().map(n => n.props.src)
+    const [firstButton, secondButton] = buttons()
+    click(firstButton!)
+    await flush()
+    expect(images().map(n => n.props.src)).toEqual([secondUrl, thirdUrl])
+    expect(images()[0] === second).toBe(true)
+    expect(buttons()[0] === secondButton).toBe(true)
+    expect(buttons().includes(firstButton!)).toBe(false)
+    expect(revoke).toHaveBeenCalledExactlyOnceWith(firstUrl)
+    expect(previewId(second!)).toBe(ids[1])
+    expect(openMedia).toHaveBeenLastCalledWith(0, [expect.objectContaining({ src: secondUrl })], true)
+    click(secondButton!)
+    await flush()
+    expect(images()[0] === third).toBe(true)
+    expect(revoke).toHaveBeenCalledTimes(2)
+    fire(all().find(n => n.tag === 'input')!, 'onChange', { target: { files: [files[2]] } })
+    await flush()
+    const [remaining, repeated] = images().map(previewId)
+    expect(remaining).toBe(ids[2])
+    expect(repeated).toEqual(expect.any(String))
+    expect(ids).not.toContain(repeated)
+  } finally {
+    view.unmount()
+    revoke.mockRestore()
+    vi.unstubAllGlobals()
+  }
+})
 
 it.each(['text', 'upload', 'submit'])('clears the composer and retries a failed %s in its original chat', async failure => {
   vi.stubGlobal('__IS_TAURI__', false)
@@ -219,7 +327,7 @@ it.each(['text', 'upload', 'submit'])('clears the composer and retries a failed 
     ? submit(variables) : { data: { chatItems: [], downloads: [], keyValue: '' } })
   const view = renderView(ChatView, {}, {
     EmojiTextField: { props: ['modelValue'], setup(props, { slots, emit }) {
-      return () => h('section', [h('textarea', { value: props.modelValue, onInput: (value: string) => emit('update:modelValue', value) }), slots.footer?.()])
+      return () => h('section', [slots.header?.(), h('textarea', { value: props.modelValue, onInput: (value: string) => emit('update:modelValue', value) }), slots.footer?.()])
     } },
     VIconButton: { render: () => h('button') },
     VDropdown: { render: () => null },
@@ -298,7 +406,7 @@ it('reuses uploaded files across retries and releases previews when the failed m
   } })
   try {
     await flush()
-    await chat.sendMessage(files.map(file => ({ type: 'FILE', file })), '', 'PLAIN')
+    await chat.sendMessage(files.map((file, index) => ({ type: 'FILE', file, id: 'attachment-' + index })), '', 'PLAIN')
     const failed = chat.messages.value[0]!
     expect(failed.status).toBe(ChatStatus.FAILED)
     await chat.retrySend(failed.id)
@@ -336,7 +444,7 @@ it.each(['send', 'picker-cancel', 'share-cancel', 'switch-chat', 'switch-device'
   })
   const view = renderView(ChatView, {}, {
     EmojiTextField: { props: ['modelValue'], setup(props, { slots, emit }) {
-      return () => h('section', [h('textarea', { value: props.modelValue, onInput: value => emit('update:modelValue', value) }), slots.footer?.()])
+      return () => h('section', [slots.header?.(), h('textarea', { value: props.modelValue, onInput: value => emit('update:modelValue', value) }), slots.footer?.()])
     } },
     VIconButton: { setup: (_, { slots }) => () => h('button', slots.default?.()) },
     VDropdown: { render: () => null },

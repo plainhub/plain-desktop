@@ -3,6 +3,8 @@ import { createSSRApp, defineComponent, h, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 const state = vi.hoisted(() => ({ data: undefined as any, events: undefined as any, refresh: vi.fn(), actions: undefined as any }))
+vi.mock('/ficons/default.svg', () => ({ default: '/ficons/default.svg' }))
+vi.mock('/ficons/folder.svg', () => ({ default: '/ficons/folder.svg' }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('pinia', () => ({ storeToRefs: (value: unknown) => value }))
 vi.mock('@/stores/main', async () => {

@@ -267,6 +267,7 @@ export default {
   space: ' ',
   creator: 'Creator',
   content: 'Content',
+  home_management: 'Management',
   from: 'From',
   type: 'Type',
   time: 'Time',

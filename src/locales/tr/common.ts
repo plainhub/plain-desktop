@@ -205,6 +205,7 @@ export default {
   invalid_value: 'Geçersiz değer',
   space: ' ',
   content: 'İçerik',
+  home_management: 'Yönetim',
   from: 'Kimden',
   type: 'Tür',
   time: 'Zaman',

@@ -14,8 +14,10 @@ vi.mock('@/stores/main', () => ({ useMainStore: () => ({ homeFeatures: state.hom
 vi.mock('@/views/home/FeatureCard.vue', () => ({ default: { props: ['title'], setup: (props: any) => () => h('article', props.title) } }))
 vi.mock('@/views/home/file-index/FileIndexCard.vue', () => ({ default: { render: () => h('section', 'file-index') } }))
 vi.mock('@/views/home/remote-access/RemoteAccessCard.vue', () => ({ default: { render: () => h('section', 'http-server') } }))
+vi.mock('@/views/home/SpeakerCard.vue', () => ({ default: { render: () => h('section', 'speaker') } }))
 import HomeView from '@/views/home/HomeView.vue'
 import { useHomeFeatureCards } from '@/views/home/useHomeFeatureCards'
+import { groupHomeCards } from '@/views/home/home-card-groups'
 
 it('includes remote access once in the shared home card list', () => {
   state.capabilities = ['ADB', 'MEDIA_SCAN', 'HTTP_SERVER']
@@ -25,12 +27,15 @@ it('includes remote access once in the shared home card list', () => {
   ])
 })
 
-it('renders feature cards before file indexing and HTTP server', async () => {
+it('renders content, tools and management sections in order', async () => {
   state.capabilities = ['ADB', 'MEDIA_SCAN']
   const app = createSSRApp(HomeView)
   app.config.globalProperties.$t = (key: string) => key
   const html = await renderToString(app)
-  for (const label of ['page_title.files', 'page_title.images', 'page_title.terminal', 'file-index', 'http-server']) expect(html).toContain(`>${label}<`)
+  for (const label of ['content', 'tools', 'home_management', 'page_title.files', 'page_title.images', 'page_title.terminal', 'file-index', 'http-server']) expect(html).toContain(`>${label}<`)
+  expect(html.indexOf('>content<')).toBeLessThan(html.indexOf('>page_title.files<'))
+  expect(html.indexOf('>tools<')).toBeLessThan(html.indexOf('>page_title.terminal<'))
+  expect(html.indexOf('>home_management<')).toBeLessThan(html.indexOf('>file-index<'))
   expect(html.indexOf('>page_title.files<')).toBeLessThan(html.indexOf('>page_title.images<'))
   expect(html.indexOf('>page_title.images<')).toBeLessThan(html.indexOf('>page_title.terminal<'))
   expect(html.indexOf('>page_title.terminal<')).toBeLessThan(html.indexOf('>file-index<'))
@@ -64,15 +69,20 @@ it.each([
 
 it.each([
   [['FILES', 'IMAGES'], false],
-  [['CMD', 'FILES', 'IMAGES'], true],
-])('honors the saved Terminal visibility and position on Home (%j)', async (features, visible) => {
+  [['CMD', 'IMAGES', 'FILES'], true],
+])('preserves saved visibility and order within each section (%j)', async (features, visible) => {
   state.capabilities = ['ADB']
   state.homeFeatures = features
   const app = createSSRApp(HomeView)
   app.config.globalProperties.$t = (key: string) => key
   const html = await renderToString(app)
   expect(html.includes('>page_title.terminal<')).toBe(visible)
-  if (visible) expect(html.indexOf('>page_title.terminal<')).toBeLessThan(html.indexOf('>page_title.files<'))
+  if (visible) {
+    expect(html.indexOf('>page_title.images<')).toBeLessThan(html.indexOf('>page_title.files<'))
+    expect(html.indexOf('>page_title.files<')).toBeLessThan(html.indexOf('>page_title.terminal<'))
+  } else {
+    expect(html).not.toContain('>tools<')
+  }
 })
 
 it('places Terminal immediately after screen mirroring in the default home order', () => {
@@ -83,4 +93,26 @@ it('places Terminal immediately after screen mirroring in the default home order
   const screenMirrorIndex = ids.indexOf('SCREEN_MIRROR')
   expect(screenMirrorIndex).toBeGreaterThanOrEqual(0)
   expect(ids[screenMirrorIndex + 1]).toBe('CMD')
+  const tools = groupHomeCards(homeFeatureCards.value).find(group => group.titleKey === 'tools')
+  expect(tools?.items.map(({ id }) => id)).toContain('CALL_PHONE')
+})
+
+it('renders the Mac speaker in Tools between screen mirroring and Terminal', async () => {
+  vi.stubGlobal('navigator', { userAgent: 'Macintosh' })
+  vi.stubGlobal('__IS_TAURI__', true)
+  try {
+    state.homeFeatures = []
+    state.capabilities = ['ADB', 'SCREEN_MIRROR']
+    const app = createSSRApp(HomeView)
+    app.config.globalProperties.$t = (key: string) => key
+    const html = await renderToString(app)
+    expect(html).toContain('>speaker<')
+    expect(html.indexOf('>tools<')).toBeLessThan(html.indexOf('>speaker<'))
+    expect(html.indexOf('>speaker<')).toBeLessThan(html.indexOf('>page_title.terminal<'))
+    const { homeFeatureCards } = useHomeFeatureCards(computed(() => '/files'))
+    const tools = groupHomeCards(homeFeatureCards.value).find(group => group.id === 'tools')
+    expect(tools?.items.map(item => item.id)).toEqual(['SCREEN_MIRROR', 'HARDWARE_SHARING', 'CMD', 'IMAGE_EDITOR'])
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

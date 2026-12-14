@@ -208,6 +208,7 @@ export default {
   invalid_value: '無效值',
   space: ' ',
   content: '內容',
+  home_management: '管理',
   from: '來自',
   type: '類型',
   time: '時間',

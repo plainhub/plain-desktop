@@ -23,7 +23,10 @@
     />
     <footer class="remote-access-footer" :class="{ online: count !== null && count > 0 }" aria-live="polite">
       <span v-if="count !== null" class="online-dot" aria-hidden="true"></span>
-      <span>{{ clientsFailed ? $t('remote_access_clients_unavailable') : count === null ? $t('loading') : $t('remote_access_clients_online', { count }) }}</span>
+      <router-link v-if="!clientsFailed && count !== null" to="/settings/sessions" class="sessions-link">
+        {{ $t('remote_access_clients_online', { count }) }}
+      </router-link>
+      <span v-else>{{ clientsFailed ? $t('remote_access_clients_unavailable') : $t('loading') }}</span>
       <v-text-button v-if="localMode" class="access-settings-action" @click="openModal(AccessSettingsDialog)">{{ $t('access_settings') }}</v-text-button>
     </footer>
   </section>
@@ -92,6 +95,10 @@ function showDiagnostics() {
   margin-top: 16px;
   color: var(--md-sys-color-on-surface-variant);
   font-size: 0.875rem;
+}
+.sessions-link {
+  color: inherit;
+  text-decoration: none;
 }
 .access-settings-action {
   margin-inline-start: auto;

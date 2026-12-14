@@ -48,7 +48,7 @@ it('coalesces progress notifications and applies the latest queue snapshot', asy
 it('keeps a long Unicode caption and ordered mixed attachments together during upload', async () => {
   const text = '原始文字🦀\n'.repeat(750)
   const files = [new File(['document'], 'one.pdf'), new File(['image'], 'two.bin'), new File(['notes'], 'three.txt')]
-  const attachments = files.map((file, index) => ({ type: index === 1 ? 'IMAGE' : 'FILE', file } as const))
+  const attachments = files.map((file, index) => ({ id: 'attachment-' + index, type: index === 1 ? 'IMAGE' : 'FILE', file } as const))
   fixture.uploads.mockImplementation((_dir, source: File[]) => source.map((file, index) => ({ id: 'mixed-' + index, file, uploadedSize: 0, uploadSpeed: 0 })))
   fixture.enqueue.mockImplementation(async item => ({ ...item, id: 'saved' }))
   const upload = useChatUpload(computed(() => 'local'), computed(() => ''), '/owned', () => {}, ref([]))
@@ -57,5 +57,6 @@ it('keeps a long Unicode caption and ordered mixed attachments together during u
   const [item, uploads] = fixture.enqueue.mock.calls[0]!
   expect(item.content).toMatchObject({ __typename: 'ChatMessageContent', text, format: 'MARKDOWN' })
   expect(item.content.items.map((i: any) => [i.type, i.attachment.fileName])).toEqual([['FILE', 'one.pdf'], ['IMAGE', 'two.bin'], ['FILE', 'three.txt']])
+  expect(item.content.items.map((i: any) => i.attachment.id)).toEqual(attachments.map(a => a.id))
   expect(uploads.map((upload: any) => upload.file)).toEqual(files)
 })

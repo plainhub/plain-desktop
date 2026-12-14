@@ -32,9 +32,8 @@ export function useFileTransfer(
     const src = files.map(file => file.path)
     const destination = action === 'duplicate' ? { dstDir: getDirFromPath(src[0]) } : await promptModal<FileDestination | undefined>(FileTransferModal, {
       title: t(move ? 'move_to' : 'copy_to'),
-      description: t('x_selected', { count: files.length.toLocaleString() }),
+      files, action,
       initialPath: filter.parent,
-      action, directories: files.filter(file => file.isDir).map(file => file.path),
     })
     if (!destination?.dstDir || !current()) return
     const mutation = initMutation({ document: move ? moveFilesGQL : copyFilesGQL }, showActionError)

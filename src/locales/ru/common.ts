@@ -206,6 +206,7 @@ export default {
   invalid_value: 'Недопустимое значение',
   space: ' ',
   content: 'Содержимое',
+  home_management: 'Управление',
   from: 'От',
   type: 'Тип',
   time: 'Время',
