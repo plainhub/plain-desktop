@@ -28,7 +28,6 @@ export default {
   hardware_open_sound_settings: "サウンド設定を開く",
   hardware_select_system_output: "Mac のサウンド設定の「出力」で PlainApp Speaker を選んでください。",
   hardware_help: "ヘルプ",
-  hardware_restore_system_output: "Mac のスピーカーに戻す",
   hardware_reconnect: "再接続",
   hardware_installer_unavailable: "このビルドにインストーラは含まれていません。",
   hardware_open_sound_failed: "サウンド設定を開けませんでした。",

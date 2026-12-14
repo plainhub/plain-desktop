@@ -28,7 +28,6 @@ export default {
   hardware_open_sound_settings: "Toneinstellungen öffnen",
   hardware_select_system_output: "Wähle in den Mac-Toneinstellungen unter „Ausgabe“ PlainApp Speaker.",
   hardware_help: "Hilfe",
-  hardware_restore_system_output: "Zurück zu den Mac-Lautsprechern",
   hardware_reconnect: "Erneut verbinden",
   hardware_installer_unavailable: "Dieses Paket enthält kein Audio-Installationsprogramm.",
   hardware_open_sound_failed: "Die Toneinstellungen konnten nicht geöffnet werden.",

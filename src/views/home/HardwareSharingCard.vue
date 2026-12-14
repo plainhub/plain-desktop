@@ -33,7 +33,10 @@
           <template v-if="!compact">
             <div v-if="row.session && row.target" class="session" :class="{ pending: row === speaker && state === 'select-output', active: !row.target.offline && (row === speaker ? state === 'playing' : row.session.status === 'ACTIVE') }">
               <span>{{ row.target.name }}</span>
-              <VIconButton v-if="row === camera && nextFacing" v-tooltip="$t('hardware_flip_camera')" :aria-label="$t('hardware_flip_camera')" :disabled="row.busy" @click="flipCamera">
+              <VIconButton v-if="row !== camera && hasSettings && row.session.status === 'ACTIVE'" v-tooltip="$t('hardware_open_sound_settings')" :aria-label="$t('hardware_open_sound_settings')" :disabled="row.busy" @click="openSettings(row)">
+                <i-lucide:arrow-left-right style="transform: rotate(90deg)" />
+              </VIconButton>
+              <VIconButton v-else-if="row === camera && nextFacing" v-tooltip="$t('hardware_flip_camera')" :aria-label="$t('hardware_flip_camera')" :disabled="row.busy" @click="flipCamera">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M3 11V8a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v3m0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3" />
                   <path d="M8 12a4 4 0 0 1 7-2l1 2m0-3v3h-3m3 2a4 4 0 0 1-7 2l-1-2m0 3v-3h3" />
@@ -65,10 +68,6 @@
         <p v-else-if="row.message" class="help-text" role="status">{{ row.message }}</p>
         <p v-else-if="row === speaker && state === 'unsupported'" class="help-text" role="status">{{ $t('hardware_system_version') }}</p>
         <p v-if="inputs?.routing === 'sink' && row === speaker && state === 'select-output'" class="help-text">{{ $t('hardware_select_system_output') }}</p>
-        <VTextButton v-if="soundAction(row)" class="sound-settings" @click="openSettings(row)">
-          {{ $t(soundAction(row)) }}
-          <i-material-symbols:open-in-new-rounded />
-        </VTextButton>
       </div>
     </div>
     <p v-if="!loading && !targets.length" class="help-text">{{ $t('hardware_no_devices') }}</p>
@@ -252,14 +251,6 @@ async function setup(row: Row, uninstall: boolean) {
   }
   row.busy = false
 }
-function soundAction(row: Row) {
-  if (!hasSettings.value) return ''
-  if (row === microphone && row.session && inputs.value && !inputs.value.microphoneSelected) return 'hardware_select_system_input'
-  if (row === speaker && state.value === 'select-output') return 'hardware_select_system_output'
-  if (row === speaker && state.value === 'restore-output') return 'hardware_restore_system_output'
-  return ''
-}
-
 async function openSettings(row: Row) {
   menu.value = false
   row.error = ''
@@ -556,18 +547,6 @@ onBeforeUnmount(leave)
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.hardware-row .sound-settings {
-  height: auto;
-  margin-top: 8px;
-  padding: 0;
-  text-align: start;
-  font-size: 0.8125rem;
-}
-
-.sound-settings svg {
-  flex-shrink: 0;
 }
 
 .session.pending::before,

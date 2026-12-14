@@ -28,7 +28,6 @@ export default {
   hardware_open_sound_settings: "ध्वनि सेटिंग खोलें",
   hardware_select_system_output: "Mac की ध्वनि सेटिंग में आउटपुट के तहत PlainApp Speaker चुनें।",
   hardware_help: "मदद",
-  hardware_restore_system_output: "Mac के स्पीकर पर वापस जाएँ",
   hardware_reconnect: "फिर से कनेक्ट करें",
   hardware_installer_unavailable: "इस बिल्ड में ऑडियो इंस्टॉलर नहीं है।",
   hardware_open_sound_failed: "ध्वनि सेटिंग नहीं खुल सकी।",

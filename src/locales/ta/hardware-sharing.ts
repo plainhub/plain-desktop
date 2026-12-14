@@ -28,7 +28,6 @@ export default {
   hardware_open_sound_settings: "ஒலி அமைப்புகளைத் திற",
   hardware_select_system_output: "Mac ஒலி அமைப்புகளில் வெளியீட்டுக்குக் கீழே PlainApp Speaker ஐத் தேர்ந்தெடுக்கவும்.",
   hardware_help: "உதவி",
-  hardware_restore_system_output: "Mac ஸ்பீக்கர்களுக்கு மாறவும்",
   hardware_reconnect: "மீண்டும் இணை",
   hardware_installer_unavailable: "இந்தப் பதிப்பில் ஒலி நிறுவி இல்லை.",
   hardware_open_sound_failed: "ஒலி அமைப்புகளைத் திறக்க முடியவில்லை.",

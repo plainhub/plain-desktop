@@ -28,7 +28,6 @@ export default {
   hardware_open_sound_settings: "Geluidsinstellingen openen",
   hardware_select_system_output: "Kies in de geluidsinstellingen van de Mac bij Uitvoer PlainApp Speaker.",
   hardware_help: "Help",
-  hardware_restore_system_output: "Terug naar Mac-luidsprekers",
   hardware_reconnect: "Opnieuw verbinden",
   hardware_installer_unavailable: "Deze versie bevat geen audio-installatieprogramma.",
   hardware_open_sound_failed: "Geluidsinstellingen konden niet worden geopend.",

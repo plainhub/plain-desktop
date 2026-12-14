@@ -89,7 +89,6 @@ export interface InputStatus {
   routing: 'settings' | 'sink' | 'loopback'
   speaker: DriverState
   microphone: DriverState
-  microphoneSelected: boolean
   camera: 'ready' | 'notDetected' | 'enable' | 'approval' | 'unavailable' | 'location' | 'signature' | 'failed'
 }
 

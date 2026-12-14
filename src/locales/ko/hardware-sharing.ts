@@ -28,7 +28,6 @@ export default {
   hardware_open_sound_settings: "사운드 설정 열기",
   hardware_select_system_output: "Mac 사운드 설정의 출력에서 PlainApp Speaker를 선택하세요.",
   hardware_help: "도움말",
-  hardware_restore_system_output: "Mac 스피커로 전환",
   hardware_reconnect: "다시 연결",
   hardware_installer_unavailable: "이 빌드에 오디오 설치 프로그램이 없습니다.",
   hardware_open_sound_failed: "사운드 설정을 열 수 없습니다.",

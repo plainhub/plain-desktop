@@ -87,7 +87,10 @@ import View from '@/views/home/HardwareSharingCard.vue'
 
 clientTemplate(DeviceSelect, 'src/components/DeviceSelect.vue')
 
-it('selects a speaker device but still asks for the Mac output after an ACTIVE event', async () => {
+const soundIcons = (root: Parameters<typeof nodes>[0]) =>
+  nodes(root).filter(n => n.tag === 'button' && n.props['aria-label'] === 'hardware_open_sound_settings')
+
+it('opens sound settings beside the active speaker and removes the action on disconnect', async () => {
   vi.stubGlobal('__IS_TAURI__', true)
   vi.stubGlobal('window', new EventTarget())
   const ready = { id: 'session', peerId: 'host', type: 'SPEAKER', status: 'READY', closeReason: null }
@@ -112,12 +115,13 @@ it('selects a speaker device but still asks for the Mac output after an ACTIVE e
     expect(content(page.root)).not.toContain('hardware_system_playing')
     fixture.events?.({ ...ready, status: 'ACTIVE' })
     await flush()
-    expect(content(page.root)).toContain('hardware_select_system_output')
+    expect(button('hardware_select_system_output')).toBeUndefined()
+    expect(soundIcons(page.root)).toHaveLength(1)
     expect(content(page.root)).not.toContain('hardware_system_playing')
     const status = () => nodes(page.root).find(node => node.props.class?.split(' ').includes('session'))!.props.class
     expect(status()).toContain('pending')
     expect(status()).not.toContain('active')
-    click(button('hardware_select_system_output'))
+    click(soundIcons(page.root)[0])
     await flush()
     expect(fixture.soundSettings).toHaveBeenCalled()
     fixture.readOutput.mockResolvedValue('selected')
@@ -125,15 +129,16 @@ it('selects a speaker device but still asks for the Mac output after an ACTIVE e
     await flush()
     expect(content(page.root)).not.toContain('hardware_system_playing')
     expect(status()).toContain('active')
+    click(soundIcons(page.root)[0])
+    await flush()
+    expect(fixture.soundSettings).toHaveBeenCalledTimes(2)
     click(button('hardware_disconnect'))
     await flush()
     expect(fixture.stopAudio).toHaveBeenCalled()
     expect(fixture.stop).toHaveBeenCalledWith('tablet', 'session')
     expect(content(page.root)).not.toContain('hardware_system_playing')
-    expect(button('hardware_restore_system_output')).toBeDefined()
-    click(button('hardware_restore_system_output'))
-    await flush()
-    expect(fixture.soundSettings).toHaveBeenCalledTimes(2)
+    expect(button('hardware_restore_system_output')).toBeUndefined()
+    expect(soundIcons(page.root)).toHaveLength(0)
   } finally {
     page.unmount()
     vi.unstubAllGlobals()
@@ -179,6 +184,9 @@ it.each(['settings', 'sink', 'loopback'])('connects phone inputs independently a
     click(buttons('connect')[1])
     await flush()
     expect(fixture.startAudio).toHaveBeenCalledWith('mic', 'mic', 'MICROPHONE')
+    fixture.events?.({ id: 'mic', type: 'MICROPHONE', status: 'ACTIVE' })
+    await flush()
+    expect(soundIcons(page.root)).toHaveLength(routing === 'settings' ? 1 : 0)
     click(buttons('Camera phone')[0])
     await flush()
     click(buttons('connect')[1])
@@ -358,39 +366,38 @@ it('checks a pending audio change once and clears the message when the device re
   }
 })
 
-it('guides a connected microphone to Sound Settings until it is the selected input', async () => {
+it('keeps sound settings beside the connected microphone after a focus refresh', async () => {
   vi.stubGlobal('window', new EventTarget())
   fixture.soundSettings.mockClear()
   fixture.readOutput.mockResolvedValue('available')
   fixture.start.mockResolvedValue({ id: 'voice', type: 'MICROPHONE', status: 'READY' })
-  const status = { routing: 'settings', speaker: 'ready', microphone: 'inUse', camera: 'ready', microphoneSelected: false }
+  const status = { routing: 'settings', speaker: 'ready', microphone: 'inUse', camera: 'ready' }
   fixture.inputs.mockResolvedValue(status)
   const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
   const buttons = (label: string) => nodes(page.root).filter(n => n.tag === 'button' && content(n).trim() === label)
-  const link = () => buttons('hardware_select_system_input')
+  const icons = () => soundIcons(page.root)
   try {
     await flush()
     click(buttons('Mic phone')[0])
     await flush()
-    expect(link()).toHaveLength(0)
+    expect(icons()).toHaveLength(0)
     click(buttons('connect')[1])
     await flush()
-    expect(link()).toHaveLength(1)
-    click(link()[0])
+    expect(icons()).toHaveLength(0)
+    fixture.events?.({ id: 'voice', type: 'MICROPHONE', status: 'ACTIVE' })
+    await flush()
+    expect(buttons('hardware_select_system_input')).toHaveLength(0)
+    expect(icons()).toHaveLength(1)
+    click(icons()[0])
     await flush()
     expect(fixture.soundSettings).toHaveBeenCalledOnce()
-    fixture.inputs.mockResolvedValue({ ...status, microphoneSelected: true })
-    window.dispatchEvent(new Event('focus'))
-    await flush()
-    expect(link()).toHaveLength(0)
     expect(buttons('hardware_disconnect')).toHaveLength(1)
-    fixture.inputs.mockResolvedValue(status)
     window.dispatchEvent(new Event('focus'))
     await flush()
-    expect(link()).toHaveLength(1)
+    expect(icons()).toHaveLength(1)
     click(buttons('hardware_disconnect')[0])
     await flush()
-    expect(link()).toHaveLength(0)
+    expect(icons()).toHaveLength(0)
   } finally {
     page.unmount()
     fixture.inputs.mockRestore()

@@ -28,7 +28,6 @@ export default {
   hardware_open_sound_settings: "فتح إعدادات الصوت",
   hardware_select_system_output: "اختر PlainApp Speaker من قسم الإخراج في إعدادات صوت Mac.",
   hardware_help: "المساعدة",
-  hardware_restore_system_output: "العودة إلى سماعات Mac",
   hardware_reconnect: "إعادة الاتصال",
   hardware_installer_unavailable: "لا يتضمن هذا الإصدار مثبّت الصوت.",
   hardware_open_sound_failed: "تعذّر فتح إعدادات الصوت.",

@@ -137,12 +137,11 @@ AudioObjectID plain_audio_device(bool input) {
     return audio_device(input ? CFSTR(PLAIN_MIC_UID) : CFSTR(PLAIN_SPEAKER_UID));
 }
 
-bool plain_audio_in_use(AudioObjectID device, bool input, bool *isDefault) {
+bool plain_audio_in_use(AudioObjectID device, bool input) {
     UInt32 selected, running;
     if (!audio_property(kAudioObjectSystemObject, input ? kAudioHardwarePropertyDefaultInputDevice :
             kAudioHardwarePropertyDefaultOutputDevice, &selected)) return true;
-    *isDefault = selected == device;
-    if (*isDefault) return true;
+    if (selected == device) return true;
     if (!input && (!audio_property(kAudioObjectSystemObject, kAudioHardwarePropertyDefaultSystemOutputDevice,
             &selected) || selected == device)) return true;
     return !audio_property(device, kAudioDevicePropertyDeviceIsRunningSomewhere, &running) || running != 0;

@@ -18,7 +18,7 @@ mod desktop {
     #[cfg(target_os = "macos")]
     unsafe extern "C" {
         fn plain_audio_device(input: bool) -> u32;
-        fn plain_audio_in_use(device: u32, input: bool, selected: *mut bool) -> bool;
+        fn plain_audio_in_use(device: u32, input: bool) -> bool;
         fn plain_camera_bundled() -> bool;
         fn plain_camera_request(
             activate: bool,
@@ -145,7 +145,6 @@ mod desktop {
         routing: &'static str,
         speaker: Driver,
         microphone: Driver,
-        microphone_selected: bool,
         camera: Camera,
     }
 
@@ -170,7 +169,7 @@ mod desktop {
             Camera::Unavailable
         };
         let resources = app.path().resource_dir().map_err(|e| e.to_string())?;
-        let driver = |name: &str, input: bool, active: bool, selected: &mut bool| {
+        let driver = |name: &str, input: bool, active: bool| {
             let installed = std::path::Path::new("/Library/Audio/Plug-Ins/HAL")
                 .join(format!("PlainApp{name}.driver"))
                 .is_dir();
@@ -185,7 +184,7 @@ mod desktop {
                     Driver::Unavailable
                 };
             }
-            let in_use = unsafe { plain_audio_in_use(device, input, selected) };
+            let in_use = unsafe { plain_audio_in_use(device, input) };
             if !resources
                 .join(format!("Uninstall-PlainApp-{name}.pkg"))
                 .is_file()
@@ -198,17 +197,10 @@ mod desktop {
                 Driver::Ready
             }
         };
-        let mut microphone_selected = false;
         Ok(InputStatus {
             routing: "settings",
-            speaker: driver("Speaker", false, speaker.active(), &mut false),
-            microphone: driver(
-                "Microphone",
-                true,
-                inputs.microphone.lock().unwrap().is_some(),
-                &mut microphone_selected,
-            ),
-            microphone_selected,
+            speaker: driver("Speaker", false, speaker.active()),
+            microphone: driver("Microphone", true, inputs.microphone.lock().unwrap().is_some()),
             camera,
         })
     }
@@ -240,7 +232,6 @@ mod desktop {
             routing: platform::ROUTING,
             speaker: driver(speaker),
             microphone: driver(microphone),
-            microphone_selected: false,
             camera: if camera {
                 Camera::Ready
             } else {

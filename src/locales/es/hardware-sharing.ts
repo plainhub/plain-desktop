@@ -28,7 +28,6 @@ export default {
   hardware_open_sound_settings: "Abrir los ajustes de sonido",
   hardware_select_system_output: "En los ajustes de sonido del Mac, elige PlainApp Speaker en Salida.",
   hardware_help: "Ayuda",
-  hardware_restore_system_output: "Volver a los altavoces del Mac",
   hardware_reconnect: "Volver a conectar",
   hardware_installer_unavailable: "Esta versión no incluye el instalador de audio.",
   hardware_open_sound_failed: "No se pudieron abrir los ajustes de sonido.",

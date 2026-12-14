@@ -28,7 +28,6 @@ export default {
   hardware_open_sound_settings: "Mở cài đặt âm thanh",
   hardware_select_system_output: "Trong cài đặt âm thanh của Mac, chọn PlainApp Speaker ở mục Đầu ra.",
   hardware_help: "Trợ giúp",
-  hardware_restore_system_output: "Chuyển về loa Mac",
   hardware_reconnect: "Kết nối lại",
   hardware_installer_unavailable: "Bản này không kèm bộ cài âm thanh.",
   hardware_open_sound_failed: "Không thể mở cài đặt âm thanh.",

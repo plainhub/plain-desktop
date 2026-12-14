@@ -28,7 +28,6 @@ export default {
   hardware_open_sound_settings: "Ses Ayarlarını Aç",
   hardware_select_system_output: "Mac ses ayarlarında Çıkış bölümünden PlainApp Speaker’ı seçin.",
   hardware_help: "Yardım",
-  hardware_restore_system_output: "Mac hoparlörlerine dön",
   hardware_reconnect: "Yeniden bağlan",
   hardware_installer_unavailable: "Bu sürüm ses yükleyicisini içermiyor.",
   hardware_open_sound_failed: "Ses ayarları açılamadı.",
