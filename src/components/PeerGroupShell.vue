@@ -22,6 +22,7 @@
         <i-material-symbols:keyboard-arrow-down-rounded />
       </span>
     </div>
+    <slot name="after-header" />
     <div v-if="!collapsed" class="grp-body">
       <slot></slot>
     </div>

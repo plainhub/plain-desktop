@@ -4,9 +4,9 @@
     :device-type="peer?.deviceType ?? DeviceType.COMPUTER"
     :online="online"
     :count="total"
-    :clearable="status === 'ready' && total > 0 && !clearing"
+    :clearable="canClear"
     clear-after-count
-    @clear="confirmClearHistory"
+    @clear="confirming = !confirming"
   >
     <template v-if="peer" #actions>
       <VChipSelect
@@ -29,6 +29,15 @@
         </template>
       </VChipSelect>
     </template>
+    <template v-if="confirming && canClear" #after-header>
+      <div class="clipboard-clear-confirm" @keydown.esc.stop="confirming = false">
+        <span>{{ $t('clipboard_confirm_clear', { name: deviceName }) }}</span>
+        <div class="clipboard-clear-actions">
+          <v-text-button @click="confirming = false">{{ $t('cancel') }}</v-text-button>
+          <v-filled-button class="danger" @click="clearDeviceHistory">{{ $t('clear_list') }}</v-filled-button>
+        </div>
+      </div>
+    </template>
     <ClipboardHistory v-if="items.length" :items="items" @delete="removeItem" />
     <NoDataPlaceholder
       v-else
@@ -41,13 +50,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import VChipSelect from '@/components/base/VChipSelect.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import PeerGroupShell from '@/components/PeerGroupShell.vue'
-import ConfirmModal from '@/components/ConfirmModal.vue'
-import { pushModal } from '@/components/modal'
 import toast from '@/components/toaster'
 import type { LoginPeer } from '@/lib/device/login-peers'
 import type { IClipboardItem } from '@/lib/interfaces'
@@ -70,6 +77,10 @@ const direction = computed(() => peerClipboardDirection(peerId))
 const directionLabel = computed(() => t(clipboardDirectionLabels[direction.value]))
 const savingDirection = ref(false)
 const clearing = ref(false)
+const confirming = ref(false)
+const canClear = computed(() => status.value === 'ready' && total.value > 0 && !clearing.value)
+
+watch(canClear, value => { if (!value) confirming.value = false })
 
 async function pickDirection(value: string | number) {
   if (!peerId || !isClipboardDirection(value) || value === direction.value || savingDirection.value) return
@@ -83,17 +94,9 @@ async function pickDirection(value: string | number) {
   }
 }
 
-function confirmClearHistory() {
-  return pushModal(ConfirmModal, {
-    title: t('clear_list'),
-    message: t('clipboard_confirm_clear', { name: deviceName.value }),
-    confirmLabel: t('clear_list'),
-    onConfirm: () => { void clearDeviceHistory() },
-  })
-}
-
 async function clearDeviceHistory() {
-  if (clearing.value || status.value !== 'ready' || !total.value) return
+  if (!canClear.value || !confirming.value) return
+  confirming.value = false
   clearing.value = true
   try { await clearHistory() } catch { toast(t('FAILED'), 'error') }
   finally { clearing.value = false }
@@ -103,3 +106,19 @@ async function removeItem(item: IClipboardItem) {
   try { await deleteItem(item) } catch { toast(t('FAILED'), 'error') }
 }
 </script>
+
+<style scoped lang="scss">
+.clipboard-clear-confirm,
+.clipboard-clear-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.clipboard-clear-confirm {
+  justify-content: space-between;
+  padding: 0 8px 8px;
+  overflow-wrap: anywhere;
+}
+</style>
