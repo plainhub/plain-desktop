@@ -1,6 +1,6 @@
 <template>
   <section v-if="loadError !== AccessErrorCode.NoPermission" class="card file-index-card">
-    <header>
+    <header class="card-header">
       <h2 class="card-title">{{ $t('file_index.title') }}</h2>
     </header>
     <p class="index-hint">{{ $t('file_index.media_pages_hint') }}</p>
@@ -78,19 +78,6 @@ function edit(id: string) {
 .file-index-card {
   min-height: 120px;
   min-width: 0;
-  padding: 16px;
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-h2 {
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 500;
 }
 .volume-cards {
   display: grid;

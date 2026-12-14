@@ -98,6 +98,10 @@ it('selects a speaker device but still asks for the Mac output after an ACTIVE e
   const button = (label: string) => nodes(page.root).find(entry => entry.tag === 'button' && content(entry).trim() === label)!
   try {
     await flush()
+    const title = nodes(page.root).find(entry => entry.tag === 'h2')!
+    expect(title.props.class).toBe('card-title')
+    expect(content(title)).toBe('hardware_sharing')
+    expect(nodes(title).some(entry => entry.tag === 'svg' || entry.tag.startsWith('i-'))).toBe(false)
     click(button('Test tablet'))
     await flush()
     click(button('connect'))

@@ -51,6 +51,7 @@ it.each([true, false])('offers Access Settings only when local mode is %s', asyn
   mock.modal.mockClear()
   const card = await renderCard(local, local ? 0 : null)
   try {
+    expect(nodes(card.root).find(node => node.tag === 'h2')?.props.class).toBe('card-title')
     const footer = nodes(card.root).find((node) => node.tag === 'footer')!
     const settings = nodes(footer).find((node) => node.tag === 'button' && content(node) === 'access_settings')
     if (local) {

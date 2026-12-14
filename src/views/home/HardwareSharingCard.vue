@@ -1,7 +1,7 @@
 <template>
   <section class="card hardware-sharing-card">
-    <header>
-      <h2 class="card-title"><slot name="icon" />{{ $t('hardware_sharing') }}</h2>
+    <header class="card-header">
+      <h2 class="card-title">{{ $t('hardware_sharing') }}</h2>
       <VDropdown v-if="inputs && inputs.routing !== 'loopback' && rows.some(row => row.local !== 'unavailable')" v-model="menu" borderless @update:model-value="open => open && refreshInputs()">
         <template #trigger>
           <VIconButton :aria-label="$t('show_more')"><i-material-symbols:more-horiz /></VIconButton>
@@ -437,12 +437,6 @@ onBeforeUnmount(leave)
 </script>
 
 <style scoped>
-.hardware-sharing-card header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .dropdown-item.driver-action {
   width: 100%;
   border: 0;
@@ -466,20 +460,12 @@ onBeforeUnmount(leave)
   border-radius: 16px;
 }
 
-.hardware-sharing-card .card-title,
 .controls strong,
 .session,
 .compact {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.hardware-sharing-card .card-title {
-  margin: 0;
-  min-height: 32px;
-  text-transform: none;
-  font-size: 1.125rem;
 }
 
 .compact {

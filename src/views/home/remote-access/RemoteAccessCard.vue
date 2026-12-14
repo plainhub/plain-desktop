@@ -1,8 +1,8 @@
 <template>
   <section class="card remote-access-card">
-    <header class="remote-access-header">
+    <header class="card-header remote-access-header">
       <div>
-        <h2>{{ $t('remote_access') }}</h2>
+        <h2 class="card-title">{{ $t('remote_access') }}</h2>
         <p>{{ $t('remote_access_description') }}</p>
       </div>
       <v-switch :label="$t('remote_access')" :checked="enabled" :disabled="saving || !localMode" @change="save" />
@@ -69,19 +69,10 @@ function showDiagnostics() {
 
 <style scoped lang="scss">
 .remote-access-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
   margin-bottom: 24px;
 }
-.remote-access-header h2 {
-  margin: 0 0 4px;
-  font-size: 1.25rem;
-  font-weight: 600;
-}
 .remote-access-header p {
-  margin: 0;
+  margin: 4px 0 0;
   color: var(--md-sys-color-on-surface-variant);
   font-size: 0.875rem;
 }

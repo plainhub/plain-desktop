@@ -62,6 +62,7 @@ it.each([
   await flush()
   expect(nodes(view.root).some(node => node.props.class === 'card file-index-card')).toBe(visible)
   expect(content(view.root).includes('retry')).toBe(visible && !!error)
+  expect(nodes(view.root).find(node => node.tag === 'h2')?.props.class).toBe(visible ? 'card-title' : undefined)
 })
 
 it('queries configuration on mount changes and returning Home, not on reconnect or media changes', async () => {

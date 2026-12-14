@@ -18,9 +18,7 @@
         </FeatureCard>
 
         <CallPhoneCard v-else-if="item.sectionType === 'call_phone'" />
-        <HardwareSharingCard v-else-if="item.sectionType === 'hardware_sharing'">
-          <template #icon><component :is="item.icon" /></template>
-        </HardwareSharingCard>
+        <HardwareSharingCard v-else-if="item.sectionType === 'hardware_sharing'" />
         <FileIndexCard v-else-if="item.sectionType === 'file_index'" :storage-volumes="storageVolumes" />
         <RemoteAccessCard v-else-if="item.sectionType === 'remote_access'" />
       </template>

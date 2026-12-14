@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { computed, createSSRApp, h, ref } from 'vue'
+import { computed, createSSRApp, h, ref, type SetupContext } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 const state = vi.hoisted(() => ({ localMode: true, capabilities: ['MEDIA_SCAN'], homeFeatures: ['FILES', 'IMAGES', 'CMD'] }))
@@ -14,7 +14,7 @@ vi.mock('@/stores/main', () => ({ useMainStore: () => ({ homeFeatures: state.hom
 vi.mock('@/views/home/FeatureCard.vue', () => ({ default: { props: ['title'], setup: (props: any) => () => h('article', props.title) } }))
 vi.mock('@/views/home/file-index/FileIndexCard.vue', () => ({ default: { render: () => h('section', 'file-index') } }))
 vi.mock('@/views/home/remote-access/RemoteAccessCard.vue', () => ({ default: { render: () => h('section', 'http-server') } }))
-vi.mock('@/views/home/HardwareSharingCard.vue', () => ({ default: { render: () => h('section', 'hardware_sharing') } }))
+vi.mock('@/views/home/HardwareSharingCard.vue', () => ({ default: { setup: (_: unknown, { slots }: SetupContext) => () => h('section', { 'data-title-icon': slots.icon ? 'true' : undefined }, 'hardware_sharing') } }))
 import HomeView from '@/views/home/HomeView.vue'
 import { useHomeFeatureCards } from '@/views/home/useHomeFeatureCards'
 import { groupHomeCards } from '@/views/home/home-card-groups'
@@ -107,6 +107,7 @@ it.each(['Macintosh', 'Linux x86_64', 'Windows NT'])('renders hardware sharing i
     app.config.globalProperties.$t = (key: string) => key
     const html = await renderToString(app)
     expect(html).toContain('>hardware_sharing<')
+    expect(html).not.toContain('data-title-icon')
     expect(html.indexOf('>tools<')).toBeLessThan(html.indexOf('>hardware_sharing<'))
     expect(html.indexOf('>hardware_sharing<')).toBeLessThan(html.indexOf('>page_title.terminal<'))
     const { homeFeatureCards } = useHomeFeatureCards(computed(() => '/files'))

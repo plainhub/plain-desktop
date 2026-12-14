@@ -25,6 +25,17 @@
   margin: 0 0 16px 0;
 }
 
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+
+  .card-title {
+    margin: 0;
+  }
+}
+
 .card.outlined {
   border: 1px solid var(--md-sys-color-outline);
   background-color: transparent;
