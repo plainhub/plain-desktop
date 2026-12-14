@@ -13,7 +13,7 @@ export default {
   hardware_camera_location: "PlainApp-কে Applications ফোল্ডারে সরিয়ে আবার চেষ্টা করুন।",
   hardware_camera_signature: "macOS PlainApp Camera যাচাই করতে পারেনি। Apple দ্বারা যাচাইকৃত PlainApp ইনস্টল করুন।",
   hardware_camera_failed: "ক্যামেরা চালু করা যায়নি। আবার চেষ্টা করুন।",
-  hardware_select_camera: "ভিডিও অ্যাপের ক্যামেরা সেটিংসে PlainApp Camera বেছে নিন।",
+  hardware_select_camera: "FaceTime, Zoom বা অন্য কোনো ভিডিও কলিং অ্যাপে PlainApp Camera বেছে নিন।",
   hardware_unavailable: "অনুপলব্ধ",
   hardware_camera_unavailable: "এই সংস্করণে ক্যামেরা এক্সটেনশন নেই।",
   hardware_uninstall_speaker: "স্পিকার ড্রাইভার সরান",

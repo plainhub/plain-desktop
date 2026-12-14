@@ -13,7 +13,7 @@ export default {
   hardware_camera_location: "Verschiebe PlainApp nach „Programme“ und versuche es erneut.",
   hardware_camera_signature: "macOS konnte PlainApp Camera nicht überprüfen. Installiere eine von Apple beglaubigte Version von PlainApp.",
   hardware_camera_failed: "Kamera konnte nicht aktiviert werden. Versuche es erneut.",
-  hardware_select_camera: "Wähle in deiner Video-App PlainApp Camera als Kamera aus.",
+  hardware_select_camera: "Wähle in FaceTime, Zoom oder anderen Apps für Videoanrufe PlainApp Camera aus.",
   hardware_unavailable: "Nicht verfügbar",
   hardware_camera_unavailable: "Diese Version enthält keine Kameraerweiterung.",
   hardware_uninstall_speaker: "Lautsprechertreiber deinstallieren",

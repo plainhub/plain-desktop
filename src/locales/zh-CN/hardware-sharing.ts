@@ -13,7 +13,7 @@ export default {
   hardware_camera_location: "将 PlainApp 移到「应用程序」文件夹，再试一次。",
   hardware_camera_signature: "macOS 无法验证 PlainApp Camera。请安装通过 Apple 公证的 PlainApp。",
   hardware_camera_failed: "无法启用摄像头，请重试。",
-  hardware_select_camera: "在视频应用的摄像头设置中选择 PlainApp Camera。",
+  hardware_select_camera: "在 FaceTime、Zoom 或其他视频通话应用中选择 PlainApp Camera。",
   hardware_unavailable: "不可用",
   hardware_camera_unavailable: "此版本未包含摄像头扩展。",
   hardware_uninstall_speaker: "卸载扬声器驱动",

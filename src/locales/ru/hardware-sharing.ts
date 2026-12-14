@@ -13,7 +13,7 @@ export default {
   hardware_camera_location: "Переместите PlainApp в папку «Программы» и повторите попытку.",
   hardware_camera_signature: "macOS не удалось проверить PlainApp Camera. Установите версию PlainApp, заверенную Apple.",
   hardware_camera_failed: "Не удалось включить камеру. Повторите попытку.",
-  hardware_select_camera: "Выберите PlainApp Camera в настройках камеры приложения для видеосвязи.",
+  hardware_select_camera: "Выберите PlainApp Camera в FaceTime, Zoom или другом приложении для видеозвонков.",
   hardware_unavailable: "Недоступно",
   hardware_camera_unavailable: "В этой версии нет расширения камеры.",
   hardware_uninstall_speaker: "Удалить драйвер динамика",

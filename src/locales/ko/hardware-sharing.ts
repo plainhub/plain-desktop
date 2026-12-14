@@ -13,7 +13,7 @@ export default {
   hardware_camera_location: "PlainApp을 응용 프로그램 폴더로 옮긴 후 다시 시도하세요.",
   hardware_camera_signature: "macOS에서 PlainApp Camera를 확인할 수 없습니다. Apple의 공증을 받은 PlainApp을 설치하세요.",
   hardware_camera_failed: "카메라를 활성화할 수 없습니다. 다시 시도하세요.",
-  hardware_select_camera: "영상 앱의 카메라 설정에서 PlainApp Camera를 선택하세요.",
+  hardware_select_camera: "FaceTime, Zoom 등 영상 통화 앱에서 PlainApp Camera를 선택하세요.",
   hardware_unavailable: "사용 불가",
   hardware_camera_unavailable: "이 버전에는 카메라 확장 프로그램이 없습니다.",
   hardware_uninstall_speaker: "스피커 드라이버 제거",

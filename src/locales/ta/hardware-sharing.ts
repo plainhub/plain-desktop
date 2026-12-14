@@ -13,7 +13,7 @@ export default {
   hardware_camera_location: "PlainApp ஐ Applications கோப்புறைக்கு நகர்த்தி மீண்டும் முயலவும்.",
   hardware_camera_signature: "PlainApp Camera ஐ macOS சரிபார்க்க முடியவில்லை. Apple சான்றளித்த PlainApp பதிப்பை நிறுவவும்.",
   hardware_camera_failed: "கேமராவை இயக்க முடியவில்லை. மீண்டும் முயலவும்.",
-  hardware_select_camera: "வீடியோ செயலியில் கேமராவாக PlainApp Camera ஐத் தேர்ந்தெடுக்கவும்.",
+  hardware_select_camera: "FaceTime, Zoom அல்லது பிற வீடியோ அழைப்புச் செயலிகளில் PlainApp Camera ஐத் தேர்ந்தெடுக்கவும்.",
   hardware_unavailable: "கிடைக்கவில்லை",
   hardware_camera_unavailable: "இந்தப் பதிப்பில் கேமரா நீட்டிப்பு இல்லை.",
   hardware_uninstall_speaker: "ஒலிபெருக்கி இயக்கியை அகற்று",
