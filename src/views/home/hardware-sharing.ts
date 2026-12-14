@@ -11,7 +11,7 @@ import { type DeviceType, PeerStatus } from '@/lib/status'
 import type { GqlResultType } from '@/lib/api/graphql/operations'
 
 export type HardwareSession = GqlResultType<'startHardwareSessionGQL'>['startHardwareSession']
-export type HardwareKind = HardwareSession['type']
+export type HardwareType = HardwareSession['type']
 export interface HardwareTarget {
   id: string
   name: string
@@ -56,7 +56,7 @@ export function retainOfflineTargets(found: HardwareTarget[], known: HardwareTar
 export const readHardwareSessions = async (peerId: string) =>
   (await call<'hardwareSessionsGQL'>(peerId, hardwareSessionsGQL)).hardwareSessions
 
-export const startHardware = async (peerId: string, type: HardwareKind) =>
+export const startHardware = async (peerId: string, type: HardwareType) =>
   (await call<'startHardwareSessionGQL'>(peerId, startHardwareSessionGQL, { type })).startHardwareSession
 
 export const setCameraFacing = async (peerId: string, id: string, facing: NonNullable<HardwareSession['cameraFacing']>) =>
@@ -65,12 +65,12 @@ export const setCameraFacing = async (peerId: string, id: string, facing: NonNul
 export const stopHardware = async (peerId: string, id: string) =>
   (await call<'stopHardwareSessionGQL'>(peerId, stopHardwareSessionGQL, { id })).stopHardwareSession
 
-export const startStream = (peerId: string, sessionId: string, kind: HardwareKind) =>
+export const startStream = (peerId: string, sessionId: string, kind: HardwareType) =>
   kind === 'SPEAKER'
     ? invoke<void>('native_speaker_start', { peerId, sessionId })
     : invoke<void>('native_input_start', { peerId, sessionId, kind })
 
-export const stopStream = (kind: HardwareKind) => kind === 'SPEAKER' ? invoke<void>('native_speaker_stop') : invoke<void>('native_input_stop', { kind })
+export const stopStream = (kind: HardwareType) => kind === 'SPEAKER' ? invoke<void>('native_speaker_stop') : invoke<void>('native_input_stop', { kind })
 
 export async function readSpeakerOutput(): Promise<SpeakerOutput> {
   try {

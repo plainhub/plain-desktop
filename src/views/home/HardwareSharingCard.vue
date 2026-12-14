@@ -98,7 +98,7 @@ import { openNative } from '@/lib/api/subscription-connection'
 import { SubscriptionClient } from '@/lib/api/subscription-client'
 import { hardwareSessionChanged } from '@/lib/api/subscription-operations'
 import { speakerCardState, type SpeakerOutput } from './speaker-state'
-import { openSoundSettings, openCameraSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTargets, readHardwareSessions, setCameraFacing, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareKind } from './hardware-sharing'
+import { openSoundSettings, openCameraSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTargets, readHardwareSessions, setCameraFacing, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareType } from './hardware-sharing'
 
 const { t } = useI18n()
 const live = ref(false)
@@ -120,7 +120,7 @@ const installed = computed(() => rows.filter(row => row.kind !== 'CAMERA' && (ro
 const compact = computed(() => !targets.value.length && !camera.setup && camera.local !== 'approval' && !speaker.setup && !rows.some(row => row.local === 'updating' || row.session || row.busy || row.error || row.message) && state.value !== 'unsupported' && state.value !== 'restore-output')
 type Row = ReturnType<typeof makeRow>
 
-function makeRow(kind: HardwareKind) {
+function makeRow(kind: HardwareType) {
   const feature = `HARDWARE_${kind}` as const
   const id = ref<string>()
   const devices = computed(() => targets.value.filter(peer => peer.app.capabilities.includes(feature)))
@@ -295,7 +295,7 @@ function subscribe(peerId: string) {
   const client = new SubscriptionClient(callbacks => openNative(callbacks, { kind: 'PEER', peerId }), () => live.value)
   client.setOperations([hardwareSessionChanged])
   let disposed = false
-  let sessions = new Map<HardwareKind, HardwareSession | undefined>()
+  let sessions = new Map<HardwareType, HardwareSession | undefined>()
   const selected = () => rows.filter(row => row.id === peerId)
   const offConnection = client.onConnectionChange(connected => {
     if (!connected) {
@@ -323,7 +323,7 @@ function subscribe(peerId: string) {
     ready.delete(peerId)
     if (!disposed) for (const row of selected()) row.error = t('hardware_connect_failed')
   }, async () => {
-    const current = sessions = new Map<HardwareKind, HardwareSession | undefined>()
+    const current = sessions = new Map<HardwareType, HardwareSession | undefined>()
     try {
       const snapshot = await readHardwareSessions(peerId)
       if (disposed || sessions !== current) return
@@ -342,7 +342,7 @@ function subscribe(peerId: string) {
     off()
     client.stop()
   }
-  return { stop, session: (kind: HardwareKind) => sessions.get(kind) }
+  return { stop, session: (kind: HardwareType) => sessions.get(kind) }
 }
 
 watch(() => live.value ? rows.map(row => row.id) : [], (ids, previous) => {

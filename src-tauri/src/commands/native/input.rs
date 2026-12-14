@@ -4,7 +4,7 @@ mod desktop {
     use super::super::views::NativeViews;
     #[cfg(target_os = "windows")]
     use super::super::windows_hardware as platform;
-    use plain_rs::features::services::hardware_sharing::HardwareKind;
+    use plain_rs::features::services::hardware_sharing::HardwareType;
     use plain_server::server::ContentServer;
     #[cfg(not(target_os = "macos"))]
     use platform::Device;
@@ -40,8 +40,8 @@ mod desktop {
     }
     #[cfg(target_os = "macos")]
     impl Device {
-        fn open(kind: HardwareKind) -> Result<Self, String> {
-            let raw = unsafe { plain_input_open(kind == HardwareKind::Camera) };
+        fn open(kind: HardwareType) -> Result<Self, String> {
+            let raw = unsafe { plain_input_open(kind == HardwareType::Camera) };
             if raw.is_null() {
                 return Err("Could not open the system input device.".into());
             }
@@ -67,11 +67,11 @@ mod desktop {
     }
 
     impl Inputs {
-        fn slot(&self, kind: HardwareKind) -> Result<Arc<Mutex<Option<Active>>>, String> {
+        fn slot(&self, kind: HardwareType) -> Result<Arc<Mutex<Option<Active>>>, String> {
             match kind {
-                HardwareKind::Microphone => Ok(self.microphone.clone()),
-                HardwareKind::Camera => Ok(self.camera.clone()),
-                HardwareKind::Speaker => Err("Expected a microphone or camera".into()),
+                HardwareType::Microphone => Ok(self.microphone.clone()),
+                HardwareType::Camera => Ok(self.camera.clone()),
+                HardwareType::Speaker => Err("Expected a microphone or camera".into()),
             }
         }
     }
@@ -252,7 +252,7 @@ mod desktop {
         core: State<'_, Arc<ContentServer>>,
         peer_id: String,
         session_id: String,
-        kind: HardwareKind,
+        kind: HardwareType,
     ) -> Result<(), String> {
         let slot = inputs.slot(kind)?;
         let scope = views.scope(window.label());
@@ -286,7 +286,7 @@ mod desktop {
                         }
                         #[cfg(not(target_os = "macos"))]
                         {
-                            device.write(if kind == HardwareKind::Camera {
+                            device.write(if kind == HardwareType::Camera {
                                 plain_libs::image::camera_rgb(bytes)?
                             } else {
                                 bytes.to_vec()
@@ -324,7 +324,7 @@ mod desktop {
         window: WebviewWindow,
         views: State<'_, NativeViews>,
         inputs: State<'_, Inputs>,
-        kind: HardwareKind,
+        kind: HardwareType,
     ) -> Result<(), String> {
         let scope = views.scope(window.label());
         let slot = inputs.slot(kind)?;

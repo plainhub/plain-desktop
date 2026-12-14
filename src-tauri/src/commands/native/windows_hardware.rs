@@ -1,5 +1,5 @@
 use super::speaker::CaptureContext;
-use plain_rs::features::services::hardware_sharing::HardwareKind;
+use plain_rs::features::services::hardware_sharing::HardwareType;
 use std::sync::mpsc;
 use std::{
     ffi::c_void,
@@ -123,11 +123,11 @@ pub(super) struct Device {
     worker: Option<std::thread::JoinHandle<Result<(), String>>>,
 }
 impl Device {
-    pub(super) fn open(kind: HardwareKind) -> Result<Self, String> {
+    pub(super) fn open(kind: HardwareType) -> Result<Self, String> {
         let id = match kind {
-            HardwareKind::Microphone => MIC,
-            HardwareKind::Camera => CAMERA,
-            HardwareKind::Speaker => return Err("Expected a phone input".into()),
+            HardwareType::Microphone => MIC,
+            HardwareType::Camera => CAMERA,
+            HardwareType::Speaker => return Err("Expected a phone input".into()),
         };
         let (tx, rx) = mpsc::sync_channel::<Vec<u8>>(1);
         let (done, written) = mpsc::sync_channel(1);

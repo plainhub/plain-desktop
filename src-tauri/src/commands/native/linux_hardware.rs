@@ -1,6 +1,6 @@
 use super::speaker::CaptureContext;
 use pipewire::{self as pw, properties::properties, spa, stream::StreamState};
-use plain_rs::features::services::hardware_sharing::HardwareKind;
+use plain_rs::features::services::hardware_sharing::HardwareType;
 use std::{
     collections::VecDeque,
     sync::{
@@ -47,11 +47,11 @@ pub(super) struct Device {
 }
 
 impl Device {
-    pub(super) fn open(kind: HardwareKind) -> Result<Self, String> {
+    pub(super) fn open(kind: HardwareType) -> Result<Self, String> {
         let frames = Arc::new(match kind {
-            HardwareKind::Camera => Frames::Camera(Mutex::default()),
-            HardwareKind::Microphone => Frames::Microphone(Mutex::default()),
-            HardwareKind::Speaker => return Err("Expected a phone input".into()),
+            HardwareType::Camera => Frames::Camera(Mutex::default()),
+            HardwareType::Microphone => Frames::Microphone(Mutex::default()),
+            HardwareType::Speaker => return Err("Expected a phone input".into()),
         });
         let source = frames.clone();
         let worker = super::input::start_worker(move |ready| {
