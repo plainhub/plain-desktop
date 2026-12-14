@@ -28,6 +28,7 @@ export default {
   hardware_install_component_help: "Install it once, then return here to connect.",
   hardware_open_sound_settings: "Open Sound Settings",
   hardware_select_system_output: "Select PlainApp Speaker in Sound Settings",
+  hardware_uninstall_help: "Uninstall greyed out? Disconnect sharing. In System Settings → Sound on your Mac, switch the output or input back to a built-in device. Close any apps still using the driver, then reopen the ⋯ menu.",
   hardware_help: "Help",
   hardware_reconnect: "Reconnect",
   hardware_installer_unavailable: "The audio installer is not included in this build.",

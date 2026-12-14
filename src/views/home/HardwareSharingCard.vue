@@ -80,6 +80,7 @@
         <p>{{ $t('hardware_select_system_output') }}</p>
         <p>{{ $t('hardware_select_system_input') }}</p>
         <p>{{ $t('hardware_select_camera') }}</p>
+        <p v-if="hasSettings">{{ $t('hardware_uninstall_help') }}</p>
       </template>
       <template #actions><VTextButton @click="help = false">{{ $t('close') }}</VTextButton></template>
     </VModal>
@@ -96,6 +97,7 @@ import VIconButton from '@/components/base/VIconButton.vue'
 import DeviceSelect from '@/components/DeviceSelect.vue'
 import VFilledButton from '@/components/base/VFilledButton.vue'
 import VOutlinedButton from '@/components/base/VOutlinedButton.vue'
+import * as prefs from '@/lib/prefs/core'
 import { openNative } from '@/lib/api/subscription-connection'
 import { SubscriptionClient } from '@/lib/api/subscription-client'
 import { hardwareSessionChanged } from '@/lib/api/subscription-operations'
@@ -114,6 +116,7 @@ const help = ref(false)
 const candidates = computed(hardwareCandidates)
 const ready = reactive(new Set<string>())
 const subscriptions = new Map<string, ReturnType<typeof subscribe>>()
+const selectedDevices = ref(prefs.get<Partial<Record<Lowercase<HardwareType>, string>>>(prefs.hardwareDevicesKey, {}))
 const speaker = makeRow('SPEAKER')
 const microphone = makeRow('MICROPHONE')
 const camera = makeRow('CAMERA')
@@ -125,16 +128,24 @@ type Row = ReturnType<typeof makeRow>
 
 function makeRow(kind: HardwareType) {
   const feature = `HARDWARE_${kind}` as const
-  const id = ref<string>()
+  const key = kind.toLowerCase() as Lowercase<HardwareType>
   const devices = computed(() => targets.value.filter(peer => peer.app.capabilities.includes(feature)))
   const local = computed(() => {
     if (kind === 'CAMERA') return inputs.value?.camera
     if (kind === 'MICROPHONE') return inputs.value?.microphone
     return inputs.value?.speaker
   })
-  const target = computed(() => devices.value.find(peer => peer.id === id.value))
+  const target = computed(() => devices.value.find(peer => peer.id === selectedDevices.value[key]))
+  const id = computed({
+    get: () => target.value?.id,
+    set(value: string | undefined) {
+      if (!value || value === selectedDevices.value[key]) return
+      selectedDevices.value = { ...selectedDevices.value, [key]: value }
+      void prefs.set(prefs.hardwareDevicesKey, selectedDevices.value)
+    },
+  })
   return reactive({
-    kind, label: `hardware_${kind.toLowerCase()}`, id, target,
+    kind, label: `hardware_${key}`, id, target,
     allowed: computed(() => target.value?.app.access.includes(feature)),
     devices, local,
     setup: computed(() => kind === 'CAMERA'

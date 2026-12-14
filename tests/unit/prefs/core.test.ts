@@ -24,7 +24,7 @@ it('loads and replaces snapshots without retaining deleted settings', async () =
   await core.preload()
   expect(core.preferenceKeys).toContain('desktop_upload_dirs')
   expect(core.preferenceKeys).toContain('media_excluded_dirs')
-  expect(mock.fetch).toHaveBeenCalledWith(core.preferencesQuery, { keys: [...core.preferenceKeys, 'clipboard_directions', 'remote_access', 'mdns_hostname'] }, { fresh: true })
+  expect(mock.fetch).toHaveBeenCalledWith(core.preferencesQuery, { keys: [...core.preferenceKeys, 'clipboard_directions', 'hardware_sharing_devices', 'remote_access', 'mdns_hostname'] }, { fresh: true })
   expect(core.get('locale', '')).toBe('fr')
   core.applySnapshot({ dark_theme: 'OFF' })
   expect(core.get('locale', 'en')).toBe('en')
@@ -91,7 +91,7 @@ it('loads remote preferences without requesting local-only keys', async () => {
   mock.context = 'remote'
   const core = await import('@/lib/prefs/core')
   mock.fetch.mockImplementation(async (_document, { keys }: { keys: string[] }) => {
-    if (keys.some(key => ['remote_access', 'mdns_hostname'].includes(key))) {
+    if (keys.some(key => ['hardware_sharing_devices', 'remote_access', 'mdns_hostname'].includes(key))) {
       return { errors: [{ message: 'Preference is not accessible' }] }
     }
     return { data: { prefs: { media_excluded_dirs: ['/hidden'] } } }

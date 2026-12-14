@@ -28,6 +28,7 @@ export default {
   hardware_install_component_help: "ثبّته مرة واحدة، ثم عُد إلى هنا للاتصال.",
   hardware_open_sound_settings: "فتح إعدادات الصوت",
   hardware_select_system_output: "اختر PlainApp Speaker من قسم الإخراج في إعدادات صوت Mac.",
+  hardware_uninstall_help: "زر إلغاء التثبيت غير متاح؟ أوقف المشاركة. في إعدادات النظام على Mac، افتح «الصوت» واختر جهاز الإخراج أو الإدخال المدمج. أغلق التطبيقات التي تستخدم برنامج التشغيل ثم افتح قائمة ⋯ مجددًا.",
   hardware_help: "المساعدة",
   hardware_reconnect: "إعادة الاتصال",
   hardware_installer_unavailable: "لا يتضمن هذا الإصدار مثبّت الصوت.",

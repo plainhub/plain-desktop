@@ -28,6 +28,7 @@ export default {
   hardware_install_component_help: "Bir kez yükleyin, sonra bağlanmak için buraya dönün.",
   hardware_open_sound_settings: "Ses Ayarlarını Aç",
   hardware_select_system_output: "Mac ses ayarlarında Çıkış bölümünden PlainApp Speaker’ı seçin.",
+  hardware_uninstall_help: "Kaldır düğmesi devre dışı mı? Paylaşımı durdurun. Mac’te Sistem Ayarları → Ses bölümünde yerleşik çıkışı veya girişi seçin. Sürücüyü kullanan uygulamaları kapatıp ⋯ menüsünü yeniden açın.",
   hardware_help: "Yardım",
   hardware_reconnect: "Yeniden bağlan",
   hardware_installer_unavailable: "Bu sürüm ses yükleyicisini içermiyor.",

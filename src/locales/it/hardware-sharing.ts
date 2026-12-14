@@ -28,6 +28,7 @@ export default {
   hardware_install_component_help: "Installalo una volta sola, poi torna qui per connetterti.",
   hardware_open_sound_settings: "Apri le impostazioni audio",
   hardware_select_system_output: "Nelle impostazioni audio del Mac, scegli PlainApp Speaker in Uscita.",
+  hardware_uninstall_help: "Disinstallazione disattivata? Interrompi la condivisione. Sul Mac, in Impostazioni di Sistema → Suono, scegli l’uscita o l’ingresso integrato. Chiudi le app che usano il driver e riapri il menu ⋯.",
   hardware_help: "Aiuto",
   hardware_reconnect: "Riconnetti",
   hardware_installer_unavailable: "Questa versione non include il programma di installazione audio.",

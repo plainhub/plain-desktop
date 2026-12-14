@@ -28,6 +28,7 @@ export default {
   hardware_install_component_help: "Установите его один раз, затем вернитесь сюда для подключения.",
   hardware_open_sound_settings: "Открыть настройки звука",
   hardware_select_system_output: "В настройках звука на Mac выберите PlainApp Speaker в разделе «Выход».",
+  hardware_uninstall_help: "Кнопка удаления недоступна? Отключите общий доступ. На Mac в разделе «Системные настройки → Звук» выберите встроенное устройство вывода или ввода. Закройте приложения, использующие драйвер, и снова откройте меню ⋯.",
   hardware_help: "Справка",
   hardware_reconnect: "Подключить снова",
   hardware_installer_unavailable: "В этой версии нет установщика аудиокомпонента.",

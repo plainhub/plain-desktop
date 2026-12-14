@@ -5,8 +5,7 @@ import { gqlFetch } from '@/lib/api/gql-client'
 import { setPrefGQL } from '@/lib/api/mutation'
 import { debounce } from '@/lib/array'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
-import { applySnapshot, preferenceKeys, preferencesQuery } from '@/lib/prefs/core'
-import { isLocalMode } from '@/lib/device/local-mode'
+import { applySnapshot, preferencesQuery, snapshotKeys } from '@/lib/prefs/core'
 import { apply as applyAppearance } from '@/lib/prefs/appearance'
 import { DEFAULT_RAIL_FEATURES, type useMainStore } from '@/stores/main'
 import { DEFAULT_HOME_FEATURES } from '@/views/home/features'
@@ -40,7 +39,7 @@ export function useRemotePrefs(store: ReturnType<typeof useMainStore>) {
 
   async function refresh() {
     try {
-      const result = await gqlFetch<{ prefs: Record<string, unknown> }>(preferencesQuery, { keys: isLocalMode() ? [...preferenceKeys, 'clipboard_directions', 'remote_access', 'mdns_hostname'] : preferenceKeys }, { fresh: true })
+      const result = await gqlFetch<{ prefs: Record<string, unknown> }>(preferencesQuery, { keys: snapshotKeys() }, { fresh: true })
       if (result.errors?.length) throw GqlError.fromGraphql(result.errors[0])
       applySnapshot(result.data.prefs)
       applying = true

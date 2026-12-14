@@ -5,6 +5,9 @@ import { click, clientTemplate, content, flush, nodes, renderView } from '../hel
 
 const fixture = vi.hoisted(() => ({
   empty: false,
+  saved: vi.fn(() => ({})),
+  save: vi.fn(async (_key: string, _value: unknown) => {}),
+  sessions: vi.fn(async (_peer: string) => []),
   inputs: vi.fn(async () => ({ routing: 'settings', speaker: 'ready', microphone: 'ready', camera: 'ready' })),
   activate: vi.fn(),
   events: undefined as ((session: any) => void) | undefined,
@@ -18,6 +21,7 @@ const fixture = vi.hoisted(() => ({
   cameraSettings: vi.fn(),
   installer: vi.fn(),
 }))
+vi.mock('@/lib/prefs/core', () => ({ hardwareDevicesKey: 'hardware_sharing_devices', get: fixture.saved, set: fixture.save }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/lib/api/subscription-connection', () => ({ openNative: vi.fn() }))
 vi.mock('@/lib/api/subscription-client', () => ({
@@ -68,7 +72,7 @@ vi.mock('@/views/home/hardware-sharing', () => ({
     { id: 'tablet', name: 'Test tablet', app: { capabilities: ['HARDWARE_SPEAKER'], access: ['HARDWARE_SPEAKER'] } },
   ],
   retainOfflineTargets: (found: unknown[]) => found,
-  readHardwareSessions: async () => [],
+  readHardwareSessions: fixture.sessions,
   setCameraFacing: fixture.flip,
   startHardware: fixture.start,
   stopHardware: fixture.stop,
@@ -89,6 +93,66 @@ clientTemplate(DeviceSelect, 'src/components/DeviceSelect.vue')
 
 const soundIcons = (root: Parameters<typeof nodes>[0]) =>
   nodes(root).filter(n => n.tag === 'button' && n.props['aria-label'] === 'hardware_open_sound_settings')
+
+it('remembers each selection across mounts without starting any hardware', async () => {
+  vi.stubGlobal('window', new EventTarget())
+  fixture.readOutput.mockResolvedValue('available')
+  fixture.start.mockClear()
+  fixture.save.mockClear()
+  const mount = () => renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
+  let page = mount()
+  const buttons = (text: string) => nodes(page.root).filter(n => n.tag === 'button' && content(n).trim() === text)
+  try {
+    await flush()
+    click(buttons('Test tablet')[0])
+    click(buttons('Mic phone')[0])
+    click(buttons('Camera phone')[0])
+    await flush()
+    const key = 'hardware_sharing_devices'
+    const saved = { speaker: 'tablet', microphone: 'mic', camera: 'input' }
+    expect(fixture.save).toHaveBeenCalledTimes(3)
+    expect(fixture.save).toHaveBeenLastCalledWith(key, saved)
+    page.unmount()
+    fixture.empty = true
+    fixture.sessions.mockClear()
+    fixture.saved.mockReturnValueOnce(saved)
+    page = mount()
+    await flush()
+    expect(fixture.sessions).not.toHaveBeenCalled()
+    fixture.empty = false
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(fixture.sessions.mock.calls.map(([id]) => id).sort()).toEqual(['input', 'mic', 'tablet'])
+    expect(buttons('connect').map(n => n.props.disabled)).toEqual([false, false, false])
+    expect(fixture.save).toHaveBeenCalledTimes(3)
+    expect(fixture.start).not.toHaveBeenCalled()
+  } finally {
+    fixture.empty = false
+    page.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('shares one subscription for a remembered device and preserves an unavailable selection', async () => {
+  vi.stubGlobal('window', new EventTarget())
+  fixture.saved.mockReturnValueOnce({ speaker: 'shared', microphone: 'shared', camera: 'phone' })
+  fixture.readOutput.mockResolvedValue('available')
+  fixture.sessions.mockClear()
+  fixture.save.mockClear()
+  const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
+  const buttons = (text: string) => nodes(page.root).filter(n => n.tag === 'button' && content(n).trim() === text)
+  try {
+    await flush()
+    expect(fixture.sessions).toHaveBeenCalledExactlyOnceWith('shared')
+    expect(buttons('connect').map(n => n.props.disabled)).toEqual([false, false, true])
+    click(buttons('Mic phone')[0])
+    await flush()
+    expect(fixture.save).toHaveBeenCalledExactlyOnceWith('hardware_sharing_devices', { speaker: 'shared', microphone: 'mic', camera: 'phone' })
+  } finally {
+    page.unmount()
+    vi.unstubAllGlobals()
+  }
+})
 
 it('opens sound settings beside the active speaker and removes the action on disconnect', async () => {
   vi.stubGlobal('__IS_TAURI__', true)
@@ -223,6 +287,7 @@ it.each(['settings', 'sink', 'loopback'])('connects phone inputs independently a
       click(buttons('hardware_help')[0])
       await flush()
       expect(content(page.root)).toContain('hardware_select_camera')
+      expect(content(page.root).includes('hardware_uninstall_help')).toBe(routing === 'settings')
       click(buttons('close')[0])
       await flush()
       expect(content(page.root)).not.toContain('hardware_select_camera')

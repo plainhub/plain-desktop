@@ -28,6 +28,7 @@ export default {
   hardware_install_component_help: "ஒருமுறை நிறுவிய பிறகு, இணைக்க இங்கே திரும்பவும்.",
   hardware_open_sound_settings: "ஒலி அமைப்புகளைத் திற",
   hardware_select_system_output: "Mac ஒலி அமைப்புகளில் வெளியீட்டுக்குக் கீழே PlainApp Speaker ஐத் தேர்ந்தெடுக்கவும்.",
+  hardware_uninstall_help: "நீக்க முடியவில்லையா? பகிர்வை நிறுத்தவும். Mac கணினியில் கணினி அமைப்புகள் → ஒலி என்பதில் உள்ளமைந்த வெளியீடு அல்லது உள்ளீட்டைத் தேர்ந்தெடுக்கவும். இயக்கியைப் பயன்படுத்தும் செயலிகளை மூடி ⋯ மெனுவை மீண்டும் திறக்கவும்.",
   hardware_help: "உதவி",
   hardware_reconnect: "மீண்டும் இணை",
   hardware_installer_unavailable: "இந்தப் பதிப்பில் ஒலி நிறுவி இல்லை.",

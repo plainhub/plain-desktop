@@ -28,6 +28,7 @@ export default {
   hardware_install_component_help: "只需安装一次。装好后回到这里连接。",
   hardware_open_sound_settings: "打开声音设置",
   hardware_select_system_output: "在声音设置中选择 PlainApp Speaker",
+  hardware_uninstall_help: "卸载按钮是灰色的？先断开共享，在 Mac「系统设置 → 声音」中把对应的输出或输入切回内建设备。关闭仍在使用该驱动的应用，再打开「⋯」菜单。",
   hardware_help: "使用帮助",
   hardware_reconnect: "重新连接",
   hardware_installer_unavailable: "这个版本没有附带声音组件安装包。",

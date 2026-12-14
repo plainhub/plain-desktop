@@ -28,6 +28,7 @@ export default {
   hardware_install_component_help: "처음 한 번만 설치합니다. 설치한 뒤 여기로 돌아와 연결하세요.",
   hardware_open_sound_settings: "사운드 설정 열기",
   hardware_select_system_output: "Mac 사운드 설정의 출력에서 PlainApp Speaker를 선택하세요.",
+  hardware_uninstall_help: "제거 버튼이 비활성화되어 있나요? 공유 연결을 끊고 Mac의 시스템 설정 → 사운드에서 출력 또는 입력을 내장 기기로 바꾸세요. 드라이버를 사용하는 앱을 닫고 ⋯ 메뉴를 다시 여세요.",
   hardware_help: "도움말",
   hardware_reconnect: "다시 연결",
   hardware_installer_unavailable: "이 빌드에 오디오 설치 프로그램이 없습니다.",

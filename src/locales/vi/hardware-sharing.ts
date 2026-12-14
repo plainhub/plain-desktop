@@ -28,6 +28,7 @@ export default {
   hardware_install_component_help: "Chỉ cần cài một lần, sau đó quay lại đây để kết nối.",
   hardware_open_sound_settings: "Mở cài đặt âm thanh",
   hardware_select_system_output: "Trong cài đặt âm thanh của Mac, chọn PlainApp Speaker ở mục Đầu ra.",
+  hardware_uninstall_help: "Không thể gỡ cài đặt? Ngắt kết nối chia sẻ. Trên Mac, vào Cài đặt hệ thống → Âm thanh và chọn đầu ra hoặc đầu vào tích hợp. Đóng các ứng dụng đang dùng trình điều khiển rồi mở lại menu ⋯.",
   hardware_help: "Trợ giúp",
   hardware_reconnect: "Kết nối lại",
   hardware_installer_unavailable: "Bản này không kèm bộ cài âm thanh.",

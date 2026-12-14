@@ -28,6 +28,7 @@ export default {
   hardware_install_component_help: "একবার ইনস্টল করে সংযোগের জন্য এখানে ফিরে আসুন।",
   hardware_open_sound_settings: "সাউন্ড সেটিংস খুলুন",
   hardware_select_system_output: "Mac-এর সাউন্ড সেটিংসে আউটপুট থেকে PlainApp Speaker বেছে নিন।",
+  hardware_uninstall_help: "আনইনস্টল বোতাম নিষ্ক্রিয়? শেয়ার করা বন্ধ করুন। Mac-এর সিস্টেম সেটিংস → সাউন্ডে বিল্ট-ইন আউটপুট বা ইনপুট বেছে নিন। ড্রাইভার ব্যবহার করছে এমন অ্যাপ বন্ধ করে ⋯ মেনু আবার খুলুন।",
   hardware_help: "সাহায্য",
   hardware_reconnect: "আবার সংযোগ করুন",
   hardware_installer_unavailable: "এই সংস্করণে অডিও ইনস্টলার নেই।",

@@ -28,6 +28,7 @@ export default {
   hardware_install_component_help: "Installeer het één keer en kom hier terug om verbinding te maken.",
   hardware_open_sound_settings: "Geluidsinstellingen openen",
   hardware_select_system_output: "Kies in de geluidsinstellingen van de Mac bij Uitvoer PlainApp Speaker.",
+  hardware_uninstall_help: "Kun je niet verwijderen? Stop het delen. Kies op je Mac in Systeeminstellingen → Geluid de ingebouwde uitvoer of invoer. Sluit apps die het stuurprogramma nog gebruiken en open het menu ⋯ opnieuw.",
   hardware_help: "Help",
   hardware_reconnect: "Opnieuw verbinden",
   hardware_installer_unavailable: "Deze versie bevat geen audio-installatieprogramma.",

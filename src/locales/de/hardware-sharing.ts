@@ -28,6 +28,7 @@ export default {
   hardware_install_component_help: "Einmal installieren und anschließend hier verbinden.",
   hardware_open_sound_settings: "Toneinstellungen öffnen",
   hardware_select_system_output: "Wähle in den Mac-Toneinstellungen unter „Ausgabe“ PlainApp Speaker.",
+  hardware_uninstall_help: "Deinstallation ausgegraut? Beende die Freigabe. Wähle auf dem Mac unter Systemeinstellungen → Ton den integrierten Ausgang oder Eingang. Schließe Apps, die den Treiber noch verwenden, und öffne das Menü ⋯ erneut.",
   hardware_help: "Hilfe",
   hardware_reconnect: "Erneut verbinden",
   hardware_installer_unavailable: "Dieses Paket enthält kein Audio-Installationsprogramm.",

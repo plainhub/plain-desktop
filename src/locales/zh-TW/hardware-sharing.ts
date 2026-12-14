@@ -28,6 +28,7 @@ export default {
   hardware_install_component_help: "只需安裝一次。裝好後回到這裡連線。",
   hardware_open_sound_settings: "打開聲音設定",
   hardware_select_system_output: "在聲音設定中選擇 PlainApp Speaker",
+  hardware_uninstall_help: "無法按下解除安裝按鈕？先中斷分享，在 Mac「系統設定 → 聲音」將對應的輸出或輸入切回內建裝置。關閉仍在使用該驅動程式的 App，再開啟「⋯」選單。",
   hardware_help: "使用說明",
   hardware_reconnect: "重新連線",
   hardware_installer_unavailable: "這個版本沒有附帶聲音元件安裝程式。",

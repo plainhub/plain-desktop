@@ -8,8 +8,7 @@ vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {
   subscribe: (_: string, refresh: () => Promise<void>) => { mock.refresh = refresh; return vi.fn() },
   onAttached: () => vi.fn(),
 } }))
-vi.mock('@/lib/prefs/core', () => ({ applySnapshot: vi.fn(), preferenceKeys: ['desktop_home_features', 'desktop_rail_features', 'desktop_upload_dirs'], preferencesQuery: 'prefs' }))
-vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => false }))
+vi.mock('@/lib/prefs/core', () => ({ applySnapshot: vi.fn(), snapshotKeys: () => ['desktop_home_features', 'desktop_rail_features', 'desktop_upload_dirs'], preferencesQuery: 'prefs' }))
 vi.mock('@/lib/prefs/appearance', () => ({ apply: vi.fn() }))
 vi.mock('@/stores/main', () => ({ DEFAULT_RAIL_FEATURES: ['FILES', 'CHAT'] }))
 vi.mock('@/views/home/features', () => ({ DEFAULT_HOME_FEATURES: ['FILES'] }))
