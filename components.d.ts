@@ -79,6 +79,7 @@ declare module 'vue' {
     CreatedTokenDialog: typeof import('./src/views/settings/sessions/CreatedTokenDialog.vue')['default']
     DangerAction: typeof import('./src/components/base/DangerAction.vue')['default']
     DeleteConfirmPopup: typeof import('./src/components/base/DeleteConfirmPopup.vue')['default']
+    DesktopUpdateButton: typeof import('./src/views/about/DesktopUpdateButton.vue')['default']
     DevDataTable: typeof import('./src/views/developer/DevDataTable.vue')['default']
     DeveloperDatabaseSidebar: typeof import('./src/views/developer/DeveloperDatabaseSidebar.vue')['default']
     DeveloperDatabaseView: typeof import('./src/views/developer/DeveloperDatabaseView.vue')['default']

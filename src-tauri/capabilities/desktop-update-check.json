@@ -1,0 +1,6 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "identifier": "desktop-update-check",
+  "windows": ["main", "window-*", "about"],
+  "permissions": ["allow-check-desktop-update"]
+}

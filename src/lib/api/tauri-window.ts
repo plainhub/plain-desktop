@@ -19,9 +19,9 @@ export async function openWindow(path: string, cid?: string): Promise<void> {
  * Open the About window. If it is already open, it receives focus instead.
  * No-op outside Tauri.
  */
-export async function openAboutWindow(): Promise<void> {
+export async function openAboutWindow(update = false): Promise<void> {
   if (!__IS_TAURI__) return
-  await invoke('open_about_window')
+  await invoke('open_about_window', { update })
 }
 
 /**

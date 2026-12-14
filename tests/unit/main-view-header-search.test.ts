@@ -1,3 +1,5 @@
+import { Capability } from '@/lib/data'
+import { hasFeature } from '@/lib/feature'
 import { expect, it } from 'vitest'
 import { defineComponent, getCurrentInstance, h } from 'vue'
 import { clientTemplate, content, nodes, renderView } from '../helpers/vue-node-renderer'
@@ -15,6 +17,8 @@ it.each([
       const instance = getCurrentInstance()!
       Object.defineProperty(instance.appContext.config.globalProperties, '$route', { value: route })
       return {
+        Capability, hasFeature, app: { capabilities: ready ? [Capability.APP_UPDATES] : [] },
+        DesktopUpdateButton: { render: () => h('button', { id: 'update' }) },
         route, appReady: ready, showHeaderSearch: pageSearch,
         isTauri: true, hasLeftSidebar: false, globalSearch: false, quickActions: [],
         errorMessage: '', localMode: true, hasNotifications: false, hasClipboard: false, hasPomodoro: false,
@@ -35,6 +39,7 @@ it.each([
   try {
     expect(nodes(root).some(node => node.tag === 'input' && node.props.type === 'search')).toBe(visible)
     const header = nodes(root).find(node => node.tag === 'header')!
+    expect(nodes(header).some(node => node.props.id === 'update')).toBe(ready)
     const title = nodes(header).find(node => node.tag === 'h1')
     if (group === 'terminal') {
       expect(content(title!)).toBe('page_title.terminal')

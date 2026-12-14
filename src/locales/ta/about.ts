@@ -1,5 +1,7 @@
 export default {
+  update_button: 'புதுப்பிக்கவும்',
   install_update: 'புதுப்பிக்கவும்',
+  update_now: 'இப்போது புதுப்பிக்கவும்',
   installing_update: 'புதுப்பிக்கிறது…',
   checking_update: 'சரிபார்க்கிறது…',
   update_available: 'v{version} கிடைக்கிறது',

@@ -1,5 +1,7 @@
 export default {
+  update_button: 'Bijwerken',
   install_update: 'Bijwerken',
+  update_now: 'Nu bijwerken',
   installing_update: 'Bezig met bijwerken…',
   checking_update: 'Controleren…',
   update_available: 'v{version} is beschikbaar',

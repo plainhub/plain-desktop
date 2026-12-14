@@ -168,7 +168,9 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
                 crate::commands::window::create_window(app, "/".to_string());
             }
             "about" => {
-                crate::commands::window::open_about(app);
+                if let Err(error) = crate::commands::window::open_about(app, false) {
+                    log::error!("Opening About failed: {error}");
+                }
             }
             "toggle-devtools" => {
                 let windows = app.webview_windows();

@@ -29,6 +29,7 @@
             :placeholder="$route.meta.group === 'files' ? '' : $t('search')" @global-search="submitGlobalSearch">
             <template #start><SearchDeviceDropdown :search="search" /></template>
           </HeaderSearch>
+          <DesktopUpdateButton v-if="localMode && hasFeature(Capability.APP_UPDATES, app?.capabilities)" />
         </section>
       </header>
       <app-rail />
@@ -108,6 +109,9 @@ import LayoutPanel from '@/components/LayoutPanel.vue'
 import { computed, inject, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import DesktopUpdateButton from '@/views/about/DesktopUpdateButton.vue'
+import { Capability } from '@/lib/data'
+import { hasFeature } from '@/lib/feature'
 import HeaderSearch from '@/components/HeaderSearch.vue'
 import SearchDeviceDropdown from '@/views/search/SearchDeviceDropdown.vue'
 import BookmarkList from '@/views/bookmarks/BookmarkList.vue'

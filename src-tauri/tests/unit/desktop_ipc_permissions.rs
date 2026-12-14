@@ -21,6 +21,10 @@ fn desktop_ipc_permissions_match_their_local_windows() {
             local("native_graphql", window),
             "{window} cannot load settings"
         );
+        assert_eq!(
+            local("check_desktop_update", window),
+            matches!(window, "main" | "window-frontend" | "about")
+        );
         assert_eq!(local("install_desktop_update", window), window == "about");
     }
     assert!(local("screen_capture_start", "main"));
@@ -30,6 +34,7 @@ fn desktop_ipc_permissions_match_their_local_windows() {
     assert!(local("native_view_scope", overlay));
     assert!(local("screen_capture_ready", overlay));
     assert!(!local("native_graphql", overlay));
+    assert!(!local("check_desktop_update", overlay));
     assert!(!local("install_desktop_update", overlay));
     assert!(!local("native_view_scope", "desktop-migration"));
     assert!(!local("native_media_report", "media-owner"));
@@ -40,6 +45,7 @@ fn desktop_ipc_permissions_match_their_local_windows() {
     for command in [
         "native_view_scope",
         "native_graphql",
+        "check_desktop_update",
         "install_desktop_update",
     ] {
         assert!(

@@ -1,5 +1,7 @@
 export default {
+  update_button: 'Cập nhật',
   install_update: 'Cập nhật',
+  update_now: 'Cập nhật ngay',
   installing_update: 'Đang cập nhật…',
   checking_update: 'Đang kiểm tra…',
   update_available: 'v{version} đã có sẵn',

@@ -6,8 +6,13 @@ use std::time::Duration;
 use plain_libs::anyhow::{Context, Result, ensure};
 use plain_libs::crypto::{hash::sha256_reader, release};
 use plain_libs::protocols::http_client::{Client, Url, redirect};
-use serde::Deserialize;
-use tauri::{Manager, WebviewWindow, utils::config::BundleType};
+use plain_rs::features::prefs::{pref_keys::SKIP_VERSION, security::UpdateInfo};
+use plain_rs::features::services::settings::updates;
+use plain_rs::features::updates::available_version;
+use plain_server::native::management::AppUpdateStatus;
+use plain_server::server::ContentServer;
+use serde::{Deserialize, Serialize};
+use tauri::{Emitter, Manager, WebviewWindow, utils::config::BundleType};
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -72,6 +77,61 @@ fn allowed_caller(label: &str, url: &Url) -> bool {
             }
             _ => false,
         }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopUpdate {
+    has_update: bool,
+    latest_version: Option<String>,
+    url: Option<String>,
+    next_check_at: u64,
+}
+
+fn desktop_update(info: UpdateInfo, current: &str, skipped: &str, now: u64) -> DesktopUpdate {
+    let release = info.latest_release;
+    let next = info.check_update_time.saturating_add(86_400_001);
+    DesktopUpdate {
+        has_update: release
+            .as_ref()
+            .is_some_and(|item| available_version(&item.version, current, skipped)),
+        latest_version: release.as_ref().map(|item| item.version.clone()),
+        url: release.map(|item| item.url),
+        next_check_at: if next <= now || info.check_update_time > now {
+            now + 86_400_000
+        } else {
+            next
+        },
+    }
+}
+
+#[tauri::command]
+pub async fn check_desktop_update(
+    window: WebviewWindow,
+    core: tauri::State<'_, std::sync::Arc<ContentServer>>,
+    refresh: Option<bool>,
+) -> Result<DesktopUpdate, String> {
+    let manual = refresh.unwrap_or(false);
+    if manual && window.label() != "about" {
+        return Err("Only About can refresh desktop updates".into());
+    }
+    let status = core.native_management()?.check_app_update(!manual).await?;
+    if status == AppUpdateStatus::RateLimited {
+        return Err("Update source rate limited".into());
+    }
+    let runtime = core.runtime();
+    let update = desktop_update(
+        updates::info(runtime).map_err(|error| error.to_string())?,
+        &runtime.host.startup().app_version,
+        &runtime.prefs.get_or(SKIP_VERSION, String::new()),
+        plain_libs::chrono::Utc::now().timestamp_millis() as u64,
+    );
+    if status != AppUpdateStatus::NotDue {
+        window
+            .emit("desktop-update-available", update.has_update)
+            .map_err(|error| error.to_string())?;
+    }
+    Ok(update)
 }
 
 fn stable_version(raw: &str) -> Result<[u64; 3]> {

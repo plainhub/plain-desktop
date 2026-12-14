@@ -1,5 +1,7 @@
 export default {
+  update_button: '更新',
   install_update: '更新',
+  update_now: '立即更新',
   installing_update: '正在更新…',
   checking_update: '正在檢查…',
   update_available: 'v{version} 已可用',

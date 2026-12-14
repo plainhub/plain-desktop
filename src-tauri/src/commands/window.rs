@@ -1,7 +1,7 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 #[cfg(target_os = "macos")]
 use std::sync::{Mutex, OnceLock};
-use tauri::{AppHandle, Manager, PhysicalPosition, WebviewWindow, WebviewWindowBuilder, Wry};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewWindow, WebviewWindowBuilder, Wry};
 
 use crate::commands::webview_creation;
 
@@ -220,19 +220,18 @@ fn build_app_window(app: &AppHandle, path: String, origin: Option<PhysicalPositi
     }
 }
 
-/// Open the About window at "/about". Existing window is focused instead.
-/// The view runs the update check automatically on mount.
-pub fn open_about(app: &AppHandle) {
+pub fn open_about(app: &AppHandle, update: bool) -> tauri::Result<()> {
     let label = "about";
     if let Some(win) = app.get_webview_window(label) {
-        let _ = win.set_focus();
-        return;
+        win.emit("about-opened", update)?;
+        return win.set_focus();
     }
     #[cfg(target_os = "macos")]
     let title = super::macos_menu::about_title(app);
     #[cfg(not(target_os = "macos"))]
     let title = "About PlainApp".to_string();
-    let win = tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App("/about".into()))
+    let path = if update { "/about?update" } else { "/about" };
+    let win = tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App(path.into()))
         .initialization_script(if super::desktop_update::supported() {
             "window.__PLAIN_DESKTOP_UPDATE__ = true;"
         } else {
@@ -245,20 +244,17 @@ pub fn open_about(app: &AppHandle) {
         .center();
     #[cfg(target_os = "macos")]
     let win = win.title_bar_style(tauri::TitleBarStyle::Overlay);
-    if let Err(e) = win.build() {
-        log::error!("open_about failed: {e}");
-    }
+    win.build()?;
+    Ok(())
 }
 
-/// Open the About window from the in-app rail menu (Windows/Linux —
-/// macOS reaches it via the app menu). Reuses open_about.
-/// Must stay async: sync commands run on the main thread, where
-/// WebviewWindowBuilder::build() deadlocks on Windows (WebView2).
+// Building WebView2 windows on the main thread can deadlock.
 #[tauri::command]
-pub async fn open_about_window(app: AppHandle) {
-    tauri::async_runtime::spawn_blocking(move || open_about(&app))
+pub async fn open_about_window(app: AppHandle, update: bool) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || open_about(&app, update))
         .await
-        .ok();
+        .map_err(|error| error.to_string())?
+        .map_err(|error| error.to_string())
 }
 
 /// Always creates a new window at "/" without checking for an existing one.

@@ -1,5 +1,7 @@
 export default {
+  update_button: '업데이트',
   install_update: '업데이트',
+  update_now: '지금 업데이트',
   installing_update: '업데이트 중…',
   checking_update: '확인 중…',
   update_available: 'v{version} 사용 가능',

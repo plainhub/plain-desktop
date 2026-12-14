@@ -1,5 +1,7 @@
 export default {
+  update_button: 'Güncelle',
   install_update: 'Güncelle',
+  update_now: 'Şimdi güncelle',
   installing_update: 'Güncelleniyor…',
   checking_update: 'Denetleniyor…',
   update_available: 'v{version} kullanılabilir',

@@ -69,7 +69,7 @@ fn main() {
 
 fn build_tauri() {
     let attributes = tauri_build::Attributes::new()
-        .app_manifest(tauri_build::AppManifest::new().commands(&["install_desktop_update"]));
+        .app_manifest(tauri_build::AppManifest::new().commands(&["check_desktop_update", "install_desktop_update"]));
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows")
         || std::env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc")
     {

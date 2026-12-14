@@ -1,5 +1,7 @@
 export default {
+  update_button: 'Atualizar',
   install_update: 'Atualizar',
+  update_now: 'Atualizar agora',
   installing_update: 'Atualizando…',
   checking_update: 'Verificando…',
   update_available: 'v{version} está disponível',

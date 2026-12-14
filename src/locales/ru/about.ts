@@ -1,5 +1,7 @@
 export default {
+  update_button: 'Обновить',
   install_update: 'Обновить',
+  update_now: 'Обновить сейчас',
   installing_update: 'Идёт обновление…',
   checking_update: 'Проверка…',
   update_available: 'v{version} доступна',

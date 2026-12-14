@@ -1,5 +1,7 @@
 export default {
+  update_button: 'تحديث',
   install_update: 'تحديث',
+  update_now: 'التحديث الآن',
   installing_update: 'جارٍ التحديث…',
   checking_update: 'جارٍ التحقق…',
   update_available: 'الإصدار {version} متاح',

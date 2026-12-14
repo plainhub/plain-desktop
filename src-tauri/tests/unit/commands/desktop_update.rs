@@ -60,3 +60,26 @@ fn altered_same_size_binary_fails_before_installing() {
     std::fs::write(&path, b"other installer").unwrap();
     assert!(verify_package(&path, &expected).is_err());
 }
+
+#[test]
+fn daily_check_restores_the_latest_release_until_core_considers_it_due() {
+    let mut info = UpdateInfo {
+        check_update_time: 100,
+        ..Default::default()
+    };
+    let source = plain_rs::features::updates::Source {
+        url: "https://example.test/latest".into(),
+        page_url: "https://example.test/releases".into(),
+        assets: vec![],
+    };
+    let release = plain_libs::serde_json::from_str(r#"{"tag_name":"v4.0.10"}"#).unwrap();
+    info.latest_release = Some(plain_rs::features::updates::release_info(&release, &source).unwrap());
+    let update = desktop_update(info.clone(), "4.0.9", "", 200);
+    assert!(update.has_update);
+    assert_eq!(update.latest_version.as_deref(), Some("4.0.10"));
+    assert_eq!(update.url.as_deref(), Some("https://example.test/releases"));
+    assert!(!plain_rs::features::updates::due(&info, true, update.next_check_at - 1));
+    assert!(plain_rs::features::updates::due(&info, true, update.next_check_at));
+    assert!(!desktop_update(info.clone(), "4.0.10", "", 200).has_update);
+    assert!(!desktop_update(info, "4.0.9", "4.0.10", 200).has_update);
+}

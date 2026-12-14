@@ -9,14 +9,14 @@
       <p class="version">{{ $t('version') }} {{ version }}</p>
 
       <transition name="fade">
-        <div v-if="status" class="status" :class="statusClass">
+        <div v-if="status" class="status" :class="statusClass()">
           <template v-if="status === 'loading'">
             <span class="spinner" /> {{ $t('checking_update') }}
           </template>
-          <template v-else-if="status === 'success' && hasUpdate()">
-            <span class="ok">🎉</span> {{ $t('update_available', { version: result!.latestVersion }) }}
+          <template v-else-if="status === 'success' && result?.hasUpdate">
+            <span class="ok">🎉</span> {{ $t('update_available', { version: result.latestVersion }) }}
             <button v-if="supportsDirectUpdate" class="link" :disabled="installing" @click="installUpdate">
-              {{ $t(installing ? 'installing_update' : 'install_update') }}
+              {{ $t(installing ? 'installing_update' : updateOnly ? 'update_now' : 'install_update') }}
             </button>
             <button v-else class="link" @click="goToRelease">{{ $t('view_release') }}</button>
           </template>
@@ -31,7 +31,7 @@
       <p v-if="installError" class="status is-error" role="alert">{{ installError }}</p>
     </div>
 
-    <div class="about-debug surface-card">
+    <div v-if="!updateOnly" class="about-debug surface-card">
       <div class="debug-head">
         <span>{{ $t('debug_info') }}</span>
         <v-filled-button :class="{ copied }" @click="copyInfo">
@@ -46,7 +46,8 @@
 <script setup lang="ts">
 import { GqlError } from '@/lib/api/gql-error'
 
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { listen } from '@tauri-apps/api/event'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
 import { Capability } from '@/lib/data'
@@ -58,7 +59,7 @@ import { invoke } from '@/lib/api/native-invoke'
 import { openUrl } from '@/lib/browser'
 import { copyTextToClipboard } from '@/lib/clipboard'
 
-type UpdateCheck = GqlResultType<'appUpdateGQL'>['appUpdate']
+type UpdateCheck = Pick<GqlResultType<'appUpdateGQL'>['appUpdate'], 'hasUpdate' | 'latestVersion' | 'url'>
 
 const { app } = storeToRefs(useTempStore())
 const version = __APP_VERSION__
@@ -72,7 +73,7 @@ const installError = ref('')
 const supportsDirectUpdate = (window as Window & { __PLAIN_DESKTOP_UPDATE__?: boolean }).__PLAIN_DESKTOP_UPDATE__ === true
 
 
-const hasUpdate = () => result.value?.hasUpdate ?? false
+const updateOnly = ref(__IS_TAURI__ && new URLSearchParams(location.search).has('update'))
 
 function buildInfo() {
   debugInfo.value = [
@@ -96,13 +97,18 @@ const statusClass = () => {
 }
 
 async function runCheck() {
-  if (!hasFeature(Capability.APP_UPDATES, app.value?.capabilities)) return
+  if (status.value === 'loading' || installing.value) return
+  installError.value = ''
   status.value = 'loading'
   error.value = ''
   try {
-    const response = await gqlFetchOp('appUpdateGQL', appUpdateGQL, undefined)
-    if (response.errors?.length) throw GqlError.fromGraphql(response.errors[0])
-    result.value = response.data.appUpdate
+    if (__IS_TAURI__) {
+      result.value = await invoke<UpdateCheck>('check_desktop_update', { refresh: !updateOnly.value })
+    } else {
+      const response = await gqlFetchOp('appUpdateGQL', appUpdateGQL, undefined)
+      if (response.errors?.length) throw GqlError.fromGraphql(response.errors[0])
+      result.value = response.data.appUpdate
+    }
     status.value = 'success'
   } catch (e) {
     status.value = 'error'
@@ -126,13 +132,19 @@ function goToRelease() {
   if (result.value?.url) openUrl(result.value.url)
 }
 
-onMounted(() => {
-  buildInfo()
-})
-
-watch(() => hasFeature(Capability.APP_UPDATES, app.value?.capabilities), (supported) => {
-  if (supported) runCheck()
-}, { immediate: true })
+buildInfo()
+if (__IS_TAURI__) {
+  const listener = listen<boolean>('about-opened', ({ payload }) => {
+    updateOnly.value = payload
+    void runCheck()
+  })
+  onUnmounted(() => { void listener.then(stop => stop()) })
+  onMounted(runCheck)
+} else {
+  watch(() => hasFeature(Capability.APP_UPDATES, app.value?.capabilities), (supported) => {
+    if (supported) void runCheck()
+  }, { immediate: true })
+}
 </script>
 
 <style scoped>
