@@ -14,6 +14,7 @@
       </button>
     </template>
 
+    <slot name="heading" />
     <div
       v-for="option in options"
       :key="option.value"
@@ -21,7 +22,7 @@
       :class="{ selected: option.value === modelValue, disabled: option.disabled }"
       @click="selectOption(option)"
     >
-      <span>{{ option.label }}</span>
+      <span class="option-label"><slot name="option-label" :option="option">{{ option.label }}</slot></span>
       <i-material-symbols:check-rounded
         v-if="option.value === modelValue"
         class="dropdown-item-icon"
@@ -67,6 +68,13 @@ function selectOption(option: VSelectOption) {
 </script>
 
 <style lang="scss" scoped>
+.option-label {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .v-chip-select {
   display: inline-flex;
   align-items: center;

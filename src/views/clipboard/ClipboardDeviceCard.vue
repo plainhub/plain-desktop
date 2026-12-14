@@ -13,7 +13,19 @@
         :aria-label="`${$t('clipboard_sync_direction')}: ${directionLabel}`"
         :disabled="savingDirection"
         @update:model-value="pickDirection"
-      />
+      >
+        <template #heading>
+          <div class="section-title">{{ $t('clipboard_sync_direction') }}</div>
+        </template>
+        <template #option-label="{ option }">
+          <span v-if="option.value !== 'OFF' && localName && peer.name" dir="ltr">
+            <bdi>{{ option.value === 'RECEIVE' ? peer.name : localName }}</bdi>
+            {{ option.value === 'BOTH' ? '↔' : '→' }}
+            <bdi>{{ option.value === 'RECEIVE' ? localName : peer.name }}</bdi>
+          </span>
+          <template v-else>{{ option.label }}</template>
+        </template>
+      </VChipSelect>
     </template>
     <ClipboardHistory v-if="items.length" :items="items" @delete="removeItem" />
     <NoDataPlaceholder
@@ -37,11 +49,14 @@ import type { LoginPeer } from '@/lib/device/login-peers'
 import type { IClipboardItem } from '@/lib/interfaces'
 import { clipboardDirectionLabels, isClipboardDirection, peerClipboardDirection, setPeerClipboardDirection } from '@/lib/peer/local-clipboard-data'
 import { DeviceType } from '@/lib/status'
+import { useTempStore } from '@/stores/temp'
 import ClipboardHistory from './ClipboardHistory.vue'
 import { useLocalClipboard } from './local-clipboard'
 
 const props = defineProps<{ peer?: LoginPeer }>()
 const { t } = useI18n()
+const tempStore = useTempStore()
+const localName = computed(() => tempStore.app.deviceName)
 const peerId = props.peer?.id ?? ''
 const { items, status, total, limit, page, gotoPage, deleteItem } = useLocalClipboard(peerId)
 const online = computed(() => status.value === 'loading' ? props.peer?.online !== false : status.value !== 'offline')
