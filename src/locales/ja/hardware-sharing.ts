@@ -39,5 +39,4 @@ export default {
   hardware_enable: "相手の端末のハードウェア共有で「{name}」をオンにしてください。",
   hardware_no_devices: "ハードウェア共有に対応するオンライン端末がありません。",
   hardware_connect_failed: "接続できませんでした。",
-  hardware_device_disconnected: "端末が切断されました。",
 }

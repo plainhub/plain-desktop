@@ -39,5 +39,4 @@ export default {
   hardware_enable: "Activa {name} en el uso compartido de hardware de ese dispositivo.",
   hardware_no_devices: "Ningún dispositivo en línea admite compartir hardware.",
   hardware_connect_failed: "No se pudo conectar.",
-  hardware_device_disconnected: "Dispositivo desconectado.",
 }

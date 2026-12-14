@@ -39,5 +39,4 @@ export default {
   hardware_enable: "அந்தச் சாதனத்தின் வன்பொருள் பகிர்வில் {name} என்பதை இயக்கவும்.",
   hardware_no_devices: "வன்பொருள் பகிர்வை ஆதரிக்கும் சாதனங்கள் இணையத்தில் இல்லை.",
   hardware_connect_failed: "இணைக்க முடியவில்லை.",
-  hardware_device_disconnected: "சாதனம் துண்டிக்கப்பட்டது.",
 }

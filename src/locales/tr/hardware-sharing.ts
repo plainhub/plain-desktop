@@ -39,5 +39,4 @@ export default {
   hardware_enable: "Cihazın donanım paylaşımında {name} seçeneğini açın.",
   hardware_no_devices: "Donanım paylaşımını destekleyen çevrimiçi cihaz yok.",
   hardware_connect_failed: "Bağlanılamadı.",
-  hardware_device_disconnected: "Cihazın bağlantısı kesildi.",
 }

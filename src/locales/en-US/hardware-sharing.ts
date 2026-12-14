@@ -39,5 +39,4 @@ export default {
   hardware_enable: "Enable {name} in Hardware sharing on that device.",
   hardware_no_devices: "No online devices support hardware sharing.",
   hardware_connect_failed: "Couldn’t connect.",
-  hardware_device_disconnected: "Device disconnected.",
 }

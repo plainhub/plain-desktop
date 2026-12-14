@@ -39,5 +39,4 @@ export default {
   hardware_enable: "ওই ডিভাইসের হার্ডওয়্যার শেয়ারিংয়ে {name} চালু করুন।",
   hardware_no_devices: "হার্ডওয়্যার শেয়ারিং সমর্থন করে এমন কোনো ডিভাইস অনলাইন নেই।",
   hardware_connect_failed: "সংযোগ করা যায়নি।",
-  hardware_device_disconnected: "ডিভাইসের সংযোগ বিচ্ছিন্ন হয়েছে।",
 }

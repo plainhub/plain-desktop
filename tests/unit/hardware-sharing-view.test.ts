@@ -145,6 +145,32 @@ it('opens sound settings beside the active speaker and removes the action on dis
   }
 })
 
+it.each(['DISCONNECTED', 'STOPPED', 'REVOKED'])('restores the speaker action after %s without a disconnect notice', async closeReason => {
+  fixture.stopAudio.mockClear().mockResolvedValueOnce(undefined)
+  vi.stubGlobal('window', new EventTarget())
+  fixture.readOutput.mockResolvedValue('selected')
+  const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
+  const button = (label: string) => nodes(page.root).find(n => n.tag === 'button' && content(n).trim() === label)!
+  try {
+    await flush()
+    click(button('Test tablet'))
+    await flush()
+    const session = { id: 'speaker', type: 'SPEAKER' }
+    fixture.events?.({ ...session, status: 'ACTIVE' })
+    await flush()
+    expect(button('hardware_disconnect')).toBeDefined()
+    fixture.events?.({ ...session, status: 'CLOSED', closeReason })
+    await flush()
+    expect(fixture.stopAudio).toHaveBeenCalledWith('SPEAKER')
+    expect(button('hardware_reconnect')).toBeDefined()
+    expect(content(page.root)).not.toContain('hardware_device_disconnected')
+    expect(content(page.root).includes('hardware_enable')).toBe(closeReason === 'REVOKED')
+  } finally {
+    page.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
 it('offers the installer instead of connecting when Core Audio has not registered the output', async () => {
   vi.stubGlobal('window', new EventTarget())
   fixture.start.mockClear()

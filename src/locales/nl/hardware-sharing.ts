@@ -39,5 +39,4 @@ export default {
   hardware_enable: "Schakel {name} in bij hardware delen op dat apparaat.",
   hardware_no_devices: "Geen online apparaten ondersteunen hardware delen.",
   hardware_connect_failed: "Verbinding mislukt.",
-  hardware_device_disconnected: "Apparaat losgekoppeld.",
 }

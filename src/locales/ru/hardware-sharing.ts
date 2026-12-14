@@ -39,5 +39,4 @@ export default {
   hardware_enable: "Включите «{name}» в настройках общего доступа к оборудованию на устройстве.",
   hardware_no_devices: "Нет доступных устройств с поддержкой общего доступа к оборудованию.",
   hardware_connect_failed: "Не удалось подключиться.",
-  hardware_device_disconnected: "Устройство отключено.",
 }

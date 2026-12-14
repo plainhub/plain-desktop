@@ -311,8 +311,7 @@ function subscribe(peerId: string) {
       if (row?.session?.id !== event.id) return
       row.session = undefined
       void stopStream(row.kind).catch(() => { row.error = t('hardware_connect_failed') })
-      row.message = event.closeReason === 'REVOKED' ? t('hardware_enable', { name: t(row.label) })
-        : event.closeReason === 'STOPPED' ? '' : t('hardware_device_disconnected')
+      row.message = event.closeReason === 'REVOKED' ? t('hardware_enable', { name: t(row.label) }) : ''
       if (row.kind === 'SPEAKER') void refreshOutput()
     }
   }, () => {
@@ -373,7 +372,7 @@ async function connect(row: Row) {
     if (row.kind === 'SPEAKER') await refreshOutput()
   } catch (cause) {
     if (created) {
-      await stopHardware(id, created.id).catch(() => { row.message = t('hardware_device_disconnected') })
+      await stopHardware(id, created.id).catch(error => console.warn('Failed to stop hardware session', error))
       if (row.session?.id === created.id) row.session = undefined
     }
     if (!live.value || row.id !== id) return

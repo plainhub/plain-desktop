@@ -39,5 +39,4 @@ export default {
   hardware_enable: "उस डिवाइस की हार्डवेयर शेयरिंग में {name} चालू करें।",
   hardware_no_devices: "हार्डवेयर शेयरिंग वाला कोई डिवाइस ऑनलाइन नहीं है।",
   hardware_connect_failed: "कनेक्ट नहीं हो सका।",
-  hardware_device_disconnected: "डिवाइस डिस्कनेक्ट हो गया।",
 }

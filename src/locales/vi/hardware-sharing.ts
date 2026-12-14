@@ -39,5 +39,4 @@ export default {
   hardware_enable: "Bật {name} trong phần chia sẻ phần cứng trên thiết bị đó.",
   hardware_no_devices: "Không có thiết bị trực tuyến hỗ trợ chia sẻ phần cứng.",
   hardware_connect_failed: "Không thể kết nối.",
-  hardware_device_disconnected: "Thiết bị đã ngắt kết nối.",
 }

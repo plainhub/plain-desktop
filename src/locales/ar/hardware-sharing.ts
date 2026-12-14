@@ -39,5 +39,4 @@ export default {
   hardware_enable: "فعّل {name} في مشاركة الأجهزة على ذلك الجهاز.",
   hardware_no_devices: "لا توجد أجهزة متصلة تدعم مشاركة العتاد.",
   hardware_connect_failed: "تعذر الاتصال.",
-  hardware_device_disconnected: "انقطع اتصال الجهاز.",
 }

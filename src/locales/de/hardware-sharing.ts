@@ -39,5 +39,4 @@ export default {
   hardware_enable: "Aktiviere {name} in der Hardwarefreigabe des Geräts.",
   hardware_no_devices: "Keine Online-Geräte mit Hardwarefreigabe.",
   hardware_connect_failed: "Verbindung fehlgeschlagen.",
-  hardware_device_disconnected: "Gerät getrennt.",
 }

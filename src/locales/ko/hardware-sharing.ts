@@ -39,5 +39,4 @@ export default {
   hardware_enable: "상대 기기의 하드웨어 공유에서 {name} 항목을 켜세요.",
   hardware_no_devices: "하드웨어 공유를 지원하는 온라인 기기가 없습니다.",
   hardware_connect_failed: "연결할 수 없습니다.",
-  hardware_device_disconnected: "기기 연결이 끊겼습니다.",
 }

@@ -39,5 +39,4 @@ export default {
   hardware_enable: "請在對方裝置的「硬體共享」中開啟{name}。",
   hardware_no_devices: "沒有支援硬體共享的線上裝置。",
   hardware_connect_failed: "無法連線。",
-  hardware_device_disconnected: "裝置已中斷連線。",
 }

@@ -39,5 +39,4 @@ export default {
   hardware_enable: "请在对方设备的「硬件共享」中打开{name}。",
   hardware_no_devices: "没有支持硬件共享的在线设备。",
   hardware_connect_failed: "无法连接。",
-  hardware_device_disconnected: "设备已断开。",
 }
