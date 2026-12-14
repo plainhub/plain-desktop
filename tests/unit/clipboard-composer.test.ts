@@ -12,7 +12,7 @@ const sending = ref(false)
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({ quick: 'clipboard' }) }))
 vi.mock('@/views/clipboard/clipboard', () => ({ useClipboardData: () => ({
   items: ref([]), listError: ref(''), total: ref(0), page: ref(1), limit: ref(50), loading: ref(false),
-  clipboardSync: ref(true), clipText: ref(''), clipTextError: ref(false), setClipLoading: sending,
+  clipboardSync: ref(true), canClear: ref(false), clipText: ref(''), clipTextError: ref(false), setClipLoading: sending,
   sendToPhone: state.send,
 }) }))
 vi.mock('@/views/clipboard/ClipboardHistory.vue', () => ({ default: { render: () => null } }))

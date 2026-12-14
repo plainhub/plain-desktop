@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { effectScope } from 'vue'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useClipboardData } from '@/views/clipboard/clipboard'
-import { setClipboardGQL } from '@/lib/api/mutation'
+import { deleteClipboardItemsGQL, setClipboardGQL } from '@/lib/api/mutation'
 import { clipboardItemsGQL } from '@/lib/api/query'
 
 const { gqlFetch, showActionError } = vi.hoisted(() => ({ gqlFetch: vi.fn(), showActionError: vi.fn() }))
@@ -92,4 +92,38 @@ it('leaves a newer draft intact and does not start a second write while sending'
   await sending
   expect(clipboard.clipText.value).toBe('next draft')
   expect(clipboard.items.value.map(item => item.id)).toEqual(['previous draft'])
+})
+
+it('clears all remote history from a later page, not the draft or system clipboard', async () => {
+  const deleted = Promise.withResolvers<{ data: { deleteClipboardItems: { affectedCount: number } } }>()
+  gqlFetch.mockResolvedValueOnce(history('first page', 5)).mockResolvedValueOnce(history('second page', 5))
+    .mockReturnValueOnce(deleted.promise).mockResolvedValueOnce({ data: { clipboardItems: [], clipboardItemCount: 0 } })
+  const clipboard = scope.run(useClipboardData)!
+  clipboard.gotoPage(2)
+  await Promise.resolve()
+  clipboard.clipText.value = 'keep draft'
+  const clearing = clipboard.clearHistory()
+  await clipboard.clearHistory()
+  expect(gqlFetch).toHaveBeenCalledTimes(3)
+  expect(gqlFetch).toHaveBeenLastCalledWith(deleteClipboardItemsGQL, { query: 'all:true' }, { dedupe: false })
+  expect(clipboard.total.value).toBe(5)
+  deleted.resolve({ data: { deleteClipboardItems: { affectedCount: 5 } } })
+  await clearing
+  expect(gqlFetch).toHaveBeenLastCalledWith(clipboardItemsGQL, { offset: 0, limit: 2, query: '' }, { fresh: true })
+  expect(clipboard.page.value).toBe(1)
+  expect(clipboard.items.value).toEqual([])
+  expect(clipboard.total.value).toBe(0)
+  expect(clipboard.clipText.value).toBe('keep draft')
+  expect(gqlFetch).toHaveBeenCalledTimes(4)
+})
+
+it('leaves the history intact if remote clearing fails', async () => {
+  gqlFetch.mockResolvedValueOnce(history('keep row', 5)).mockRejectedValueOnce(new Error('offline'))
+  const clipboard = scope.run(useClipboardData)!
+  await Promise.resolve()
+  await clipboard.clearHistory()
+  expect(showActionError).toHaveBeenCalledOnce()
+  expect(clipboard.items.value.map(item => item.id)).toEqual(['keep row'])
+  expect(clipboard.total.value).toBe(5)
+  expect(gqlFetch).toHaveBeenCalledTimes(2)
 })

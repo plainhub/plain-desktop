@@ -18,12 +18,14 @@ export function useClipboardData() {
   const limit = computed(() => mainStore.pageSize)
   const items = ref<IClipboardItem[]>([])
   const total = ref(0)
+  const historyAvailable = ref(false)
   const { listError, setListError } = useListError(items, total)
   /** Phone-side master switch — the CLIPBOARD API permission served by the resident app query. */
   const clipboardSync = computed(() => app.value?.access?.includes('CLIPBOARD') ?? false)
 
   const { loading, fetch } = initLazyQuery({
     handle: (data: { clipboardItems: IClipboardItem[]; clipboardItemCount: number }, error: string) => {
+      historyAvailable.value = !error && !!data
       if (error === ClipboardErrorCode.ClipboardSyncDisabled) {
         items.value = []
         total.value = 0
@@ -71,7 +73,20 @@ export function useClipboardData() {
     fetch()
   }
 
-  const { mutate: deleteClipboardItems } = initMutation({ document: deleteClipboardItemsGQL }, showActionError)
+  const { mutate: deleteClipboardItems, loading: deleting } = initMutation({ document: deleteClipboardItemsGQL }, showActionError)
+
+  const canClear = computed(() => clipboardSync.value && historyAvailable.value && total.value > 0)
+
+  async function reloadFirstPage() {
+    page.value = 1
+    await fetch(undefined, { force: true, latest: true })
+  }
+
+  async function clearHistory() {
+    if (!canClear.value || deleting.value) return
+    const result = await deleteClipboardItems({ query: 'all:true' })
+    if (result?.data?.deleteClipboardItems) await reloadFirstPage()
+  }
 
   const deleteItem = (item: IClipboardItem) => {
     items.value = items.value.filter((it) => it.id !== item.id)
@@ -95,15 +110,14 @@ export function useClipboardData() {
     const result = await mutateSetClipboard({ text })
     if (result?.data?.setClipboard !== true) return
     if (clipText.value === text) clipText.value = ''
-    page.value = 1
-    await fetch(undefined, { force: true, latest: true })
+    await reloadFirstPage()
   }
 
   watch(clipText, () => { clipTextError.value = false })
 
   return {
     app, items, listError, total, page, limit, loading, clipboardSync,
-    load, open, gotoPage, onChangePageSize, deleteItem,
+    load, open, gotoPage, onChangePageSize, deleteItem, clearHistory, canClear, deleting,
     clipText, clipTextError, setClipLoading, pasteClipboardText, sendToPhone,
   }
 }

@@ -8,7 +8,29 @@
         {{ $t('header_actions.clipboard') }}
         <span v-if="total" class="count-pill">{{ total.toLocaleString() }}</span>
       </div>
-      <div class="actions"></div>
+      <div class="actions">
+        <button
+          v-if="canClear"
+          :id="clearAnchor"
+          v-tooltip="$t('clear_list')"
+          class="btn-icon"
+          type="button"
+          :aria-label="$t('clear_list')"
+          aria-haspopup="dialog"
+          :aria-expanded="confirming"
+          :disabled="deleting"
+          @click="confirming = !confirming"
+        >
+          <i-material-symbols:delete-forever-outline-rounded />
+        </button>
+        <DeleteConfirmPopup
+          v-if="canClear && confirming"
+          v-model="confirming"
+          :anchor="clearAnchor"
+          :confirm-text="$t('clipboard_confirm_clear', { name: app.deviceName || $t('unknown') })"
+          @confirm="confirmClear"
+        />
+      </div>
     </div>
 
     <div class="quick-content-body">
@@ -58,7 +80,8 @@
 </template>
 
 <script setup lang="ts">
-import { watch } from 'vue'
+import { ref, useId, watch } from 'vue'
+import DeleteConfirmPopup from '@/components/base/DeleteConfirmPopup.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import ClipboardHistory from './ClipboardHistory.vue'
 import { useMainStore } from '@/stores/main'
@@ -66,10 +89,22 @@ import { useClipboardData } from './clipboard'
 
 const store = useMainStore()
 
-const { items, listError, total, page, limit, loading, clipboardSync, load, open, gotoPage, onChangePageSize, deleteItem, clipText, clipTextError, setClipLoading, pasteClipboardText, sendToPhone } = useClipboardData()
+const { app, items, listError, total, page, limit, loading, clipboardSync, load, open, gotoPage, onChangePageSize, deleteItem, clearHistory, canClear, deleting, clipText, clipTextError, setClipLoading, pasteClipboardText, sendToPhone } = useClipboardData()
+
+const clearAnchor = useId()
+const confirming = ref(false)
+
+watch(canClear, value => { if (!value) confirming.value = false })
+
+function confirmClear() {
+  if (!confirming.value) return
+  confirming.value = false
+  void clearHistory()
+}
 
 watch(() => store.quick === 'clipboard', (visible) => {
   if (visible) open()
+  else confirming.value = false
 })
 
 watch(clipboardSync, (enabled) => {
