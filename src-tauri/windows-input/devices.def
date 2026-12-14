@@ -1,0 +1,6 @@
+LIBRARY PlainAppInput
+EXPORTS
+    DllCanUnloadNow
+    DllGetClassObject
+    DllRegisterServer
+    DllUnregisterServer

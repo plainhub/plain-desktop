@@ -39,7 +39,7 @@ unsafe extern "C" {
     fn plain_speaker_macos_state() -> u8;
     fn plain_speaker_capture_start(
         context: *mut c_void,
-        samples: unsafe extern "C" fn(*const c_void, *const i16, usize),
+        samples: unsafe extern "C" fn(*const c_void, *const i16, usize, f32),
         ready: unsafe extern "C" fn(*const c_void),
         close: unsafe extern "C" fn(*const c_void, *const c_char),
         release: unsafe extern "C" fn(*mut c_void),
@@ -48,7 +48,7 @@ unsafe extern "C" {
 }
 
 #[cfg(target_os = "macos")]
-unsafe extern "C" fn samples(context: *const c_void, data: *const i16, count: usize) {
+unsafe extern "C" fn samples(context: *const c_void, data: *const i16, count: usize, gain: f32) {
     if !(1..=PACKET_FRAMES).contains(&count) || data.is_null() {
         return;
     }
@@ -56,7 +56,7 @@ unsafe extern "C" fn samples(context: *const c_void, data: *const i16, count: us
     let bytes = unsafe {
         std::slice::from_raw_parts(data.cast::<u8>(), count * CHANNELS * size_of::<i16>())
     };
-    context.deliver(bytes);
+    context.deliver(bytes, gain);
 }
 
 #[cfg(target_os = "macos")]
@@ -136,10 +136,19 @@ pub fn native_speaker_status() -> Result<SpeakerOutputStatus, String> {
 }
 
 impl CaptureContext {
-    pub(super) fn deliver(&self, bytes: &[u8]) {
+    pub(super) fn deliver(&self, bytes: &[u8], gain: f32) {
         for packet in bytes.chunks(PACKET_FRAMES * CHANNELS * size_of::<i16>()) {
             if let Ok(permit) = self.samples.try_reserve() {
-                permit.send(packet.to_vec());
+                let mut pcm = packet.to_vec();
+                if gain != 1.0 {
+                    let gain = gain.clamp(0.0, 1.0);
+                    for sample in pcm.chunks_exact_mut(2) {
+                        let value = i16::from_le_bytes([sample[0], sample[1]]);
+                        sample
+                            .copy_from_slice(&((value as f32 * gain).round() as i16).to_le_bytes());
+                    }
+                }
+                permit.send(pcm);
             }
         }
     }
@@ -157,15 +166,16 @@ impl CaptureContext {
 #[cfg(target_os = "linux")]
 use super::linux_hardware as audio;
 #[cfg(target_os = "windows")]
-use super::windows_audio as audio;
+use super::windows_hardware as audio;
 #[cfg(not(target_os = "macos"))]
 #[tauri::command]
 pub fn native_speaker_status(
     state: State<'_, SpeakerState>,
 ) -> Result<SpeakerOutputStatus, String> {
+    let active = state.active();
     Ok(SpeakerOutputStatus {
-        available: state.active() || audio::available(),
-        selected: state.active() && audio::selected(),
+        available: active || audio::available(),
+        selected: active && audio::selected(),
     })
 }
 #[tauri::command]

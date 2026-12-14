@@ -3,11 +3,23 @@
 #include <assert.h>
 #include <dlfcn.h>
 #include <stdio.h>
+#include <string.h>
 #include <unistd.h>
 
 typedef void *(*Factory)(CFAllocatorRef, CFUUIDRef);
 static AudioObjectPropertyAddress address(UInt32 selector, UInt32 scope) {
     return (AudioObjectPropertyAddress){ selector, scope, kAudioObjectPropertyElementMain };
+}
+static UInt32 changes;
+static OSStatus changed(AudioServerPlugInHostRef host, AudioObjectID id, UInt32 count, const AudioObjectPropertyAddress *addresses) {
+    if (count == 2) {
+        assert(addresses[0].mSelector == kAudioLevelControlPropertyScalarValue);
+        assert(addresses[1].mSelector == kAudioLevelControlPropertyDecibelValue);
+    } else {
+        assert(count == 1 && addresses[0].mSelector == kAudioBooleanControlPropertyValue);
+    }
+    changes++;
+    return 0;
 }
 int main(int argc, char **argv) {
     assert(argc == 2);
@@ -18,7 +30,7 @@ int main(int argc, char **argv) {
     assert(make && !make(NULL, IUnknownUUID));
     AudioServerPlugInDriverRef d = make(NULL, kAudioServerPlugInTypeUUID);
     assert(d);
-    AudioServerPlugInHostInterface host = {0};
+    AudioServerPlugInHostInterface host = { .PropertiesChanged = changed };
     assert(!(*d)->Initialize(d, &host));
     AudioObjectPropertyAddress prop = address(kAudioPlugInPropertyDeviceList, kAudioObjectPropertyScopeGlobal);
     AudioObjectID device = 0;
@@ -46,6 +58,31 @@ int main(int argc, char **argv) {
     prop.mScope = kAudioObjectPropertyScopeOutput;
     assert(!(*d)->GetPropertyData(d, device, 0, &prop, 0, NULL, sizeof(stream), &written, &stream));
     assert(written == sizeof(stream) && stream);
+    AudioObjectID controls[2];
+    prop = address(kAudioObjectPropertyControlList, kAudioObjectPropertyScopeGlobal);
+    assert(!(*d)->GetPropertyData(d, device, 0, &prop, 0, NULL, sizeof(controls), &written, controls));
+    assert(written == sizeof(controls));
+    UInt32 selectors[] = { kAudioLevelControlPropertyScalarValue, kAudioBooleanControlPropertyValue };
+    Float32 volume = 0.25f;
+    UInt32 mute = 1;
+    const void *values[] = { &volume, &mute };
+    for (int i = 0; i < 2; ++i) {
+        Boolean writable = false;
+        prop = address(selectors[i], kAudioObjectPropertyScopeGlobal);
+        assert(!(*d)->IsPropertySettable(d, controls[i], 0, &prop, &writable) && writable);
+        assert(!(*d)->SetPropertyData(d, controls[i], 0, &prop, 0, NULL, 4, values[i]));
+        UInt32 actual = 0;
+        assert(!(*d)->GetPropertyData(d, controls[i], 0, &prop, 0, NULL, 4, &written, &actual));
+        assert(written == 4 && !memcmp(&actual, values[i], 4));
+    }
+    assert(changes == 2);
+    prop = address(kAudioLevelControlPropertyDecibelValue, kAudioObjectPropertyScopeGlobal);
+    Float32 db;
+    assert(!(*d)->GetPropertyData(d, controls[0], 0, &prop, 0, NULL, sizeof(db), &written, &db));
+    assert(db > -12.05f && db < -12.04f);
+    prop.mSelector = kAudioLevelControlPropertyConvertDecibelsToScalar;
+    assert(!(*d)->GetPropertyData(d, controls[0], 0, &prop, 0, NULL, sizeof(db), &written, &db));
+    assert(db > 0.249f && db < 0.251f);
     prop = address(kAudioStreamPropertyPhysicalFormat, kAudioObjectPropertyScopeGlobal);
     AudioStreamBasicDescription format;
     assert(!(*d)->GetPropertyData(d, stream, 0, &prop, 0, NULL, sizeof(format), &written, &format));

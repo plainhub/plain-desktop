@@ -1,10 +1,13 @@
 mod desktop {
     #[cfg(target_os = "linux")]
-    use super::super::linux_hardware::Device;
+    use super::super::linux_hardware as platform;
     use super::super::views::NativeViews;
+    #[cfg(target_os = "windows")]
+    use super::super::windows_hardware as platform;
     use plain_rs::features::services::hardware_sharing::HardwareKind;
-    #[cfg(not(target_os = "windows"))]
     use plain_server::server::ContentServer;
+    #[cfg(not(target_os = "macos"))]
+    use platform::Device;
     #[cfg(target_os = "macos")]
     use std::ffi::c_void;
     use std::sync::{Arc, Mutex};
@@ -213,43 +216,27 @@ mod desktop {
         Ok(())
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(not(target_os = "macos"))]
     #[tauri::command]
     pub async fn native_input_status() -> Result<InputStatus, String> {
-        let available = super::super::linux_hardware::available();
+        let (speaker, microphone, camera) = platform::capabilities();
+        let driver = |available| {
+            if available {
+                Driver::Installed
+            } else {
+                Driver::Unavailable
+            }
+        };
         Ok(InputStatus {
-            routing: "sink",
-            speaker: if available {
-                Driver::Installed
-            } else {
-                Driver::Unavailable
-            },
-            microphone: if available {
-                Driver::Installed
-            } else {
-                Driver::Unavailable
-            },
+            routing: platform::ROUTING,
+            speaker: driver(speaker),
+            microphone: driver(microphone),
             microphone_selected: false,
-            camera: if available {
+            camera: if camera {
                 Camera::Ready
             } else {
                 Camera::Unavailable
             },
-        })
-    }
-    #[cfg(target_os = "windows")]
-    #[tauri::command]
-    pub async fn native_input_status() -> Result<InputStatus, String> {
-        Ok(InputStatus {
-            routing: "loopback",
-            speaker: if super::super::windows_audio::available() {
-                Driver::Installed
-            } else {
-                Driver::Unavailable
-            },
-            microphone: Driver::Unavailable,
-            microphone_selected: false,
-            camera: Camera::Unavailable,
         })
     }
     #[cfg(not(target_os = "macos"))]
@@ -257,12 +244,6 @@ mod desktop {
     pub fn native_camera_activate() -> Result<(), String> {
         Err("UNSUPPORTED".into())
     }
-    #[cfg(target_os = "windows")]
-    #[tauri::command]
-    pub fn native_input_start() -> Result<(), String> {
-        Err("System input is unavailable".into())
-    }
-    #[cfg(not(target_os = "windows"))]
     #[tauri::command]
     pub async fn native_input_start(
         window: WebviewWindow,
@@ -298,7 +279,20 @@ mod desktop {
                     &peer_id,
                     &session_id,
                     kind,
-                    |bytes| device.write(bytes),
+                    |bytes| {
+                        #[cfg(target_os = "macos")]
+                        {
+                            device.write(bytes)
+                        }
+                        #[cfg(not(target_os = "macos"))]
+                        {
+                            device.write(if kind == HardwareKind::Camera {
+                                plain_libs::image::camera_rgb(bytes)?
+                            } else {
+                                bytes.to_vec()
+                            })
+                        }
+                    },
                     connected,
                 );
                 tokio::pin!(stream);
@@ -347,3 +341,23 @@ mod desktop {
     }
 }
 pub use desktop::*;
+
+#[cfg(any(test, target_os = "linux", target_os = "windows"))]
+pub(super) fn start_worker(
+    run: impl FnOnce(std::sync::mpsc::SyncSender<()>) -> Result<(), String> + Send + 'static,
+) -> Result<std::thread::JoinHandle<Result<(), String>>, String> {
+    let (ready, result) = std::sync::mpsc::sync_channel(1);
+    let worker = std::thread::Builder::new()
+        .name("phone-input".into())
+        .spawn(move || run(ready))
+        .map_err(|e| e.to_string())?;
+    if result.recv().is_err() {
+        worker.join().map_err(|_| "Input worker failed")??;
+        return Err("Input worker disconnected".into());
+    }
+    Ok(worker)
+}
+
+#[cfg(test)]
+#[path = "../../../tests/unit/commands/native/input.rs"]
+mod tests;

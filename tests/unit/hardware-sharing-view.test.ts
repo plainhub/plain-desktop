@@ -156,7 +156,10 @@ it('offers the installer instead of connecting when Core Audio has not registere
   }
 })
 
-it('connects each input independently and ignores events for a different kind', async () => {
+it.each(['settings', 'sink', 'loopback'])('connects phone inputs independently and flips the camera with %s routing', async routing => {
+  const audio = routing === 'settings' ? 'ready' : 'installed'
+  fixture.inputs.mockResolvedValue({ routing, speaker: audio, microphone: audio, camera: 'ready' })
+  fixture.flip.mockClear()
   fixture.startAudio.mockClear()
   vi.stubGlobal('window', new EventTarget())
   fixture.readOutput.mockResolvedValue('available')
@@ -178,12 +181,17 @@ it('connects each input independently and ignores events for a different kind', 
     await flush()
     expect(fixture.startAudio).toHaveBeenCalledWith('input', 'input', 'CAMERA')
     expect(content(page.root)).not.toContain('hardware_select_camera')
-    click(buttons('hardware_help')[0])
-    await flush()
-    expect(content(page.root)).toContain('hardware_select_camera')
-    click(buttons('close')[0])
-    await flush()
-    expect(content(page.root)).not.toContain('hardware_select_camera')
+    if (routing !== 'loopback') {
+      click(buttons('hardware_help')[0])
+      await flush()
+      expect(content(page.root)).toContain('hardware_select_camera')
+      click(buttons('close')[0])
+      await flush()
+      expect(content(page.root)).not.toContain('hardware_select_camera')
+    } else {
+      expect(content(page.root)).not.toContain('hardware_select_system_input')
+      expect(buttons('hardware_unavailable')).toHaveLength(0)
+    }
     const flip = () => nodes(page.root).filter(n => n.tag === 'button' && n.props['aria-label'] === 'hardware_flip_camera')
     const active = { id: 'input', type: 'CAMERA', status: 'ACTIVE', cameraFacing: 'BACK' }
     fixture.events?.({ ...active, availableCameraFacings: ['BACK'] })
@@ -219,6 +227,7 @@ it('connects each input independently and ignores events for a different kind', 
     expect(flip()).toHaveLength(0)
     expect(buttons('hardware_disconnect')).toHaveLength(1)
   } finally {
+    fixture.inputs.mockRestore()
     page.unmount()
     vi.unstubAllGlobals()
   }

@@ -6,8 +6,8 @@
   <key>CFBundleName</key><string>PlainApp Speaker</string>
   <key>CFBundleExecutable</key><string>PlainAppSpeaker</string>
   <key>CFBundlePackageType</key><string>BNDL</string>
-  <key>CFBundleShortVersionString</key><string>1.0.0</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>1.1.0</string>
+  <key>CFBundleVersion</key><string>2</string>
   <key>CFPlugInFactories</key>
   <dict><key>D776ECF5-6A9A-4357-A6FF-61BA29504E7D</key><string>PlainSpeakerFactory</string></dict>
   <key>CFPlugInTypes</key>

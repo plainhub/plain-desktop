@@ -6,7 +6,7 @@
 #import "../../macos-speaker/device.h"
 #import "../../macos-speaker/pcm.h"
 
-typedef void (*SpeakerSamples)(void *, const int16_t *, size_t);
+typedef void (*SpeakerSamples)(void *, const int16_t *, size_t, float);
 typedef void (*SpeakerReady)(void *);
 typedef void (*SpeakerClose)(void *, const char *);
 typedef void (*SpeakerRelease)(void *);
@@ -42,9 +42,15 @@ uint8_t plain_speaker_macos_state(void) {
     return 0;
 }
 
+static AudioObjectPropertyAddress levels[] = {
+    { kAudioDevicePropertyVolumeScalar, kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMain },
+    { kAudioDevicePropertyMute, kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMain },
+};
+
 @interface PlainSpeakerCapture : NSObject {
     @public
     _Atomic bool selected;
+    _Atomic float gain;
 }
 @property(nonatomic) void *context;
 @property(nonatomic) SpeakerSamples samples;
@@ -57,16 +63,33 @@ uint8_t plain_speaker_macos_state(void) {
 @property(nonatomic, strong) dispatch_queue_t changes;
 @property(nonatomic, copy) AudioObjectPropertyListenerBlock outputListener;
 - (void)stop;
+- (void)refreshOutput;
 - (void)consume:(const AudioBufferList *)buffers;
 @end
 
 @implementation PlainSpeakerCapture
 - (void)dealloc { self.releaseContext(self.context); }
 
+- (void)refreshOutput {
+    Float32 level = 1;
+    UInt32 muted = 0, length = sizeof(level);
+    if (AudioObjectHasProperty(self.device, &levels[0]) &&
+        (AudioObjectGetPropertyData(self.device, &levels[0], 0, NULL, &length, &level) != noErr ||
+         AudioObjectGetPropertyData(self.device, &levels[1], 0, NULL, &length, &muted) != noErr)) {
+        level = 0;
+    }
+    atomic_store(&gain, muted ? 0 : level);
+    atomic_store(&selected, self.device == default_output());
+}
+
 - (void)stop {
     atomic_store_explicit(&selected, false, memory_order_release);
     if (self.outputListener) {
         AudioObjectRemovePropertyListenerBlock(kAudioObjectSystemObject, &default_address, self.changes, self.outputListener);
+        for (size_t i = 0; i < sizeof(levels) / sizeof(*levels); i++) {
+            if (AudioObjectHasProperty(self.device, &levels[i]))
+                AudioObjectRemovePropertyListenerBlock(self.device, &levels[i], self.changes, self.outputListener);
+        }
         self.outputListener = nil;
     }
     if (self.running) {
@@ -109,7 +132,7 @@ uint8_t plain_speaker_macos_state(void) {
     for (size_t offset = 0; offset < count;) {
         size_t frames = MIN(count - offset, SpeakerPacketFrames);
         speaker_pcm16(pcm, source + offset * channels, right + offset * channels, channels, frames);
-        self.samples(self.context, pcm, frames);
+        self.samples(self.context, pcm, frames, atomic_load(&gain));
         offset += frames;
     }
 }
@@ -162,12 +185,17 @@ static const char *start(PlainSpeakerCapture *capture) {
     __weak PlainSpeakerCapture *weakCapture = capture;
     AudioObjectPropertyListenerBlock listener = ^(UInt32 count, const AudioObjectPropertyAddress *addresses) {
         PlainSpeakerCapture *current = weakCapture;
-        if (current) atomic_store_explicit(&current->selected, current.device == default_output(), memory_order_release);
+        [current refreshOutput];
     };
     if (AudioObjectAddPropertyListenerBlock(kAudioObjectSystemObject, &default_address, capture.changes, listener) != noErr)
         return "Could not observe the Mac sound output";
     capture.outputListener = listener;
-    atomic_store_explicit(&capture->selected, capture.device == default_output(), memory_order_release);
+    for (size_t i = 0; i < sizeof(levels) / sizeof(*levels); i++) {
+        if (AudioObjectHasProperty(capture.device, &levels[i]) &&
+            AudioObjectAddPropertyListenerBlock(capture.device, &levels[i], capture.changes, listener) != noErr)
+            return "Could not observe speaker volume";
+    }
+    [capture refreshOutput];
 
     AudioDeviceIOProcID proc = NULL;
     if (AudioDeviceCreateIOProcID(aggregate, audio_input, (__bridge void *)capture, &proc) != noErr)

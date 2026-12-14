@@ -11,6 +11,13 @@ use std::{
     time::{Duration, Instant},
 };
 
+pub(super) const ROUTING: &str = "sink";
+
+pub(super) fn capabilities() -> (bool, bool, bool) {
+    let connected = available();
+    (connected, connected, connected)
+}
+
 static ROUTED: AtomicBool = AtomicBool::new(false);
 
 pub(super) fn selected() -> bool {
@@ -47,26 +54,19 @@ impl Device {
             HardwareKind::Speaker => return Err("Expected a phone input".into()),
         });
         let source = frames.clone();
-        let (ready, result) = mpsc::sync_channel(1);
-        let worker = std::thread::Builder::new()
-            .name("phone-input".into())
-            .spawn(move || run(source, Some(ready)).map_err(|e| e.to_string()))
-            .map_err(|e| e.to_string())?;
-        if result.recv().is_err() {
-            worker.join().map_err(|_| "PipeWire worker failed")??;
-            return Err("PipeWire disconnected".into());
-        }
+        let worker = super::input::start_worker(move |ready| {
+            run(source, Some(ready)).map_err(|e| e.to_string())
+        })?;
         Ok(Self { frames, worker })
     }
 
-    pub(super) fn write(&self, frame: &[u8]) -> Result<(), String> {
+    pub(super) fn write(&self, frame: Vec<u8>) -> Result<(), String> {
         if self.worker.is_finished() {
             return Err("PipeWire input disconnected".into());
         }
         match &*self.frames {
             Frames::Camera(latest) => {
-                let rgb = plain_libs::image::camera_rgb(frame)?;
-                *latest.lock().unwrap() = rgb;
+                *latest.lock().unwrap() = frame;
             }
             Frames::Microphone(queue) => {
                 let mut pcm = queue.lock().unwrap();
@@ -145,7 +145,7 @@ impl Frames {
         let (stride, size) = match self {
             Self::Speaker(context) => {
                 if let Some(pcm) = bytes.get(offset..offset.saturating_add(length)) {
-                    context.deliver(&pcm[..pcm.len() / 4 * 4]);
+                    context.deliver(&pcm[..pcm.len() / 4 * 4], 1.0);
                 }
                 return;
             }

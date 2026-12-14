@@ -20,6 +20,7 @@ fn capture_queue_retains_consecutive_full_periods_without_a_consumer() {
                     (&context as *const CaptureContext).cast(),
                     packet.as_ptr(),
                     frames,
+                    1.0,
                 )
             };
         }
@@ -48,7 +49,7 @@ fn playback_preserves_stereo_frames_across_network_packet_boundaries() {
         .flat_map(|n| [n, -n])
         .flat_map(i16::to_le_bytes)
         .collect::<Vec<_>>();
-    capture.deliver(&pcm);
+    capture.deliver(&pcm, 1.0);
     let received = [3840, 3840, 4].map(|expected| {
         let packet = packets.try_recv().unwrap();
         assert_eq!(packet.len(), expected);
@@ -56,4 +57,26 @@ fn playback_preserves_stereo_frames_across_network_packet_boundaries() {
     });
     assert_eq!(received.concat(), pcm);
     assert!(packets.try_recv().is_err());
+}
+
+#[test]
+fn system_gain_changes_both_channels_without_changing_the_source() {
+    let (samples, mut packets) = mpsc::channel(1);
+    let capture = CaptureContext {
+        samples,
+        ready: Mutex::new(None),
+        closed: Mutex::new(None),
+    };
+    let input = [12000i16, -20000].map(i16::to_le_bytes).concat();
+    for (gain, expected) in [
+        (0.25, [3000i16, -5000]),
+        (0.0, [0, 0]),
+        (1.0, [12000, -20000]),
+    ] {
+        capture.deliver(&input, gain);
+        assert_eq!(
+            packets.try_recv().unwrap(),
+            expected.map(i16::to_le_bytes).concat()
+        );
+    }
 }

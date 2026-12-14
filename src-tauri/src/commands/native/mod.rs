@@ -23,4 +23,4 @@ pub enum NativeTarget {
 #[cfg(target_os = "linux")]
 mod linux_hardware;
 #[cfg(target_os = "windows")]
-mod windows_audio;
+mod windows_hardware;
