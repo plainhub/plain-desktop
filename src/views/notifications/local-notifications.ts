@@ -38,19 +38,13 @@ export function useLocalNotifications() {
 
   function clearGroup(peerId: string) {
     const group = groups.value.find((g) => g.peerId === peerId)
-    if (group) dropPeerNotifications(peerId, group.items.map((it) => it.id))
-  }
-
-  function clearAll() {
-    for (const g of groups.value) {
-      if (g.online) clearGroup(g.peerId)
-    }
+    if (group?.online && !group.loading) dropPeerNotifications(peerId, group.items.map((it) => it.id))
   }
 
   return {
     groups, total,
     replyingId, replySending,
     startReply, cancelReply, sendReply,
-    deleteItem, clearGroup, clearAll,
+    deleteItem, clearGroup,
   }
 }

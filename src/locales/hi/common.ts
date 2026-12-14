@@ -215,6 +215,7 @@ export default {
   clipboard_direction_send: "सिर्फ़ भेजें",
   clipboard_direction_receive: "सिर्फ़ पाएं",
   clipboard_confirm_clear: "“{name}” का क्लिपबोर्ड इतिहास मिटाएँ?",
+  notifications_confirm_clear: "“{name}” की सभी सूचनाएँ हटाएँ?",
   clipboard_help: {
     label: "क्लिपबोर्ड सहायता",
     on: "चालू: कॉपी किया हुआ टेक्स्ट सहेजता है और डिवाइस की सेटिंग के अनुसार सिंक करता है।",

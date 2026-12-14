@@ -216,6 +216,7 @@ export default {
   clipboard_direction_send: "அனுப்ப மட்டும்",
   clipboard_direction_receive: "பெற மட்டும்",
   clipboard_confirm_clear: "“{name}” சாதனத்தின் கிளிப்போர்டு வரலாற்றை அழிக்கவா?",
+  notifications_confirm_clear: "“{name}” சாதனத்தின் அனைத்து அறிவிப்புகளையும் அழிக்கவா?",
   clipboard_help: {
     label: "கிளிப்போர்டு உதவி",
     on: "இயக்கம்: நகலெடுத்த உரையைச் சேமித்து, சாதன அமைப்புகளின்படி ஒத்திசைக்கும்.",

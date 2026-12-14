@@ -10,9 +10,6 @@
       </div>
       <div class="actions">
         <notification-sound-button v-model="notificationVolume" />
-        <button v-if="total" v-tooltip="$t('clear_list')" class="btn-icon" @click.prevent="clearAll">
-          <i-material-symbols:delete-forever-outline-rounded />
-        </button>
       </div>
     </div>
 
@@ -24,7 +21,8 @@
           :device-type="g.deviceType"
           :online="g.online"
           :count="g.items.length"
-          :clearable="g.online && g.items.length > 0"
+          :clearable="!g.loading"
+          :clear-prompt="$t('notifications_confirm_clear', { name: g.name })"
           @clear="clearGroup(g.peerId)"
         >
           <template v-if="g.items.length">
@@ -66,6 +64,6 @@ const {
   groups, total,
   replyingId, replySending,
   startReply, cancelReply, sendReply,
-  deleteItem, clearGroup, clearAll,
+  deleteItem, clearGroup,
 } = useLocalNotifications()
 </script>

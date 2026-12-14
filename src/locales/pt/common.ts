@@ -214,6 +214,7 @@ export default {
   clipboard_direction_send: "Apenas enviar",
   clipboard_direction_receive: "Apenas receber",
   clipboard_confirm_clear: "Limpar o histórico da área de transferência de “{name}”?",
+  notifications_confirm_clear: "Limpar todas as notificações de “{name}”?",
   clipboard_help: {
     label: "Ajuda da área de transferência",
     on: "Ativado: guarda o texto copiado e sincroniza conforme os ajustes de cada dispositivo.",

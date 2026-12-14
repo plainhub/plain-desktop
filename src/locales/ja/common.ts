@@ -215,6 +215,7 @@ export default {
   clipboard_direction_send: "送信のみ",
   clipboard_direction_receive: "受信のみ",
   clipboard_confirm_clear: "「{name}」のクリップボード履歴を消去しますか？",
+  notifications_confirm_clear: "「{name}」の通知をすべて消去しますか？",
   clipboard_help: {
     label: "クリップボードのヘルプ",
     on: "オン：コピーしたテキストを記録し、端末ごとの設定に従って同期します。",

@@ -276,6 +276,7 @@ export default {
   clipboard_direction_send: "Send only",
   clipboard_direction_receive: "Receive only",
   clipboard_confirm_clear: "Clear clipboard history for “{name}”?",
+  notifications_confirm_clear: "Clear all notifications for “{name}”?",
   clipboard_help: {
     label: "Clipboard help",
     on: "On: Records copied text and syncs according to each device’s settings.",

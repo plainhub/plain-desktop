@@ -214,6 +214,7 @@ export default {
   clipboard_direction_send: "Yalnızca gönder",
   clipboard_direction_receive: "Yalnızca al",
   clipboard_confirm_clear: "“{name}” cihazının pano geçmişi temizlensin mi?",
+  notifications_confirm_clear: "“{name}” cihazındaki tüm bildirimler temizlensin mi?",
   clipboard_help: {
     label: "Pano yardımı",
     on: "Açık: Kopyalanan metni kaydeder ve cihaz ayarlarına göre eşitler.",

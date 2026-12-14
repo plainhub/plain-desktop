@@ -215,6 +215,7 @@ export default {
   clipboard_direction_send: "보내기만",
   clipboard_direction_receive: "받기만",
   clipboard_confirm_clear: "“{name}”의 클립보드 기록을 지울까요?",
+  notifications_confirm_clear: "“{name}”의 모든 알림을 지울까요?",
   clipboard_help: {
     label: "클립보드 도움말",
     on: "켜짐: 복사한 텍스트를 기록하고 기기 설정에 따라 동기화합니다.",

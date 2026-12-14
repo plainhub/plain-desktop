@@ -5,8 +5,8 @@
     :online="online"
     :count="total"
     :clearable="canClear"
-    clear-after-count
-    @clear="confirming = !confirming"
+    :clear-prompt="$t('clipboard_confirm_clear', { name: deviceName })"
+    @clear="clearDeviceHistory"
   >
     <template v-if="peer" #actions>
       <VChipSelect
@@ -29,15 +29,6 @@
         </template>
       </VChipSelect>
     </template>
-    <template v-if="confirming && canClear" #after-header>
-      <div class="clipboard-clear-confirm" @keydown.esc.stop="confirming = false">
-        <span>{{ $t('clipboard_confirm_clear', { name: deviceName }) }}</span>
-        <div class="clipboard-clear-actions">
-          <v-text-button @click="confirming = false">{{ $t('cancel') }}</v-text-button>
-          <v-filled-button class="danger" @click="clearDeviceHistory">{{ $t('clear_list') }}</v-filled-button>
-        </div>
-      </div>
-    </template>
     <ClipboardHistory v-if="items.length" :items="items" @delete="removeItem" />
     <NoDataPlaceholder
       v-else
@@ -50,7 +41,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import VChipSelect from '@/components/base/VChipSelect.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
@@ -77,10 +68,7 @@ const direction = computed(() => peerClipboardDirection(peerId))
 const directionLabel = computed(() => t(clipboardDirectionLabels[direction.value]))
 const savingDirection = ref(false)
 const clearing = ref(false)
-const confirming = ref(false)
-const canClear = computed(() => status.value === 'ready' && total.value > 0 && !clearing.value)
-
-watch(canClear, value => { if (!value) confirming.value = false })
+const canClear = computed(() => status.value === 'ready' && !clearing.value)
 
 async function pickDirection(value: string | number) {
   if (!peerId || !isClipboardDirection(value) || value === direction.value || savingDirection.value) return
@@ -95,8 +83,7 @@ async function pickDirection(value: string | number) {
 }
 
 async function clearDeviceHistory() {
-  if (!canClear.value || !confirming.value) return
-  confirming.value = false
+  if (!canClear.value || !online.value || !total.value) return
   clearing.value = true
   try { await clearHistory() } catch { toast(t('FAILED'), 'error') }
   finally { clearing.value = false }
@@ -106,19 +93,3 @@ async function removeItem(item: IClipboardItem) {
   try { await deleteItem(item) } catch { toast(t('FAILED'), 'error') }
 }
 </script>
-
-<style scoped lang="scss">
-.clipboard-clear-confirm,
-.clipboard-clear-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.clipboard-clear-confirm {
-  justify-content: space-between;
-  padding: 0 8px 8px;
-  overflow-wrap: anywhere;
-}
-</style>

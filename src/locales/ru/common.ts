@@ -215,6 +215,7 @@ export default {
   clipboard_direction_send: "Только отправлять",
   clipboard_direction_receive: "Только получать",
   clipboard_confirm_clear: "Очистить историю буфера обмена устройства «{name}»?",
+  notifications_confirm_clear: "Очистить все уведомления устройства «{name}»?",
   clipboard_help: {
     label: "Справка о буфере обмена",
     on: "Вкл.: сохраняет скопированный текст и синхронизирует его по настройкам устройств.",

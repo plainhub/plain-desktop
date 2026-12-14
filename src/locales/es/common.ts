@@ -217,6 +217,7 @@ export default {
   clipboard_direction_send: "Solo enviar",
   clipboard_direction_receive: "Solo recibir",
   clipboard_confirm_clear: "¿Borrar el historial del portapapeles de «{name}»?",
+  notifications_confirm_clear: "¿Borrar todas las notificaciones de «{name}»?",
   clipboard_help: {
     label: "Ayuda del portapapeles",
     on: "Activado: guarda el texto copiado y lo sincroniza según los ajustes de cada dispositivo.",

@@ -217,6 +217,7 @@ export default {
   clipboard_direction_send: "Nur senden",
   clipboard_direction_receive: "Nur empfangen",
   clipboard_confirm_clear: "Zwischenablageverlauf auf „{name}“ löschen?",
+  notifications_confirm_clear: "Alle Benachrichtigungen für „{name}“ entfernen?",
   clipboard_help: {
     label: "Hilfe zur Zwischenablage",
     on: "An: Speichert kopierten Text und synchronisiert ihn gemäß den Geräteeinstellungen.",
