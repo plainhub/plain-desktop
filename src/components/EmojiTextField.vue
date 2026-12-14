@@ -46,6 +46,9 @@
       <template v-if="$slots['trailing-icon']" #trailing-icon>
         <slot name="trailing-icon" />
       </template>
+      <template v-if="$slots.header" #header>
+        <slot name="header" />
+      </template>
       <template v-if="$slots.footer" #footer>
         <slot name="footer" />
       </template>

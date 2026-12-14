@@ -54,6 +54,15 @@
     color: currentColor;
 
     @include btn-icon-size(32px, 20px);
+
+    &.filled {
+        color: var(--md-sys-color-inverse-on-surface);
+        background-color: var(--md-sys-color-inverse-surface);
+
+        &:hover:not(:disabled):not(.active) {
+            background-color: color-mix(in srgb, currentColor 8%, var(--md-sys-color-inverse-surface));
+        }
+    }
 }
 .v-outlined-button {
   display: inline-flex;

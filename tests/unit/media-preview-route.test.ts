@@ -37,8 +37,8 @@ const renderer = createRenderer<object, object>({
 let unmount: (() => void) | undefined
 afterEach(() => { unmount?.(); unmount = undefined; mock.fetch.mockReset(); mock.positions.mockReset(); mock.error.mockReset() })
 
-async function mount(kind: DataType.IMAGE | DataType.VIDEO | 'files' | 'share', query: string, pending = false) {
-  const path = kind === 'share' ? '/s/share' : kind === 'files' ? '/files' : kind === DataType.IMAGE ? '/images' : '/videos'
+async function mount(kind: DataType.IMAGE | DataType.VIDEO | 'files' | 'share' | 'chat', query: string, pending = false) {
+  const path = kind === 'chat' ? '/chat' : kind === 'share' ? '/s/share' : kind === 'files' ? '/files' : kind === DataType.IMAGE ? '/images' : '/videos'
   mock.store = reactive({ lightbox: { sources: [], index: -1, visible: false, readOnly: false }, urlTokenKey: key })
   const items = ref([row('a'), row('b')].map(item => ({ ...item, name: item.title, isDir: false })))
   const initial = items.value
@@ -49,7 +49,10 @@ async function mount(kind: DataType.IMAGE | DataType.VIDEO | 'files' | 'share', 
   const setups = vi.fn()
   const View = { setup() {
     setups()
-    if (kind === 'files') {
+    if (kind === 'chat') {
+      const { open } = useOpenMedia()
+      select = index => open(index, [{ name: 'same.png', path: 'blob:fixture', src: 'blob:fixture', size: 12, durationMs: 0, isFromChat: true }], true)
+    } else if (kind === 'files') {
       const open = useFileLightbox(items as any)
       select = index => open(items.value[index] as any)
     } else if (kind === 'share') {
@@ -80,6 +83,23 @@ async function mount(kind: DataType.IMAGE | DataType.VIDEO | 'files' | 'share', 
   unmount = () => app.unmount()
   return { router, loading, setups, path, items, open: (index: number) => select(index), navigate: (path: string) => navigate(path) }
 }
+
+it('keeps the chat and its pending attachment mounted across preview, close and browser back', async () => {
+  const query = '?id=' + encodeURIComponent('chat/id+value==') + '&message=target'
+  const { router, open, setups } = await mount('chat', query)
+  for (const close of [() => mock.store.lightbox.onNavigate?.(), () => router.back()]) {
+    open(0)
+    await vi.waitFor(() => expect(router.currentRoute.value.query.preview).toBeTruthy())
+    await nextTick()
+    expect(setups).toHaveBeenCalledOnce()
+    expect(mock.store.lightbox.visible).toBe(true)
+    expect(mock.store.lightbox.sources[0]?.src).toBe('blob:fixture')
+    close()
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/chat' + query))
+    expect(mock.store.lightbox.visible).toBe(false)
+    expect(setups).toHaveBeenCalledOnce()
+  }
+})
 
 it.each([DataType.IMAGE, DataType.VIDEO] as const)('%s keeps the device, filter and mounted list through open, next, close and forward', async kind => {
   const { router, open, path, setups, items } = await mount(kind, '?page=3&q=filter#list')

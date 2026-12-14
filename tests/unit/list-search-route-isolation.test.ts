@@ -6,7 +6,7 @@ import { useTags } from '@/hooks/tags'
 import { encodeBase64 } from '@/lib/strutil'
 
 const state = vi.hoisted(() => ({ failure: false, route: {} as any, requests: [] as Array<{ domain: string; query: string }> }))
-vi.mock('vue-router', () => ({ useRoute: () => state.route }))
+vi.mock('vue-router', async original => ({ ...await original<typeof import('vue-router')>(), useRoute: () => state.route }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({ pageSize: 50, appSortBy: ref('NAME_ASC') }) }))

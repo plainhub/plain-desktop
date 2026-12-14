@@ -51,7 +51,7 @@
           </router-view>
           <router-view v-slot="{ Component }">
             <keep-alive exclude="NoteEditView,GlobalSearchView" :max="10">
-              <component :is="Component" :key="mediaPageKey($route)" />
+              <component :is="Component" :key="pageKey" />
             </keep-alive>
           </router-view>
         </LayoutPanel>
@@ -98,7 +98,7 @@
 </template>
 
 <script setup lang="ts">
-import { mediaPageKey } from '@/lib/media/preview-route'
+import { mainPageKey } from '@/lib/page-key'
 import { provideFileAudio } from '@/hooks/file-audio'
 import { beginFilePlayback } from '@/hooks/audio-player'
 import { resolveFileUrlByPath } from '@/lib/api/file'
@@ -137,6 +137,7 @@ watch(getGraphqlContextKey, fileAudio.reset)
 
 const { t } = useI18n()
 const route = useRoute()
+const pageKey = computed(() => mainPageKey(route, temp.urlTokenKey))
 provideMediaFacets(() => route.meta.group)
 const router = useRouter()
 const search = useGlobalSearch(app, () => t('device_discovery.local'))

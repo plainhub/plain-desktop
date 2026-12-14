@@ -45,6 +45,7 @@ import { useI18n } from 'vue-i18n'
 import { showActionError } from '@/hooks/show-action-error'
 import { useChatDraft } from './hooks/chat-draft'
 import { useChatFolderShare } from './hooks/chat-folder-share'
+import { generateRecordId } from '@/lib/record-id.generated'
 import { formatDate } from '@/lib/format'
 import ChatInput from './ChatInput.vue'
 import ChatMessageItem from './ChatMessageItem.vue'
@@ -57,7 +58,7 @@ import { useChatRouteId } from './hooks/chat-route'
 import { useChatData } from './hooks/chat-data'
 import { useChatMessages } from './hooks/chat-messages'
 import { useChatUpload } from './hooks/chat-upload'
-import type { ChatTextFormat, DraftAttachment } from '@/lib/chat/message-draft'
+import type { ChatTextFormat, DraftAttachment, StagedAttachment } from '@/lib/chat/message-draft'
 import type { IChatItem } from '@/lib/interfaces'
 import { ChannelStatus, PeerStatus } from '@/lib/status'
 import toast from '@/components/toaster'
@@ -89,7 +90,7 @@ const chatText = useChatDraft(chatId)
 const { chatItems, loading, deleteLoading, scrollContainer, scrollBottom, loadThroughMessage, retryMessage, deleteMessage, editMessage, refetch } = useChatMessages(chatId, messageId)
 
 const { messages, isLocalOutgoing, sendMessage, retrySend, sendingText, downloadProgress, handleDownloadAction } = useChatUpload(chatId, channelId, appDir, scrollBottom, chatItems)
-type Draft = { items: DraftAttachment[]; format: ChatTextFormat }
+type Draft = { items: StagedAttachment[]; format: ChatTextFormat }
 const plainDraft: Draft = { items: [], format: 'PLAIN' }
 const drafts = ref(new Map<string, Draft>())
 const activeDraft = computed(() => drafts.value.get(chatId.value) ?? plainDraft)
@@ -98,11 +99,12 @@ const { sharingFolder, shareFolder } = useChatFolderShare(chatId)
 function stageAttachments(items: DraftAttachment[], target = chatId.value) {
   if (!items.length) return
   const draft = drafts.value.get(target) ?? plainDraft
-  drafts.value.set(target, { ...draft, items: [...draft.items, ...items] })
+  const staged = items.map(item => ({ ...item, id: generateRecordId() }))
+  drafts.value.set(target, { ...draft, items: [...draft.items, ...staged] })
 }
-function removeAttachment(index: number) {
+function removeAttachment(id: string) {
   const draft = activeDraft.value
-  drafts.value.set(chatId.value, { ...draft, items: draft.items.filter((_, i) => i !== index) })
+  drafts.value.set(chatId.value, { ...draft, items: draft.items.filter(item => item.id !== id) })
 }
 function toggleFormat() {
   const draft = activeDraft.value
