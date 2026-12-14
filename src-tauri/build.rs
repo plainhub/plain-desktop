@@ -74,7 +74,6 @@ fn main() {
             "CoreMediaIO",
             "SystemExtensions",
             "CoreVideo",
-            "ImageIO",
             "CoreGraphics",
             "ScreenCaptureKit",
         ] {

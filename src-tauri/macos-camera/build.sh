@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 mkdir -p "$1"
 out="$(cd "$1" && pwd)"
 flags=(-mmacosx-version-min=14.2 -fobjc-arc -Wall -Werror -framework Foundation -framework CoreMediaIO -framework CoreVideo -framework CoreMedia)
-xcrun clang "${flags[@]}" -framework SystemExtensions -framework ImageIO -framework CoreGraphics -framework CoreAudio ../tests/unit/host/macos_input.m -o "$out/camera-test"
+xcrun clang "${flags[@]}" -framework SystemExtensions -framework CoreAudio ../tests/unit/host/macos_input.m -o "$out/camera-test"
 "$out/camera-test"
 id=com.ismartcoding.plain.desktop.camera
 team=

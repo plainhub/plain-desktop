@@ -47,7 +47,7 @@ mod desktop {
             }
             Ok(Self(raw as usize))
         }
-        fn write(&self, frame: &[u8]) -> Result<(), String> {
+        fn write(&self, frame: Vec<u8>) -> Result<(), String> {
             if unsafe { plain_input_write(self.0 as *mut c_void, frame.as_ptr(), frame.len()) } {
                 Ok(())
             } else {
@@ -279,20 +279,7 @@ mod desktop {
                     &peer_id,
                     &session_id,
                     kind,
-                    |bytes| {
-                        #[cfg(target_os = "macos")]
-                        {
-                            device.write(bytes)
-                        }
-                        #[cfg(not(target_os = "macos"))]
-                        {
-                            device.write(if kind == HardwareType::Camera {
-                                plain_libs::image::camera_rgb(bytes)?
-                            } else {
-                                bytes.to_vec()
-                            })
-                        }
-                    },
+                    |frame| device.write(frame),
                     connected,
                 );
                 tokio::pin!(stream);

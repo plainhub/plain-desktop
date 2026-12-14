@@ -1,3 +1,4 @@
+use plain_libs::media::camera::{HEIGHT, WIDTH};
 use super::speaker::CaptureContext;
 use pipewire::{self as pw, properties::properties, spa, stream::StreamState};
 use plain_rs::features::services::hardware_sharing::HardwareType;
@@ -99,8 +100,8 @@ fn format(video: bool, sink: bool) -> Result<Vec<u8>, Box<dyn std::error::Error>
                 Key::VideoSize,
                 Rectangle,
                 spa::utils::Rectangle {
-                    width: 640,
-                    height: 480
+                    width: WIDTH as u32,
+                    height: HEIGHT as u32
                 }
             ),
             spa::pod::property!(
@@ -153,9 +154,9 @@ impl Frames {
                 let image = latest.lock().unwrap();
                 if let Some(out) = bytes.get_mut(..image.len()) {
                     out.copy_from_slice(&image);
-                    (640 * 3, image.len())
+                    (WIDTH as i32 * 3, image.len())
                 } else {
-                    (640 * 3, 0)
+                    (WIDTH as i32 * 3, 0)
                 }
             }
             Self::Microphone(queue) => {

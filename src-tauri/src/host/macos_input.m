@@ -5,7 +5,6 @@
 #import <CoreMediaIO/CMIOHardware.h>
 #import <CoreMedia/CoreMedia.h>
 #import <CoreVideo/CoreVideo.h>
-#import <ImageIO/ImageIO.h>
 #import "../../macos-speaker/device.h"
 #import "../../macos-camera/camera.h"
 
@@ -152,49 +151,31 @@ static bool microphone_write(AudioObjectID device, const uint8_t *bytes, size_t 
     return result == noErr;
 }
 
-static CMSampleBufferRef decode_frame(const uint8_t *bytes, size_t length) {
-    NSData *data = [NSData dataWithBytesNoCopy:(void *)bytes length:length freeWhenDone:NO];
-    CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
-    if (!source) return NULL;
-    NSDictionary *meta = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0, NULL));
-    CGImageRef image = NULL;
-    int width = [meta[(__bridge NSString *)kCGImagePropertyPixelWidth] intValue];
-    int height = [meta[(__bridge NSString *)kCGImagePropertyPixelHeight] intValue];
-    int orientation = [meta[(__bridge NSString *)kCGImagePropertyOrientation] intValue];
-    if (((width == 640 && height == 480) || (width == 480 && height == 640)) &&
-        [(__bridge NSString *)CGImageSourceGetType(source) isEqualToString:@"public.jpeg"])
-        image = CGImageSourceCreateImageAtIndex(source, 0, NULL);
-    CFRelease(source);
-    if (!image) return NULL;
+static CMSampleBufferRef camera_sample(const uint8_t *rgb, size_t length) {
+    if (length != CameraWidth * CameraHeight * 3) return NULL;
     CVPixelBufferRef pixels = NULL;
-    NSDictionary *attributes = @{(__bridge NSString *)kCVPixelBufferIOSurfacePropertiesKey: @{}};
-    CVReturn result = CVPixelBufferCreate(NULL, 640, 480, kCVPixelFormatType_32BGRA,
-        (__bridge CFDictionaryRef)attributes, &pixels);
-    if (result || CVPixelBufferLockBaseAddress(pixels, 0)) {
-        CGImageRelease(image);
+    NSDictionary *attributes = @{(id)kCVPixelBufferIOSurfacePropertiesKey: @{}};
+    if (CVPixelBufferCreate(NULL, CameraWidth, CameraHeight, kCVPixelFormatType_32BGRA,
+            (__bridge CFDictionaryRef)attributes, &pixels)) return NULL;
+    if (CVPixelBufferLockBaseAddress(pixels, 0)) {
         CVPixelBufferRelease(pixels);
         return NULL;
     }
-    CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
-    CGContextRef context = CGBitmapContextCreate(CVPixelBufferGetBaseAddress(pixels), 640, 480, 8,
-        CVPixelBufferGetBytesPerRow(pixels), rgb, kCGBitmapByteOrder32Little | kCGImageAlphaPremultipliedFirst);
-    CGColorSpaceRelease(rgb);
-    if (context) {
-        CGContextTranslateCTM(context, 320, 240);
-        bool quarterTurn = orientation == kCGImagePropertyOrientationRight || orientation == kCGImagePropertyOrientationLeft;
-        if (quarterTurn) CGContextRotateCTM(context, orientation == kCGImagePropertyOrientationRight ? -M_PI_2 : M_PI_2);
-        else if (orientation == kCGImagePropertyOrientationDown) CGContextRotateCTM(context, M_PI);
-        CGFloat scale = MAX(640.0 / (quarterTurn ? height : width), 480.0 / (quarterTurn ? width : height));
-        CGContextScaleCTM(context, scale, scale);
-        CGContextDrawImage(context, CGRectMake(-width / 2, -height / 2, width, height), image);
-        CGContextRelease(context);
+    uint8_t *base = CVPixelBufferGetBaseAddress(pixels);
+    for (size_t y = 0; y < CameraHeight; y++) {
+        uint8_t *dst = base + y * CVPixelBufferGetBytesPerRow(pixels);
+        for (size_t x = 0; x < CameraWidth; x++, rgb += 3, dst += 4) {
+            dst[0] = rgb[2];
+            dst[1] = rgb[1];
+            dst[2] = rgb[0];
+            dst[3] = 255;
+        }
     }
-    CGImageRelease(image);
     CVPixelBufferUnlockBaseAddress(pixels, 0);
     CMVideoFormatDescriptionRef format = NULL;
     CMSampleBufferRef sample = NULL;
-    if (context && !CMVideoFormatDescriptionCreateForImageBuffer(NULL, pixels, &format)) {
-        CMSampleTimingInfo timing = {CMTimeMake(1, 30), CMClockGetTime(CMClockGetHostTimeClock()), kCMTimeInvalid};
+    if (!CMVideoFormatDescriptionCreateForImageBuffer(NULL, pixels, &format)) {
+        CMSampleTimingInfo timing = {CMTimeMake(1, CameraRate), CMClockGetTime(CMClockGetHostTimeClock()), kCMTimeInvalid};
         CMSampleBufferCreateReadyWithImageBuffer(NULL, pixels, format, &timing, &sample);
         CFRelease(format);
     }
@@ -239,7 +220,7 @@ bool plain_input_write(Input *input, const uint8_t *bytes, size_t length) {
     @autoreleasepool {
         if (!input->queue) return microphone_write(input->device, bytes, length);
         if (CMSimpleQueueGetFullness(input->queue) >= 1) return true;
-        CMSampleBufferRef frame = decode_frame(bytes, length);
+        CMSampleBufferRef frame = camera_sample(bytes, length);
         if (!frame) return false;
         if (!CMSimpleQueueEnqueue(input->queue, frame)) return true;
         CFRelease(frame);

@@ -3,8 +3,8 @@
 #include <string.h>
 
 enum {
-    Width = 640,
-    Height = 480,
+    Width = 1280,
+    Height = 720,
     VideoBytes = Width * Height * 3,
     AudioBytes = 960 * 2,
     AudioCapacity = AudioBytes * 5

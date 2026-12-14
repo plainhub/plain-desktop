@@ -49,7 +49,7 @@ static BOOL isDesktopWriter(pid_t pid) {
 - (CMIOExtensionStreamProperties *)streamPropertiesForProperties:(NSSet *)names error:(NSError **)error {
     CMIOExtensionStreamProperties *values = [[CMIOExtensionStreamProperties alloc] initWithDictionary:@{}];
     values.activeFormatIndex = @0;
-    values.frameDuration = CFBridgingRelease(CMTimeCopyAsDictionary(CMTimeMake(1, 30), NULL));
+    values.frameDuration = CFBridgingRelease(CMTimeCopyAsDictionary(CMTimeMake(1, CameraRate), NULL));
     if (self.output) {
         values.sinkBufferQueueSize = @3;
         values.sinkBuffersRequiredForStartup = @1;
@@ -89,7 +89,7 @@ static BOOL isDesktopWriter(pid_t pid) {
     if (!self.output) return YES;
     if (!self.sender) return NO;
     self.timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
-    dispatch_source_set_timer(self.timer, DISPATCH_TIME_NOW, NSEC_PER_SEC / 30, NSEC_PER_MSEC);
+    dispatch_source_set_timer(self.timer, DISPATCH_TIME_NOW, NSEC_PER_SEC / CameraRate, NSEC_PER_MSEC);
     dispatch_source_set_event_handler(self.timer, ^{ [self forward]; });
     dispatch_resume(self.timer);
     return YES;
@@ -139,11 +139,11 @@ int main(void) {
         CMIOExtensionDevice *device = [[CMIOExtensionDevice alloc] initWithLocalizedName:@"PlainApp Camera"
             deviceID:[[NSUUID alloc] initWithUUIDString:@PLAIN_CAMERA_UUID] legacyDeviceID:nil source:deviceSource];
         CMVideoFormatDescriptionRef format = NULL;
-        if (CMVideoFormatDescriptionCreate(NULL, kCVPixelFormatType_32BGRA, 640, 480, NULL, &format)) return 1;
+        if (CMVideoFormatDescriptionCreate(NULL, kCVPixelFormatType_32BGRA, CameraWidth, CameraHeight, NULL, &format)) return 1;
         output = [CameraStream new];
         input = [CameraStream new];
         output.formats = @[[CMIOExtensionStreamFormat streamFormatWithFormatDescription:format
-            maxFrameDuration:CMTimeMake(1, 30) minFrameDuration:CMTimeMake(1, 30) validFrameDurations:nil]];
+            maxFrameDuration:CMTimeMake(1, CameraRate) minFrameDuration:CMTimeMake(1, CameraRate) validFrameDurations:nil]];
         CFRelease(format);
         input.formats = output.formats;
         output.stream = [[CMIOExtensionStream alloc] initWithLocalizedName:@"PlainApp Camera"
