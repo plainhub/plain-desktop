@@ -1,6 +1,6 @@
 <template>
   <PeerGroupShell
-    :name="peer?.name || $t('this_device')"
+    :name="peer?.name ?? localName"
     :device-type="peer?.deviceType ?? DeviceType.COMPUTER"
     :online="online"
     :count="total"
