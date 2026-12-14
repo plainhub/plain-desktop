@@ -216,6 +216,7 @@ export default {
   clipboard_direction_off: 'Nicht synchronisieren',
   clipboard_direction_send: "Nur senden",
   clipboard_direction_receive: "Nur empfangen",
+  clipboard_confirm_clear: "Zwischenablageverlauf auf „{name}“ löschen?",
   clipboard_help: {
     label: "Hilfe zur Zwischenablage",
     on: "An: Speichert kopierten Text und synchronisiert ihn gemäß den Geräteeinstellungen.",

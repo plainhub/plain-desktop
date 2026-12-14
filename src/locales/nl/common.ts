@@ -213,6 +213,7 @@ export default {
   clipboard_direction_off: 'Niet synchroniseren',
   clipboard_direction_send: "Alleen verzenden",
   clipboard_direction_receive: "Alleen ontvangen",
+  clipboard_confirm_clear: "Klembordgeschiedenis van ‘{name}’ wissen?",
   clipboard_help: {
     label: "Klembordhulp",
     on: "Aan: bewaart gekopieerde tekst en synchroniseert volgens de instellingen per apparaat.",

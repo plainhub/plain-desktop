@@ -81,18 +81,28 @@ export function useLocalClipboard(peerId: string) {
     void refresh?.()
   }
 
-  async function deleteItem(item: IClipboardItem) {
+  async function deleteHistory(query: string) {
     const peer = peerId ? findClipboardPeer(peerId) : undefined
     if (peerId && !peer) throw new Error('Clipboard device is no longer available')
-    const vars = { query: `ids:${item.id}` }
+    const vars = { query }
     const result = peer ? await gqlFetchPeer(peer, deleteClipboardItemsGQL, vars)
       : await bindGraphqlClient()(deleteClipboardItemsGQL, vars)
-    if (result.errors?.length || !result.data?.deleteClipboardItems) throw new Error('Clipboard item could not be deleted')
+    if (result.errors?.length || !result.data?.deleteClipboardItems) throw new Error('Clipboard history could not be deleted')
+  }
+
+  async function deleteItem(item: IClipboardItem) {
+    await deleteHistory(`ids:${item.id}`)
     if (refresh) {
       if (page.value > 1 && items.value.length === 1) page.value--
       await refresh()
     }
   }
 
-  return { items, total, status, page, limit, gotoPage, deleteItem }
+  async function clearHistory() {
+    await deleteHistory('all:true')
+    page.value = 1
+    await refresh?.()
+  }
+
+  return { items, total, status, page, limit, gotoPage, deleteItem, clearHistory }
 }

@@ -5,15 +5,19 @@
       <span class="g-name nowrap">{{ name }}</span>
       <span v-tooltip="$t(online ? 'online' : 'offline')" class="dot" :class="online ? 'on' : 'off'"></span>
       <slot name="actions"></slot>
-      <button
-        v-if="clearable"
-        v-tooltip="$t('clear_list')"
-        class="btn-icon"
-        @click.stop="$emit('clear')"
-      >
-        <i-material-symbols:delete-forever-outline-rounded />
-      </button>
-      <span class="g-count">{{ count }}</span>
+      <template v-for="part in clearAfterCount ? ['count', 'clear'] : ['clear', 'count']" :key="part">
+        <span v-if="part === 'count'" class="g-count">{{ count }}</span>
+        <button
+          v-else-if="clearable"
+          v-tooltip="$t('clear_list')"
+          type="button"
+          class="btn-icon"
+          :aria-label="$t('clear_list')"
+          @click.stop="$emit('clear')"
+        >
+          <i-material-symbols:delete-forever-outline-rounded />
+        </button>
+      </template>
       <span class="chev" :class="{ closed: collapsed }">
         <i-material-symbols:keyboard-arrow-down-rounded />
       </span>
@@ -35,6 +39,7 @@ defineProps<{
   online: boolean
   count: number
   clearable: boolean
+  clearAfterCount?: boolean
 }>()
 
 defineEmits<{

@@ -271,6 +271,7 @@ export default {
   clipboard_direction_off: 'عدم المزامنة',
   clipboard_direction_send: 'الإرسال فقط',
   clipboard_direction_receive: 'الاستقبال فقط',
+  clipboard_confirm_clear: "مسح سجل الحافظة على «{name}»؟",
   clipboard_help: {
     label: "مساعدة الحافظة",
     on: "تشغيل: يحفظ النص المنسوخ ويزامنه حسب إعدادات كل جهاز.",

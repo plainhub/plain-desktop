@@ -217,6 +217,7 @@ export default {
   clipboard_direction_off: 'সিঙ্ক বন্ধ',
   clipboard_direction_send: "শুধু পাঠান",
   clipboard_direction_receive: "শুধু গ্রহণ করুন",
+  clipboard_confirm_clear: "“{name}” ডিভাইসের ক্লিপবোর্ড ইতিহাস মুছবেন?",
   clipboard_help: {
     label: "ক্লিপবোর্ড সহায়তা",
     on: "চালু: কপি করা লেখা রাখে এবং ডিভাইসের সেটিং অনুযায়ী সিঙ্ক করে।",

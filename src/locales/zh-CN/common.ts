@@ -265,6 +265,7 @@ export default {
   clipboard_direction_off: '不同步',
   clipboard_direction_send: "仅发送",
   clipboard_direction_receive: "仅接收",
+  clipboard_confirm_clear: "清空「{name}」的剪贴板记录？",
   clipboard_help: {
     label: "剪贴板帮助",
     on: "开启：记录复制的文字，按设备设置同步。",

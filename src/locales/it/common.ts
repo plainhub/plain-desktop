@@ -217,6 +217,7 @@ export default {
   clipboard_direction_off: 'Non sincronizzare',
   clipboard_direction_send: "Solo invio",
   clipboard_direction_receive: "Solo ricezione",
+  clipboard_confirm_clear: "Cancellare la cronologia degli appunti di «{name}»?",
   clipboard_help: {
     label: "Guida agli appunti",
     on: "Attivo: salva il testo copiato e lo sincronizza in base alle impostazioni di ogni dispositivo.",

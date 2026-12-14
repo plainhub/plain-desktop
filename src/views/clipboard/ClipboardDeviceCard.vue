@@ -1,10 +1,12 @@
 <template>
   <PeerGroupShell
-    :name="peer?.name ?? localName"
+    :name="deviceName"
     :device-type="peer?.deviceType ?? DeviceType.COMPUTER"
     :online="online"
     :count="total"
-    :clearable="false"
+    :clearable="status === 'ready' && total > 0 && !clearing"
+    clear-after-count
+    @clear="confirmClearHistory"
   >
     <template v-if="peer" #actions>
       <VChipSelect
@@ -44,6 +46,8 @@ import { useI18n } from 'vue-i18n'
 import VChipSelect from '@/components/base/VChipSelect.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import PeerGroupShell from '@/components/PeerGroupShell.vue'
+import ConfirmModal from '@/components/ConfirmModal.vue'
+import { pushModal } from '@/components/modal'
 import toast from '@/components/toaster'
 import type { LoginPeer } from '@/lib/device/login-peers'
 import type { IClipboardItem } from '@/lib/interfaces'
@@ -57,13 +61,15 @@ const props = defineProps<{ peer?: LoginPeer }>()
 const { t } = useI18n()
 const tempStore = useTempStore()
 const localName = computed(() => tempStore.app.deviceName)
+const deviceName = computed(() => props.peer?.name ?? localName.value)
 const peerId = props.peer?.id ?? ''
-const { items, status, total, limit, page, gotoPage, deleteItem } = useLocalClipboard(peerId)
+const { items, status, total, limit, page, gotoPage, deleteItem, clearHistory } = useLocalClipboard(peerId)
 const online = computed(() => status.value === 'loading' ? props.peer?.online !== false : status.value !== 'offline')
 const directionOptions = computed(() => Object.entries(clipboardDirectionLabels).map(([value, key]) => ({ value, label: t(key) })))
 const direction = computed(() => peerClipboardDirection(peerId))
 const directionLabel = computed(() => t(clipboardDirectionLabels[direction.value]))
 const savingDirection = ref(false)
+const clearing = ref(false)
 
 async function pickDirection(value: string | number) {
   if (!peerId || !isClipboardDirection(value) || value === direction.value || savingDirection.value) return
@@ -75,6 +81,22 @@ async function pickDirection(value: string | number) {
   } finally {
     savingDirection.value = false
   }
+}
+
+function confirmClearHistory() {
+  return pushModal(ConfirmModal, {
+    title: t('clear_list'),
+    message: t('clipboard_confirm_clear', { name: deviceName.value }),
+    confirmLabel: t('clear_list'),
+    onConfirm: () => { void clearDeviceHistory() },
+  })
+}
+
+async function clearDeviceHistory() {
+  if (clearing.value || status.value !== 'ready' || !total.value) return
+  clearing.value = true
+  try { await clearHistory() } catch { toast(t('FAILED'), 'error') }
+  finally { clearing.value = false }
 }
 
 async function removeItem(item: IClipboardItem) {

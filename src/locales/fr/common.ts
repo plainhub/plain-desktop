@@ -217,6 +217,7 @@ export default {
   clipboard_direction_off: 'Ne pas synchroniser',
   clipboard_direction_send: "Envoyer seulement",
   clipboard_direction_receive: "Recevoir seulement",
+  clipboard_confirm_clear: "Effacer l’historique du presse-papiers de « {name} » ?",
   clipboard_help: {
     label: "Aide du presse-papiers",
     on: "Activé : enregistre le texte copié et le synchronise selon les réglages de chaque appareil.",

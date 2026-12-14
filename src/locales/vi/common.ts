@@ -213,6 +213,7 @@ export default {
   clipboard_direction_off: 'Không đồng bộ',
   clipboard_direction_send: "Chỉ gửi",
   clipboard_direction_receive: "Chỉ nhận",
+  clipboard_confirm_clear: "Xóa lịch sử bảng tạm của “{name}”?",
   clipboard_help: {
     label: "Trợ giúp bảng tạm",
     on: "Bật: Lưu văn bản đã sao chép và đồng bộ theo cài đặt từng thiết bị.",

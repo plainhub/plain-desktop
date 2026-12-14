@@ -216,6 +216,7 @@ export default {
   clipboard_direction_off: '不同步',
   clipboard_direction_send: "只傳送",
   clipboard_direction_receive: "只接收",
+  clipboard_confirm_clear: "清空「{name}」的剪貼簿記錄？",
   clipboard_help: {
     label: "剪貼簿說明",
     on: "開啟：記錄複製的文字，依裝置設定同步。",
