@@ -28,7 +28,10 @@
     "opener:allow-reveal-item-in-dir",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "x-apple.systempreferences:com.apple.Sound-Settings.extension" }]
+      "allow": [
+        { "url": "x-apple.systempreferences:com.apple.Sound-Settings.extension" },
+        { "url": "x-apple.systempreferences:com.apple.LoginItems-Settings.extension" }
+      ]
     },
     {
       "identifier": "opener:allow-open-path",

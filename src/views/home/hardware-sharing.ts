@@ -1,7 +1,7 @@
 import { resolveResource } from '@tauri-apps/api/path'
 import { openUrl } from '@/lib/tauri-plugins'
 import type { SpeakerOutput } from './speaker-state'
-import { invoke } from '@/lib/api/native-invoke'
+import { Channel, invoke } from '@/lib/api/native-invoke'
 import { nativeGqlFetch } from '@/lib/api/gql-client'
 import { GqlError, type GraphqlFailure } from '@/lib/api/gql-error'
 import { startHardwareSessionGQL, stopHardwareSessionGQL } from '@/lib/api/mutation'
@@ -86,11 +86,13 @@ export interface InputStatus {
   speaker: DriverState
   microphone: DriverState
   microphoneSelected: boolean
-  camera: 'ready' | 'enable' | 'unavailable'
+  camera: 'ready' | 'enable' | 'approval' | 'unavailable' | 'location' | 'signature' | 'failed'
 }
 
 export const readInputStatus = () => invoke<InputStatus>('native_input_status')
-export const activateCamera = () => invoke<void>('native_camera_activate')
+export const openCameraSettings = () => openUrl('x-apple.systempreferences:com.apple.LoginItems-Settings.extension')
+export const activateCamera = (update: (state: InputStatus['camera']) => void) =>
+  invoke<void>('native_camera_activate', { channel: new Channel(update) })
 
 export async function openDriverPackage(kind: 'SPEAKER' | 'MICROPHONE', uninstall: boolean) {
   const name = kind === 'SPEAKER' ? 'Speaker' : 'Microphone'

@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import <objc/runtime.h>
 #import <SystemExtensions/SystemExtensions.h>
 #import <CoreAudio/CoreAudio.h>
 #import <CoreMediaIO/CMIOHardware.h>
@@ -8,23 +9,48 @@
 #import "../../macos-speaker/device.h"
 #import "../../macos-camera/camera.h"
 
+typedef enum : uint32_t {
+    CameraEnable, CameraApproval, CameraReady, CameraLocation, CameraSignature, CameraFailed
+} CameraState;
+
 @interface CameraActivation : NSObject <OSSystemExtensionRequestDelegate>
+@property (copy) void (^report)(CameraState);
+@property BOOL activating;
 @end
 
 @implementation CameraActivation
+- (void)finish:(CameraState)state {
+    if (self.report) self.report(state);
+    self.report = nil;
+}
 - (OSSystemExtensionReplacementAction)request:(OSSystemExtensionRequest *)request
         actionForReplacingExtension:(OSSystemExtensionProperties *)existing withExtension:(OSSystemExtensionProperties *)replacement {
     return [replacement.bundleVersion compare:existing.bundleVersion options:NSNumericSearch] == NSOrderedDescending
         ? OSSystemExtensionReplacementActionReplace : OSSystemExtensionReplacementActionCancel;
 }
 - (void)requestNeedsUserApproval:(OSSystemExtensionRequest *)request {
-    NSLog(@"Camera extension needs approval in System Settings");
+    if (self.report) self.report(CameraApproval);
+}
+- (void)request:(OSSystemExtensionRequest *)request foundProperties:(NSArray<OSSystemExtensionProperties *> *)properties {
+    CameraState state = CameraEnable;
+    for (OSSystemExtensionProperties *item in properties) {
+        if (item.isUninstalling) continue;
+        if (item.isEnabled) { state = CameraReady; break; }
+        if (item.isAwaitingUserApproval) state = CameraApproval;
+    }
+    [self finish:state];
 }
 - (void)request:(OSSystemExtensionRequest *)request didFinishWithResult:(OSSystemExtensionRequestResult)result {
-    NSLog(@"Camera extension activation result: %ld", (long)result);
+    if (self.activating) [self finish:result == OSSystemExtensionRequestCompleted ? CameraReady : CameraFailed];
 }
 - (void)request:(OSSystemExtensionRequest *)request didFailWithError:(NSError *)error {
-    NSLog(@"Camera extension could not start: %@", error);
+    NSLog(@"Camera extension request failed: %@", error);
+    CameraState state = CameraFailed;
+    if ([error.domain isEqualToString:OSSystemExtensionErrorDomain]) {
+        if (error.code == OSSystemExtensionErrorUnsupportedParentBundleLocation) state = CameraLocation;
+        if (error.code == OSSystemExtensionErrorCodeSignatureInvalid) state = CameraSignature;
+    }
+    [self finish:state];
 }
 @end
 
@@ -36,19 +62,21 @@ bool plain_camera_bundled(void) {
     }
 }
 
-bool plain_camera_request_activation(void) {
-    @autoreleasepool {
-        if (!plain_camera_bundled()) return false;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            static CameraActivation *delegate;
-            if (!delegate) delegate = [CameraActivation new];
-            OSSystemExtensionRequest *request = [OSSystemExtensionRequest
-                activationRequestForExtension:@PLAIN_CAMERA_ID queue:dispatch_get_main_queue()];
-            request.delegate = delegate;
-            [OSSystemExtensionManager.sharedManager submitRequest:request];
-        });
-        return true;
-    }
+void plain_camera_request(bool activate, void *context, void (*notify)(void *, CameraState, bool)) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        CameraActivation *delegate = [CameraActivation new];
+        delegate.activating = activate;
+        delegate.report = ^(CameraState state) {
+            notify(context, state, !activate || state != CameraApproval);
+        };
+        OSSystemExtensionRequest *request = activate
+            ? [OSSystemExtensionRequest activationRequestForExtension:@PLAIN_CAMERA_ID queue:dispatch_get_main_queue()]
+            : [OSSystemExtensionRequest propertiesRequestForExtension:@PLAIN_CAMERA_ID queue:dispatch_get_main_queue()];
+        request.delegate = delegate;
+        // The request delegate is weak and approval can outlive the initiating window.
+        objc_setAssociatedObject(request, @selector(requestNeedsUserApproval:), delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [OSSystemExtensionManager.sharedManager submitRequest:request];
+    });
 }
 
 static AudioObjectID audio_device(CFStringRef uid) {
@@ -84,12 +112,6 @@ static CMIODeviceID camera(void) {
         }
     }
     return 0;
-}
-
-bool plain_camera_available(void) {
-    @autoreleasepool {
-        return camera() != 0;
-    }
 }
 
 static bool audio_property(AudioObjectID device, UInt32 selector, UInt32 *value) {

@@ -34,6 +34,10 @@
             </div>
             <DeviceSelect v-else v-model="row.id" class="device" size="sm" :aria-label="$t(row.label)" :disabled="row.busy || !!row.session" :devices="row.devices" :placeholder="$t('hardware_choose_device')" />
             <VOutlinedButton v-if="row.session" :disabled="row.busy" @click="disconnect(row)">{{ $t('hardware_disconnect') }}</VOutlinedButton>
+            <VFilledButton v-else-if="row === camera && row.local === 'approval'" @click="openSettings(row)">
+              {{ $t('device_discovery.open_system_settings') }}
+              <i-material-symbols:open-in-new-rounded />
+            </VFilledButton>
             <VFilledButton v-else-if="row.setup" :title="row.kind === 'CAMERA' ? undefined : $t(row === speaker ? 'hardware_install_component_help' : 'hardware_microphone_help')" :disabled="row.busy" @click="setup(row, false)">
               {{ $t(row.kind === 'CAMERA' ? 'hardware_enable_camera' : 'hardware_install_component') }}
             </VFilledButton>
@@ -47,10 +51,12 @@
         </div>
         <p v-if="row.error" class="help-text" role="alert">{{ row.error }}</p>
         <p v-else-if="row.local === 'updating'" class="help-text" role="status">{{ $t(audioFailed ? 'hardware_audio_failed' : 'hardware_audio_updating') }}</p>
+        <p v-else-if="row === camera && cameraGuide" class="help-text" role="status">{{ cameraGuide }}</p>
         <p v-else-if="row.target?.offline" class="help-text">{{ $t('offline') }}</p>
         <p v-else-if="row.target && !row.allowed" class="help-text">{{ $t('hardware_enable', { name: $t(row.label) }) }}</p>
         <p v-else-if="row.message" class="help-text" role="status">{{ row.message }}</p>
         <p v-else-if="row === camera && row.session" class="help-text" role="status">{{ $t('hardware_select_camera') }}</p>
+        <p v-else-if="row === camera && row.target && row.local === 'ready'" class="help-text">{{ $t('hardware_camera_connect', { device: row.target.name }) }}</p>
         <p v-if="row === speaker && speakerMessage" class="help-text" role="status">{{ speakerMessage }}</p>
         <VTextButton v-if="soundAction(row)" class="sound-settings" @click="openSettings(row)">
           {{ $t(soundAction(row)) }}
@@ -75,7 +81,7 @@ import { openNative } from '@/lib/api/subscription-connection'
 import { SubscriptionClient } from '@/lib/api/subscription-client'
 import { hardwareSessionChanged } from '@/lib/api/subscription-operations'
 import { speakerCardState, type SpeakerOutput } from './speaker-state'
-import { openSoundSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTargets, readHardwareSessions, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareKind } from './hardware-sharing'
+import { openSoundSettings, openCameraSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTargets, readHardwareSessions, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareKind } from './hardware-sharing'
 
 const { t } = useI18n()
 const live = ref(false)
@@ -92,7 +98,7 @@ const microphone = makeRow('MICROPHONE')
 const camera = makeRow('CAMERA')
 const rows = [speaker, microphone, camera]
 const installed = computed(() => rows.filter(row => row.kind !== 'CAMERA' && (row.local === 'ready' || row.local === 'inUse')))
-const compact = computed(() => !targets.value.length && !speaker.setup && !rows.some(row => row.local === 'updating' || row.session || row.busy || row.error || row.message) && !speakerMessage.value)
+const compact = computed(() => !targets.value.length && !camera.setup && camera.local !== 'approval' && !speaker.setup && !rows.some(row => row.local === 'updating' || row.session || row.busy || row.error || row.message) && !speakerMessage.value)
 type Row = ReturnType<typeof makeRow>
 
 function makeRow(kind: HardwareKind) {
@@ -109,10 +115,25 @@ function makeRow(kind: HardwareKind) {
     kind, label: `hardware_${kind.toLowerCase()}`, id, target,
     allowed: computed(() => target.value?.app.access.includes(feature)),
     devices, local,
-    setup: computed(() => local.value === 'enable' || (local.value === 'missing' && (kind !== 'SPEAKER' || output.value === 'missing'))),
+    setup: computed(() => kind === 'CAMERA'
+      ? !!local.value && !['ready', 'approval', 'unavailable'].includes(local.value)
+      : local.value === 'missing' && (kind !== 'SPEAKER' || output.value === 'missing')),
     session: ref<HardwareSession>(), busy: false, error: '', message: '',
   })
 }
+
+const cameraGuide = computed(() => {
+  if (camera.session) return ''
+  switch (inputs.value?.camera) {
+    case 'enable': return t('hardware_camera_setup')
+    case 'approval': return t('hardware_camera_approval')
+    case 'location': return t('hardware_camera_location')
+    case 'signature': return t('hardware_camera_signature')
+    case 'failed': return t('hardware_camera_failed')
+    case 'unavailable': return t('hardware_camera_unavailable')
+    default: return ''
+  }
+})
 
 const state = computed(() => output.value && speakerCardState(output.value, speaker.session?.status))
 const speakerMessage = computed(() => {
@@ -158,7 +179,7 @@ async function refreshInputs() {
     const result = await readInputStatus()
     if (!live.value || current !== check) return
     inputs.value = result
-    if (result.camera === 'ready' && camera.message === t('hardware_camera_approval')) camera.message = ''
+    if (result.camera === 'ready' && camera.error === t('hardware_camera_approval')) camera.error = ''
   } catch {
     if (live.value && current === check) {
       inputs.value = undefined
@@ -177,16 +198,21 @@ async function setup(row: Row, uninstall: boolean) {
   row.error = row.message = ''
   try {
     if (row.kind === 'CAMERA') {
-      await activateCamera()
-      row.message = t('hardware_camera_approval')
-    } else {
-      await openDriverPackage(row.kind, uninstall)
+      await activateCamera(state => {
+        if (!live.value) return
+        row.busy = false
+        if (!inputs.value) return
+        check++
+        inputs.value.camera = state
+        row.error = ''
+      })
+      return
     }
+    await openDriverPackage(row.kind, uninstall)
   } catch {
-    row.error = t(row.kind === 'CAMERA' ? 'hardware_camera_unavailable' : 'hardware_installer_unavailable')
-  } finally {
-    row.busy = false
+    row.error = t(row.kind === 'CAMERA' ? 'hardware_camera_failed' : 'hardware_installer_unavailable')
   }
+  row.busy = false
 }
 function soundAction(row: Row) {
   if (row === microphone && row.session && inputs.value && !inputs.value.microphoneSelected) return 'hardware_select_system_input'
@@ -196,7 +222,13 @@ function soundAction(row: Row) {
 }
 
 async function openSettings(row: Row) {
-  try { await openSoundSettings() } catch { row.error = t('hardware_open_sound_failed') }
+  row.error = ''
+  try {
+    if (row === camera) await openCameraSettings()
+    else await openSoundSettings()
+  } catch {
+    row.error = t(row === camera ? 'hardware_camera_approval' : 'hardware_open_sound_failed')
+  }
 }
 
 watch([() => speaker.session, live], ([current, active], _, cleanup) => {
@@ -353,6 +385,7 @@ function leave() {
   if (!live.value) return
   for (const row of rows) if (row.session?.status === 'READY') void disconnect(row)
   menu.value = false
+  if (camera.setup) camera.busy = false
   live.value = false
   window.removeEventListener('focus', focus)
   scan++

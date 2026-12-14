@@ -14,6 +14,7 @@ const fixture = vi.hoisted(() => ({
   stopAudio: vi.fn(),
   readOutput: vi.fn(),
   soundSettings: vi.fn(),
+  cameraSettings: vi.fn(),
   installer: vi.fn(),
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
@@ -69,6 +70,7 @@ vi.mock('@/views/home/hardware-sharing', () => ({
   stopStream: fixture.stopAudio,
   readSpeakerOutput: fixture.readOutput,
   openSoundSettings: fixture.soundSettings,
+  openCameraSettings: fixture.cameraSettings,
   readInputStatus: fixture.inputs,
   activateCamera: fixture.activate,
   openDriverPackage: fixture.installer,
@@ -377,6 +379,50 @@ it('updates all three selectors after a late online event and ignores scans from
     page.unmount()
     load.mockRestore()
     candidates.mockRestore()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('guides camera setup from the system response and updates after approval without reconnecting', async () => {
+  vi.stubGlobal('window', new EventTarget())
+  fixture.start.mockClear()
+  fixture.readOutput.mockResolvedValue('available')
+  const status = { speaker: 'ready', microphone: 'ready', camera: 'enable' }
+  fixture.inputs.mockResolvedValue(status)
+  const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
+  const button = (label: string) => nodes(page.root).find(n => n.tag === 'button' && content(n).trim() === label)!
+  try {
+    await flush()
+    expect(content(page.root)).toContain('hardware_camera_setup')
+    click(button('hardware_enable_camera'))
+    await flush()
+    expect(content(page.root)).not.toContain('hardware_camera_approval')
+    const notify = fixture.activate.mock.lastCall![0]
+    notify('signature')
+    await flush()
+    expect(content(page.root)).toContain('hardware_camera_signature')
+    click(button('hardware_enable_camera'))
+    await flush()
+    const activated = fixture.activate.mock.lastCall![0]
+    activated('approval')
+    await flush()
+    expect(content(page.root)).toContain('hardware_camera_approval')
+    expect(button('hardware_enable_camera')).toBeUndefined()
+    expect(fixture.cameraSettings).not.toHaveBeenCalled()
+    click(button('device_discovery.open_system_settings'))
+    await flush()
+    expect(fixture.cameraSettings).toHaveBeenCalledOnce()
+    fixture.inputs.mockResolvedValue({ ...status, camera: 'ready' })
+    activated('ready')
+    await flush()
+    expect(content(page.root)).not.toContain('hardware_camera_approval')
+    click(button('Camera phone'))
+    await flush()
+    expect(content(page.root)).toContain('hardware_camera_connect')
+    expect(fixture.start).not.toHaveBeenCalled()
+  } finally {
+    fixture.inputs.mockRestore()
+    page.unmount()
     vi.unstubAllGlobals()
   }
 })

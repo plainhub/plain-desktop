@@ -3,6 +3,24 @@
 
 int main(void) {
     @autoreleasepool {
+        OSSystemExtensionRequest *request = [OSSystemExtensionRequest
+            activationRequestForExtension:@PLAIN_CAMERA_ID queue:dispatch_get_main_queue()];
+        CameraActivation *activation = [CameraActivation new];
+        activation.activating = YES;
+        __block CameraState state = CameraEnable;
+        activation.report = ^(CameraState next) { state = next; };
+        [activation requestNeedsUserApproval:request];
+        assert(state == CameraApproval);
+        [activation request:request didFinishWithResult:OSSystemExtensionRequestCompleted];
+        assert(state == CameraReady);
+        activation.report = ^(CameraState next) { state = next; };
+        [activation request:request didFailWithError:[NSError errorWithDomain:OSSystemExtensionErrorDomain
+            code:OSSystemExtensionErrorCodeSignatureInvalid userInfo:nil]];
+        assert(state == CameraSignature);
+        activation.report = ^(CameraState next) { state = next; };
+        [activation request:request foundProperties:@[]];
+        assert(state == CameraEnable);
+
         const uint8_t bad[] = {0xff, 0xd8, 0xff, 0xd9};
         assert(!decode_frame(bad, sizeof(bad)));
         for (size_t width = 640; width <= 641; width++) {

@@ -7,15 +7,18 @@ mod macos {
         ffi::c_void,
         sync::{Arc, Mutex},
     };
-    use tauri::{AppHandle, Manager, State, WebviewWindow};
+    use tauri::{AppHandle, Manager, State, WebviewWindow, ipc::Channel};
     use tokio::sync::oneshot;
 
     unsafe extern "C" {
         fn plain_audio_device(input: bool) -> u32;
         fn plain_audio_in_use(device: u32, input: bool, selected: *mut bool) -> bool;
-        fn plain_camera_available() -> bool;
         fn plain_camera_bundled() -> bool;
-        fn plain_camera_request_activation() -> bool;
+        fn plain_camera_request(
+            activate: bool,
+            context: *mut c_void,
+            notify: extern "C" fn(*mut c_void, u32, bool),
+        );
         fn plain_input_open(video: bool) -> *mut c_void;
         fn plain_input_write(handle: *mut c_void, bytes: *const u8, length: usize) -> bool;
         fn plain_input_close(handle: *mut c_void);
@@ -70,10 +73,42 @@ mod macos {
 
     #[derive(serde::Serialize)]
     #[serde(rename_all = "camelCase")]
-    enum Camera {
-        Ready,
+    pub enum Camera {
         Enable,
+        Approval,
+        Ready,
+        Location,
+        Signature,
+        Failed,
         Unavailable,
+    }
+
+    impl From<u32> for Camera {
+        fn from(value: u32) -> Self {
+            match value {
+                0 => Self::Enable,
+                1 => Self::Approval,
+                2 => Self::Ready,
+                3 => Self::Location,
+                4 => Self::Signature,
+                _ => Self::Failed,
+            }
+        }
+    }
+
+    extern "C" fn camera_snapshot(context: *mut c_void, state: u32, _: bool) {
+        let reply = unsafe { Box::from_raw(context.cast::<oneshot::Sender<Camera>>()) };
+        let _ = reply.send(Camera::from(state));
+    }
+
+    extern "C" fn camera_update(context: *mut c_void, state: u32, finished: bool) {
+        let channel = context.cast::<Channel<Camera>>();
+        if let Err(error) = unsafe { &*channel }.send(Camera::from(state)) {
+            log::warn!("Camera activation callback failed: {error}");
+        }
+        if finished {
+            unsafe { drop(Box::from_raw(channel)) };
+        }
     }
 
     #[derive(serde::Serialize)]
@@ -86,11 +121,24 @@ mod macos {
     }
 
     #[tauri::command]
-    pub fn native_input_status(
+    pub async fn native_input_status(
         app: AppHandle,
         inputs: State<'_, Inputs>,
         speaker: State<'_, super::super::speaker::SpeakerState>,
     ) -> Result<InputStatus, String> {
+        let camera = if unsafe { plain_camera_bundled() } {
+            let (reply, result) = oneshot::channel::<Camera>();
+            unsafe {
+                plain_camera_request(
+                    false,
+                    Box::into_raw(Box::new(reply)).cast(),
+                    camera_snapshot,
+                )
+            };
+            result.await.map_err(|_| "Camera status canceled")?
+        } else {
+            Camera::Unavailable
+        };
         let resources = app.path().resource_dir().map_err(|e| e.to_string())?;
         let driver = |name: &str, input: bool, active: bool, selected: &mut bool| {
             let installed = std::path::Path::new("/Library/Audio/Plug-Ins/HAL")
@@ -130,21 +178,19 @@ mod macos {
                 &mut microphone_selected,
             ),
             microphone_selected,
-            camera: if !unsafe { plain_camera_bundled() } {
-                Camera::Unavailable
-            } else if unsafe { plain_camera_available() } {
-                Camera::Ready
-            } else {
-                Camera::Enable
-            },
+            camera,
         })
     }
 
     #[tauri::command]
-    pub fn native_camera_activate() -> Result<(), String> {
-        unsafe { plain_camera_request_activation() }
-            .then_some(())
-            .ok_or_else(|| "Camera extension unavailable".into())
+    pub fn native_camera_activate(channel: Channel<Camera>) -> Result<(), String> {
+        if !unsafe { plain_camera_bundled() } {
+            return Err("Camera extension unavailable".into());
+        }
+        unsafe {
+            plain_camera_request(true, Box::into_raw(Box::new(channel)).cast(), camera_update)
+        };
+        Ok(())
     }
 
     #[tauri::command]
