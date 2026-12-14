@@ -139,7 +139,7 @@ mod macos {
         peer_id: String,
         session_id: String,
     ) -> Result<(), String> {
-        let speaker = core.native_speaker()?;
+        let speaker = core.native_hardware()?;
         let scope = views.scope(window.label());
         let state = state.inner().clone();
         let (cancel, mut canceled) = watch::channel(false);

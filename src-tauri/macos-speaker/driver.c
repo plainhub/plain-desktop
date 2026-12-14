@@ -1,5 +1,3 @@
-// Output-only Core Audio device. The app reads a private, device-scoped process
-// tap; the driver never opens a network connection or exposes a loopback input.
 #include "device.h"
 #include <CoreAudio/AudioServerPlugIn.h>
 #include <mach/mach_time.h>
@@ -8,7 +6,16 @@
 #include <stdatomic.h>
 #include <string.h>
 
-enum { Device = 2, Stream = 3, Period = 16384 };
+#ifdef PLAIN_MICROPHONE
+#define DEVICE_NAME "PlainApp Microphone"
+#define DEVICE_UID PLAIN_MIC_UID
+enum { Input = 1, Period = 512 };
+#else
+#define DEVICE_NAME PLAIN_SPEAKER_NAME
+#define DEVICE_UID PLAIN_SPEAKER_UID
+enum { Input = 0, Period = 16384 };
+#endif
+enum { Device = 2, Stream = 3 };
 static AudioServerPlugInDriverInterface interface;
 static AudioServerPlugInDriverInterface *driver = &interface;
 static _Atomic UInt32 refs = 1;
@@ -22,7 +29,15 @@ static const UInt32 yes = 1, no = 0, period = Period;
 static const UInt32 transport = kAudioDeviceTransportTypeVirtual;
 static const UInt32 clock_algorithm = kAudioDeviceClockAlgorithmRaw;
 static const AudioChannelLayout layout = { .mChannelLayoutTag = kAudioChannelLayoutTag_Stereo };
-static const UInt32 terminal = kAudioStreamTerminalTypeSpeaker;
+static const UInt32 terminal = Input ? kAudioStreamTerminalTypeMicrophone : kAudioStreamTerminalTypeSpeaker;
+static const AudioServerPlugInCustomPropertyInfo pcm_property = {
+    PLAIN_MIC_PCM, kAudioServerPlugInCustomPropertyDataTypeCFPropertyList, kAudioServerPlugInCustomPropertyDataTypeNone
+};
+enum { Capacity = 8192 };
+static int16_t samples[Capacity];
+static UInt32 head, queued;
+static pthread_mutex_t sample_lock = PTHREAD_MUTEX_INITIALIZER;
+
 static const UInt32 stereo[] = { 1, 2 };
 static const Float64 rate = PLAIN_SPEAKER_RATE;
 static const AudioValueRange rates = { PLAIN_SPEAKER_RATE, PLAIN_SPEAKER_RATE };
@@ -73,19 +88,21 @@ static Property property(AudioObjectID id, const AudioObjectPropertyAddress *add
     static const AudioObjectID owners[] = { 0, 0, kAudioObjectPlugInObject, Device };
     Boolean output = addr->mScope == kAudioObjectPropertyScopeOutput;
     Boolean input = addr->mScope == kAudioObjectPropertyScopeInput;
+    Boolean opposite = Input ? output : input;
+    Boolean supported = Input ? input : output;
     switch (addr->mSelector) {
         case kAudioObjectPropertyBaseClass: return DATA(object);
         case kAudioObjectPropertyClass: return DATA(classes[id]);
         case kAudioObjectPropertyOwner: return DATA(owners[id]);
-        case kAudioObjectPropertyName: return TEXT(PLAIN_SPEAKER_NAME);
+        case kAudioObjectPropertyName: return TEXT(DEVICE_NAME);
         case kAudioObjectPropertyManufacturer: return TEXT("PlainApp");
         case kAudioObjectPropertyOwnedObjects:
-            return id == kAudioObjectPlugInObject ? DATA(device) : id == Device && !input ? DATA(stream) : EMPTY;
+            return id == kAudioObjectPlugInObject ? DATA(device) : id == Device && !opposite ? DATA(stream) : EMPTY;
     }
     if (id == kAudioObjectPlugInObject) {
         switch (addr->mSelector) {
             case kAudioPlugInPropertyResourceBundle: return TEXT("");
-            case kAudioPlugInPropertyBundleID: return TEXT(PLAIN_SPEAKER_UID);
+            case kAudioPlugInPropertyBundleID: return TEXT(DEVICE_UID);
             case kAudioPlugInPropertyDeviceList: return DATA(device);
             case kAudioPlugInPropertyBoxList: return EMPTY;
             case kAudioPlugInPropertyTranslateUIDToDevice: return DATA(device);
@@ -94,8 +111,10 @@ static Property property(AudioObjectID id, const AudioObjectPropertyAddress *add
     }
     if (id == Device) {
         switch (addr->mSelector) {
+            case kAudioObjectPropertyCustomPropertyInfoList: return Input ? DATA(pcm_property) : EMPTY;
+            case PLAIN_MIC_PCM: return Input ? TEXT("") : UNKNOWN;
             case kAudioDevicePropertyDeviceUID:
-            case kAudioDevicePropertyModelUID: return TEXT(PLAIN_SPEAKER_UID);
+            case kAudioDevicePropertyModelUID: return TEXT(DEVICE_UID);
             case kAudioDevicePropertyTransportType: return DATA(transport);
             case kAudioDevicePropertyRelatedDevices: return DATA(device);
             case kAudioDevicePropertyClockDomain:
@@ -103,15 +122,15 @@ static Property property(AudioObjectID id, const AudioObjectPropertyAddress *add
             case kAudioDevicePropertyDeviceIsAlive: return DATA(yes);
             case kAudioDevicePropertyDeviceIsRunning: return DATA(no); // Filled by get.
             case kAudioDevicePropertyDeviceCanBeDefaultDevice:
-            case kAudioDevicePropertyDeviceCanBeDefaultSystemDevice: return output ? DATA(yes) : DATA(no);
+            case kAudioDevicePropertyDeviceCanBeDefaultSystemDevice: return supported ? DATA(yes) : DATA(no);
             case kAudioDevicePropertyLatency:
             case kAudioDevicePropertySafetyOffset: return DATA(no);
-            case kAudioDevicePropertyStreams: return input ? EMPTY : DATA(stream);
+            case kAudioDevicePropertyStreams: return opposite ? EMPTY : DATA(stream);
             case kAudioObjectPropertyControlList: return EMPTY;
             case kAudioDevicePropertyNominalSampleRate: return DATA(rate);
             case kAudioDevicePropertyAvailableNominalSampleRates: return DATA(rates);
-            case kAudioDevicePropertyPreferredChannelsForStereo: return output ? DATA(stereo) : UNKNOWN;
-            case kAudioDevicePropertyPreferredChannelLayout: return output ? DATA(layout) : UNKNOWN;
+            case kAudioDevicePropertyPreferredChannelsForStereo: return supported ? DATA(stereo) : UNKNOWN;
+            case kAudioDevicePropertyPreferredChannelLayout: return supported ? DATA(layout) : UNKNOWN;
             case kAudioDevicePropertyClockAlgorithm: return DATA(clock_algorithm);
             case kAudioDevicePropertyClockIsStable: return DATA(yes);
             case kAudioDevicePropertyZeroTimeStampPeriod: return DATA(period);
@@ -121,7 +140,7 @@ static Property property(AudioObjectID id, const AudioObjectPropertyAddress *add
     switch (addr->mSelector) {
         case kAudioStreamPropertyIsActive:
         case kAudioStreamPropertyStartingChannel: return DATA(yes);
-        case kAudioStreamPropertyDirection:
+        case kAudioStreamPropertyDirection: return Input ? DATA(yes) : DATA(no);
         case kAudioStreamPropertyLatency: return DATA(no);
         case kAudioStreamPropertyTerminalType: return DATA(terminal);
         case kAudioStreamPropertyVirtualFormat:
@@ -138,7 +157,7 @@ static Boolean has(AudioServerPlugInDriverRef self, AudioObjectID id, pid_t pid,
 static OSStatus settable(AudioServerPlugInDriverRef self, AudioObjectID id, pid_t pid, const AudioObjectPropertyAddress *addr, Boolean *value) {
     if (!value) return kAudioHardwareIllegalOperationError;
     if (!has(self, id, pid, addr)) return kAudioHardwareUnknownPropertyError;
-    *value = false;
+    *value = Input && addr->mSelector == PLAIN_MIC_PCM;
     return 0;
 }
 static OSStatus size(AudioServerPlugInDriverRef self, AudioObjectID id, pid_t pid, const AudioObjectPropertyAddress *addr,
@@ -169,7 +188,7 @@ static OSStatus get(AudioServerPlugInDriverRef self, AudioObjectID id, pid_t pid
         if (qsize != sizeof(CFStringRef) || !qualifier) return kAudioHardwareBadPropertySizeError;
         CFStringRef uid;
         memcpy(&uid, qualifier, sizeof(uid));
-        AudioObjectID value = uid && CFEqual(uid, CFSTR(PLAIN_SPEAKER_UID)) ? Device : kAudioObjectUnknown;
+        AudioObjectID value = uid && CFEqual(uid, CFSTR(DEVICE_UID)) ? Device : kAudioObjectUnknown;
         memcpy(out, &value, sizeof(value));
     } else if (addr->mSelector == kAudioDevicePropertyDeviceIsRunning) {
         UInt32 value = atomic_load_explicit(&running, memory_order_relaxed) > 0;
@@ -182,6 +201,29 @@ static OSStatus get(AudioServerPlugInDriverRef self, AudioObjectID id, pid_t pid
 }
 static OSStatus set(AudioServerPlugInDriverRef self, AudioObjectID id, pid_t pid, const AudioObjectPropertyAddress *addr,
                     UInt32 qsize, const void *qualifier, UInt32 size, const void *value) {
+    if (Input && self == &driver && id == Device && addr && addr->mSelector == PLAIN_MIC_PCM) {
+        if (!value || size != sizeof(CFDataRef)) return kAudioHardwareBadPropertySizeError;
+        CFDataRef data;
+        memcpy(&data, value, sizeof(data));
+        if (!data || CFGetTypeID(data) != CFDataGetTypeID()) return kAudioHardwareIllegalOperationError;
+        CFIndex bytes = CFDataGetLength(data);
+        if (bytes > 4096 || bytes % 2) return kAudioHardwareBadPropertySizeError;
+        pthread_mutex_lock(&sample_lock);
+        if (!bytes || !atomic_load(&running)) {
+            queued = 0;
+        } else {
+            const UInt8 *src = CFDataGetBytePtr(data);
+            for (CFIndex i = 0; i < bytes; i += 2) {
+                if (queued == Capacity) {
+                    head = (head + 1) % Capacity;
+                    queued--;
+                }
+                samples[(head + queued++) % Capacity] = (int16_t)(src[i] | (src[i + 1] << 8));
+            }
+        }
+        pthread_mutex_unlock(&sample_lock);
+        return 0;
+    }
     return has(self, id, pid, addr) ? kAudioHardwareIllegalOperationError : kAudioHardwareUnknownPropertyError;
 }
 static OSStatus start(AudioServerPlugInDriverRef self, AudioObjectID id, UInt32 client) {
@@ -221,7 +263,7 @@ static OSStatus timestamp(AudioServerPlugInDriverRef self, AudioObjectID id, UIn
 static OSStatus will(AudioServerPlugInDriverRef self, AudioObjectID id, UInt32 client, UInt32 op, Boolean *perform, Boolean *in_place) {
     if (self != &driver || id != Device) return kAudioHardwareBadObjectError;
     if (!perform || !in_place) return kAudioHardwareIllegalOperationError;
-    *perform = op == kAudioServerPlugInIOOperationWriteMix;
+    *perform = op == (Input ? kAudioServerPlugInIOOperationReadInput : kAudioServerPlugInIOOperationWriteMix);
     *in_place = true;
     return 0;
 }
@@ -229,17 +271,30 @@ static OSStatus cycle(AudioServerPlugInDriverRef self, AudioObjectID id, UInt32 
                       UInt32 frames, const AudioServerPlugInIOCycleInfo *info) {
     return self == &driver && id == Device ? 0 : kAudioHardwareBadObjectError;
 }
-static OSStatus write_output(AudioServerPlugInDriverRef self, AudioObjectID id, AudioObjectID stream_id,
+static OSStatus process_audio(AudioServerPlugInDriverRef self, AudioObjectID id, AudioObjectID stream_id,
                              UInt32 client, UInt32 op, UInt32 frames, const AudioServerPlugInIOCycleInfo *info,
                              void *main_buffer, void *secondary_buffer) {
     if (stream_id != Stream) return kAudioHardwareBadObjectError;
+    if (Input && op == kAudioServerPlugInIOOperationReadInput) {
+        if (!main_buffer) return kAudioHardwareIllegalOperationError;
+        Float32 *out = main_buffer;
+        memset(out, 0, frames * 2 * sizeof(Float32));
+        if (!pthread_mutex_trylock(&sample_lock)) {
+            for (UInt32 i = 0; i < frames && queued; i++) {
+                out[i * 2] = out[i * 2 + 1] = samples[head] / 32768.0f;
+                head = (head + 1) % Capacity;
+                queued--;
+            }
+            pthread_mutex_unlock(&sample_lock);
+        }
+    }
     return cycle(self, id, client, op, frames, info);
 }
 
 static AudioServerPlugInDriverInterface interface = {
     NULL, query, retain, release, initialize, create, destroy, client_change, client_change,
     configuration, configuration, has, settable, size, get, set, start, stop, timestamp,
-    will, cycle, write_output, cycle
+    will, cycle, process_audio, cycle
 };
 
 __attribute__((visibility("default")))

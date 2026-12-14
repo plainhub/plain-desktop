@@ -5,21 +5,21 @@ import { invoke } from '@/lib/api/native-invoke'
 import { nativeGqlFetch } from '@/lib/api/gql-client'
 import { GqlError, type GraphqlFailure } from '@/lib/api/gql-error'
 import { startHardwareSessionGQL, stopHardwareSessionGQL } from '@/lib/api/mutation'
-import { hardwareSessionsGQL, hardwareSpeakerTargetGQL } from '@/lib/api/query'
-import { Capability } from '@/lib/data'
+import { hardwareSessionsGQL, hardwareTargetGQL } from '@/lib/api/query'
 import { findLoginPeer, loginPeers } from '@/lib/device/login-peers'
 import { PeerStatus } from '@/lib/status'
 import type { GqlResultType } from '@/lib/api/graphql/operations'
 
-export type SpeakerSession = GqlResultType<'startHardwareSessionGQL'>['startHardwareSession']
-export interface SpeakerTarget {
+export type HardwareSession = GqlResultType<'startHardwareSessionGQL'>['startHardwareSession']
+export type HardwareKind = HardwareSession['type']
+export interface HardwareTarget {
   id: string
   name: string
-  allowed: boolean
+  app: GqlResultType<'hardwareTargetGQL'>['app']
   offline?: boolean
 }
 
-async function call<Name extends 'hardwareSessionsGQL' | 'hardwareSpeakerTargetGQL' | 'startHardwareSessionGQL' | 'stopHardwareSessionGQL'>(
+async function call<Name extends 'hardwareSessionsGQL' | 'hardwareTargetGQL' | 'startHardwareSessionGQL' | 'stopHardwareSessionGQL'>(
   id: string, document: string, variables?: Record<string, unknown>,
 ): Promise<GqlResultType<Name>> {
   const { data, errors } = await nativeGqlFetch<GqlResultType<Name>>(document, variables, 5000, { kind: 'PEER', peerId: id })
@@ -27,24 +27,23 @@ async function call<Name extends 'hardwareSessionsGQL' | 'hardwareSpeakerTargetG
   return data
 }
 
-export function speakerCandidates() {
+export function hardwareCandidates() {
   return loginPeers.value.filter((peer) => peer.status === PeerStatus.PAIRED && peer.online === true)
 }
 
-export async function loadSpeakerTargets(peers: ReturnType<typeof speakerCandidates>): Promise<SpeakerTarget[]> {
-  const result: SpeakerTarget[] = []
+export async function loadHardwareTargets(peers: ReturnType<typeof hardwareCandidates>): Promise<HardwareTarget[]> {
+  const result: HardwareTarget[] = []
   for (let offset = 0; offset < peers.length; offset += 4) {
     const responses = await Promise.allSettled(peers.slice(offset, offset + 4).map(async (peer) => {
-      const { app } = await call<'hardwareSpeakerTargetGQL'>(peer.id, hardwareSpeakerTargetGQL)
-      return app.capabilities.includes(Capability.HARDWARE_SPEAKER)
-        ? { id: peer.id, name: peer.name, allowed: app.access.includes('HARDWARE_SPEAKER') } : null
+      const { app } = await call<'hardwareTargetGQL'>(peer.id, hardwareTargetGQL)
+      return app.capabilities.some(value => value.startsWith('HARDWARE_')) ? { id: peer.id, name: peer.name, app } : null
     }))
     for (const entry of responses) if (entry.status === 'fulfilled' && entry.value) result.push(entry.value)
   }
   return result
 }
 
-export function retainOfflineSpeakers(found: SpeakerTarget[], known: SpeakerTarget[]): SpeakerTarget[] {
+export function retainOfflineTargets(found: HardwareTarget[], known: HardwareTarget[]): HardwareTarget[] {
   return [...found, ...known.flatMap((target) => {
     const peer = findLoginPeer(target.id)
     return peer?.status === PeerStatus.PAIRED && peer.online === false
@@ -53,20 +52,21 @@ export function retainOfflineSpeakers(found: SpeakerTarget[], known: SpeakerTarg
   })]
 }
 
-export const readSpeakerSessions = async (peerId: string) =>
+export const readHardwareSessions = async (peerId: string) =>
   (await call<'hardwareSessionsGQL'>(peerId, hardwareSessionsGQL)).hardwareSessions
 
-export const startSpeaker = async (peerId: string) =>
-  (await call<'startHardwareSessionGQL'>(peerId, startHardwareSessionGQL)).startHardwareSession
+export const startHardware = async (peerId: string, type: HardwareKind) =>
+  (await call<'startHardwareSessionGQL'>(peerId, startHardwareSessionGQL, { type })).startHardwareSession
 
-export const stopSpeaker = async (peerId: string, id: string) =>
+export const stopHardware = async (peerId: string, id: string) =>
   (await call<'stopHardwareSessionGQL'>(peerId, stopHardwareSessionGQL, { id })).stopHardwareSession
 
-export const startSpeakerAudio = (peerId: string, sessionId: string) =>
-  invoke<void>('native_speaker_start', { peerId, sessionId })
+export const startStream = (peerId: string, sessionId: string, kind: HardwareKind) =>
+  kind === 'SPEAKER'
+    ? invoke<void>('native_speaker_start', { peerId, sessionId })
+    : invoke<void>('native_input_start', { peerId, sessionId, kind })
 
-export const stopSpeakerAudio = () => invoke<void>('native_speaker_stop')
-
+export const stopStream = (kind: HardwareKind) => kind === 'SPEAKER' ? invoke<void>('native_speaker_stop') : invoke<void>('native_input_stop', { kind })
 
 export async function readSpeakerOutput(): Promise<SpeakerOutput> {
   try {

@@ -1,7 +1,7 @@
 import { AppFeatureType } from '@/lib/app-feature.generated'
 import type { Component } from 'vue'
 import ILucidePhoneCall from '~icons/lucide/phone-call'
-import IVolumeUp from '~icons/material-symbols/volume-up-rounded'
+import IDevices from '~icons/lucide/monitor-smartphone'
 import { isMacPlatform, isMobilePlatform } from '@/lib/platform'
 import { isLocalMode } from '@/lib/device/local-mode'
 import { getAvailableFeatures, type Feature } from '@/views/app-rail/features'
@@ -31,7 +31,7 @@ export interface HomePanelFeature {
   id: AppFeatureType
   icon: Component
   titleKey: string
-  sectionType: 'call_phone' | 'speaker'
+  sectionType: 'call_phone' | 'hardware_sharing'
 }
 
 export type HomeSectionFeature = HomeFeature | HomePanelFeature
@@ -52,7 +52,7 @@ const HOME_FEATURE_COUNT_KEYS: Partial<Record<AppFeatureType, HomeFeatureCountKe
 }
 
 const calls: HomePanelFeature = { id: AppFeatureType.CALL_PHONE, icon: ILucidePhoneCall, titleKey: 'call_phone', sectionType: 'call_phone' }
-const speaker: HomePanelFeature = { id: AppFeatureType.HARDWARE_SHARING, icon: IVolumeUp, titleKey: 'hardware_speaker', sectionType: 'speaker' }
+const hardwareSharing: HomePanelFeature = { id: AppFeatureType.HARDWARE_SHARING, icon: IDevices, titleKey: 'hardware_sharing', sectionType: 'hardware_sharing' }
 
 export function getAvailableHomeFeatures(features?: string[]): HomeSectionFeature[] {
   const routeFeatures = getAvailableFeatures(features)
@@ -64,11 +64,11 @@ export function getAvailableHomeFeatures(features?: string[]): HomeSectionFeatur
     }))
 
   const hasCallPhone = !!features?.includes(Capability.TELEPHONY)
-  const hasSpeaker = typeof __IS_TAURI__ !== 'undefined' && isLocalMode() && isMacPlatform() && !isMobilePlatform()
+  const hasHardwareSharing = typeof __IS_TAURI__ !== 'undefined' && isLocalMode() && isMacPlatform() && !isMobilePlatform()
   const featureMap = new Map<AppFeatureType, HomeSectionFeature>([
     ...routeFeatures.map((feature) => [feature.id, feature] as const),
     ...(hasCallPhone ? [[calls.id, calls] as const] : []),
-    ...(hasSpeaker ? [[speaker.id, speaker] as const] : []),
+    ...(hasHardwareSharing ? [[hardwareSharing.id, hardwareSharing] as const] : []),
   ])
 
   // Unsupported ids simply drop out of the map.

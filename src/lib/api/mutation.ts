@@ -998,8 +998,8 @@ export const formatDiskGQL = `
 `
 
 export const startHardwareSessionGQL = `
-  mutation startHardwareSession {
-    startHardwareSession(type: SPEAKER) { id peerId type status closeReason }
+  mutation startHardwareSession($type: HardwareKind!) {
+    startHardwareSession(type: $type) { id peerId type status closeReason }
   }
 `
 

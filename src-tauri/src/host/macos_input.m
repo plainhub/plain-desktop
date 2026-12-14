@@ -1,0 +1,188 @@
+#import <Foundation/Foundation.h>
+#import <SystemExtensions/SystemExtensions.h>
+#import <CoreAudio/CoreAudio.h>
+#import <CoreMediaIO/CMIOHardware.h>
+#import <CoreMedia/CoreMedia.h>
+#import <CoreVideo/CoreVideo.h>
+#import <ImageIO/ImageIO.h>
+#import "../../macos-speaker/device.h"
+#import "../../macos-camera/camera.h"
+
+@interface CameraActivation : NSObject <OSSystemExtensionRequestDelegate>
+@end
+
+@implementation CameraActivation
+- (OSSystemExtensionReplacementAction)request:(OSSystemExtensionRequest *)request
+        actionForReplacingExtension:(OSSystemExtensionProperties *)existing withExtension:(OSSystemExtensionProperties *)replacement {
+    return [replacement.bundleVersion compare:existing.bundleVersion options:NSNumericSearch] == NSOrderedDescending
+        ? OSSystemExtensionReplacementActionReplace : OSSystemExtensionReplacementActionCancel;
+}
+- (void)requestNeedsUserApproval:(OSSystemExtensionRequest *)request {
+    NSLog(@"Camera extension needs approval in System Settings");
+}
+- (void)request:(OSSystemExtensionRequest *)request didFinishWithResult:(OSSystemExtensionRequestResult)result {
+    NSLog(@"Camera extension activation result: %ld", (long)result);
+}
+- (void)request:(OSSystemExtensionRequest *)request didFailWithError:(NSError *)error {
+    NSLog(@"Camera extension could not start: %@", error);
+}
+@end
+
+bool plain_camera_request_activation(void) {
+    @autoreleasepool {
+        NSString *path = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:
+            @"Contents/Library/SystemExtensions/" PLAIN_CAMERA_ID ".systemextension"];
+        if (![NSFileManager.defaultManager fileExistsAtPath:path]) return false;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            static CameraActivation *delegate;
+            if (!delegate) delegate = [CameraActivation new];
+            OSSystemExtensionRequest *request = [OSSystemExtensionRequest
+                activationRequestForExtension:@PLAIN_CAMERA_ID queue:dispatch_get_main_queue()];
+            request.delegate = delegate;
+            [OSSystemExtensionManager.sharedManager submitRequest:request];
+        });
+        return true;
+    }
+}
+
+static AudioObjectID microphone(void) {
+    CFStringRef uid = CFSTR(PLAIN_MIC_UID);
+    AudioObjectID device = 0;
+    UInt32 size = sizeof(device);
+    AudioObjectPropertyAddress property = {kAudioHardwarePropertyTranslateUIDToDevice,
+        kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+    return AudioObjectGetPropertyData(kAudioObjectSystemObject, &property, sizeof(uid), &uid,
+        &size, &device) == noErr ? device : 0;
+}
+
+static NSData *objects(CMIOObjectID object, UInt32 selector) {
+    CMIOObjectPropertyAddress address = {selector, kCMIOObjectPropertyScopeGlobal, kCMIOObjectPropertyElementMain};
+    UInt32 size = 0;
+    if (CMIOObjectGetPropertyDataSize(object, &address, 0, NULL, &size) || !size) return nil;
+    NSMutableData *data = [NSMutableData dataWithLength:size];
+    if (CMIOObjectGetPropertyData(object, &address, 0, NULL, size, &size, data.mutableBytes)) return nil;
+    data.length = size;
+    return data;
+}
+
+static CMIODeviceID camera(void) {
+    NSData *list = objects(kCMIOObjectSystemObject, kCMIOHardwarePropertyDevices);
+    const CMIODeviceID *ids = list.bytes;
+    CMIOObjectPropertyAddress uid = {kCMIODevicePropertyDeviceUID, kCMIOObjectPropertyScopeGlobal, kCMIOObjectPropertyElementMain};
+    for (NSUInteger i = 0; i < list.length / sizeof(*ids); i++) {
+        CFStringRef name = NULL;
+        UInt32 size = sizeof(name);
+        if (!CMIOObjectGetPropertyData(ids[i], &uid, 0, NULL, size, &size, &name) && name) {
+            BOOL match = CFEqual(name, CFSTR(PLAIN_CAMERA_UUID));
+            CFRelease(name);
+            if (match) return ids[i];
+        }
+    }
+    return 0;
+}
+
+static bool microphone_write(AudioObjectID device, const uint8_t *bytes, size_t length) {
+    AudioObjectPropertyAddress property = {PLAIN_MIC_PCM, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+    CFDataRef data = CFDataCreate(NULL, bytes, length);
+    if (!data) return false;
+    OSStatus result = AudioObjectSetPropertyData(device, &property, 0, NULL, sizeof(data), &data);
+    CFRelease(data);
+    return result == noErr;
+}
+
+static CMSampleBufferRef decode_frame(const uint8_t *bytes, size_t length) {
+    NSData *data = [NSData dataWithBytesNoCopy:(void *)bytes length:length freeWhenDone:NO];
+    CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
+    if (!source) return NULL;
+    NSDictionary *meta = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0, NULL));
+    CGImageRef image = NULL;
+    if ([meta[(__bridge NSString *)kCGImagePropertyPixelWidth] intValue] == 640 &&
+        [meta[(__bridge NSString *)kCGImagePropertyPixelHeight] intValue] == 480 &&
+        [(__bridge NSString *)CGImageSourceGetType(source) isEqualToString:@"public.jpeg"])
+        image = CGImageSourceCreateImageAtIndex(source, 0, NULL);
+    CFRelease(source);
+    if (!image) return NULL;
+    CVPixelBufferRef pixels = NULL;
+    NSDictionary *attributes = @{(__bridge NSString *)kCVPixelBufferIOSurfacePropertiesKey: @{}};
+    CVReturn result = CVPixelBufferCreate(NULL, 640, 480, kCVPixelFormatType_32BGRA,
+        (__bridge CFDictionaryRef)attributes, &pixels);
+    if (result || CVPixelBufferLockBaseAddress(pixels, 0)) {
+        CGImageRelease(image);
+        CVPixelBufferRelease(pixels);
+        return NULL;
+    }
+    CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
+    CGContextRef context = CGBitmapContextCreate(CVPixelBufferGetBaseAddress(pixels), 640, 480, 8,
+        CVPixelBufferGetBytesPerRow(pixels), rgb, kCGBitmapByteOrder32Little | kCGImageAlphaPremultipliedFirst);
+    CGColorSpaceRelease(rgb);
+    if (context) {
+        CGContextDrawImage(context, CGRectMake(0, 0, 640, 480), image);
+        CGContextRelease(context);
+    }
+    CGImageRelease(image);
+    CVPixelBufferUnlockBaseAddress(pixels, 0);
+    CMVideoFormatDescriptionRef format = NULL;
+    CMSampleBufferRef sample = NULL;
+    if (context && !CMVideoFormatDescriptionCreateForImageBuffer(NULL, pixels, &format)) {
+        CMSampleTimingInfo timing = {CMTimeMake(1, 30), CMClockGetTime(CMClockGetHostTimeClock()), kCMTimeInvalid};
+        CMSampleBufferCreateReadyWithImageBuffer(NULL, pixels, format, &timing, &sample);
+        CFRelease(format);
+    }
+    CVPixelBufferRelease(pixels);
+    return sample;
+}
+
+typedef struct {
+    UInt32 device;
+    CMIOStreamID stream;
+    CMSimpleQueueRef queue;
+} Input;
+
+static void queue_changed(CMIOStreamID stream, void *token, void *context) {}
+
+void *plain_input_open(bool video) {
+    @autoreleasepool {
+        UInt32 device = video ? camera() : microphone();
+        if (!device) return NULL;
+        Input *input = calloc(1, sizeof(Input));
+        if (!input) return NULL;
+        input->device = device;
+        if (!video) return input;
+        NSData *list = objects(device, kCMIODevicePropertyStreams);
+        const CMIOStreamID *ids = list.bytes;
+        CMIOObjectPropertyAddress property = {kCMIOStreamPropertyDirection, kCMIOObjectPropertyScopeGlobal, kCMIOObjectPropertyElementMain};
+        for (NSUInteger i = 0; i < list.length / sizeof(*ids); i++) {
+            UInt32 direction = 1, size = sizeof(direction);
+            if (CMIOObjectGetPropertyData(ids[i], &property, 0, NULL, size, &size, &direction) || direction) continue;
+            input->stream = ids[i];
+            if (!CMIOStreamCopyBufferQueue(ids[i], queue_changed, NULL, &input->queue) && input->queue &&
+                !CMIODeviceStartStream(device, ids[i])) return input;
+            if (input->queue) CFRelease(input->queue);
+            break;
+        }
+        free(input);
+        return NULL;
+    }
+}
+
+bool plain_input_write(Input *input, const uint8_t *bytes, size_t length) {
+    @autoreleasepool {
+        if (!input->queue) return microphone_write(input->device, bytes, length);
+        if (CMSimpleQueueGetFullness(input->queue) >= 1) return true;
+        CMSampleBufferRef frame = decode_frame(bytes, length);
+        if (!frame) return false;
+        if (!CMSimpleQueueEnqueue(input->queue, frame)) return true;
+        CFRelease(frame);
+        return false;
+    }
+}
+
+void plain_input_close(Input *input) {
+    if (input->queue) {
+        CMIODeviceStopStream(input->device, input->stream);
+        CFRelease(input->queue);
+    } else {
+        microphone_write(input->device, NULL, 0);
+    }
+    free(input);
+}

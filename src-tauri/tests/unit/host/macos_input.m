@@ -1,0 +1,36 @@
+#import "../../../src/host/macos_input.m"
+#include <assert.h>
+
+int main(void) {
+    @autoreleasepool {
+        const uint8_t bad[] = {0xff, 0xd8, 0xff, 0xd9};
+        assert(!decode_frame(bad, sizeof(bad)));
+        for (size_t width = 640; width <= 641; width++) {
+            CGColorSpaceRef color = CGColorSpaceCreateDeviceRGB();
+            CGContextRef ctx = CGBitmapContextCreate(NULL, width, 480, 8, 0, color, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+            CGContextSetRGBFillColor(ctx, 1, 0, 0, 1);
+            CGContextFillRect(ctx, CGRectMake(0, 0, width, 480));
+            CGImageRef image = CGBitmapContextCreateImage(ctx);
+            NSMutableData *bytes = [NSMutableData data];
+            CGImageDestinationRef dst = CGImageDestinationCreateWithData((__bridge CFMutableDataRef)bytes, CFSTR("public.jpeg"), 1, NULL);
+            CGImageDestinationAddImage(dst, image, NULL);
+            assert(CGImageDestinationFinalize(dst));
+            CFRelease(dst);
+            CGImageRelease(image);
+            CGContextRelease(ctx);
+            CGColorSpaceRelease(color);
+            CMSampleBufferRef frame = decode_frame(bytes.bytes, bytes.length);
+            if (width != 640) { assert(!frame); continue; }
+            assert(frame);
+            CVPixelBufferRef pixels = CMSampleBufferGetImageBuffer(frame);
+            assert(CVPixelBufferGetWidth(pixels) == width && CVPixelBufferGetHeight(pixels) == 480);
+            assert(CVPixelBufferGetPixelFormatType(pixels) == kCVPixelFormatType_32BGRA);
+            assert(!CVPixelBufferLockBaseAddress(pixels, kCVPixelBufferLock_ReadOnly));
+            const uint8_t *pixel = CVPixelBufferGetBaseAddress(pixels);
+            assert(pixel[0] < 5 && pixel[1] < 5 && pixel[2] > 250);
+            CVPixelBufferUnlockBaseAddress(pixels, kCVPixelBufferLock_ReadOnly);
+            CFRelease(frame);
+        }
+        puts("PASS: JPEG validation, dimensions, BGRA sample buffer");
+    }
+}

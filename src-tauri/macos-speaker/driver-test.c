@@ -28,6 +28,20 @@ int main(int argc, char **argv) {
     AudioObjectID stream = 0;
     prop = address(kAudioDevicePropertyStreams, kAudioObjectPropertyScopeInput);
     assert(!(*d)->GetPropertyData(d, device, 0, &prop, 0, NULL, sizeof(stream), &written, &stream));
+#ifdef PLAIN_MICROPHONE
+    assert(written == sizeof(stream) && stream);
+    assert(!(*d)->StartIO(d, device, 1));
+    prop = address(PLAIN_MIC_PCM, kAudioObjectPropertyScopeGlobal);
+    UInt8 pcm[] = {0, 64, 0, 128};
+    CFDataRef data = CFDataCreate(NULL, pcm, sizeof(pcm));
+    assert(!(*d)->SetPropertyData(d, device, 0, &prop, 0, NULL, sizeof(data), &data));
+    CFRelease(data);
+    Float32 audio[6];
+    assert(!(*d)->DoIOOperation(d, device, stream, 1, kAudioServerPlugInIOOperationReadInput, 3, &(AudioServerPlugInIOCycleInfo){0}, audio, NULL));
+    assert(audio[0] == 0.5 && audio[1] == 0.5 && audio[2] == -1 && audio[3] == -1 && audio[4] == 0 && audio[5] == 0);
+    assert(!(*d)->StopIO(d, device, 1));
+    puts("PASS: HAL microphone PCM, stereo conversion and silence");
+#else
     assert(written == 0);
     prop.mScope = kAudioObjectPropertyScopeOutput;
     assert(!(*d)->GetPropertyData(d, device, 0, &prop, 0, NULL, sizeof(stream), &written, &stream));
@@ -58,5 +72,6 @@ int main(int argc, char **argv) {
     assert(seed != second_seed);
     assert(!(*d)->StopIO(d, device, 2));
     puts("PASS: HAL factory, output-only stream, format, clock and reopen");
+#endif
     return 0;
 }

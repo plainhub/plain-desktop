@@ -62,6 +62,7 @@ pub fn run() {
         .manage(crate::commands::media_preview_pool::MediaPreviewState::default())
         .manage(crate::commands::screen_capture::runtime::ScreenCaptureRuntime::default())
         .manage(crate::commands::native::views::NativeViews::default())
+        .manage(crate::commands::native::input::Inputs::default())
         .manage(crate::commands::native::speaker::SpeakerState::default())
         .manage(crate::commands::native::callbacks::HostCallbacks::default())
         .manage(crate::commands::native::uploads::UploadWriters::default())
@@ -253,6 +254,8 @@ pub fn run() {
             crate::commands::native::sockets::native_socket_read,
             crate::commands::native::sockets::native_socket_send,
             crate::commands::native::sockets::native_socket_close,
+            crate::commands::native::input::native_input_start,
+            crate::commands::native::input::native_input_stop,
             crate::commands::native::speaker::native_speaker_status,
             crate::commands::native::speaker::native_speaker_start,
             crate::commands::native::speaker::native_speaker_stop,

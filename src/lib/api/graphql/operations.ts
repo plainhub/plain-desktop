@@ -62,8 +62,8 @@ export interface Fragment_AppFragment {
   appDir: string
   deviceName: string
   deviceType: 'COMPUTER' | 'PHONE' | 'TABLET' | 'TV' | 'NAS' | 'OTHER'
-  capabilities: Array<'ADB' | 'BLE' | 'WIFI_AWARE' | 'APP_RELAUNCH' | 'MEDIA_MOVE' | 'MEDIA_FAVORITE' | 'APP_UPDATES' | 'MIRROR_AUDIO' | 'MEDIA_SCAN' | 'TELEPHONY' | 'PACKAGES' | 'SCREEN_MIRROR' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'DISK_MANAGER' | 'HTTP_SERVER' | 'HARDWARE_SPEAKER'>
-  access: Array<'IMAGES' | 'VIDEOS' | 'AUDIO' | 'DOCS' | 'FILES' | 'CONTACTS' | 'SMS' | 'CALLS' | 'CALL_PHONE' | 'PHONE_NUMBER' | 'APPS' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'ADB' | 'HARDWARE_SPEAKER'>
+  capabilities: Array<'ADB' | 'BLE' | 'WIFI_AWARE' | 'APP_RELAUNCH' | 'MEDIA_MOVE' | 'MEDIA_FAVORITE' | 'APP_UPDATES' | 'MIRROR_AUDIO' | 'MEDIA_SCAN' | 'TELEPHONY' | 'PACKAGES' | 'SCREEN_MIRROR' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'DISK_MANAGER' | 'HTTP_SERVER' | 'HARDWARE_SPEAKER' | 'HARDWARE_MICROPHONE' | 'HARDWARE_CAMERA'>
+  access: Array<'IMAGES' | 'VIDEOS' | 'AUDIO' | 'DOCS' | 'FILES' | 'CONTACTS' | 'SMS' | 'CALLS' | 'CALL_PHONE' | 'PHONE_NUMBER' | 'APPS' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'ADB' | 'HARDWARE_SPEAKER' | 'HARDWARE_MICROPHONE' | 'HARDWARE_CAMERA'>
   downloadsDir: string
   developerMode: boolean
 }
@@ -1813,18 +1813,18 @@ export interface GqlOperations {
       hardwareSessions: Array<{
         id: string
         peerId: string
-        type: 'SPEAKER'
+        type: 'SPEAKER' | 'MICROPHONE' | 'CAMERA'
         status: 'READY' | 'ACTIVE' | 'CLOSED'
         closeReason?: 'TIMEOUT' | 'STOPPED' | 'DISCONNECTED' | 'REVOKED'
       }>
     }
     variables: undefined
   }
-  hardwareSpeakerTargetGQL: {
+  hardwareTargetGQL: {
     result: {
       app: {
-        capabilities: Array<'ADB' | 'BLE' | 'WIFI_AWARE' | 'APP_RELAUNCH' | 'MEDIA_MOVE' | 'MEDIA_FAVORITE' | 'APP_UPDATES' | 'MIRROR_AUDIO' | 'MEDIA_SCAN' | 'TELEPHONY' | 'PACKAGES' | 'SCREEN_MIRROR' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'DISK_MANAGER' | 'HTTP_SERVER' | 'HARDWARE_SPEAKER'>
-        access: Array<'IMAGES' | 'VIDEOS' | 'AUDIO' | 'DOCS' | 'FILES' | 'CONTACTS' | 'SMS' | 'CALLS' | 'CALL_PHONE' | 'PHONE_NUMBER' | 'APPS' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'ADB' | 'HARDWARE_SPEAKER'>
+        capabilities: Array<'ADB' | 'BLE' | 'WIFI_AWARE' | 'APP_RELAUNCH' | 'MEDIA_MOVE' | 'MEDIA_FAVORITE' | 'APP_UPDATES' | 'MIRROR_AUDIO' | 'MEDIA_SCAN' | 'TELEPHONY' | 'PACKAGES' | 'SCREEN_MIRROR' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'DISK_MANAGER' | 'HTTP_SERVER' | 'HARDWARE_SPEAKER' | 'HARDWARE_MICROPHONE' | 'HARDWARE_CAMERA'>
+        access: Array<'IMAGES' | 'VIDEOS' | 'AUDIO' | 'DOCS' | 'FILES' | 'CONTACTS' | 'SMS' | 'CALLS' | 'CALL_PHONE' | 'PHONE_NUMBER' | 'APPS' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'ADB' | 'HARDWARE_SPEAKER' | 'HARDWARE_MICROPHONE' | 'HARDWARE_CAMERA'>
       }
     }
     variables: undefined
@@ -2767,7 +2767,7 @@ export interface GqlOperations {
       requestAccess: boolean
     }
     variables: {
-      feature: 'IMAGES' | 'VIDEOS' | 'AUDIO' | 'DOCS' | 'FILES' | 'CONTACTS' | 'SMS' | 'CALLS' | 'CALL_PHONE' | 'PHONE_NUMBER' | 'APPS' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'ADB' | 'HARDWARE_SPEAKER'
+      feature: 'IMAGES' | 'VIDEOS' | 'AUDIO' | 'DOCS' | 'FILES' | 'CONTACTS' | 'SMS' | 'CALLS' | 'CALL_PHONE' | 'PHONE_NUMBER' | 'APPS' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'ADB' | 'HARDWARE_SPEAKER' | 'HARDWARE_MICROPHONE' | 'HARDWARE_CAMERA'
     }
   }
   requestScreenMirrorAudioGQL: {
@@ -3169,12 +3169,14 @@ export interface GqlOperations {
       startHardwareSession: {
         id: string
         peerId: string
-        type: 'SPEAKER'
+        type: 'SPEAKER' | 'MICROPHONE' | 'CAMERA'
         status: 'READY' | 'ACTIVE' | 'CLOSED'
         closeReason?: 'TIMEOUT' | 'STOPPED' | 'DISCONNECTED' | 'REVOKED'
       }
     }
-    variables: undefined
+    variables: {
+      type: 'SPEAKER' | 'MICROPHONE' | 'CAMERA'
+    }
   }
   startImageIndexGQL: {
     result: {

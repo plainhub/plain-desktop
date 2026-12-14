@@ -14,7 +14,7 @@ vi.mock('@/stores/main', () => ({ useMainStore: () => ({ homeFeatures: state.hom
 vi.mock('@/views/home/FeatureCard.vue', () => ({ default: { props: ['title'], setup: (props: any) => () => h('article', props.title) } }))
 vi.mock('@/views/home/file-index/FileIndexCard.vue', () => ({ default: { render: () => h('section', 'file-index') } }))
 vi.mock('@/views/home/remote-access/RemoteAccessCard.vue', () => ({ default: { render: () => h('section', 'http-server') } }))
-vi.mock('@/views/home/SpeakerCard.vue', () => ({ default: { render: () => h('section', 'speaker') } }))
+vi.mock('@/views/home/HardwareSharingCard.vue', () => ({ default: { render: () => h('section', 'hardware_sharing') } }))
 import HomeView from '@/views/home/HomeView.vue'
 import { useHomeFeatureCards } from '@/views/home/useHomeFeatureCards'
 import { groupHomeCards } from '@/views/home/home-card-groups'
@@ -106,9 +106,9 @@ it('renders the Mac speaker in Tools between screen mirroring and Terminal', asy
     const app = createSSRApp(HomeView)
     app.config.globalProperties.$t = (key: string) => key
     const html = await renderToString(app)
-    expect(html).toContain('>speaker<')
-    expect(html.indexOf('>tools<')).toBeLessThan(html.indexOf('>speaker<'))
-    expect(html.indexOf('>speaker<')).toBeLessThan(html.indexOf('>page_title.terminal<'))
+    expect(html).toContain('>hardware_sharing<')
+    expect(html.indexOf('>tools<')).toBeLessThan(html.indexOf('>hardware_sharing<'))
+    expect(html.indexOf('>hardware_sharing<')).toBeLessThan(html.indexOf('>page_title.terminal<'))
     const { homeFeatureCards } = useHomeFeatureCards(computed(() => '/files'))
     const tools = groupHomeCards(homeFeatureCards.value).find(group => group.id === 'tools')
     expect(tools?.items.map(item => item.id)).toEqual(['SCREEN_MIRROR', 'HARDWARE_SHARING', 'CMD', 'IMAGE_EDITOR'])

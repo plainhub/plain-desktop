@@ -9,7 +9,7 @@ fn main() {
             Ok("x86_64") => "x86_64",
             _ => panic!("Unsupported macOS target architecture"),
         };
-        for name in ["macos_ble", "macos_speaker"] {
+        for name in ["macos_ble", "macos_speaker", "macos_input"] {
             let source = format!("src/host/{name}.m");
             let object = out.join(format!("{name}.o"));
             let archive = out.join(format!("libplain_{name}.a"));
@@ -64,12 +64,18 @@ fn main() {
         );
         println!("cargo:rustc-link-lib=static:-bundle=clang_rt.osx");
         println!("cargo:rerun-if-env-changed=DEVELOPER_DIR");
+        println!("cargo:rerun-if-changed=macos-camera/camera.h");
         println!("cargo:rerun-if-changed=macos-speaker/device.h");
         println!("cargo:rerun-if-changed=macos-speaker/pcm.h");
         for framework in [
             "CoreBluetooth",
             "CoreAudio",
             "CoreMedia",
+            "CoreMediaIO",
+            "SystemExtensions",
+            "CoreVideo",
+            "ImageIO",
+            "CoreGraphics",
             "ScreenCaptureKit",
         ] {
             println!("cargo:rustc-link-lib=framework={framework}");

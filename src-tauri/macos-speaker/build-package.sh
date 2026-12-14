@@ -32,8 +32,22 @@ chmod +x "$scripts/postinstall"
   --identifier com.ismartcoding.plain.speaker.uninstall.pkg --version "$version" \
   "$out/Uninstall-PlainApp-Speaker.pkg"
 
+mic="$staging/payload/PlainAppMicrophone.driver"
+mkdir -p "$mic/Contents/MacOS"
+sed -e 's/com.ismartcoding.plain.speaker/com.ismartcoding.plain.microphone/g' \
+    -e 's/PlainApp Speaker/PlainApp Microphone/g' -e 's/PlainAppSpeaker/PlainAppMicrophone/g' \
+    -e 's/D776ECF5-6A9A-4357-A6FF-61BA29504E7D/60A12870-02A4-4AEF-9B80-E5B896420BDC/g' Info.plist > "$mic/Contents/Info.plist"
+xcrun clang -std=c11 -Wall -Wextra -Wno-unused-parameter -Werror -O2 -DPLAIN_MICROPHONE \
+  -arch arm64 -arch x86_64 -mmacosx-version-min=14.2 -fvisibility=hidden \
+  -bundle -framework CoreAudio -framework CoreFoundation driver.c -o "$mic/Contents/MacOS/PlainAppMicrophone"
+codesign --force --options runtime --sign "${PLAINAPP_HAL_APP_IDENTITY:--}" "$mic"
+codesign --verify --strict "$mic"
+/usr/bin/pkgbuild ${args[@]+"${args[@]}"} --component "$mic" \
+  --identifier com.ismartcoding.plain.microphone.pkg --version "$version" \
+  --install-location /Library/Audio/Plug-Ins/HAL "$out/PlainApp-Microphone.pkg"
+
 if [[ -n "${PLAINAPP_HAL_NOTARY_PROFILE:-}" ]]; then
-  for package in "$out/PlainApp-Speaker.pkg" "$out/Uninstall-PlainApp-Speaker.pkg"; do
+  for package in "$out/PlainApp-Microphone.pkg" "$out/PlainApp-Speaker.pkg" "$out/Uninstall-PlainApp-Speaker.pkg"; do
     xcrun notarytool submit "$package" --keychain-profile "$PLAINAPP_HAL_NOTARY_PROFILE" --wait
     xcrun stapler staple "$package"
     xcrun stapler validate "$package"

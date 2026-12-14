@@ -1046,8 +1046,8 @@ export const trashedFilesGQL = `
   }
 `
 
-export const hardwareSpeakerTargetGQL = `
-  query hardwareSpeakerTarget {
+export const hardwareTargetGQL = `
+  query hardwareTarget {
     app { capabilities access }
   }
 `

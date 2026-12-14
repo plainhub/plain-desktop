@@ -10,7 +10,7 @@ vi.mock('@/lib/device/login-peers', () => {
 import { nativeGqlFetch } from '@/lib/api/gql-client'
 import { loginPeers, type LoginPeer } from '@/lib/device/login-peers'
 import { PeerStatus } from '@/lib/status'
-import { loadSpeakerTargets, readSpeakerSessions, retainOfflineSpeakers, speakerCandidates, startSpeaker, stopSpeaker } from '@/views/home/speaker'
+import { loadHardwareTargets, readHardwareSessions, retainOfflineTargets, hardwareCandidates, startHardware, stopHardware } from '@/views/home/hardware-sharing'
 
 const peer = (id: string, online = true, status = PeerStatus.PAIRED) =>
   ({ id, name: id, online, status }) as LoginPeer
@@ -26,9 +26,9 @@ it('checks only online paired peers and does not offer a device without speaker 
     .mockResolvedValueOnce(app(['SCREEN_MIRROR'], []))
     .mockRejectedValueOnce(new Error('connection lost'))
 
-  expect(await loadSpeakerTargets(speakerCandidates())).toEqual([
-    { id: 'phone', name: 'phone', allowed: true },
-    { id: 'tablet', name: 'tablet', allowed: false },
+  expect(await loadHardwareTargets(hardwareCandidates())).toEqual([
+    { id: 'phone', name: 'phone', app: { capabilities: ['HARDWARE_SPEAKER'], access: ['HARDWARE_SPEAKER'] } },
+    { id: 'tablet', name: 'tablet', app: { capabilities: ['HARDWARE_SPEAKER'], access: [] } },
   ])
   expect(vi.mocked(nativeGqlFetch).mock.calls.map(call => call[3])).toEqual(
     ['phone', 'tablet', 'unsupported', 'unreachable'].map(peerId => ({ kind: 'PEER', peerId })),
@@ -42,11 +42,11 @@ it('pins session calls to the selected peer and retains READY rather than claimi
     .mockResolvedValueOnce({ data: { hardwareSessions: [session] } })
     .mockResolvedValueOnce({ data: { stopHardwareSession: true } })
 
-  expect(await startSpeaker('phone')).toEqual(session)
-  expect(await readSpeakerSessions('phone')).toEqual([session])
-  expect(await stopSpeaker('phone', session.id)).toBe(true)
+  expect(await startHardware('phone', 'SPEAKER')).toEqual(session)
+  expect(await readHardwareSessions('phone')).toEqual([session])
+  expect(await stopHardware('phone', session.id)).toBe(true)
   expect(vi.mocked(nativeGqlFetch).mock.calls).toEqual([
-    [expect.stringContaining('startHardwareSession(type: SPEAKER)'), undefined, 5000, { kind: 'PEER', peerId: 'phone' }],
+    [expect.stringContaining('startHardwareSession(type: $type)'), { type: 'SPEAKER' }, 5000, { kind: 'PEER', peerId: 'phone' }],
     [expect.stringContaining('hardwareSessions'), undefined, 5000, { kind: 'PEER', peerId: 'phone' }],
     [expect.stringContaining('stopHardwareSession(id: $id)'), { id: session.id }, 5000, { kind: 'PEER', peerId: 'phone' }],
   ])
@@ -54,8 +54,8 @@ it('pins session calls to the selected peer and retains READY rather than claimi
 
 it('retains only known paired speakers while offline', () => {
   loginPeers.value = [peer('phone', false), peer('revoked', false, PeerStatus.UNPAIRED)]
-  expect(retainOfflineSpeakers([], [
-    { id: 'phone', name: 'phone', allowed: true },
-    { id: 'revoked', name: 'revoked', allowed: true },
-  ])).toEqual([{ id: 'phone', name: 'phone', allowed: true, offline: true }])
+  expect(retainOfflineTargets([], [
+    { id: 'phone', name: 'phone', app: { capabilities: ['HARDWARE_SPEAKER'], access: ['HARDWARE_SPEAKER'] } },
+    { id: 'revoked', name: 'revoked', app: { capabilities: ['HARDWARE_SPEAKER'], access: ['HARDWARE_SPEAKER'] } },
+  ])).toEqual([{ id: 'phone', name: 'phone', app: { capabilities: ['HARDWARE_SPEAKER'], access: ['HARDWARE_SPEAKER'] }, offline: true }])
 })
