@@ -14,6 +14,7 @@ vi.mock('@/stores/main', () => ({ useMainStore: () => ({ homeFeatures: state.hom
 vi.mock('@/views/home/FeatureCard.vue', () => ({ default: { props: ['title'], setup: (props: any) => () => h('article', props.title) } }))
 vi.mock('@/views/home/file-index/FileIndexCard.vue', () => ({ default: { render: () => h('section', 'file-index') } }))
 vi.mock('@/views/home/remote-access/RemoteAccessCard.vue', () => ({ default: { render: () => h('section', 'http-server') } }))
+vi.mock('@/views/home/HardwareSharingCard.vue', () => ({ default: { render: () => h('section', 'hardware_sharing') } }))
 import HomeView from '@/views/home/HomeView.vue'
 import { useHomeFeatureCards } from '@/views/home/useHomeFeatureCards'
 import { groupHomeCards } from '@/views/home/home-card-groups'
@@ -94,4 +95,24 @@ it('places Terminal immediately after screen mirroring in the default home order
   expect(ids[screenMirrorIndex + 1]).toBe('CMD')
   const tools = groupHomeCards(homeFeatureCards.value).find(group => group.titleKey === 'tools')
   expect(tools?.items.map(({ id }) => id)).toContain('CALL_PHONE')
+})
+
+it.each(['Macintosh', 'Linux x86_64', 'Windows NT'])('renders hardware sharing in native Tools on %s', async (userAgent) => {
+  vi.stubGlobal('navigator', { userAgent })
+  vi.stubGlobal('__IS_TAURI__', true)
+  try {
+    state.homeFeatures = []
+    state.capabilities = ['ADB', 'SCREEN_MIRROR']
+    const app = createSSRApp(HomeView)
+    app.config.globalProperties.$t = (key: string) => key
+    const html = await renderToString(app)
+    expect(html).toContain('>hardware_sharing<')
+    expect(html.indexOf('>tools<')).toBeLessThan(html.indexOf('>hardware_sharing<'))
+    expect(html.indexOf('>hardware_sharing<')).toBeLessThan(html.indexOf('>page_title.terminal<'))
+    const { homeFeatureCards } = useHomeFeatureCards(computed(() => '/files'))
+    const tools = groupHomeCards(homeFeatureCards.value).find(group => group.id === 'tools')
+    expect(tools?.items.map(item => item.id)).toEqual(['SCREEN_MIRROR', 'HARDWARE_SHARING', 'CMD', 'IMAGE_EDITOR'])
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

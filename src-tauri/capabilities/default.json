@@ -25,6 +25,22 @@
       "identifier": "fs:allow-exists",
       "allow": [{ "path": "**" }]
     },
-    "opener:allow-reveal-item-in-dir"
+    "opener:allow-reveal-item-in-dir",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "x-apple.systempreferences:com.apple.Sound-Settings.extension" },
+        { "url": "x-apple.systempreferences:com.apple.LoginItems-Settings.extension" }
+      ]
+    },
+    {
+      "identifier": "opener:allow-open-path",
+      "allow": [
+        { "path": "$RESOURCE/PlainApp-Speaker.pkg" },
+        { "path": "$RESOURCE/PlainApp-Microphone.pkg" },
+        { "path": "$RESOURCE/Uninstall-PlainApp-Speaker.pkg" },
+        { "path": "$RESOURCE/Uninstall-PlainApp-Microphone.pkg" }
+      ]
+    }
   ]
 }

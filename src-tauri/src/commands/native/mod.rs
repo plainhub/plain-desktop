@@ -3,6 +3,8 @@ pub mod graphql;
 pub mod management;
 pub mod resources;
 pub mod sockets;
+pub mod input;
+pub mod speaker;
 pub mod uploads;
 pub mod views;
 
@@ -17,3 +19,8 @@ pub enum NativeTarget {
     Local {},
     Peer { peer_id: String },
 }
+
+#[cfg(target_os = "linux")]
+mod linux_hardware;
+#[cfg(target_os = "windows")]
+mod windows_hardware;

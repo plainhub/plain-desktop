@@ -3,43 +3,45 @@ fn main() {
         use std::{path::PathBuf, process::Command};
         let dev_signing = u8::from(std::env::var("PROFILE").as_deref() == Ok("debug"));
         println!("cargo:rustc-env=PLAINAPP_DEV_SIGNING={dev_signing}");
-        let source = "src/host/macos_ble.m";
         let out = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
-        let object = out.join("macos_ble.o");
-        let archive = out.join("libplain_macos_ble.a");
         let architecture = match std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
             Ok("aarch64") => "arm64",
             Ok("x86_64") => "x86_64",
             _ => panic!("Unsupported macOS target architecture"),
         };
-        assert!(
-            Command::new("xcrun")
-                .args([
-                    "clang",
-                    "-arch",
-                    architecture,
-                    "-fobjc-arc",
-                    "-c",
-                    source,
-                    "-o"
-                ])
-                .arg(&object)
-                .status()
-                .expect("Run macOS Objective-C compiler")
-                .success()
-        );
-        assert!(
-            Command::new("xcrun")
-                .args(["ar", "rcs"])
-                .arg(archive)
-                .arg(object)
-                .status()
-                .expect("Archive macOS Bluetooth radio")
-                .success()
-        );
-        println!("cargo:rerun-if-changed={source}");
+        for name in ["macos_ble", "macos_speaker", "macos_input"] {
+            let source = format!("src/host/{name}.m");
+            let object = out.join(format!("{name}.o"));
+            let archive = out.join(format!("libplain_{name}.a"));
+            assert!(
+                Command::new("xcrun")
+                    .args([
+                        "clang",
+                        "-arch",
+                        architecture,
+                        "-fobjc-arc",
+                        "-c",
+                        &source,
+                        "-o"
+                    ])
+                    .arg(&object)
+                    .status()
+                    .expect("Run macOS Objective-C compiler")
+                    .success()
+            );
+            assert!(
+                Command::new("xcrun")
+                    .args(["ar", "rcs"])
+                    .arg(archive)
+                    .arg(object)
+                    .status()
+                    .expect("Archive macOS host code")
+                    .success()
+            );
+            println!("cargo:rerun-if-changed={source}");
+            println!("cargo:rustc-link-lib=static=plain_{name}");
+        }
         println!("cargo:rustc-link-search=native={}", out.display());
-        println!("cargo:rustc-link-lib=static=plain_macos_ble");
         // Rust's linker invocation omits the Clang runtime used by Objective-C @available.
         let runtime = Command::new("xcrun")
             .args(["clang", "--print-file-name=libclang_rt.osx.a"])
@@ -62,7 +64,22 @@ fn main() {
         );
         println!("cargo:rustc-link-lib=static:-bundle=clang_rt.osx");
         println!("cargo:rerun-if-env-changed=DEVELOPER_DIR");
-        println!("cargo:rustc-link-lib=framework=CoreBluetooth");
+        println!("cargo:rerun-if-changed=macos-camera/camera.h");
+        println!("cargo:rerun-if-changed=macos-speaker/device.h");
+        println!("cargo:rerun-if-changed=macos-speaker/pcm.h");
+        for framework in [
+            "CoreBluetooth",
+            "CoreAudio",
+            "CoreMedia",
+            "CoreMediaIO",
+            "SystemExtensions",
+            "CoreVideo",
+            "ImageIO",
+            "CoreGraphics",
+            "ScreenCaptureKit",
+        ] {
+            println!("cargo:rustc-link-lib=framework={framework}");
+        }
     }
     build_tauri();
 }

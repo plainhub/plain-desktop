@@ -18,6 +18,11 @@ export const fileTasksChanged: SubscriptionOperation = {
   document: 'subscription { fileTasksChanged { id type status error sourcePaths completedPaths } }',
   access: ['FILES'],
 }
+export const hardwareSessionChanged: SubscriptionOperation = {
+  field: 'hardwareSessionChanged',
+  document: 'subscription { hardwareSessionChanged { id peerId type status closeReason cameraFacing availableCameraFacings } }',
+  access: [],
+}
 export const subscriptionOperations: readonly SubscriptionOperation[] = [
   fileTasksChanged,
   { field: 'httpServerChanged', document: 'subscription { httpServerChanged { state { revision restarting httpPort httpsPort error } addresses onlineClients remoteAccess mdnsHostname } }', access: [], capability: Capability.HTTP_SERVER },

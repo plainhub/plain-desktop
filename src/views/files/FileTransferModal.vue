@@ -20,18 +20,17 @@
           </div>
           <span v-else>{{ $t('x_selected', { count: files.length.toLocaleString() }) }}</span>
         </div>
-        <v-select v-if="options.length > 1" v-model="selectedId" class="device" filled full-width :aria-label="$t('device')" :options="options" />
+        <DeviceSelect v-if="peers.length" v-model="selectedId" class="device" :devices="devices" />
       </div>
     </template>
   </DirectoryPickerModal>
 </template>
 
 <script setup lang="ts">
-import { computed, h, ref } from 'vue'
+import { computed, ref } from 'vue'
 import FileThumb from '@/components/files/FileThumb.vue'
-import DeviceTypeIcon from '@/components/DeviceTypeIcon.vue'
-import ServerIcon from '~icons/material-symbols/dns-outline'
-import { DeviceType } from '@/lib/status'
+import DeviceSelect from '@/components/DeviceSelect.vue'
+import type { DeviceType } from '@/lib/status'
 import { fileThumbUrl, type IFile } from '@/lib/file'
 import { formatFileSize } from '@/lib/format'
 import { useTempStore } from '@/stores/temp'
@@ -60,12 +59,9 @@ const device = computed(() => {
 })
 type Device = { id: string; name: string; managed: boolean; deviceType: DeviceType }
 const peers = ref<Device[]>([])
-function deviceOption(value: string, label: string, deviceType: DeviceType) {
-  return { value, label, icon: deviceType === DeviceType.NAS ? ServerIcon : () => h(DeviceTypeIcon, { deviceType }) }
-}
-const options = computed(() => [
-  deviceOption('', store.app.deviceName, store.app.deviceType),
-  ...peers.value.map(peer => deviceOption(peer.id, peer.name, peer.deviceType)),
+const devices = computed(() => [
+  { id: '', name: store.app.deviceName, deviceType: store.app.deviceType },
+  ...peers.value,
 ])
 
 usePageScope(scope => {

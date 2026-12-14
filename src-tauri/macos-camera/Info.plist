@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+    <key>CFBundleIdentifier</key><string>com.ismartcoding.plain.desktop.camera</string>
+    <key>CFBundleName</key><string>PlainApp Camera</string>
+    <key>CFBundleExecutable</key><string>PlainAppCamera</string>
+    <key>CFBundlePackageType</key><string>SYSX</string>
+    <key>CFBundleShortVersionString</key><string>1.0.0</string>
+    <key>CFBundleVersion</key><string>6</string>
+    <key>NSSystemExtensionUsageDescription</key><string>Use a paired phone as a camera in Mac apps.</string>
+    <key>CMIOExtension</key><dict>
+        <key>CMIOExtensionMachServiceName</key><string>TEAM_ID.com.ismartcoding.plain.desktop.camera</string>
+    </dict>
+</dict></plist>

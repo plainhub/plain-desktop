@@ -20,4 +20,5 @@ export enum AppFeatureType {
   SCREEN_MIRROR = 'SCREEN_MIRROR',
   CALL_PHONE = 'CALL_PHONE',
   CMD = 'CMD',
+  HARDWARE_SHARING = 'HARDWARE_SHARING',
 }

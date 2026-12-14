@@ -106,6 +106,10 @@ jobs:
         shell: bash
         run: '! grep -rn "tauri" src-tauri/src/capture/'
 
+      - name: Verify the macOS speaker driver contract
+        if: runner.os == 'macOS'
+        run: src-tauri/macos-speaker/test-driver.sh target/macos-speaker-check
+
       - name: Run screen capture Rust tests
         run: 'cargo test --manifest-path src-tauri/Cargo.toml --locked --lib commands::screen_capture::'
 

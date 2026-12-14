@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>com.ismartcoding.plain.speaker</string>
+  <key>CFBundleName</key><string>PlainApp Speaker</string>
+  <key>CFBundleExecutable</key><string>PlainAppSpeaker</string>
+  <key>CFBundlePackageType</key><string>BNDL</string>
+  <key>CFBundleShortVersionString</key><string>1.1.0</string>
+  <key>CFBundleVersion</key><string>2</string>
+  <key>CFPlugInFactories</key>
+  <dict><key>D776ECF5-6A9A-4357-A6FF-61BA29504E7D</key><string>PlainSpeakerFactory</string></dict>
+  <key>CFPlugInTypes</key>
+  <dict><key>443ABAB8-E7B3-491A-B985-BEB9187030DB</key><array><string>D776ECF5-6A9A-4357-A6FF-61BA29504E7D</string></array></dict>
+</dict>
+</plist>

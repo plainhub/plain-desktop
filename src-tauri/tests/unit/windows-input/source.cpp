@@ -1,0 +1,50 @@
+#undef NDEBUG
+#include "../../../windows-input/devices.cpp"
+#include <assert.h>
+
+static BYTE sample[VideoBytes], received[VideoBytes];
+
+int main() {
+    assert(SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)));
+    for (auto &d : devices) {
+        IClassFactory *factory = nullptr;
+        assert(DllGetClassObject(d.id, __uuidof(IClassFactory), reinterpret_cast<void **>(&factory)) == S_OK);
+        IBaseFilter *filter = nullptr;
+        assert(factory->CreateInstance(nullptr, __uuidof(IBaseFilter), reinterpret_cast<void **>(&filter)) == S_OK);
+        IEnumPins *pins = nullptr;
+        IPin *pin = nullptr;
+        assert(filter->EnumPins(&pins) == S_OK);
+        assert(pins->Next(1, &pin, nullptr) == S_OK);
+        IAMStreamConfig *config = nullptr;
+        assert(pin->QueryInterface(__uuidof(IAMStreamConfig), reinterpret_cast<void **>(&config)) == S_OK);
+        AM_MEDIA_TYPE *mt = nullptr;
+        assert(config->GetFormat(&mt) == S_OK && pin->QueryAccept(mt) == S_OK);
+        assert(mt->majortype == d.major && mt->subtype == d.subtype && mt->lSampleSize == d.bytes);
+        CoTaskMemFree(mt->pbFormat);
+        CoTaskMemFree(mt);
+        config->Release();
+        pin->Release();
+        pins->Release();
+        auto source = static_cast<Source *>(filter);
+        for (int round = 1; round <= 2; round++) {
+            uint64_t cursor = 0;
+            ISequentialStream *writer = nullptr;
+            assert(factory->CreateInstance(nullptr, __uuidof(ISequentialStream),
+                                           reinterpret_cast<void **>(&writer)) == S_OK);
+            memset(sample, round, d.bytes);
+            ULONG used = 0;
+            assert(writer->Write(sample, 3, &used) == E_INVALIDARG && used == 0);
+            assert(writer->Write(sample, d.bytes, &used) == S_OK && used == d.bytes);
+            source->read(received, cursor);
+            assert(!memcmp(received, sample, d.bytes));
+            writer->Release();
+            source->read(received, cursor);
+            for (DWORD i = 0; i < d.bytes; i++)
+                assert(received[i] == 0);
+        }
+        filter->Release();
+        factory->Release();
+        assert(DllCanUnloadNow() == S_OK);
+    }
+    CoUninitialize();
+}

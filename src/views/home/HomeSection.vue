@@ -46,7 +46,14 @@ defineProps<{ group: HomeCardGroup; title: string }>()
   grid-template-columns: minmax(0, 1fr);
 }
 
+.home-section--tools :slotted(.hardware-sharing-card) {
+  grid-column: span 2;
+  align-self: start;
+  min-width: 0;
+}
+
 @include panel.compact {
+  .home-section--tools :slotted(.hardware-sharing-card),
   .home-section--tools :slotted(.phone-card) {
     grid-column: 1 / -1;
   }

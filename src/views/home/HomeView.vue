@@ -18,6 +18,9 @@
         </FeatureCard>
 
         <CallPhoneCard v-else-if="item.sectionType === 'call_phone'" />
+        <HardwareSharingCard v-else-if="item.sectionType === 'hardware_sharing'">
+          <template #icon><component :is="item.icon" /></template>
+        </HardwareSharingCard>
         <FileIndexCard v-else-if="item.sectionType === 'file_index'" :storage-volumes="storageVolumes" />
         <RemoteAccessCard v-else-if="item.sectionType === 'remote_access'" />
       </template>
@@ -38,6 +41,7 @@ import { useHomeFeatureCards } from './useHomeFeatureCards'
 import { groupHomeCards } from './home-card-groups'
 import HomeSection from './HomeSection.vue'
 import CallPhoneCard from './CallPhoneCard.vue'
+import HardwareSharingCard from './HardwareSharingCard.vue'
 import FeatureCard from './FeatureCard.vue'
 import FileIndexCard from './file-index/FileIndexCard.vue'
 import RemoteAccessCard from './remote-access/RemoteAccessCard.vue'

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const mock = vi.hoisted(() => ({
+  native: vi.fn(),
   mounted: [] as Array<() => void>,
   unmounted: [] as Array<() => void>,
   listeners: new Map<string, (value: any) => void | Promise<unknown>>(),
@@ -34,7 +35,10 @@ vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {
 vi.mock('@/plugins/eventbus', () => ({ default: { emit: mock.emit, on: vi.fn() } }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/lib/api/api', () => ({ getUrlToken: () => 'fixture', setLocalServerPort: vi.fn(), setLocalServerHttpsPort: vi.fn() }))
-vi.mock('@/lib/device/login-peers', () => ({ subscribeLoginPeerUpdates: async () => () => {} }))
+vi.mock('@/lib/api/native-client', () => ({ nativeGraphql: mock.native }))
+vi.mock('@/lib/api/gql-client', () => ({ nativeGqlFetch: vi.fn() }))
+import { hardwareCandidates } from '@/views/home/hardware-sharing'
+import { preloadLoginPeers } from '@/lib/device/login-peers'
 vi.mock('@/lib/theme', () => ({ changeColor: mock.changeColor, getCurrentMode: mock.getCurrentMode }))
 vi.mock('@/lib/api/file', () => ({ tokenToKey: () => new Uint8Array(32) }))
 vi.mock('@/lib/prefs/core', () => ({ preload: vi.fn() }))
@@ -255,5 +259,52 @@ it('still requests brief window attention if submitting a notification fails', a
     expect(mock.requestUserAttention).toHaveBeenCalledExactlyOnceWith(2)
   } finally {
     warning.mockRestore()
+  }
+})
+
+it('refreshes hardware candidates when the phone comes online after desktop startup', async () => {
+  vi.stubGlobal('__IS_TAURI__', true)
+  mock.localMode = true
+  const phone = { id: 'phone', name: 'Phone', status: 'PAIRED', token: 'grant', createdAt: '' }
+  const snapshot = (online: boolean) => ({ data: { peers: [{ ...phone, online }] } })
+  mock.native.mockResolvedValue(snapshot(false))
+  await preloadLoginPeers()
+  const { SubscriptionClient } = await vi.importActual<typeof import('@/lib/api/subscription-client')>('@/lib/api/subscription-client')
+  const send = vi.fn()
+  let socket!: SubscriptionCallbacks
+  const client = new SubscriptionClient(callbacks => {
+    socket = callbacks
+    return { send, close: vi.fn() }
+  })
+  const subscribe = vi.spyOn(graphqlSubscriptions, 'subscribe').mockImplementation(client.subscribe.bind(client))
+  try {
+    useAppSocket()
+    mock.mounted.forEach(fn => fn())
+    client.setOperations(subscriptionOperations.filter(op => op.field === 'peersChanged'))
+    client.start()
+    socket.opened()
+    const id = send.mock.calls[0][0].id
+    const ready = () => socket.message({ id, type: 'next', payload: { extensions: { subscriptionReady: true } } })
+    const changed = () => socket.message({ id, type: 'next', payload: { data: { peersChanged: true } } })
+    ready()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(hardwareCandidates()).toEqual([])
+    expect(mock.native).toHaveBeenCalledTimes(2)
+    mock.native.mockResolvedValue(snapshot(true))
+    changed()
+    await vi.advanceTimersByTimeAsync(180_000)
+    expect(hardwareCandidates().map(peer => peer.id)).toEqual(['phone'])
+    expect(mock.native).toHaveBeenCalledTimes(3)
+    mock.native.mockResolvedValue(snapshot(false))
+    ready()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(hardwareCandidates()).toEqual([])
+    mock.unmounted.forEach(fn => fn())
+    changed()
+    expect(mock.native).toHaveBeenCalledTimes(4)
+    expect(send).toHaveBeenLastCalledWith({ type: 'complete', id })
+  } finally {
+    client.stop()
+    subscribe.mockRestore()
   }
 })

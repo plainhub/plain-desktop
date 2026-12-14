@@ -11,6 +11,7 @@ export type HomeCardGroup = (typeof HOME_CARD_GROUPS)[number]['id']
 const groupByCardId: Partial<Record<AppFeatureType | 'file_index' | 'remote_access', HomeCardGroup>> = {
   [AppFeatureType.CALL_PHONE]: 'tools',
   [AppFeatureType.SCREEN_MIRROR]: 'tools',
+  [AppFeatureType.HARDWARE_SHARING]: 'tools',
   [AppFeatureType.CMD]: 'tools',
   [AppFeatureType.IMAGE_EDITOR]: 'tools',
   file_index: 'management',

@@ -1,7 +1,6 @@
 import { AuthErrorCode } from '@/lib/api/auth-error-code'
 import { GqlError } from '@/lib/api/gql-error'
 import { invoke } from '@/lib/api/native-invoke'
-import { listen } from '@tauri-apps/api/event'
 import { reactive, ref } from 'vue'
 import { nativeGraphql } from '@/lib/api/native-client'
 import type { IPeer } from '@/lib/interfaces'
@@ -64,13 +63,6 @@ async function refreshLoginPeers(): Promise<void> {
   } finally {
     refreshing = undefined
   }
-}
-
-export async function subscribeLoginPeerUpdates(): Promise<() => void> {
-  if (!__IS_TAURI__) return () => {}
-  const stop = await listen('PEER_UPDATED', () => preloadLoginPeers())
-  await preloadLoginPeers()
-  return stop
 }
 
 export function findLoginPeer(clientId: string): LoginPeer | undefined {

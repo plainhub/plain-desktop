@@ -62,8 +62,8 @@ export interface Fragment_AppFragment {
   appDir: string
   deviceName: string
   deviceType: 'COMPUTER' | 'PHONE' | 'TABLET' | 'TV' | 'NAS' | 'OTHER'
-  capabilities: Array<'ADB' | 'BLE' | 'WIFI_AWARE' | 'APP_RELAUNCH' | 'MEDIA_MOVE' | 'MEDIA_FAVORITE' | 'APP_UPDATES' | 'MIRROR_AUDIO' | 'MEDIA_SCAN' | 'TELEPHONY' | 'PACKAGES' | 'SCREEN_MIRROR' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'DISK_MANAGER' | 'HTTP_SERVER'>
-  access: Array<'IMAGES' | 'VIDEOS' | 'AUDIO' | 'DOCS' | 'FILES' | 'CONTACTS' | 'SMS' | 'CALLS' | 'CALL_PHONE' | 'PHONE_NUMBER' | 'APPS' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'ADB'>
+  capabilities: Array<'ADB' | 'BLE' | 'WIFI_AWARE' | 'APP_RELAUNCH' | 'MEDIA_MOVE' | 'MEDIA_FAVORITE' | 'APP_UPDATES' | 'MIRROR_AUDIO' | 'MEDIA_SCAN' | 'TELEPHONY' | 'PACKAGES' | 'SCREEN_MIRROR' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'DISK_MANAGER' | 'HTTP_SERVER' | 'HARDWARE_SPEAKER' | 'HARDWARE_MICROPHONE' | 'HARDWARE_CAMERA'>
+  access: Array<'IMAGES' | 'VIDEOS' | 'AUDIO' | 'DOCS' | 'FILES' | 'CONTACTS' | 'SMS' | 'CALLS' | 'CALL_PHONE' | 'PHONE_NUMBER' | 'APPS' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'ADB' | 'HARDWARE_SPEAKER' | 'HARDWARE_MICROPHONE' | 'HARDWARE_CAMERA'>
   downloadsDir: string
   developerMode: boolean
 }
@@ -1808,6 +1808,29 @@ export interface GqlOperations {
       id: string
     }
   }
+  hardwareSessionsGQL: {
+    result: {
+      hardwareSessions: Array<{
+        id: string
+        peerId: string
+        type: 'SPEAKER' | 'MICROPHONE' | 'CAMERA'
+        status: 'READY' | 'ACTIVE' | 'CLOSED'
+        closeReason?: 'TIMEOUT' | 'STOPPED' | 'DISCONNECTED' | 'REVOKED'
+        cameraFacing?: 'FRONT' | 'BACK'
+        availableCameraFacings: Array<'FRONT' | 'BACK'>
+      }>
+    }
+    variables: undefined
+  }
+  hardwareTargetGQL: {
+    result: {
+      app: {
+        capabilities: Array<'ADB' | 'BLE' | 'WIFI_AWARE' | 'APP_RELAUNCH' | 'MEDIA_MOVE' | 'MEDIA_FAVORITE' | 'APP_UPDATES' | 'MIRROR_AUDIO' | 'MEDIA_SCAN' | 'TELEPHONY' | 'PACKAGES' | 'SCREEN_MIRROR' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'DISK_MANAGER' | 'HTTP_SERVER' | 'HARDWARE_SPEAKER' | 'HARDWARE_MICROPHONE' | 'HARDWARE_CAMERA'>
+        access: Array<'IMAGES' | 'VIDEOS' | 'AUDIO' | 'DOCS' | 'FILES' | 'CONTACTS' | 'SMS' | 'CALLS' | 'CALL_PHONE' | 'PHONE_NUMBER' | 'APPS' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'ADB' | 'HARDWARE_SPEAKER' | 'HARDWARE_MICROPHONE' | 'HARDWARE_CAMERA'>
+      }
+    }
+    variables: undefined
+  }
   homeStatsGQL: {
     result: {
       audioCount: number
@@ -2746,7 +2769,7 @@ export interface GqlOperations {
       requestAccess: boolean
     }
     variables: {
-      feature: 'IMAGES' | 'VIDEOS' | 'AUDIO' | 'DOCS' | 'FILES' | 'CONTACTS' | 'SMS' | 'CALLS' | 'CALL_PHONE' | 'PHONE_NUMBER' | 'APPS' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'ADB'
+      feature: 'IMAGES' | 'VIDEOS' | 'AUDIO' | 'DOCS' | 'FILES' | 'CONTACTS' | 'SMS' | 'CALLS' | 'CALL_PHONE' | 'PHONE_NUMBER' | 'APPS' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'ADB' | 'HARDWARE_SPEAKER' | 'HARDWARE_MICROPHONE' | 'HARDWARE_CAMERA'
     }
   }
   requestScreenMirrorAudioGQL: {
@@ -2995,6 +3018,19 @@ export interface GqlOperations {
     }
     variables: undefined
   }
+  setCameraFacingGQL: {
+    result: {
+      setCameraFacing: {
+        id: string
+        cameraFacing?: 'FRONT' | 'BACK'
+        availableCameraFacings: Array<'FRONT' | 'BACK'>
+      }
+    }
+    variables: {
+      id: string
+      facing: 'FRONT' | 'BACK'
+    }
+  }
   setClipboardGQL: {
     result: {
       setClipboard: boolean
@@ -3143,6 +3179,22 @@ export interface GqlOperations {
     }
     variables: undefined
   }
+  startHardwareSessionGQL: {
+    result: {
+      startHardwareSession: {
+        id: string
+        peerId: string
+        type: 'SPEAKER' | 'MICROPHONE' | 'CAMERA'
+        status: 'READY' | 'ACTIVE' | 'CLOSED'
+        closeReason?: 'TIMEOUT' | 'STOPPED' | 'DISCONNECTED' | 'REVOKED'
+        cameraFacing?: 'FRONT' | 'BACK'
+        availableCameraFacings: Array<'FRONT' | 'BACK'>
+      }
+    }
+    variables: {
+      type: 'SPEAKER' | 'MICROPHONE' | 'CAMERA'
+    }
+  }
   startImageIndexGQL: {
     result: {
       startImageIndex: boolean
@@ -3188,6 +3240,14 @@ export interface GqlOperations {
     }
     variables: {
       volumeId?: string | null
+    }
+  }
+  stopHardwareSessionGQL: {
+    result: {
+      stopHardwareSession: boolean
+    }
+    variables: {
+      id: string
     }
   }
   stopPomodoroGQL: {
