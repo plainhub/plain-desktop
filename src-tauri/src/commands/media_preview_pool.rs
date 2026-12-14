@@ -7,7 +7,7 @@ use plain_libs::utils::uuid::Uuid;
 
 use crate::commands::{webview_creation, window};
 
-const WARM_LABEL: &str = "media-preview-warm";
+pub(super) const WARM_LABEL: &str = "media-preview-warm";
 const WARM_WARMUP_PATH: &str = "/media-preview?__warm__=1";
 
 /// State that survives a single activation: while a preview window is open

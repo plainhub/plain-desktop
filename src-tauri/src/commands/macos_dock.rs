@@ -37,6 +37,15 @@ pub fn remove_window_device_name(label: &str) {
     }
 }
 
+fn should_list_window(
+    label: &str,
+    is_visible: impl FnOnce() -> bool,
+    is_minimized: impl FnOnce() -> bool,
+) -> bool {
+    !super::screen_capture::runtime::is_overlay_window_label(label)
+        && (label != super::media_preview_pool::WARM_LABEL || is_visible() || is_minimized())
+}
+
 fn register_action_class() -> &'static objc2::runtime::AnyClass {
     static CLASS: OnceLock<&'static objc2::runtime::AnyClass> = OnceLock::new();
     CLASS.get_or_init(|| {
@@ -92,11 +101,15 @@ fn register_action_class() -> &'static objc2::runtime::AnyClass {
 
                 let mut labels: Vec<String> = handle
                     .webview_windows()
-                    .keys()
-                    .filter(|label| {
-                        !crate::commands::screen_capture::runtime::is_overlay_window_label(label)
+                    .into_iter()
+                    .filter_map(|(label, window)| {
+                        should_list_window(
+                            &label,
+                            || window.is_visible().unwrap_or(false),
+                            || window.is_minimized().unwrap_or(false),
+                        )
+                        .then_some(label)
                     })
-                    .cloned()
                     .collect();
                 labels.sort(); // "window-{timestamp}" — ascending = creation order
 
@@ -199,3 +212,7 @@ pub fn setup(handle: tauri::AppHandle) {
         let _: () = msg_send![&*app, setDockMenu: &*menu];
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/commands/macos_dock.rs"]
+mod tests;
