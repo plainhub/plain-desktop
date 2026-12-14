@@ -13,6 +13,7 @@ export default {
   hardware_camera_location: "PlainApp を「アプリケーション」に移動してから、もう一度お試しください。",
   hardware_camera_signature: "macOS で PlainApp Camera を検証できません。Apple の公証を受けた PlainApp をインストールしてください。",
   hardware_camera_failed: "カメラを有効にできませんでした。もう一度お試しください。",
+  hardware_flip_camera: "カメラを切り替える",
   hardware_select_camera: "FaceTime、Zoom などのビデオ通話アプリで PlainApp Camera を選択してください。",
   hardware_unavailable: "利用不可",
   hardware_camera_unavailable: "このビルドにはカメラ機能拡張が含まれていません。",

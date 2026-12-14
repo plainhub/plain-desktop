@@ -49,6 +49,10 @@
             </VFilledButton>
           </template>
         </div>
+        <VTextButton v-if="row === camera && nextFacing" class="sound-settings" :disabled="row.busy" @click="flipCamera">
+          <i-material-symbols:flip-camera-android-rounded />
+          {{ $t('hardware_flip_camera') }}
+        </VTextButton>
         <p v-if="row.error" class="help-text" role="alert">{{ row.error }}</p>
         <p v-else-if="row.local === 'updating'" class="help-text" role="status">{{ $t(audioFailed ? 'hardware_audio_failed' : 'hardware_audio_updating') }}</p>
         <p v-else-if="row === camera && cameraGuide" class="help-text" role="status">{{ cameraGuide }}</p>
@@ -81,7 +85,7 @@ import { openNative } from '@/lib/api/subscription-connection'
 import { SubscriptionClient } from '@/lib/api/subscription-client'
 import { hardwareSessionChanged } from '@/lib/api/subscription-operations'
 import { speakerCardState, type SpeakerOutput } from './speaker-state'
-import { openSoundSettings, openCameraSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTargets, readHardwareSessions, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareKind } from './hardware-sharing'
+import { openSoundSettings, openCameraSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTargets, readHardwareSessions, setCameraFacing, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareKind } from './hardware-sharing'
 
 const { t } = useI18n()
 const live = ref(false)
@@ -120,6 +124,28 @@ function makeRow(kind: HardwareKind) {
       : local.value === 'missing' && (kind !== 'SPEAKER' || output.value === 'missing')),
     session: ref<HardwareSession>(), busy: false, error: '', message: '',
   })
+}
+
+const nextFacing = computed(() => {
+  const session = camera.session
+  if (session?.status !== 'ACTIVE' || !session.cameraFacing || camera.target?.offline) return
+  const next = session.cameraFacing === 'BACK' ? 'FRONT' : 'BACK'
+  return session.availableCameraFacings.includes(next) ? next : undefined
+})
+
+async function flipCamera() {
+  const session = camera.session
+  const facing = nextFacing.value
+  if (!camera.id || !session || !facing || camera.busy) return
+  camera.busy = true
+  camera.error = ''
+  try {
+    await setCameraFacing(camera.id, session.id, facing)
+  } catch (error) {
+    if (live.value && camera.session?.id === session.id) camera.error = error instanceof Error ? error.message : t('hardware_camera_failed')
+  } finally {
+    camera.busy = false
+  }
 }
 
 const cameraGuide = computed(() => {

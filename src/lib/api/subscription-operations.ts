@@ -20,7 +20,7 @@ export const fileTasksChanged: SubscriptionOperation = {
 }
 export const hardwareSessionChanged: SubscriptionOperation = {
   field: 'hardwareSessionChanged',
-  document: 'subscription { hardwareSessionChanged { id peerId type status closeReason } }',
+  document: 'subscription { hardwareSessionChanged { id peerId type status closeReason cameraFacing availableCameraFacings } }',
   access: [],
 }
 export const subscriptionOperations: readonly SubscriptionOperation[] = [

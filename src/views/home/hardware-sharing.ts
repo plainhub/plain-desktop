@@ -4,7 +4,7 @@ import type { SpeakerOutput } from './speaker-state'
 import { Channel, invoke } from '@/lib/api/native-invoke'
 import { nativeGqlFetch } from '@/lib/api/gql-client'
 import { GqlError, type GraphqlFailure } from '@/lib/api/gql-error'
-import { startHardwareSessionGQL, stopHardwareSessionGQL } from '@/lib/api/mutation'
+import { setCameraFacingGQL, startHardwareSessionGQL, stopHardwareSessionGQL } from '@/lib/api/mutation'
 import { hardwareSessionsGQL, hardwareTargetGQL } from '@/lib/api/query'
 import { findLoginPeer, loginPeers } from '@/lib/device/login-peers'
 import { type DeviceType, PeerStatus } from '@/lib/status'
@@ -20,7 +20,7 @@ export interface HardwareTarget {
   offline?: boolean
 }
 
-async function call<Name extends 'hardwareSessionsGQL' | 'hardwareTargetGQL' | 'startHardwareSessionGQL' | 'stopHardwareSessionGQL'>(
+async function call<Name extends 'hardwareSessionsGQL' | 'hardwareTargetGQL' | 'startHardwareSessionGQL' | 'stopHardwareSessionGQL' | 'setCameraFacingGQL'>(
   id: string, document: string, variables?: Record<string, unknown>,
 ): Promise<GqlResultType<Name>> {
   const { data, errors } = await nativeGqlFetch<GqlResultType<Name>>(document, variables, 5000, { kind: 'PEER', peerId: id })
@@ -58,6 +58,9 @@ export const readHardwareSessions = async (peerId: string) =>
 
 export const startHardware = async (peerId: string, type: HardwareKind) =>
   (await call<'startHardwareSessionGQL'>(peerId, startHardwareSessionGQL, { type })).startHardwareSession
+
+export const setCameraFacing = async (peerId: string, id: string, facing: NonNullable<HardwareSession['cameraFacing']>) =>
+  (await call<'setCameraFacingGQL'>(peerId, setCameraFacingGQL, { id, facing })).setCameraFacing
 
 export const stopHardware = async (peerId: string, id: string) =>
   (await call<'stopHardwareSessionGQL'>(peerId, stopHardwareSessionGQL, { id })).stopHardwareSession

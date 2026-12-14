@@ -13,6 +13,7 @@ export default {
   hardware_camera_location: "Chuyển PlainApp vào Ứng dụng rồi thử lại.",
   hardware_camera_signature: "macOS không thể xác minh PlainApp Camera. Hãy cài bản PlainApp được Apple chứng thực.",
   hardware_camera_failed: "Không thể bật camera. Hãy thử lại.",
+  hardware_flip_camera: "Đổi camera",
   hardware_select_camera: "Chọn PlainApp Camera trong FaceTime, Zoom hoặc các ứng dụng gọi video khác.",
   hardware_unavailable: "Không khả dụng",
   hardware_camera_unavailable: "Bản này không có tiện ích mở rộng camera.",

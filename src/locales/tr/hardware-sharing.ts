@@ -13,6 +13,7 @@ export default {
   hardware_camera_location: "PlainApp’i Uygulamalar’a taşıyıp yeniden deneyin.",
   hardware_camera_signature: "macOS, PlainApp Camera’yı doğrulayamadı. Apple tarafından onaylanmış bir PlainApp sürümü yükleyin.",
   hardware_camera_failed: "Kamera etkinleştirilemedi. Yeniden deneyin.",
+  hardware_flip_camera: "Kamerayı değiştir",
   hardware_select_camera: "FaceTime, Zoom veya diğer görüntülü arama uygulamalarında PlainApp Camera’yı seçin.",
   hardware_unavailable: "Kullanılamıyor",
   hardware_camera_unavailable: "Bu sürüm kamera uzantısını içermiyor.",

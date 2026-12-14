@@ -13,6 +13,7 @@ export default {
   hardware_camera_location: "انقل PlainApp إلى مجلد التطبيقات ثم أعد المحاولة.",
   hardware_camera_signature: "تعذر على macOS التحقق من PlainApp Camera. ثبّت إصدارًا من PlainApp موثّقًا من Apple.",
   hardware_camera_failed: "تعذر تفعيل الكاميرا. حاول مرة أخرى.",
+  hardware_flip_camera: "تبديل الكاميرا",
   hardware_select_camera: "اختر PlainApp Camera في FaceTime أو Zoom أو أي تطبيق آخر لمكالمات الفيديو.",
   hardware_unavailable: "غير متاح",
   hardware_camera_unavailable: "لا يتضمن هذا الإصدار ملحق الكاميرا.",

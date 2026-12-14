@@ -8,6 +8,7 @@ const fixture = vi.hoisted(() => ({
   inputs: vi.fn(async () => ({ speaker: 'ready', microphone: 'ready', camera: 'ready' })),
   activate: vi.fn(),
   events: undefined as ((session: any) => void) | undefined,
+  flip: vi.fn(),
   start: vi.fn(),
   stop: vi.fn(),
   startAudio: vi.fn(),
@@ -64,6 +65,7 @@ vi.mock('@/views/home/hardware-sharing', () => ({
   ],
   retainOfflineTargets: (found: unknown[]) => found,
   readHardwareSessions: async () => [],
+  setCameraFacing: fixture.flip,
   startHardware: fixture.start,
   stopHardware: fixture.stop,
   startStream: fixture.startAudio,
@@ -148,11 +150,12 @@ it('offers the installer instead of connecting when Core Audio has not registere
 })
 
 it('connects each input independently and ignores events for a different kind', async () => {
+  fixture.startAudio.mockClear()
   vi.stubGlobal('window', new EventTarget())
   fixture.readOutput.mockResolvedValue('available')
   fixture.start.mockImplementation(async (id, type) => ({ id, type, status: 'READY' }))
   const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
-  const buttons = (text: string) => nodes(page.root).filter(item => item.tag === 'button' && content(item) === text)
+  const buttons = (text: string) => nodes(page.root).filter(item => item.tag === 'button' && content(item).trim() === text)
   try {
     await flush()
     expect(content(page.root)).toContain('hardware_sharing')
@@ -168,6 +171,28 @@ it('connects each input independently and ignores events for a different kind', 
     await flush()
     expect(fixture.startAudio).toHaveBeenCalledWith('input', 'input', 'CAMERA')
     expect(content(page.root)).toContain('hardware_select_camera')
+    const active = { id: 'input', type: 'CAMERA', status: 'ACTIVE', cameraFacing: 'BACK' }
+    fixture.events?.({ ...active, availableCameraFacings: ['BACK'] })
+    await flush()
+    expect(buttons('hardware_flip_camera')).toHaveLength(0)
+    const dual = { ...active, availableCameraFacings: ['FRONT', 'BACK'] }
+    fixture.events?.(dual)
+    await flush()
+    expect(buttons('hardware_flip_camera')).toHaveLength(1)
+    let finishFlip!: () => void
+    fixture.flip.mockReturnValueOnce(new Promise<void>(resolve => { finishFlip = resolve }))
+    click(buttons('hardware_flip_camera')[0])
+    click(buttons('hardware_flip_camera')[0])
+    expect(fixture.flip).toHaveBeenCalledTimes(1)
+    finishFlip()
+    await flush()
+    expect(fixture.flip).toHaveBeenCalledWith('input', 'input', 'FRONT')
+    fixture.events?.({ ...dual, cameraFacing: 'FRONT' })
+    await flush()
+    click(buttons('hardware_flip_camera')[0])
+    await flush()
+    expect(fixture.flip).toHaveBeenLastCalledWith('input', 'input', 'BACK')
+    expect(fixture.startAudio).toHaveBeenCalledTimes(2)
     fixture.events?.({ id: 'mic', type: 'MICROPHONE', status: 'CLOSED' })
     await flush()
     expect(buttons('hardware_disconnect')).toHaveLength(2)
@@ -175,6 +200,7 @@ it('connects each input independently and ignores events for a different kind', 
     await flush()
     expect(fixture.stopAudio).toHaveBeenCalledWith('CAMERA')
     expect(content(page.root)).not.toContain('hardware_select_camera')
+    expect(buttons('hardware_flip_camera')).toHaveLength(0)
     expect(buttons('hardware_disconnect')).toHaveLength(1)
   } finally {
     page.unmount()

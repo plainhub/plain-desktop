@@ -13,6 +13,7 @@ export default {
   hardware_camera_location: "Sposta PlainApp in Applicazioni e riprova.",
   hardware_camera_signature: "macOS non può verificare PlainApp Camera. Installa una versione di PlainApp autenticata da Apple.",
   hardware_camera_failed: "Impossibile abilitare la fotocamera. Riprova.",
+  hardware_flip_camera: "Cambia fotocamera",
   hardware_select_camera: "Seleziona PlainApp Camera in FaceTime, Zoom o altre app per videochiamate.",
   hardware_unavailable: "Non disponibile",
   hardware_camera_unavailable: "Questa versione non include l’estensione della fotocamera.",

@@ -999,7 +999,13 @@ export const formatDiskGQL = `
 
 export const startHardwareSessionGQL = `
   mutation startHardwareSession($type: HardwareKind!) {
-    startHardwareSession(type: $type) { id peerId type status closeReason }
+    startHardwareSession(type: $type) { id peerId type status closeReason cameraFacing availableCameraFacings }
+  }
+`
+
+export const setCameraFacingGQL = `
+  mutation setCameraFacing($id: ID!, $facing: CameraFacing!) {
+    setCameraFacing(id: $id, facing: $facing) { id cameraFacing availableCameraFacings }
   }
 `
 

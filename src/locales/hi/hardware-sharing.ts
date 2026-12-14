@@ -13,6 +13,7 @@ export default {
   hardware_camera_location: "PlainApp को ऐक्सेस करने के लिए उसे Applications फ़ोल्डर में ले जाकर फिर कोशिश करें।",
   hardware_camera_signature: "macOS, PlainApp Camera की पुष्टि नहीं कर सका। Apple से सत्यापित PlainApp इंस्टॉल करें।",
   hardware_camera_failed: "कैमरा सक्षम नहीं हो सका। फिर कोशिश करें।",
+  hardware_flip_camera: "कैमरा बदलें",
   hardware_select_camera: "FaceTime, Zoom या किसी अन्य वीडियो कॉलिंग ऐप में PlainApp Camera चुनें।",
   hardware_unavailable: "अनुपलब्ध",
   hardware_camera_unavailable: "इस संस्करण में कैमरा एक्सटेंशन नहीं है।",

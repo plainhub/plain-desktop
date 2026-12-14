@@ -1816,6 +1816,8 @@ export interface GqlOperations {
         type: 'SPEAKER' | 'MICROPHONE' | 'CAMERA'
         status: 'READY' | 'ACTIVE' | 'CLOSED'
         closeReason?: 'TIMEOUT' | 'STOPPED' | 'DISCONNECTED' | 'REVOKED'
+        cameraFacing?: 'FRONT' | 'BACK'
+        availableCameraFacings: Array<'FRONT' | 'BACK'>
       }>
     }
     variables: undefined
@@ -3016,6 +3018,19 @@ export interface GqlOperations {
     }
     variables: undefined
   }
+  setCameraFacingGQL: {
+    result: {
+      setCameraFacing: {
+        id: string
+        cameraFacing?: 'FRONT' | 'BACK'
+        availableCameraFacings: Array<'FRONT' | 'BACK'>
+      }
+    }
+    variables: {
+      id: string
+      facing: 'FRONT' | 'BACK'
+    }
+  }
   setClipboardGQL: {
     result: {
       setClipboard: boolean
@@ -3172,6 +3187,8 @@ export interface GqlOperations {
         type: 'SPEAKER' | 'MICROPHONE' | 'CAMERA'
         status: 'READY' | 'ACTIVE' | 'CLOSED'
         closeReason?: 'TIMEOUT' | 'STOPPED' | 'DISCONNECTED' | 'REVOKED'
+        cameraFacing?: 'FRONT' | 'BACK'
+        availableCameraFacings: Array<'FRONT' | 'BACK'>
       }
     }
     variables: {
