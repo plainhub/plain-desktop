@@ -302,6 +302,16 @@
     }
   }
 
+  .quick-content-body.peer-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    .peer-group:first-child {
+      margin-top: 16px;
+    }
+  }
+
   .quick-content-body {
     overflow-y: scroll;
     flex: 1;

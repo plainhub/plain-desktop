@@ -1,7 +1,7 @@
 <template>
   <section v-if="loadError !== AccessErrorCode.NoPermission" class="card file-index-card">
     <header>
-      <h2>{{ $t('file_index.title') }}</h2>
+      <h2 class="card-title">{{ $t('file_index.title') }}</h2>
     </header>
     <p class="index-hint">{{ $t('file_index.media_pages_hint') }}</p>
     <div v-if="mountedVolumes.length" class="volume-cards">

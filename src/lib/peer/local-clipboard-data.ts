@@ -13,10 +13,15 @@ export const clipboardPeers = computed(() => loginPeers.value.filter(peer =>
 ))
 export const findClipboardPeer = (peerId: string) => clipboardPeers.value.find(peer => peer.id === peerId)
 
-export const clipboardDirections = ['OFF', 'SEND', 'RECEIVE', 'BOTH'] as const
-export type ClipboardDirection = typeof clipboardDirections[number]
+export const clipboardDirectionLabels = {
+  OFF: 'clipboard_direction_off',
+  SEND: 'clipboard_direction_send',
+  RECEIVE: 'clipboard_direction_receive',
+  BOTH: 'clipboard_direction_both',
+} as const
+export type ClipboardDirection = keyof typeof clipboardDirectionLabels
 export const isClipboardDirection = (value: unknown): value is ClipboardDirection =>
-  clipboardDirections.some(direction => direction === value)
+  typeof value === 'string' && Object.hasOwn(clipboardDirectionLabels, value)
 
 function storedDirections(): Record<string, unknown> | undefined {
   const value = prefsGet<unknown>(DIRECTIONS_PREF_KEY, {})
@@ -47,27 +52,24 @@ export function setPeerClipboardDirection(peerId: string, direction: ClipboardDi
 }
 
 type ClipboardNotice = { local: true } | { peerIds: string[]; refreshAll: boolean }
-const listeners = new Set<(notice: ClipboardNotice) => void>()
+const listeners = new Set<() => void>()
 let started = false
 
 export function startLocalClipboardData() {
   if (started || !isLocalMode()) return
   started = true
   const channel = new Channel<ClipboardNotice>()
-  channel.onmessage = notice => listeners.forEach(listener => listener(notice))
+  const refresh = () => listeners.forEach(listener => listener())
+  channel.onmessage = notice => { if ('local' in notice) refresh() }
   void invoke<number>('native_register_peer_clipboard', { channel }).then(id => {
     window.addEventListener('beforeunload', () => {
       void invoke('native_unregister_peer_clipboard', { id }).catch(console.error)
     }, { once: true })
-    channel.onmessage({ local: true })
-    channel.onmessage({ peerIds: [], refreshAll: true })
+    refresh()
   }).catch(error => console.error('Peer clipboard initialization failed', error))
 }
 
-export function onClipboardHistoryChanged(peerId: string, refresh: () => void): () => void {
-  const listener = (notice: ClipboardNotice) => {
-    if ('local' in notice ? !peerId : peerId && (notice.refreshAll || notice.peerIds.includes(peerId))) refresh()
-  }
-  listeners.add(listener)
-  return () => { listeners.delete(listener) }
+export function onLocalClipboardHistoryChanged(refresh: () => void): () => void {
+  listeners.add(refresh)
+  return () => { listeners.delete(refresh) }
 }

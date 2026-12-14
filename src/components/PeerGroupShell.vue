@@ -4,7 +4,6 @@
       <DeviceTypeIcon :device-type="deviceType" />
       <span class="g-name nowrap">{{ name }}</span>
       <span v-tooltip="$t(online ? 'online' : 'offline')" class="dot" :class="online ? 'on' : 'off'"></span>
-      <span class="g-count">{{ count }}</span>
       <slot name="actions"></slot>
       <button
         v-if="clearable"
@@ -14,6 +13,7 @@
       >
         <i-material-symbols:delete-forever-outline-rounded />
       </button>
+      <span class="g-count">{{ count }}</span>
       <span class="chev" :class="{ closed: collapsed }">
         <i-material-symbols:keyboard-arrow-down-rounded />
       </span>
@@ -77,7 +77,6 @@ const collapsed = ref(false)
   }
 
   .g-count {
-    margin-inline-start: auto;
     font-size: 0.72rem;
     color: var(--md-sys-color-on-surface-variant);
     background-color: var(--md-sys-color-surface-container-high);
@@ -111,6 +110,7 @@ const collapsed = ref(false)
   height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
+  margin-inline-end: auto;
 
   &.on {
     background-color: var(--md-sys-color-primary);

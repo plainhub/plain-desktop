@@ -1,6 +1,6 @@
 import { effectScope, reactive, ref } from 'vue'
 import { PeerStatus } from '@/lib/status'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const mock = vi.hoisted(() => ({
   streams: new Map<string, (value: unknown) => void>(),
@@ -53,56 +53,69 @@ beforeEach(() => {
   mock.invoke.mockResolvedValue(1)
   mock.get.mockReturnValue({})
   vi.stubGlobal('__IS_TAURI__', true)
+  vi.stubGlobal('window', { addEventListener: vi.fn() })
 })
 
-it('queries local history first, isolates managed peers, and drops late results after switching or closing', async () => {
+afterEach(() => vi.unstubAllGlobals())
+
+it('keeps each card on its own page and stops history reads when the panel closes', async () => {
   const data = await import('@/lib/peer/local-clipboard-data')
   data.startLocalClipboardData()
   await vi.waitFor(() => expect(mock.channels).toHaveLength(1))
   const { useLocalClipboard } = await import('@/views/clipboard/local-clipboard')
   const scope = effectScope()
-  const clipboard = scope.run(useLocalClipboard)!
   try {
+    const local = scope.run(() => useLocalClipboard(''))!
+    const phone = scope.run(() => useLocalClipboard('a'))!
+    const other = scope.run(() => useLocalClipboard('b'))!
     expect(mock.local).not.toHaveBeenCalled()
+    expect(mock.remote).not.toHaveBeenCalled()
     mock.local.mockResolvedValue(entry('local'))
+    mock.remote.mockImplementation(async (peer, _, { offset }) => entry(peer.id + offset))
     store.quick = 'clipboard'
-    await vi.waitFor(() => expect(clipboard.items.value[0]?.id).toBe('local'))
+    await vi.waitFor(() => expect([local.items.value[0]?.id, phone.items.value[0]?.id, other.items.value[0]?.id]).toEqual(['local', 'a0', 'b0']))
+    mock.local.mockClear()
+    mock.remote.mockClear()
+    mock.channels[0].onmessage({ peerIds: ['a'], refreshAll: true })
+    expect(mock.local).not.toHaveBeenCalled()
     expect(mock.remote).not.toHaveBeenCalled()
     mock.local.mockResolvedValueOnce(entry('from-desktop-host-callback'))
     mock.channels[0].onmessage({ local: true })
-    await vi.waitFor(() => expect(clipboard.items.value[0]?.id).toBe('from-desktop-host-callback'))
+    await vi.waitFor(() => expect(local.items.value[0]?.id).toBe('from-desktop-host-callback'))
+
+    mock.remote.mockClear()
+    phone.gotoPage(2)
+    await vi.waitFor(() => expect(phone.items.value[0]?.id).toBe('a25'))
+    expect(mock.remote.mock.calls).toEqual([[loginPeers.value[0], 'history', { offset: 25, limit: 25, query: '' }]])
+    expect(other.page.value).toBe(1)
+    expect(other.items.value[0]?.id).toBe('b0')
+    expect(local.page.value).toBe(1)
+
     let stale!: (value: unknown) => void
     mock.remote.mockImplementationOnce(() => new Promise(resolve => { stale = resolve }))
-    clipboard.peerId.value = 'a'
-    await vi.waitFor(() => expect(mock.remote).toHaveBeenCalledWith(loginPeers.value[0], 'history', { offset: 0, limit: 25, query: '' }))
-    mock.remote.mockResolvedValue(entry('peer-b'))
-    clipboard.peerId.value = 'b'
-    await vi.waitFor(() => expect(clipboard.items.value[0]?.id).toBe('peer-b'))
-    stale(entry('old-peer-a'))
-    await Promise.resolve()
-    expect(clipboard.items.value[0]?.id).toBe('peer-b')
-    loginPeers.value[1]!.status = PeerStatus.UNPAIRED
-    await vi.waitFor(() => expect(clipboard.items.value[0]?.id).toBe('local'))
-    expect(clipboard.peerId.value).toBe('')
+    mock.streams.get('a')!({ data: { clipboardHistoryChanged: true } })
+    await vi.waitFor(() => expect(stale).toBeTypeOf('function'))
     store.quick = ''
+    await vi.waitFor(() => expect(mock.streams.size).toBe(0))
+    stale(entry('late'))
     await Promise.resolve()
+    expect(phone.items.value[0]?.id).toBe('a25')
     mock.local.mockClear()
     mock.channels[0].onmessage({ local: true })
     expect(mock.local).not.toHaveBeenCalled()
   } finally { scope.stop() }
 })
 
-it('refreshes only the selected managed peer and reports disabled and offline without leaking previous rows', async () => {
+it('refreshes only the affected managed peer and reports disabled and offline without leaking previous rows', async () => {
   const data = await import('@/lib/peer/local-clipboard-data')
   data.startLocalClipboardData()
   expect(mock.invoke).toHaveBeenCalledWith('native_register_peer_clipboard', { channel: mock.channels[0] })
   await Promise.resolve()
   const { useLocalClipboard } = await import('@/views/clipboard/local-clipboard')
   const scope = effectScope()
-  const clipboard = scope.run(useLocalClipboard)!
+  const clipboard = scope.run(() => useLocalClipboard('a'))!
   try {
     mock.remote.mockResolvedValueOnce(entry('a'))
-    clipboard.peerId.value = 'a'
     store.quick = 'clipboard'
     await vi.waitFor(() => expect(clipboard.items.value[0]?.id).toBe('a'))
     mock.channels[0].onmessage({ peerIds: ['b'], refreshAll: false })
@@ -139,12 +152,11 @@ it('writes a canonical direction only for a managed peer and preserves the previ
 it('deletes a row only from the selected device and reloads the same list', async () => {
   const { useLocalClipboard } = await import('@/views/clipboard/local-clipboard')
   const scope = effectScope()
-  const clipboard = scope.run(useLocalClipboard)!
+  const clipboard = scope.run(() => useLocalClipboard('a'))!
   try {
     mock.remote.mockResolvedValueOnce(entry('peer-only'))
       .mockResolvedValueOnce({ data: { deleteClipboardItems: { affectedCount: 1 } } })
       .mockResolvedValueOnce({ data: { clipboardItems: [], clipboardItemCount: 0 } })
-    clipboard.peerId.value = 'a'
     store.quick = 'clipboard'
     await vi.waitFor(() => expect(clipboard.items.value[0]?.id).toBe('peer-only'))
     await clipboard.deleteItem(clipboard.items.value[0]!)

@@ -1,7 +1,7 @@
 <template>
   <div class="card phone-card">
     <div class="card-content">
-      <h5 class="card-title">{{ $t('call_phone') }}</h5>
+      <h2 class="card-title">{{ $t('call_phone') }}</h2>
       <div class="phone-input-row">
         <div class="phone-field-wrapper">
           <ContactPickerDropdown

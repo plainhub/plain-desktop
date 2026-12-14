@@ -16,14 +16,18 @@
       </div>
     </div>
 
-    <div class="quick-content-body">
-      <notification-group
+    <div class="quick-content-body peer-groups">
+      <PeerGroupShell
           v-for="g in groups"
           :key="g.peerId"
-          :group="g"
+          :name="g.name"
+          :device-type="g.deviceType"
+          :online="g.online"
+          :count="g.items.length"
+          :clearable="g.online && g.items.length > 0"
           @clear="clearGroup(g.peerId)"
         >
-          <div v-if="g.items.length" class="grp-items">
+          <template v-if="g.items.length">
             <notification-item
               v-for="item in g.items"
               :key="item.id"
@@ -36,9 +40,9 @@
               @send="sendReply(g.peerId, item.id, $event)"
               @delete="deleteItem(g.peerId, item.id)"
             />
-          </div>
+          </template>
           <NoDataPlaceholder v-else :loading="g.loading" :online="g.online" :peer-id="g.peerId" :access="g.access" feature="NOTIFICATIONS" />
-      </notification-group>
+      </PeerGroupShell>
       <NoDataPlaceholder v-if="!groups.length" :loading="groups.some((g) => g.loading)" />
     </div>
   </div>
@@ -46,7 +50,7 @@
 
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import NotificationGroup from './NotificationGroup.vue'
+import PeerGroupShell from '@/components/PeerGroupShell.vue'
 import NotificationItem from '@/components/NotificationItem.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import NotificationSoundButton from '@/components/NotificationSoundButton.vue'
@@ -65,18 +69,3 @@ const {
   deleteItem, clearGroup, clearAll,
 } = useLocalNotifications()
 </script>
-
-<style lang="scss" scoped>
-.quick-content-body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  .peer-group:first-child {
-    margin-top: 16px;
-  }
-}
-
-.grp-items {
-  display: contents;
-}
-</style>

@@ -4,17 +4,13 @@
       <button
         type="button"
         class="v-chip-select"
-        :class="{ 'is-plain': plain }"
         :aria-label="ariaLabel"
-        :title="iconOnly ? selectedOption?.label : undefined"
         :aria-haspopup="'menu'"
         :aria-expanded="isOpen"
         :disabled="disabled"
       >
-        <component :is="icon" v-if="plain && icon" class="v-chip-select__icon" />
-        <span v-if="!iconOnly" class="v-chip-select__label">{{ selectedOption?.label ?? placeholder }}</span>
-        <component :is="icon" v-if="!plain && icon" class="v-chip-select__icon" />
-        <i-lucide:chevron-down v-else class="v-chip-select__icon" :class="{ 'is-open': isOpen }" />
+        <span>{{ selectedOption?.label }}</span>
+        <i-lucide:chevron-down class="v-chip-select__icon" :class="{ 'is-open': isOpen }" />
       </button>
     </template>
 
@@ -36,35 +32,25 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { Component } from 'vue'
 import VDropdown from '@/components/base/VDropdown.vue'
 import type { VSelectOption } from '@/components/base/VSelect.vue'
 
 interface Props {
   modelValue?: string | number
   options?: VSelectOption[]
-  placeholder?: string
-  icon?: Component
   ariaLabel?: string
-  plain?: boolean
-  iconOnly?: boolean
   disabled?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: undefined,
   options: () => [],
-  placeholder: '',
-  icon: undefined,
   ariaLabel: '',
-  plain: false,
-  iconOnly: false,
   disabled: false,
 })
 
 const emit = defineEmits<{
   'update:modelValue': [value: string | number]
-  change: [value: string | number]
 }>()
 
 const isOpen = ref(false)
@@ -76,7 +62,6 @@ const selectedOption = computed(
 function selectOption(option: VSelectOption) {
   if (option.disabled) return
   emit('update:modelValue', option.value)
-  emit('change', option.value)
   isOpen.value = false
 }
 </script>
@@ -99,11 +84,6 @@ function selectOption(option: VSelectOption) {
   white-space: nowrap;
   user-select: none;
   transition: background-color 150ms ease, color 150ms ease;
-
-  &.is-plain {
-    padding: 0 4px;
-    background-color: transparent;
-  }
 
   &:hover:not(:disabled),
   &[aria-expanded='true'] {

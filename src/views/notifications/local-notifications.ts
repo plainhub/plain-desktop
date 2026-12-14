@@ -5,7 +5,6 @@ import {
   replyPeerNotification,
 } from '@/lib/peer/local-peer-data'
 
-export type { PeerNotificationGroup } from '@/lib/peer/local-peer-data'
 
 /** UI binding over the resident local-peer data layer: transient reply state
  *  and offline-aware action policies live here, data lives in lib/peer. */

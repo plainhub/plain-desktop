@@ -9,12 +9,11 @@ import { gqlFetchPeer } from '@/lib/api/peer-client'
 import { clipboardItemsGQL } from '@/lib/api/query'
 import { deleteClipboardItemsGQL } from '@/lib/api/mutation'
 import { ClipboardErrorCode } from '@/lib/api/clipboard-error-code'
-import { clipboardPeers, findClipboardPeer, onClipboardHistoryChanged } from '@/lib/peer/local-clipboard-data'
+import { findClipboardPeer, onLocalClipboardHistoryChanged } from '@/lib/peer/local-clipboard-data'
 import type { IClipboardItem } from '@/lib/interfaces'
 
-export function useLocalClipboard() {
+export function useLocalClipboard(peerId: string) {
   const store = useMainStore()
-  const peerId = ref('')
   const limit = computed(() => store.pageSize)
   const page = ref(1)
   const items = ref<IClipboardItem[]>([])
@@ -22,14 +21,10 @@ export function useLocalClipboard() {
   const status = ref<'loading' | 'ready' | 'disabled' | 'offline' | 'error'>('loading')
   let refresh: (() => Promise<void>) | undefined
 
-  watch(clipboardPeers, peers => {
-    if (peerId.value && !peers.some(peer => peer.id === peerId.value)) peerId.value = ''
-  })
-
-  watch([peerId, () => store.quick === 'clipboard', () => getLoginPeerRevision(peerId.value)], ([id, open], _, onCleanup) => {
+  watch([() => store.quick === 'clipboard', () => peerId ? getLoginPeerRevision(peerId) : 0], ([open], _, onCleanup) => {
     refresh = undefined
     if (!open) return
-    const peer = id ? findClipboardPeer(id) : undefined
+    const peer = peerId ? findClipboardPeer(peerId) : undefined
     const request = peer ? <T>(doc: string, vars: Record<string, unknown>) => gqlFetchPeer<T>(peer, doc, vars)
       : bindGraphqlClient()
     let active = true
@@ -39,7 +34,7 @@ export function useLocalClipboard() {
       const result = await request<{ clipboardItems: IClipboardItem[]; clipboardItemCount: number }>(
         clipboardItemsGQL, { offset: (page.value - 1) * limit.value, limit: limit.value, query: '' },
       ).catch(() => undefined)
-      if (!active || revision !== version || (id && !findClipboardPeer(id))) return
+      if (!active || revision !== version || (peerId && !findClipboardPeer(peerId))) return
       if (!result || result.errors?.length) {
         const error = result?.errors?.[0]
         status.value = error?.extensions?.code === ClipboardErrorCode.ClipboardSyncDisabled ||
@@ -56,14 +51,14 @@ export function useLocalClipboard() {
     items.value = []
     total.value = 0
     page.value = 1
-    if (id && !peer) {
+    if (peerId && !peer) {
       status.value = 'offline'
       return
     }
     status.value = 'loading'
     refresh = load
     if (peer) {
-      const stream = new SubscriptionClient(callbacks => openNative(callbacks, { kind: 'PEER', peerId: id }), () => true)
+      const stream = new SubscriptionClient(callbacks => openNative(callbacks, { kind: 'PEER', peerId }), () => true)
       stream.setOperations([clipboardHistoryChanged])
       stream.subscribe('clipboardHistoryChanged', load)
       stream.onAttached(load)
@@ -76,7 +71,7 @@ export function useLocalClipboard() {
       onCleanup(() => stream.stop())
       stream.start()
     } else {
-      onCleanup(onClipboardHistoryChanged(id, load))
+      onCleanup(onLocalClipboardHistoryChanged(load))
       void load()
     }
   }, { immediate: true })
@@ -86,24 +81,18 @@ export function useLocalClipboard() {
     void refresh?.()
   }
 
-  function changePageSize(value: number) {
-    store.pageSize = value
-    gotoPage(1)
-  }
-
   async function deleteItem(item: IClipboardItem) {
-    const id = peerId.value
-    const peer = id ? findClipboardPeer(id) : undefined
-    if (id && !peer) throw new Error('Clipboard device is no longer available')
+    const peer = peerId ? findClipboardPeer(peerId) : undefined
+    if (peerId && !peer) throw new Error('Clipboard device is no longer available')
     const vars = { query: `ids:${item.id}` }
     const result = peer ? await gqlFetchPeer(peer, deleteClipboardItemsGQL, vars)
       : await bindGraphqlClient()(deleteClipboardItemsGQL, vars)
     if (result.errors?.length || !result.data?.deleteClipboardItems) throw new Error('Clipboard item could not be deleted')
-    if (id === peerId.value && refresh) {
+    if (refresh) {
       if (page.value > 1 && items.value.length === 1) page.value--
       await refresh()
     }
   }
 
-  return { peerId, clipboardPeers, items, total, status, page, limit, gotoPage, changePageSize, deleteItem }
+  return { items, total, status, page, limit, gotoPage, deleteItem }
 }
