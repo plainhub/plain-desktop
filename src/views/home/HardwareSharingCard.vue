@@ -288,7 +288,14 @@ async function refreshTargets() {
   loading.value = true
   try {
     const found = await loadHardwareTargets(candidates.value)
-    if (live.value && current === scan) targets.value = retainOfflineTargets(found, targets.value)
+    if (!live.value || current !== scan) return
+    for (const row of rows) {
+      const target = row.target
+      if (row.session && target && candidates.value.some(peer => peer.id === target.id) && !found.some(peer => peer.id === target.id)) {
+        found.push({ ...target, offline: true })
+      }
+    }
+    targets.value = retainOfflineTargets(found, targets.value)
   } finally {
     if (current === scan) loading.value = false
   }

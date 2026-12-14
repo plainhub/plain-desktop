@@ -502,6 +502,8 @@ it('keeps sound settings beside the connected microphone after a focus refresh',
   fixture.soundSettings.mockClear()
   fixture.readOutput.mockResolvedValue('available')
   fixture.start.mockResolvedValue({ id: 'voice', type: 'MICROPHONE', status: 'READY' })
+  const candidates = vi.spyOn(hardware, 'hardwareCandidates').mockReturnValue([{ id: 'mic' }] as ReturnType<typeof hardware.hardwareCandidates>)
+  const load = vi.spyOn(hardware, 'loadHardwareTargets')
   const status = { routing: 'settings', speaker: 'ready', microphone: 'inUse', camera: 'ready' }
   fixture.inputs.mockResolvedValue(status)
   const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
@@ -523,6 +525,10 @@ it('keeps sound settings beside the connected microphone after a focus refresh',
     await flush()
     expect(fixture.soundSettings).toHaveBeenCalledOnce()
     expect(buttons('hardware_disconnect')).toHaveLength(1)
+    load.mockResolvedValueOnce([])
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(buttons('hardware_disconnect')).toHaveLength(1)
     window.dispatchEvent(new Event('focus'))
     await flush()
     expect(icons()).toHaveLength(1)
@@ -530,6 +536,8 @@ it('keeps sound settings beside the connected microphone after a focus refresh',
     await flush()
     expect(icons()).toHaveLength(0)
   } finally {
+    load.mockRestore()
+    candidates.mockRestore()
     page.unmount()
     fixture.inputs.mockRestore()
     vi.unstubAllGlobals()
