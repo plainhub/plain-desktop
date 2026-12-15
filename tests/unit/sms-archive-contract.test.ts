@@ -7,7 +7,7 @@ const { gqlFetch, showActionError } = vi.hoisted(() => ({ gqlFetch: vi.fn(), sho
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {} }))
 vi.mock('@/hooks/show-action-error', () => ({ showActionError }))
-vi.mock('@/stores/temp', () => ({ useTempStore: () => ({}) }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ counter: {} }) }))
 vi.mock('@/lib/api/cache', () => ({ deleteCachedByPrefix: vi.fn(), getCached: vi.fn(), setCached: vi.fn() }))
 
 it.each([
@@ -35,5 +35,20 @@ it.each([
   try {
     expect(await sms[action]([id])).toBe(true)
     expect(showActionError).not.toHaveBeenCalled()
+  } finally { sms.$dispose() }
+})
+
+it('fetches the full trash count alongside box counts and refreshes down to zero', async () => {
+  const sms = useSmsStore(createPinia())
+  const smsBoxCounts = { total: 4, inbox: 3, sent: 1, drafts: 0 }
+  gqlFetch.mockReset().mockResolvedValueOnce({ data: { smsBoxCounts, trash: 2 } })
+    .mockResolvedValueOnce({ data: { smsBoxCounts, trash: 0 } })
+  try {
+    await sms.fetchCounts()
+    expect(gqlFetch).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('trash: smsCount(query: "trash:true")'), {})
+    expect(sms.trashCount).toBe(2)
+    expect(sms.typesCount.get('INBOX')).toBe(3)
+    await sms.fetchCounts(true)
+    expect(sms.trashCount).toBe(0)
   } finally { sms.$dispose() }
 })

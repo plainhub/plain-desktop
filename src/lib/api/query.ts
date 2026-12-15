@@ -728,6 +728,7 @@ export const callCountGQL = `
 
 export const smsCountGQL = `
   query {
+    trash: smsCount(query: "trash:true")
     smsBoxCounts {
       total
       inbox

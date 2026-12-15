@@ -3143,6 +3143,7 @@ export interface GqlOperations {
   }
   smsCountGQL: {
     result: {
+      trash: number
       smsBoxCounts: {
         total: number
         inbox: number

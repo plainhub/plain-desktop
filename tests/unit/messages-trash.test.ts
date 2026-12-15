@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { h, KeepAlive, ref } from 'vue'
 import MessagesTrashView from '@/views/messages/MessagesTrashView.vue'
-import MessageTrashItem from '@/views/messages/MessageTrashItem.vue'
+import MessageTrashActions from '@/views/messages/MessageTrashActions.vue'
+import MessageListItem from '@/views/messages/MessageListItem.vue'
+import ListTopBar from '@/components/ListTopBar.vue'
 import DeleteConfirmPopup from '@/components/base/DeleteConfirmPopup.vue'
 import { deleteSmsGQL, restoreSmsGQL } from '@/lib/api/mutation'
 import { showActionError } from '@/hooks/show-action-error'
@@ -29,11 +31,13 @@ vi.mock('@/lib/api/subscription-client', () => {
 vi.mock('@/components/NoDataPlaceholder.vue', () => ({ default: { render: () => h('aside', 'Empty') } }))
 vi.mock('@/components/virtualscroll', () => ({ default: {
   props: ['dataSources'],
-  setup: (props: { dataSources: unknown[] }, { slots }: any) => () => h('section', props.dataSources.map(item => slots.item({ item }))),
+  setup: (props: { dataSources: unknown[] }, { slots }: any) => () => h('section', props.dataSources.map((item, index) => slots.item({ item, index }))),
 } }))
 
 clientTemplate(MessagesTrashView, 'src/views/messages/MessagesTrashView.vue')
-clientTemplate(MessageTrashItem, 'src/views/messages/MessageTrashItem.vue')
+clientTemplate(MessageTrashActions, 'src/views/messages/MessageTrashActions.vue')
+clientTemplate(MessageListItem, 'src/views/messages/MessageListItem.vue')
+clientTemplate(ListTopBar, 'src/components/ListTopBar.vue')
 clientTemplate(DeleteConfirmPopup, 'src/components/base/DeleteConfirmPopup.vue')
 
 const message = { id: 'mms_8', address: 'Example', body: 'First message', sentAt: '2026-12-01', attachments: [] }
@@ -43,6 +47,8 @@ function renderTrash() {
   const view = renderView({
     setup: () => () => h(KeepAlive, null, { default: () => visible.value ? h(MessagesTrashView) : h('div') }),
   }, {}, {
+    VCheckbox: { render: () => h('input') },
+    AllCheckedAlert: () => null,
     VIconButton: { render: () => h('button') },
     DeleteConfirmPopup,
     VDropdownMenu: { props: ['modelValue'], setup: (props, { slots }) => () => props.modelValue ? h('div', slots.default?.()) : null },
@@ -51,7 +57,8 @@ function renderTrash() {
   })
   const button = (name: string) => nodes(view.root).find(node =>
     node.tag === 'button' && (node.props['aria-label'] === name || content(node) === name))
-  return { ...view, button, visible }
+  const boxes = () => nodes(view.root).filter(node => node.tag === 'input')
+  return { ...view, button, visible, boxes }
 }
 
 beforeEach(() => {
@@ -59,6 +66,7 @@ beforeEach(() => {
   vi.stubGlobal('window', new EventTarget())
   vi.stubGlobal('document', new EventTarget())
   app.value.access = ['SMS']
+  vi.clearAllMocks()
   state.list.mockReset().mockResolvedValue(result())
   state.mutate.mockReset().mockResolvedValue({ data: { restoreSms: { affectedCount: 1 } } })
 })
@@ -145,4 +153,75 @@ it('loads more, refreshes on push and reconnect, and ignores late results after 
     expect(content(view.root)).toContain('First message')
   } finally { view.unmount() }
   expect(state.listeners.size).toBe(0)
+})
+
+const messages = [message, { ...message, id: '9' }, { ...message, id: '10' }, { ...message, id: '11' }]
+
+it('restores a Shift range in one request and clears selection on success', async () => {
+  state.list.mockResolvedValue(result(messages))
+  const view = renderTrash()
+  try {
+    await flush()
+    click(view.boxes()[1]!)
+    await flush()
+    fire(view.boxes()[3]!, 'onClick', { shiftKey: true, stopPropagation() {} })
+    await flush()
+    expect(view.boxes().slice(1).map(box => box.props.checked)).toEqual([true, true, true, false])
+    expect(content(view.root)).toContain('x_selected')
+    expect(view.button('permanent_delete')).toBeUndefined()
+    state.list.mockResolvedValue(result(messages.slice(3)))
+    click(view.button('restore')!)
+    await flush()
+    expect(state.mutate).toHaveBeenCalledExactlyOnceWith(restoreSmsGQL, { query: 'trash:true ids:mms_8,9,10' }, { dedupe: false })
+    expect(state.counts).toHaveBeenCalledExactlyOnceWith(true)
+    expect(content(view.root)).not.toContain('x_selected')
+  } finally { view.unmount() }
+})
+
+it('confirms only loaded IDs, retains them after failure and clears them on leaving', async () => {
+  app.value.access.push('ADB')
+  state.list.mockResolvedValue(result(messages.slice(0, 2), 80))
+  const view = renderTrash()
+  try {
+    await flush()
+    fire(view.boxes()[0]!, 'onChange', { target: { checked: true } })
+    await flush()
+    click(view.button('permanent_delete')!)
+    await flush()
+    expect(state.mutate).not.toHaveBeenCalled()
+    state.mutate.mockResolvedValueOnce({ errors: [{ message: 'Denied' }] })
+    click(view.button('confirm')!)
+    await flush()
+    expect(state.mutate).toHaveBeenCalledExactlyOnceWith(deleteSmsGQL, { query: 'trash:true ids:mms_8,9' }, { dedupe: false })
+    expect(view.boxes().every(box => box.props.checked)).toBe(true)
+    expect(state.counts).not.toHaveBeenCalled()
+    view.visible.value = false
+    await flush()
+    view.visible.value = true
+    await flush()
+    expect(content(view.root)).not.toContain('x_selected')
+  } finally { view.unmount() }
+})
+
+it('permanently deletes a noncontiguous selection once and refreshes the remaining messages', async () => {
+  app.value.access.push('ADB')
+  state.list.mockResolvedValue(result(messages))
+  const view = renderTrash()
+  try {
+    await flush()
+    click(view.boxes()[1]!)
+    click(view.boxes()[3]!)
+    await flush()
+    click(view.button('permanent_delete')!)
+    await flush()
+    expect(state.mutate).not.toHaveBeenCalled()
+    state.mutate.mockResolvedValueOnce({ data: { deleteSms: { affectedCount: 2 } } })
+    state.list.mockResolvedValue(result(messages.filter((_, index) => index % 2 === 1)))
+    click(view.button('confirm')!)
+    await flush()
+    expect(state.mutate).toHaveBeenCalledExactlyOnceWith(deleteSmsGQL, { query: 'trash:true ids:mms_8,10' }, { dedupe: false })
+    expect(state.counts).toHaveBeenCalledExactlyOnceWith(true)
+    expect(view.boxes()).toHaveLength(3)
+    expect(content(view.root)).not.toContain('x_selected')
+  } finally { view.unmount() }
 })

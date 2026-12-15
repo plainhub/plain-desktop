@@ -18,6 +18,9 @@
           <template #start>
             <i-lucide:trash />
           </template>
+          <template v-if="trashCount >= 0" #end>
+            <span class="count">{{ trashCount.toLocaleString() }}</span>
+          </template>
         </SidebarListItem>
         <SidebarListItem
           v-for="t in smsFilterTypes"
@@ -66,7 +69,7 @@ import SidebarListItem from '@/components/SidebarListItem.vue'
 const mainStore = useMainStore()
 const { counter } = storeToRefs(useTempStore())
 const smsStore = useSmsStore()
-const { typesCount } = storeToRefs(smsStore)
+const { typesCount, trashCount } = storeToRefs(smsStore)
 const { parseQ } = useSearch()
 const filter = reactive<IFilter>({
   tagIds: [],

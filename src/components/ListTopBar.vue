@@ -31,7 +31,7 @@ defineProps<{
   checked: boolean
   allChecked: boolean
   realAllChecked: boolean
-  toggleAllChecked: () => void
+  toggleAllChecked: (event: Event) => void
   alert?: {
     limit: number
     visible: boolean

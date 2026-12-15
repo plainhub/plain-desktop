@@ -16,11 +16,12 @@ import { useListError } from '@/hooks/list-error'
 import { AccessErrorCode } from '@/lib/api/access-error-code'
 import { useTempStore } from '@/stores/temp'
 import { deleteCachedByPrefix, getCached, setCached } from '@/lib/api/cache'
+import type { GqlResultType } from '@/lib/api/graphql/operations'
 import { mergeConversationPage } from '@/lib/sms-conversation-sync'
 
 const LIMIT = 50
 
-type SmsCountsCache = { total: number; inbox: number; sent: number; drafts: number }
+type SmsCountsCache = GqlResultType<'smsCountGQL'>
 type ConversationsCache = { conversations: ISmsConversation[]; count: number }
 type RequestMode = 'reset' | 'more' | 'archived'
 type RequestMeta = { generation: number; mode: RequestMode; query: string; enhanced: boolean }
@@ -42,6 +43,7 @@ export const useSmsStore = defineStore('sms', () => {
   const conversations = ref<ISmsConversation[]>([])
   const conversationCount = ref(0)
   const { listError, setListError } = useListError(conversations, conversationCount)
+  const trashCount = ref(-1)
   const typesCount = ref<Map<SmsType, number>>(new Map())
   const q = ref('')
   const noMore = ref(false)
@@ -64,6 +66,7 @@ export const useSmsStore = defineStore('sms', () => {
   function failConversations(error: string) {
     setListError(error)
     if (error === AccessErrorCode.NoPermission) {
+      trashCount.value = -1
       typesCount.value.clear()
       deleteCachedByPrefix('sms:')
     }
@@ -154,13 +157,17 @@ export const useSmsStore = defineStore('sms', () => {
   const enhancedArchivedQuery = initLazyQuery({ handle: handleArchived, document: archivedSmsConversationsWithAddressesGQL })
   const legacyArchivedQuery = initLazyQuery({ handle: handleArchived, document: archivedSmsConversationsGQL })
 
+  function applyCounts({ smsBoxCounts: counts, trash }: SmsCountsCache) {
+    useTempStore().counter.messages = counts.total
+    trashCount.value = trash
+    typesCount.value = new Map([['INBOX', counts.inbox], ['SENT', counts.sent], ['DRAFT', counts.drafts]])
+  }
+
   const countsQuery = initLazyQuery({
-    handle: (data: { smsBoxCounts: SmsCountsCache }) => {
+    handle: (data: SmsCountsCache) => {
       if (data?.smsBoxCounts) {
-        const counts = data.smsBoxCounts
-        useTempStore().counter.messages = counts.total
-        typesCount.value = new Map([['INBOX', counts.inbox], ['SENT', counts.sent], ['DRAFT', counts.drafts]])
-        setCached<SmsCountsCache>('sms:counts', counts)
+        applyCounts(data)
+        setCached<SmsCountsCache>('sms:counts', data)
       }
     },
     document: smsCountGQL,
@@ -232,10 +239,7 @@ export const useSmsStore = defineStore('sms', () => {
   function fetchCounts(force = false) {
     if (!force) {
       const cached = getCached<SmsCountsCache>('sms:counts')
-      if (cached) {
-        useTempStore().counter.messages = cached.total
-        typesCount.value = new Map([['INBOX', cached.inbox], ['SENT', cached.sent], ['DRAFT', cached.drafts]])
-      }
+      if (cached?.smsBoxCounts) applyCounts(cached)
     }
     return countsQuery.fetch({}, { force, latest: true })
   }
@@ -349,7 +353,7 @@ export const useSmsStore = defineStore('sms', () => {
   return {
     conversations,
     conversationCount, listError,
-    typesCount,
+    typesCount, trashCount,
     noMore,
     loading,
     normalLoading,
