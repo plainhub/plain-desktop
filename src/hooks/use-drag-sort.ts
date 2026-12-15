@@ -15,7 +15,8 @@ export function useDragSort({ containerRef, itemSelector = '.item', onEnd }: Use
   const dragDelta = ref(0)
 
   let startY = 0
-  let itemHeight = 0
+  let itemStep = 0
+  let rowGap = 0
 
   function rows() {
     const c = containerRef.value
@@ -46,8 +47,8 @@ export function useDragSort({ containerRef, itemSelector = '.item', onEnd }: Use
       }
     }
     let dy = 0
-    if (from < to && index > from && index <= to) dy = -itemHeight
-    else if (from > to && index >= to && index < from) dy = itemHeight
+    if (from < to && index > from && index <= to) dy = -itemStep
+    else if (from > to && index >= to && index < from) dy = itemStep
     if (dy === 0) return {}
     return { transform: `translateY(${dy}px)` }
   }
@@ -68,7 +69,7 @@ export function useDragSort({ containerRef, itemSelector = '.item', onEnd }: Use
         target = i
         break
       }
-      offset += els[i].offsetHeight
+      offset += els[i].offsetHeight + rowGap
       target = i
     }
     toIndex.value = target
@@ -90,7 +91,8 @@ export function useDragSort({ containerRef, itemSelector = '.item', onEnd }: Use
   }
 
   function start(e: PointerEvent, index: number) {
-    if (e.pointerType !== 'mouse' || e.button !== 0) return
+    const container = containerRef.value
+    if (!container || e.pointerType !== 'mouse' || e.button !== 0) return
     suppressClick.value = false
     dragging.value = true
     fromIndex.value = index
@@ -98,7 +100,8 @@ export function useDragSort({ containerRef, itemSelector = '.item', onEnd }: Use
     dragDelta.value = 0
     startY = e.clientY
     const el = rows()[index]
-    itemHeight = el?.offsetHeight ?? 0
+    rowGap = parseFloat(getComputedStyle(container).rowGap) || 0
+    itemStep = (el?.offsetHeight ?? 0) + rowGap
     setTextSelectionEnabled(false)
     document.addEventListener('selectstart', onSelectStart)
     window.addEventListener('pointermove', move)

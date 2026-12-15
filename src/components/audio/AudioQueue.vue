@@ -50,11 +50,11 @@ const { fromIndex, suppressClick, itemStyle, start } = useDragSort({
 
 <style scoped>
 .queue { overflow-y: auto; }
-ul { margin: 0; padding: 0 8px 8px; }
+ul { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0 8px 8px; }
 li.track {
   gap: 8px;
-  padding: 8px;
-  min-height: 60px;
+  padding: 4px 8px;
+  min-height: 56px;
   border-radius: 16px;
   user-select: none;
   transition: transform .2s ease;

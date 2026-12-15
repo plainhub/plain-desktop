@@ -142,3 +142,27 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     view.unmount()
   }
 })
+
+it.each([0, 4])('keeps drag positions aligned across a %ipx queue gap', async gap => {
+  const items = Array.from({ length: 5 }, (_, i) => ({ mediaId: String(i), path: '/' + i, title: String(i), durationMs: 1000 }))
+  const onReorder = vi.fn()
+  const view = renderView(AudioQueue, { items, current: items[0], total: items.length, loading: false, onReorder }, { VListItem, VOutlinedButton: () => null })
+  const rows = nodes(view.root).filter(el => el.tag === 'li')
+  const list = nodes(view.root).find(el => el.tag === 'ul')!
+  Object.assign(list, { querySelectorAll: () => rows, getBoundingClientRect: () => ({ top: 0, bottom: 300 - gap }) })
+  rows.forEach(row => Object.assign(row, { offsetHeight: 60 - gap }))
+  vi.stubGlobal('getComputedStyle', () => ({ rowGap: gap + 'px' }))
+  vi.stubGlobal('window', new EventTarget())
+  vi.stubGlobal('document', Object.assign(new EventTarget(), { body: { style: {} } }))
+  try {
+    fire(rows[0]!, 'onPointerdown', { pointerType: 'mouse', button: 0, clientY: 20 })
+    window.dispatchEvent(Object.assign(new Event('pointermove'), { clientY: 205 }))
+    await flush()
+    expect(rows[1]!.props.style.transform).toBe('translateY(-60px)')
+    window.dispatchEvent(new Event('pointerup'))
+    expect(onReorder).toHaveBeenCalledWith([items[1], items[2], items[3], items[0], items[4]])
+  } finally {
+    view.unmount()
+    vi.unstubAllGlobals()
+  }
+})
