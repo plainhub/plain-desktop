@@ -3,13 +3,13 @@
     <div class="label">
       <slot />
     </div>
-    <strong>{{ value }}%</strong>
-    <progress :aria-label="label" :value="value" max="100" />
+    <strong v-if="value !== undefined">{{ value }}%</strong>
+    <progress :aria-label="label" :class="{ paused }" :value.attr="value" max="100" />
   </div>
 </template>
 
 <script setup lang="ts">
-defineProps<{ label: string; value: number }>()
+defineProps<{ label: string; value?: number; paused?: boolean }>()
 </script>
 
 <style scoped lang="scss">
@@ -34,8 +34,23 @@ progress {
   border-radius: 999px;
   overflow: hidden;
   background: var(--track);
+  &:indeterminate {
+    background: linear-gradient(var(--transfer-color) 0 0) no-repeat var(--track);
+    background-size: 32% 100%;
+    animation: transfer 1.2s ease-in-out infinite alternate;
+    &.paused { animation-play-state: paused; }
+    &::-webkit-progress-bar { background: transparent; }
+    &::-moz-progress-bar { background: transparent; }
+  }
   &::-webkit-progress-bar { background: var(--track); }
   &::-webkit-progress-value { background: var(--transfer-color); }
   &::-moz-progress-bar { background: var(--transfer-color); }
+}
+@keyframes transfer {
+  from { background-position: 0; }
+  to { background-position: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  progress:indeterminate { animation: none; }
 }
 </style>

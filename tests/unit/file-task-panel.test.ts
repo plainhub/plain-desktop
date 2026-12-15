@@ -120,14 +120,14 @@ it('returns to active downloads and clears successful batches without clearing r
     for (const id of ['first', 'second']) {
       downloadBatches.set(id, {
         id, target: { kind: 'LOCAL' }, directory: '/downloads', label: 'files', totalFiles: 1,
-        totalBytes: 40, bytes: 0, done: 0, active: new Map(), failedItems: [],
+        controls: new Set(), paused: false, totalBytes: 40, bytes: 0, done: 0, active: new Map(), failedItems: [],
       })
     }
     await nextTick()
     expect(panel.filterType.value).toBe('in_progress')
     expect(panel.visibleTasks.value.map(row => row.id)).toEqual(['second', 'first'])
     downloadBatches.get('first')!.done = 1
-    downloadBatches.get('second')!.failedItems.push({ id: 0, path: '/fixture', name: 'fixture', bytes: 0, size: 40, error: 'fixture' })
+    downloadBatches.get('second')!.failedItems.push({ id: 0, source: { path: '/fixture' }, name: 'fixture', bytes: 0, size: 40, error: 'fixture' })
     expect(panel.visibleTasks.value.map(row => row.id)).toEqual(['second'])
     panel.chooseFilterType('completed')
     expect(panel.visibleTasks.value.map(row => row.id)).toEqual(['first'])

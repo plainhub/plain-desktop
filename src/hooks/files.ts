@@ -1,5 +1,5 @@
 import { startDownloads } from '@/lib/download-batch'
-import { downloadSource, isDownloadReference } from '@/lib/download-dir'
+import type { ArchiveSelection } from '@/lib/download-dir'
 import { useOpenMedia } from '@/hooks/open-media'
 import { joinPath, normalizeDirectoryPath } from '@/lib/file-path'
 import { showActionError } from '@/hooks/show-action-error'
@@ -13,7 +13,11 @@ import { getRemoteClientId } from '@/lib/device/client-id'
 import { isLocalMode } from '@/lib/device/local-mode'
 import type { NativeTarget } from '@/lib/api/native-client'
 import { computed, onUnmounted, ref, shallowRef, type Ref } from 'vue'
-import { createDirGQL, initMutation, renameFileGQL } from '@/lib/api/mutation'
+import { bindGraphqlClient } from '@/lib/api/gql-client'
+import type { GqlResultType } from '@/lib/api/graphql/operations'
+import { GqlError } from '@/lib/api/gql-error'
+import { generateRecordId } from '@/lib/record-id.generated'
+import { createDirGQL, initMutation, renameFileGQL, setTempValueGQL } from '@/lib/api/mutation'
 import { canView, enrichFile, isAudio, isImage, isVideo, type IFile } from '@/lib/file'
 import { initQuery, favoriteFoldersGQL } from '@/lib/api/query'
 import { useI18n } from 'vue-i18n'
@@ -174,9 +178,24 @@ interface DownloadEntry {
   isDir?: boolean
 }
 
-export const useDownload = (urlTokenKey: Ref<Uint8Array | null>) => {
-  const target = (): NativeTarget => isLocalMode() ? { kind: 'LOCAL' } : { kind: 'PEER', peerId: getRemoteClientId() }
+function downloadTarget(): NativeTarget {
+  return isLocalMode() ? { kind: 'LOCAL' } : { kind: 'PEER', peerId: getRemoteClientId() }
+}
 
+function downloadArchive(key: Uint8Array | null, name: string, selection: ArchiveSelection | (() => Promise<ArchiveSelection>)) {
+  if (__IS_TAURI__) {
+    const source = typeof selection === 'function' ? async () => ({ archive: await selection() }) : { archive: selection }
+    startDownloads(downloadTarget(), [{ name, source }], 'files')
+    return
+  }
+  function save(request: ArchiveSelection) {
+    const id = encryptUrlParams(key, JSON.stringify({ ...request, name: 'id' in request ? '' : name }))
+    download(getProxyUrl(`/zip/files?id=${encodeURIComponent(id)}`), name)
+  }
+  return typeof selection === 'function' ? selection().then(save) : save(selection)
+}
+
+export const useDownload = (urlTokenKey: Ref<Uint8Array | null>) => {
   function fileUrl({ path, isDir, mediaId = '' }: DownloadEntry) {
     const id = getFileId(urlTokenKey.value, path, mediaId)
     return isDir ? getProxyUrl(`/zip/dir?id=${encodeURIComponent(id)}`) : getFileUrl(id, '', FileAction.Download)
@@ -189,9 +208,9 @@ export const useDownload = (urlTokenKey: Ref<Uint8Array | null>) => {
   async function downloadEach(entries: DownloadEntry[], label = 'files') {
     if (!entries.length) return
     if (__IS_TAURI__) {
-      startDownloads(target(), entries.map((entry, id) => ({
-        id, name: fileName(entry), size: entry.size ?? 0, path: entry.path, bytes: 0, error: '',
-        source: entry.isDir || !isDownloadReference(entry.path) ? downloadSource(fileUrl(entry)) : undefined,
+      startDownloads(downloadTarget(), entries.map(entry => ({
+        name: fileName(entry), size: entry.isDir ? 0 : entry.size,
+        source: entry.isDir ? { directory: entry.path } : entry.mediaId ? { media: entry.mediaId } : { path: entry.path },
       })), label)
       return
     }
@@ -207,22 +226,19 @@ export const useDownload = (urlTokenKey: Ref<Uint8Array | null>) => {
       return downloadEach([{ path, fileName, mediaId }])
     },
     async downloadFileAs(path: string) {
-      downloadAs(fileUrl({ path }), getFileName(path), { path, target: target() })
+      downloadAs(fileUrl({ path }), getFileName(path), { path, target: downloadTarget() })
     },
     downloadDir(path: string, fileName?: string) {
       return downloadEach([{ path, fileName, isDir: true }])
     },
-    downloadFiles(key: string) {
-      const id = encryptUrlParams(
-        urlTokenKey.value,
-        JSON.stringify({
-          id: key,
-          type: 'FILE',
-          name: '',
-        })
-      )
-
-      download(getProxyUrl(`/zip/files?id=${encodeURIComponent(id)}`), 'download.zip')
+    downloadFiles(paths: string[]) {
+      const execute = bindGraphqlClient()
+      const value = JSON.stringify(paths.map(path => ({ path })))
+      return downloadArchive(urlTokenKey.value, 'download.zip', async () => {
+        const result = await execute<GqlResultType<'setTempValueGQL'>>(setTempValueGQL, { key: generateRecordId(), value })
+        if (result.errors?.length) throw GqlError.fromGraphql(result.errors[0])
+        return { type: 'FILE', id: result.data.setTempValue.key }
+      })
     },
   }
 }
@@ -269,18 +285,7 @@ export const useDownloadItems = (
         q = `ids:${ids.join(',')}`
       }
 
-      // Generate dynamic filename if function is provided
-      const finalFileName = typeof fileName === 'function' ? fileName() : fileName
-
-      const id = encryptUrlParams(
-        urlTokenKey.value,
-        JSON.stringify({
-          query: q,
-          type: type,
-          name: finalFileName,
-        })
-      )
-      download(getProxyUrl(`/zip/files?id=${encodeURIComponent(id)}`), finalFileName)
+      downloadArchive(urlTokenKey.value, typeof fileName === 'function' ? fileName() : fileName, { query: q, type })
       clearSelection()
     },
   }

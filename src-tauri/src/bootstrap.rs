@@ -292,6 +292,7 @@ pub fn run() {
             crate::commands::native::resources::native_resource_open,
             crate::commands::native::resources::native_resource_read,
             crate::commands::native::resources::native_resource_download,
+            crate::commands::native::resources::native_resource_download_control,
             crate::commands::native::resources::native_resource_save_as,
             crate::commands::native::resources::native_file_preview,
             crate::commands::native::resources::native_resource_close,

@@ -43,3 +43,23 @@ fn a_reload_waits_for_the_document_and_consumes_its_ready_signal_once() {
     views.scope("preview");
     assert!(views.defer_reload("preview"));
 }
+
+#[test]
+fn closing_a_view_cancels_only_its_own_download_channels() {
+    let views = NativeViews::default();
+    let main = views.scope("main");
+    let other = views.scope("other");
+    let first = DownloadControl::default();
+    let second = DownloadControl::default();
+    views.downloads.lock().unwrap().extend([
+        ((main.id().into(), 7), first.clone()),
+        ((other.id().into(), 7), second.clone()),
+    ]);
+    first.set(DownloadAction::Pause);
+    assert!(views.defer_reload("main"));
+    assert!(first.canceled());
+    assert!(!second.canceled());
+    assert_eq!(views.downloads.lock().unwrap().len(), 1);
+    views.replace("other", false);
+    assert!(second.canceled());
+}

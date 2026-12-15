@@ -2,13 +2,13 @@ import { reactive } from 'vue'
 import type { NativeTarget } from '@/lib/api/native-client'
 import type { IUploadItem } from '@/stores/temp'
 import type { BatchProgress } from '@/lib/upload/batch-progress'
+import type { DownloadSource } from '@/lib/download-dir'
 
 export interface DownloadItem {
   id: number
   name: string
   size: number
-  path: string
-  source?: string
+  source: DownloadSource | (() => Promise<DownloadSource>)
   bytes: number
   error: string
 }
@@ -18,6 +18,9 @@ export interface DownloadBatch {
   target: NativeTarget
   directory: string
   label: string
+  name?: string
+  controls: Set<number>
+  paused: boolean
   totalFiles: number
   totalBytes: number
   bytes: number

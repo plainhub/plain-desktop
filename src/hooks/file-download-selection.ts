@@ -1,25 +1,19 @@
-import type { Ref } from 'vue'
+import { ref, type Ref } from 'vue'
 import toast from '@/components/toaster'
 import { showActionError } from '@/hooks/show-action-error'
-import { initMutation, setTempValueGQL } from '@/lib/api/mutation'
 import type { IFile } from '@/lib/file'
-import { generateRecordId } from '@/lib/record-id.generated'
 
 export interface FileDownloadSelection {
   items: Ref<IFile[]>
   selectedIds: Ref<string[]>
   clearSelection: () => void
   downloadEach: (items: IFile[]) => Promise<void>
-  downloadFiles: (key: string) => void
+  downloadFiles: (paths: string[]) => void | Promise<void>
   t: (key: string, args?: any) => string
 }
 
 export function useFileDownloadSelection({ items, selectedIds, clearSelection, downloadEach, downloadFiles, t }: FileDownloadSelection) {
-  const { loading: downloadLoading, mutate, onDone } = initMutation({ document: setTempValueGQL }, showActionError)
-  onDone(result => {
-    downloadFiles(result.data.setTempValue.key)
-    clearSelection()
-  })
+  const downloadLoading = ref(false)
 
   function selectedItems() {
     const ids = new Set(selectedIds.value)
@@ -35,9 +29,17 @@ export function useFileDownloadSelection({ items, selectedIds, clearSelection, d
     clearSelection()
   }
 
-  function downloadZipItems() {
+  async function downloadZipItems() {
     if (!selectedItems().length) return
-    mutate({ key: generateRecordId(), value: JSON.stringify(selectedIds.value.map(path => ({ path }))) })
+    downloadLoading.value = true
+    try {
+      await downloadFiles([...selectedIds.value])
+      clearSelection()
+    } catch (error) {
+      showActionError(error)
+    } finally {
+      downloadLoading.value = false
+    }
   }
 
   return { downloadLoading, downloadSelectedItems, downloadZipItems }

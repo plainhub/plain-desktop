@@ -69,6 +69,7 @@ commands.allow = [
   "native_resource_open",
   "native_resource_read",
   "native_resource_download",
+  "native_resource_download_control",
   "native_resource_save_as",
   "native_file_preview",
   "native_resource_close",

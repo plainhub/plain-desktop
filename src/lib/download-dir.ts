@@ -10,12 +10,21 @@ import { isNativeResourceUrl, nativeResourceReference } from '@/hooks/native-res
 
 export type DownloadReference = string | { path: string; target: NativeTarget }
 
+export type ArchiveSelection = { type: string; query: string } | { type: 'FILE'; id: string }
+export type DownloadSource = { path: string } | { media: string } | { directory: string } | { archive: ArchiveSelection }
+export type DownloadAction = 'pause' | 'resume' | 'cancel'
+
+export async function controlDownload(id: number, action: DownloadAction) {
+  return invoke<void>('native_resource_download_control', { scope: await nativeViewScope(), id, action })
+}
+
 export type DownloadEvent =
+  | { kind: 'ready'; id: number }
   | { index: number; kind: 'progress'; bytes: number; total: number }
   | { index: number; kind: 'saved'; path: string }
   | { index: number; kind: 'failed'; error: string }
 
-export async function downloadResources(target: NativeTarget, directory: string, files: { path: string; name: string }[], update: (event: DownloadEvent) => void) {
+export async function downloadResources(target: NativeTarget, directory: string, files: (DownloadSource & { name: string })[], update: (event: DownloadEvent) => void) {
   const scope = await nativeViewScope()
   const channel = new Channel<DownloadEvent>(update)
   await invoke<void>('native_resource_download', { target, scope, directory, files, channel })

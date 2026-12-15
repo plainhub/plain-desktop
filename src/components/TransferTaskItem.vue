@@ -1,6 +1,6 @@
 <template>
   <article class="transfer-task" :class="{ 'transfer-upload': upload }">
-    <TransferProgress v-if="!finished && !failed && batch.totalBytes" class="overall" :label="title" :value="percent(bytes, batch.totalBytes)">
+    <TransferProgress v-if="!finished && !failed && (batch.totalBytes || download)" class="overall" :label="title" :value="batch.totalBytes ? percent(bytes, batch.totalBytes) : undefined" :paused="download?.paused">
       <span class="heading" :title="title">
         <i-material-symbols:upload-rounded v-if="upload" />
         <i-material-symbols:download-rounded v-else />
@@ -12,25 +12,28 @@
     </strong>
     <div v-if="batch.totalBytes" class="line">
       <span>{{ formatFileSize(bytes) }} / {{ formatFileSize(batch.totalBytes) }}</span>
-      <span v-if="!finished && batch.active.size">{{ formatFileSize(speed) }}/s</span>
+      <span v-if="!finished && !download?.paused && batch.active.size">{{ formatFileSize(speed) }}/s</span>
     </div>
     <div class="line">
       <span v-if="batch.directory" class="destination" :title="batch.directory">
         <i-material-symbols:folder-outline-rounded />
         <span dir="auto">{{ batch.directory }}</span>
       </span>
-      <v-icon-button v-if="stats?.canPause" v-tooltip="$t('pause')" :aria-label="$t('pause')" @click="pauseBatch">
+      <v-icon-button v-if="stats?.canPause || (running && !running.paused)" v-tooltip="$t('pause')" :aria-label="$t('pause')" @click="pauseBatch">
         <i-material-symbols:pause-rounded />
       </v-icon-button>
       <v-icon-button v-if="stats?.isPausing" :loading="true" :aria-label="$t('pausing')" />
-      <v-icon-button v-if="stats?.canResume" v-tooltip="$t('resume')" class="resume-btn" :aria-label="$t('resume')" @click="resumeUploadsByBatch(batchId)">
+      <v-icon-button v-if="stats?.canResume || running?.paused" v-tooltip="$t('resume')" class="resume-btn" :aria-label="$t('resume')" @click="download ? controlDownloads(download, 'resume') : resumeUploadsByBatch(batchId)">
         <i-material-symbols:play-arrow-rounded />
       </v-icon-button>
-      <v-icon-button v-if="upload || finished" v-tooltip="$t('remove')" :aria-label="$t('remove')" @click="remove">
+      <v-icon-button v-if="running" v-tooltip="$t('cancel')" :aria-label="$t('cancel')" @click="controlDownloads(running, 'cancel')">
+        <i-material-symbols:stop-rounded />
+      </v-icon-button>
+      <v-icon-button v-if="upload || finished || failed" v-tooltip="$t('remove')" :aria-label="$t('remove')" @click="remove">
         <i-material-symbols:close-rounded />
       </v-icon-button>
     </div>
-    <button v-if="!finished" class="line summary" :aria-expanded="expanded" @click="expanded = !expanded">
+    <button v-if="!finished && (!download?.name || failed)" class="line summary" :aria-expanded="expanded" @click="expanded = !expanded">
       <span v-if="failed">{{ $t('completed') }} {{ batch.done }} / {{ batch.totalFiles }}</span>
       <span v-else>{{ $t('completed') }} {{ batch.done }} · {{ $t('in_progress') }} {{ batch.active.size }} · {{ $t('waiting') }} {{ waiting }}</span>
       <i-material-symbols:expand-more-rounded :class="{ expanded }" />
@@ -53,7 +56,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatFileSize } from '@/lib/format'
 import { downloadBatches, percent, transferredBytes, transferFileName, type TransferItem, type TransferBatch } from '@/lib/transfer-progress'
-import { retryDownloads } from '@/lib/download-batch'
+import { controlDownloads, retryDownloads } from '@/lib/download-batch'
 import { batchStatsFromProgress, removeUploadHistory } from '@/lib/upload/batch'
 import { setUploadPausing } from '@/lib/upload/batch-progress'
 import { pauseUploadsByBatch, resumeUploadsByBatch, retryUploadsByBatch, retryUploadTask } from '@/lib/upload/upload-queue'
@@ -64,9 +67,11 @@ const props = defineProps<{ batchId: string; batch: TransferBatch }>()
 const { t } = useI18n()
 const expanded = ref(false)
 const stats = computed(() => 'uploadedBytes' in props.batch ? batchStatsFromProgress(props.batch) : null)
+const download = computed(() => 'target' in props.batch ? props.batch : null)
 const upload = computed(() => !!stats.value)
 const failed = computed(() => props.batch.failedItems.length > 0 && props.batch.done + props.batch.failedItems.length === props.batch.totalFiles)
 const finished = computed(() => props.batch.done === props.batch.totalFiles)
+const running = computed(() => !finished.value && !failed.value ? download.value : null)
 const bytes = computed(() => transferredBytes(props.batch))
 const waiting = computed(() => {
   const batch = props.batch
@@ -75,16 +80,19 @@ const waiting = computed(() => {
 const title = computed(() => {
   const batch = props.batch
   const label = 'label' in batch ? batch.label : 'files'
-  const status = failed.value ? t(upload.value ? 'upload' : 'download')
+  if (running.value?.name && !running.value.paused) return running.value.name
+  const status = running.value?.paused ? t('paused')
+    : failed.value ? t(upload.value ? 'upload' : 'download')
     : stats.value ? t(`upload_status.${stats.value.status}`)
     : finished.value ? t('download') + ' · ' + t('completed') : t('downloading')
+  if (download.value?.name) return `${status} · ${download.value.name}`
   return `${status} · ${t('page_title.' + label)} (${batch.totalFiles})`
 })
 const active = computed(() => [...props.batch.active.values()].map(item => 'file' in item
   ? { id: item.id, name: transferFileName(item), bytes: item.uploadedSize, size: item.file.size }
   : item))
 const speed = ref(0)
-watch(() => props.batch.active.size > 0, (running, _, cleanup) => {
+watch(() => !download.value?.paused && props.batch.active.size > 0, (running, _, cleanup) => {
   speed.value = 0
   if (!running || typeof window === 'undefined') return
   let last = bytes.value
@@ -99,6 +107,7 @@ watch(() => props.batch.active.size > 0, (running, _, cleanup) => {
 }, { immediate: true })
 
 function pauseBatch() {
+  if (download.value) return controlDownloads(download.value, 'pause')
   for (const item of pauseUploadsByBatch(props.batchId)) {
     setUploadPausing(item, true)
     setTimeout(() => setUploadPausing(item, false), 1000)

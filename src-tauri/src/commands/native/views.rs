@@ -1,3 +1,4 @@
+use plain_rs::features::services::files::remote_cache::{DownloadAction, DownloadControl};
 use plain_rs::infrastructure::host::request_scope::NativeRequestScope;
 use plain_server::server::ContentServer;
 use std::{
@@ -8,15 +9,34 @@ use tauri::Manager;
 
 #[derive(Default)]
 pub struct NativeViews {
+    pub(super) downloads: Mutex<HashMap<(String, u32), DownloadControl>>,
     scopes: Mutex<HashMap<String, NativeRequestScope>>,
     reload_ready: Mutex<HashSet<String>>,
 }
 
 impl NativeViews {
     pub fn defer_reload(&self, label: &str) -> bool {
-        self.scopes.lock().unwrap().contains_key(label)
-            && !self.reload_ready.lock().unwrap().remove(label)
+        let scopes = self.scopes.lock().unwrap();
+        let Some(scope) = scopes.get(label) else {
+            return false;
+        };
+        if self.reload_ready.lock().unwrap().remove(label) {
+            return false;
+        }
+        self.cancel_downloads(scope);
+        true
     }
+
+    fn cancel_downloads(&self, scope: &NativeRequestScope) {
+        self.downloads.lock().unwrap().retain(|(owner, _), control| {
+            if owner != scope.id() {
+                return true;
+            }
+            control.set(DownloadAction::Cancel);
+            false
+        });
+    }
+
     pub fn scope(&self, label: &str) -> NativeRequestScope {
         self.scopes
             .lock()
@@ -42,6 +62,7 @@ impl NativeViews {
         let previous = scopes.remove(label);
         if let Some(scope) = &previous {
             scope.close();
+            self.cancel_downloads(scope);
         }
         if reset {
             scopes.insert(label.into(), NativeRequestScope::default());
