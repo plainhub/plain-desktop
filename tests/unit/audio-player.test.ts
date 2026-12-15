@@ -75,6 +75,15 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     const { code, errors } = compileStyle({ filename, source: style.content, scoped: true, id: 'data-v-player', preprocessLang: 'scss' })
     expect(errors).toEqual([])
     expect(code).toMatch(/\.controls button\.btn-icon\.play\[data-v-player\]\s*\{[^}]*background: var\(--md-sys-color-primary\);[^}]*color: var\(--md-sys-color-on-primary\)/)
+    const header = byClass('track-info').parent!
+    expect(content(header)).toContain('Test')
+    queue.current.value = { ...tracks.value[1]!, artist: '' }
+    await flush()
+    expect(content(byClass('track-info'))).toBe('second')
+    expect(byClass('track-info').parent).toBe(header)
+    expect(code).toMatch(/\.track-header\[data-v-player\]\s*\{[^}]*grid-template-rows: 56px 24px;/)
+    expect(header.props.class).toBe('track-header')
+    expect(byClass('preview').parent).toBe(header)
     click(play)
     expect(queue.togglePlayback).toHaveBeenCalledOnce()
     click(byLabel('show_more'))
@@ -122,6 +131,8 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     state.context = 'b'
     await flush()
     expect(content(byClass('lyrics'))).toContain('no_lyrics')
+    expect(byClass('track-header')).toBe(header)
+    expect(byClass('preview')).toBeUndefined()
     fetchLyrics.mockRejectedValueOnce(new Error('Offline'))
     player.path.value = '/direct.wav'
     await flush()

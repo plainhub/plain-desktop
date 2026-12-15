@@ -11,22 +11,24 @@
     </div>
     <div class="quick-content-body player">
       <div class="now-playing">
-        <div v-if="path" class="track-info">
-          <div class="image-container cover">
-            <FileThumb :thumb-url="cover" alt="" :fallback-src="defaultCover" />
+        <div v-if="path" class="track-header">
+          <div class="track-info">
+            <div class="image-container cover">
+              <FileThumb :thumb-url="cover" alt="" :fallback-src="defaultCover" />
+            </div>
+            <div class="metadata">
+              <div class="song" :title="title">{{ title }}</div>
+              <div v-if="current?.artist && !fileAudio.path.value" class="artist">{{ current.artist }}</div>
+            </div>
+            <button class="btn-icon" :aria-label="$t(showLyrics ? 'playlist' : 'lyrics')" @click="showLyrics = !showLyrics">
+              <i-material-symbols:expand-more-rounded v-if="showLyrics" />
+              <i-lucide:scroll-text v-else />
+            </button>
           </div>
-          <div class="metadata">
-            <div class="song" :title="title">{{ title }}</div>
-            <div v-if="current?.artist && !fileAudio.path.value" class="artist">{{ current.artist }}</div>
-          </div>
-          <button class="btn-icon" :aria-label="$t(showLyrics ? 'playlist' : 'lyrics')" @click="showLyrics = !showLyrics">
-            <i-material-symbols:expand-more-rounded v-if="showLyrics" />
-            <i-lucide:scroll-text v-else />
+          <button v-if="!showLyrics && preview" class="preview" @click="showLyrics = true">
+            <span :class="{ highlighted: lyrics.index.value >= 0 }">{{ preview }}</span>
           </button>
         </div>
-        <button v-if="!showLyrics && preview" class="preview" @click="showLyrics = true">
-          <span :class="{ highlighted: lyrics.index.value >= 0 }">{{ preview }}</span>
-        </button>
         <audio v-show="nativeControls" ref="audioRef" controls :src="source || undefined" @volumechange="readVolume" />
         <AudioTimeline v-if="!nativeControls" :key="path" />
         <div class="controls">
@@ -131,7 +133,8 @@ function reorder(items: IAudioItem[]) {
   background: linear-gradient(155deg, var(--md-sys-color-surface-variant), var(--md-sys-color-surface-container-low));
 }
 .track-info, .controls, .tabs { display: flex; align-items: center; }
-.track-info { gap: 16px; margin-bottom: 8px; }
+.track-header { display: grid; grid-template-rows: 56px 24px; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 4px; }
+.track-info { gap: 16px; }
 .cover { flex: 0 0 48px; height: 48px; border-radius: 16px; overflow: hidden; }
 .metadata { flex: 1; min-width: 0; }
 .song, .artist, .preview span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -141,11 +144,9 @@ function reorder(items: IAudioItem[]) {
 .preview {
   display: block;
   width: 100%;
-  min-height: 24px;
   background: none;
   border: none;
   padding: 0;
-  margin-bottom: 4px;
   cursor: pointer;
 }
 .preview span { display: block; }
