@@ -127,6 +127,36 @@ function mountLightbox(phone: boolean, tablet: boolean, components: Record<strin
   return { ...view, detailSources, detailInfo }
 }
 
+it('reveals only the nearby lightbox arrow and keeps it available across photo changes', async () => {
+  vi.stubGlobal('Image', class { removeAttribute() {} })
+  const view = mountLightbox(false, false)
+  fixture.main.imageViewQuality = 'original'
+  const sources = [0, 1, 2].map(id => ({ name: id + '.png', path: '/' + id + '.png', src: '/' + id + '.png', size: 1, durationMs: 0 }))
+  try {
+    useOpenMedia().open(0, sources)
+    await flush()
+    const section = nodes(view.portal).find(node => node.tag === 'section')!
+    const currentTarget = { getBoundingClientRect: () => ({ left: 100, right: 900 }) }
+    expect(section.props['data-edge']).toBeUndefined()
+    for (const [clientX, edge] of [[179, 'left'], [500, undefined], [180, undefined], [820, undefined], [821, 'right']] as const) {
+      fire(section, 'onMousemoveCapture', { clientX, currentTarget })
+      await flush()
+      expect(section.props['data-edge']).toBe(edge)
+    }
+    for (const index of [1, 2]) {
+      click(nodes(view.portal).find(node => node.props.class === 'btn-next')!)
+      await flush()
+      expect(nodes(view.portal).find(node => node.tag === 'img')?.props.src).toBe(sources[index].src)
+      expect(section.props['data-edge']).toBe('right')
+    }
+    fire(section, 'onMouseleave', {})
+    await flush()
+    expect(section.props['data-edge']).toBeUndefined()
+  } finally {
+    view.unmount()
+  }
+})
+
 it.each([
   { phone: false, tablet: false, label: 'desktop' },
   { phone: true, tablet: false, label: 'phone' },

@@ -32,7 +32,7 @@
           @edit-image="onEditImage"
           @undo-last="onUndoLast"
         />
-        <section class="content" v-on="touchHandlers" @click.self="onBackdropClick">
+        <section class="content" :data-edge="hoveredEdge" @mousemove.capture="updateHoveredEdge" @mouseleave="hoveredEdge = undefined" v-on="touchHandlers" @click.self="onBackdropClick">
           <div v-if="!compactImage && !miniPlayer && tempStore.lightbox.sources.length > 1 && (loop || imgIndex > 0)" class="btn-prev" @click="onPrev">
             <i-material-symbols:chevron-left-rounded />
           </div>
@@ -250,6 +250,12 @@ async function onEditImage() {
 
 const { onMouseDown, onMouseMove, onMouseUp, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel } =
   useLightboxMouseTouch(imgWrapperState, imgState, status, compactImage, dx => dx < 0 ? onNext() : onPrev())
+const hoveredEdge = ref<'left' | 'right'>()
+function updateHoveredEdge(event: MouseEvent) {
+  const { left, right } = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  hoveredEdge.value = event.clientX < left + 80 ? 'left' : event.clientX > right - 80 ? 'right' : undefined
+}
+
 const touchHandlers = {
   touchstart(event: TouchEvent) {
     if (compactImage.value || event.target === imgRef.value) onTouchStart(event)
@@ -411,22 +417,33 @@ const touchHandlers = {
   top: 50%;
   transform: translateY(-50%);
   cursor: pointer;
-  opacity: 0.6;
-  font-size: 4rem;
-  transition: 0.15s linear;
-  outline: none;
-  z-index: 1;
-  &:hover {
-    opacity: 1;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  color: white;
+  svg {
+    width: 32px;
+    height: 32px;
   }
+  filter: drop-shadow(0 0 4px rgb(0 0 0 / 60%));
+  transition: opacity 150ms;
+  z-index: 1;
 }
 
 .btn-next {
-  right: 12px;
+  right: 8px;
 }
 
 .btn-prev {
-  left: 12px;
+  left: 8px;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .content:not([data-edge='left']) .btn-prev,
+  .content:not([data-edge='right']) .btn-next {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
 </style>
