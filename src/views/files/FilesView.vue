@@ -28,13 +28,11 @@
     <FilesActionButtons v-bind="actionButtonProps" />
   </div>
 
-  <div v-if="loading && firstInit" class="scroller-wrapper">
-    <div class="scroller main-list">
-      <FileSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" />
-    </div>
-  </div>
   <div class="scroller-wrapper" @dragover.stop.prevent="fileDragEnter">
     <div v-show="dropping" class="drag-mask" @drop.stop.prevent="dropFiles2" @dragleave.stop.prevent="fileDragLeave">{{ $t('release_to_send_files') }}</div>
+    <div v-if="loading && firstInit" class="scroller main-list">
+      <FileSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" />
+    </div>
     <VirtualList v-if="items.length > 0" class="scroller main-list" :class="{ 'system-files-list': systemItems.length > 0 }" :data-key="'id'" :data-sources="visibleItems" :estimate-size="rowHeight" :keeps="renderedRows">
       <template v-if="systemItems.length" #header>
         <SystemFilesHeader :count="systemItems.length" :expanded="systemExpanded" @toggle="systemExpanded = !systemExpanded" />

@@ -11,14 +11,12 @@
     </v-icon-button>
   </div>
 
-  <div v-if="loading && firstInit" class="scroller-wrapper app-files-list">
-    <div class="scroller main-list">
-      <FileSkeletonItem v-for="i in 10" :key="i" :index="i" :is-phone="compact" />
-    </div>
-  </div>
   <NoDataPlaceholder v-if="items.length === 0 && !loading" :placeholder-key="listError" :loading="loading" />
   <div v-else class="scroller-wrapper app-files-list">
     <div class="scroller main-list" :class="{ 'select-mode': checked }">
+      <template v-if="loading && firstInit">
+        <FileSkeletonItem v-for="i in 10" :key="i" :index="i" :is-phone="compact" />
+      </template>
       <AppFileItem
         v-for="(item, index) in items"
         :key="item.id"
