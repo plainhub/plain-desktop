@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 
 vi.mock('@/views/MainView.vue', () => ({ default: {} }))
-vi.mock('@/views/audios/AudiosView.vue', () => ({ default: {} }))
+vi.mock('@/views/audios/AudioPage.vue', () => ({ default: {} }))
 vi.mock('@/views/audios/AudiosSidebar.vue', () => ({ default: {} }))
 vi.mock('@/views/images/ImagesView.vue', () => ({ default: {} }))
 vi.mock('@/views/images/ImagesSidebar.vue', () => ({ default: {} }))

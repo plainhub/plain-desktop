@@ -525,6 +525,25 @@ export const audioLyricsByPathGQL = `
   }
 `
 
+export const audioArtistsGQL = `
+  query audioArtists {
+    audioArtists { name itemCount samplePath }
+  }
+`
+
+export const audioPlaylistsGQL = `
+  query audioPlaylists {
+    audioPlaylists { id name itemCount coverCandidatePaths }
+  }
+`
+
+export const audioPlaylistMembersGQL = `
+  query audioPlaylistMembers($id: ID!, $offset: Int!, $limit: Int!) {
+    audioPlaylist(id: $id) { name itemCount }
+    items: audioPlaylistItems(id: $id, query: "", offset: $offset, limit: $limit, sortBy: TITLE_ASC) { mediaId }
+  }
+`
+
 export const audioQueueGQL = `
   query audioQueue($offset: Int!, $limit: Int!) {
     items: audioQueueItems(query: "", offset: $offset, limit: $limit) {

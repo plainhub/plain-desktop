@@ -7,7 +7,7 @@ const state = vi.hoisted(() => ({
   gqlFetch: vi.fn(),
   removeMedia: vi.fn(),
 }))
-vi.mock('vue-router', () => ({ useRoute: () => state.route }))
+vi.mock('vue-router', async importOriginal => ({ ...await importOriginal<typeof import('vue-router')>(), useRoute: () => state.route }))
 vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({ pageSize: 50 }) }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({}), urlTokenKey: ref(null) }) }))
@@ -37,6 +37,7 @@ vi.mock('@/lib/api/mutation', () => ({
   deleteMediaItemsGQL: 'deleteMediaItems',
   initMutation: () => ({ mutate: vi.fn(), loading: ref(false) }),
 }))
+import { replacePath } from '@/plugins/router'
 import { useMediaRoute, type MediaType } from '@/hooks/media-route'
 import { useMediaList } from '@/hooks/media-list'
 import { useMediaSelectionActions } from '@/hooks/media-selection'
@@ -47,7 +48,7 @@ import emitter from '@/plugins/eventbus'
 
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
 
-function mountMediaPage(dataType: MediaType, routePath: string) {
+function mountMediaPage(dataType: MediaType, routePath: string, collectionQuery?: string) {
   vi.useFakeTimers()
   vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() })
   state.route = reactive({ path: `/${routePath}`, fullPath: `/${routePath}`, query: {} })
@@ -64,7 +65,7 @@ function mountMediaPage(dataType: MediaType, routePath: string) {
   })
   const doFetch = state.gqlFetch.mockClear()
   function setup() {
-    const route = useMediaRoute(dataType)
+    const route = useMediaRoute(dataType, collectionQuery)
     const scrollPaging = ref(false)
     const list = useMediaList(route, {
       document: 'fixture',
@@ -319,5 +320,19 @@ it('loads the next visible image page once, stops at a short page and releases t
     page.scrollPaging.value = false
     await nextTick()
     expect(doFetch).toHaveBeenCalledTimes(4)
+  } finally { app.unmount() }
+})
+
+it('keeps playlist pagination and query-wide actions scoped to the saved tracks', async () => {
+  const { app, page, doFetch, respond } = mountMediaPage(DataType.AUDIO, 'audios', 'ids:first,second')
+  try {
+    state.route.query = { library: 'playlists', item: 'mix/a+b' }
+    expect(doFetch).toHaveBeenCalledWith('fixture', expect.objectContaining({ query: 'ids:first,second' }), { fresh: true })
+    await respond(0, [{ id: 'first' }, { id: 'second' }])
+    page.selectRealAll()
+    expect(page.query.value).toBe('ids:first,second')
+    page.gotoPage(2)
+    const next = new URL(vi.mocked(replacePath).mock.calls.at(-1)![1], 'https://example.test')
+    expect(Object.fromEntries(next.searchParams)).toEqual({ library: 'playlists', item: 'mix/a+b', page: '2' })
   } finally { app.unmount() }
 })

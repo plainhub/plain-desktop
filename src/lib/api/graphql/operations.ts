@@ -653,6 +653,16 @@ export interface GqlOperations {
       id: string
     }
   }
+  audioArtistsGQL: {
+    result: {
+      audioArtists: Array<{
+        name: string
+        itemCount: number
+        samplePath: string
+      }>
+    }
+    variables: undefined
+  }
   audioCountGQL: {
     result: {
       total: number
@@ -669,6 +679,33 @@ export interface GqlOperations {
     variables: {
       path: string
     }
+  }
+  audioPlaylistMembersGQL: {
+    result: {
+      audioPlaylist?: {
+        name: string
+        itemCount: number
+      }
+      items: Array<{
+        mediaId?: string
+      }>
+    }
+    variables: {
+      id: string
+      offset: number
+      limit: number
+    }
+  }
+  audioPlaylistsGQL: {
+    result: {
+      audioPlaylists: Array<{
+        id: string
+        name: string
+        itemCount: number
+        coverCandidatePaths: Array<string>
+      }>
+    }
+    variables: undefined
   }
   audioQueueChangedSubscription: {
     result: {
@@ -2760,6 +2797,16 @@ export interface GqlOperations {
     }
     variables: {
       mediaIds: Array<string>
+    }
+  }
+  replaceAudioQueueGQL: {
+    result: {
+      replaceAudioQueue?: Fragment_AudioItemFragment
+    }
+    variables: {
+      query: string
+      sortBy: 'UPDATED_AT_ASC' | 'UPDATED_AT_DESC' | 'SIZE_ASC' | 'SIZE_DESC' | 'TITLE_ASC' | 'TITLE_DESC'
+      shuffle: boolean
     }
   }
   replyNotificationGQL: {

@@ -134,7 +134,7 @@ const router = createRouter({
         {
           path: 'audios',
           components: {
-            default: () => import('@/views/audios/AudiosView.vue'),
+            default: () => import('@/views/audios/AudioPage.vue'),
             LeftSidebar: () => import('@/views/audios/AudiosSidebar.vue'),
           },
           meta: { group: 'audios' },

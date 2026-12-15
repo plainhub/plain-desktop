@@ -1,6 +1,6 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { usePageScope } from '@/hooks/page-scope'
-import { useRoute } from 'vue-router'
+import { stringifyQuery, useRoute } from 'vue-router'
 import { useSearch } from '@/hooks/search'
 import type { DataType } from '@/lib/data'
 import type { IFilter } from '@/lib/interfaces'
@@ -12,7 +12,7 @@ import { useMainStore } from '@/stores/main'
 export type MediaType = Extract<DataType, keyof typeof mediaGroups>
 export type MediaRoute = ReturnType<typeof useMediaRoute>
 
-export function useMediaRoute<T extends MediaType>(dataType: T) {
+export function useMediaRoute<T extends MediaType>(dataType: T, collectionQuery?: string) {
   const path = '/' + mediaGroups[dataType]
   const route = useRoute()
   const mainStore = useMainStore()
@@ -23,6 +23,11 @@ export function useMediaRoute<T extends MediaType>(dataType: T) {
   const limit = computed(() => mainStore.pageSize)
 
   function gotoPage(p: number) {
+    if (collectionQuery) {
+      const params = stringifyQuery({ ...route.query, page: p })
+      replacePath(mainStore, path + '?' + params)
+      return
+    }
     const query = route.query.q
     replacePath(mainStore, `${path}?page=${p}${query ? '&q=' + query : ''}`)
   }
@@ -38,7 +43,7 @@ export function useMediaRoute<T extends MediaType>(dataType: T) {
         if (current !== path) return
         const n = parseInt(p?.toString() ?? '1')
         const nextPage = Number.isFinite(n) && n > 0 ? n : 1
-        const nextQuery = decodeBase64(query?.toString() ?? '')
+        const nextQuery = collectionQuery ?? decodeBase64(query?.toString() ?? '')
         const changed = nextPage !== page.value || nextQuery !== q.value
         page.value = nextPage
         q.value = nextQuery

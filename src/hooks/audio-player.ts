@@ -7,7 +7,7 @@ import { useTempStore } from '@/stores/temp'
 import { storeToRefs } from 'pinia'
 import type { IAudioItem } from '@/lib/interfaces'
 import { getFileId, getFileUrl, getFileUrlByPath } from '@/lib/api/file'
-import { initMutation, selectAudioGQL, updateAudioPlayModeGQL, removeAudioFromQueueGQL, clearAudioQueueGQL, reorderAudioQueueGQL, enqueueAndSelectAudioGQL } from '@/lib/api/mutation'
+import { initMutation, replaceAudioQueueGQL, selectAudioGQL, updateAudioPlayModeGQL, removeAudioFromQueueGQL, clearAudioQueueGQL, reorderAudioQueueGQL, enqueueAndSelectAudioGQL } from '@/lib/api/mutation'
 import { audioPlayMode, audioPlayback, useAudioPlaylistStore } from '@/hooks/audio-playlist-store'
 import emitter, { type AudioPlayRequest } from '@/plugins/eventbus'
 import { useMediaPlayHistory } from './media-play-history'
@@ -17,15 +17,43 @@ import { isTrashedMediaPath } from '@/lib/media/trash-path'
 let playbackIntent = 0
 let pendingSelection = Promise.resolve()
 
-function beginSelection() {
-  const intent = ++playbackIntent
+function currentSelection() {
+  const intent = playbackIntent
   const context = getGraphqlContextKey()
   return () => intent === playbackIntent && context === getGraphqlContextKey()
+}
+
+function beginSelection() {
+  playbackIntent++
+  return currentSelection()
 }
 
 export function beginFilePlayback(path: string) {
   beginSelection()
   audioPlayback.value = { path, mediaId: null, direct: true }
+}
+
+function queueSelection(run: () => Promise<void>) {
+  const command = pendingSelection.then(run)
+  pendingSelection = command.catch((error) => emitter.emit('toast', error instanceof Error ? error.message : HttpErrorCode.NetworkError))
+  return command
+}
+
+export function usePlayAudioCollection() {
+  const { mutate, loading } = initMutation({ document: replaceAudioQueueGQL }, showActionError)
+  function play(query: string, sortBy: string, shuffle: boolean) {
+    const active = currentSelection()
+    return queueSelection(async () => {
+      if (!active()) return
+      const result = await mutate({ query, sortBy, shuffle })
+      if (!active() || !result?.data) return
+      beginSelection()
+      const track: IAudioItem | null = result.data.replaceAudioQueue
+      if (track) emitter.emit('do_play_audio', track)
+      else emitter.emit('pause_audio')
+    })
+  }
+  return { play, loading }
 }
 
 export function usePlayAudio(enqueue = false) {
@@ -37,13 +65,11 @@ export function usePlayAudio(enqueue = false) {
     const direct = !!track.direct || isTrashedMediaPath(track.path)
     emitter.emit('do_play_audio', { ...track, direct })
     if (direct) return
-    const command = pendingSelection.then(async () => {
+    return queueSelection(async () => {
       if (!active()) return
       const result = await mutate(enqueue ? { mediaId, query: `ids:${mediaId}` } : { mediaId })
       if (enqueue && result && active()) await store.refetch()
     })
-    pendingSelection = command.catch((error) => emitter.emit('toast', error instanceof Error ? error.message : HttpErrorCode.NetworkError))
-    return command
   }
   return { play, loading }
 }

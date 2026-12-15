@@ -4,7 +4,7 @@
       <ul class="nav">
         <SidebarListItem
           :title="$t('all')"
-          :active="!selectedTagId && !selectedBucketId && !trash && !selectedExt"
+          :active="!customActive && !selectedTagId && !selectedBucketId && !trash && !selectedExt"
           @click="viewAll"
         >
           <template #start>
@@ -14,6 +14,7 @@
             <span class="count">{{ total.toLocaleString() }}</span>
           </template>
         </SidebarListItem>
+        <slot />
         <SidebarListItem
           class="media-trash-row"
           :title="$t('trash')"
@@ -55,6 +56,7 @@ import { useMediaSidebar } from '@/hooks/media-sidebar'
 const props = defineProps({
   type: { type: String as PropType<Extract<DataType, MediaDataType>>, required: true },
   gql: { type: String, required: true },
+  customActive: Boolean,
 })
 
 const { total, totalTrash, trash, selectedTagId, selectedBucketId, selectedExt, extGroups, viewAll, viewTrash, viewByExt } = useMediaSidebar(props.type, props.gql)

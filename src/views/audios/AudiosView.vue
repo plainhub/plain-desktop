@@ -79,7 +79,8 @@ const settings = {
   sortBy: audioSortBy, sortItems: getSortItems('title'), scrollPaging: audiosScrollPaging,
 }
 
-const route = useMediaRoute(DataType.AUDIO)
+const props = defineProps<{ collectionQuery?: string }>()
+const route = useMediaRoute(DataType.AUDIO, props.collectionQuery)
 const { dataType, filter, page, q, limit, gotoPage, onChangePageSize } = route
 const list = useMediaList(route, {
   document: audiosGQL,

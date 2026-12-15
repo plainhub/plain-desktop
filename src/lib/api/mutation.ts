@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { GqlError } from './gql-error'
 import { gqlFetch, type bindGraphqlClient } from './gql-client'
 import {
+  audioItemFragment,
   chatItemFragment,
   chatChannelFragment,
   feedEntryFragment,
@@ -294,6 +295,15 @@ export const addAudioToQueueGQL = `
   mutation addAudioToQueue($query: String!) {
     addAudioToQueue(query: $query)
   }
+`
+
+export const replaceAudioQueueGQL = `
+  mutation replaceAudioQueue($query: String!, $sortBy: AudioSortBy!, $shuffle: Boolean!) {
+    replaceAudioQueue(query: $query, sortBy: $sortBy, shuffle: $shuffle) {
+      ...AudioItemFragment
+    }
+  }
+  ${audioItemFragment}
 `
 
 export const clearAudioQueueGQL = `

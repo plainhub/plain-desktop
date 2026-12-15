@@ -95,6 +95,7 @@ vi.mock('@/lib/api/file', () => ({
 vi.mock('@/lib/api/mutation', () => ({
   recordMediaPlayGQL: 'record-media-play',
   saveMediaPlayProgressGQL: 'save-media-progress',
+  replaceAudioQueueGQL: 'replace',
   selectAudioGQL: 'play',
   enqueueAndSelectAudioGQL: 'enqueue-play',
   reportAudioPlaybackGQL: 'report',
@@ -109,6 +110,7 @@ vi.mock('@/lib/api/mutation', () => ({
         commands.push({ document, variables })
         const result = document === 'record-media-play'
           ? (reportResults.length ? await reportResults.shift() : { data: { reportAudioPlayback: true } })
+          : document === 'replace' ? await selectionResults.shift()
           : document === 'play' || document === 'enqueue-play' ? (selectionResults.length ? await selectionResults.shift() : { data: { selectAudio: tracks(Number((variables as { mediaId: string }).mediaId), 1)[0] } })
           : { data: { updateAudioPlayMode: true } }
         for (const callback of callbacks) callback(result)
@@ -557,4 +559,29 @@ it('uses the Windows file name for an untitled track in the system player', asyn
   const { app } = await mountPlayer()
   try { expect(mediaSession.metadata).toMatchObject({ title: 'Track.mp3' }) }
   finally { app.unmount(); vi.unstubAllGlobals() }
+})
+
+it('plays the first track returned by a collection replacement without selecting twice', async () => {
+  const { usePlayAudioCollection } = await import('@/hooks/audio-player')
+  const { app, player, element } = await startBrowserPlayer()
+  try {
+    selectionResults.push({ data: { replaceAudioQueue: tracks(3, 1)[0] } })
+    commands.length = 0
+    await usePlayAudioCollection().play('playlist_id:mix', 'TITLE_ASC', true)
+    await vi.waitFor(() => expect(element.play).toHaveBeenCalledTimes(2))
+    expect(player.src.value).toBe('/audio/3')
+    expect(commands).toEqual([{ document: 'replace', variables: { query: 'playlist_id:mix', sortBy: 'TITLE_ASC', shuffle: true } }])
+  } finally { app.unmount() }
+})
+
+it('retains automatic advancement if replacing the queue fails', async () => {
+  const { usePlayAudioCollection } = await import('@/hooks/audio-player')
+  const { app, player, element } = await startBrowserPlayer()
+  try {
+    selectionResults.push(undefined)
+    await usePlayAudioCollection().play('artist:=Test', 'TITLE_ASC', false)
+    const ended = element.addEventListener.mock.calls.find(([type]) => type === 'ended')![1]
+    await ended()
+    expect(player.src.value).toBe('/audio/2')
+  } finally { app.unmount() }
 })
