@@ -24,8 +24,8 @@
             <i-lucide:scroll-text v-else />
           </button>
         </div>
-        <button v-if="!showLyrics && preview.length" class="preview" @click="showLyrics = true">
-          <span v-for="(line, i) in preview" :key="i" :class="{ highlighted: !i && lyrics.index.value >= 0 }">{{ line.text }}</span>
+        <button v-if="!showLyrics && preview" class="preview" @click="showLyrics = true">
+          <span :class="{ highlighted: lyrics.index.value >= 0 }">{{ preview }}</span>
         </button>
         <audio v-show="nativeControls" ref="audioRef" controls :src="source || undefined" @volumechange="readVolume" />
         <AudioTimeline v-if="!nativeControls" :key="path" />
@@ -101,10 +101,7 @@ const cover = computed(() => {
 const nativeControls = ref(false)
 const showLyrics = ref(false)
 const lyrics = useAudioLyrics(computed(() => visible.value ? path.value : ''), fileAudio.position)
-const preview = computed(() => {
-  const start = Math.max(0, lyrics.index.value)
-  return lyrics.lines.value.slice(start, start + 2)
-})
+const preview = computed(() => lyrics.lines.value[Math.max(0, lyrics.index.value)]?.text)
 const modeLabel = computed(() => ({ REPEAT: 'audio_repeat', REPEAT_ONE: 'repeat_one', SHUFFLE: 'audio_shuffle' })[mode.value])
 const volume = ref(1)
 function readVolume() {
@@ -130,35 +127,34 @@ function reorder(items: IAudioItem[]) {
   font-variant-numeric: tabular-nums;
 }
 .now-playing {
-  padding: 16px 24px;
+  padding: 8px 24px;
   background: linear-gradient(155deg, var(--md-sys-color-surface-variant), var(--md-sys-color-surface-container-low));
 }
 .track-info, .controls, .tabs { display: flex; align-items: center; }
-.track-info { gap: 16px; margin-bottom: 16px; }
-.cover { flex: 0 0 80px; height: 80px; border-radius: 16px; overflow: hidden; }
+.track-info { gap: 16px; margin-bottom: 8px; }
+.cover { flex: 0 0 48px; height: 48px; border-radius: 16px; overflow: hidden; }
 .metadata { flex: 1; min-width: 0; }
 .song, .artist, .preview span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .song { font-size: 1.25rem; font-weight: 600; }
 .artist, .preview { font-size: .875rem; color: var(--md-sys-color-on-surface-variant); }
 .artist { margin-top: 4px; }
 .preview {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
+  display: block;
   width: 100%;
-  min-height: 52px;
+  min-height: 24px;
   background: none;
   border: none;
   padding: 0;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   cursor: pointer;
 }
+.preview span { display: block; }
 .highlighted { color: var(--md-sys-color-primary); font-size: 1rem; font-weight: 600; }
 audio { display: block; width: 100%; }
-.controls { justify-content: space-between; margin-top: 8px; }
+.controls { justify-content: space-between; margin-top: 4px; }
 .controls .play {
-  width: 56px; height: 56px; flex-basis: 56px;
-  :deep(svg) { width: 32px; height: 32px; }
+  width: 40px; height: 40px; flex-basis: 40px;
+  :deep(svg) { width: 24px; height: 24px; }
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
 }

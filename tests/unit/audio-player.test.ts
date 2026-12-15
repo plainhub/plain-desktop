@@ -65,7 +65,7 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     const cover = all().find(el => el.tag === 'img')!
     expect(cover.parent?.props.class).toContain('image-container')
     expect(cover.props.src).toBe(defaultCover)
-    expect(content(byClass('preview'))).toBe('OneTwo')
+    expect(content(byClass('preview'))).toBe('One')
     click(byLabel('play'))
     expect(queue.togglePlayback).toHaveBeenCalledOnce()
     click(byLabel('show_more'))
@@ -84,7 +84,7 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     expect(queue.clearPlaylist).toHaveBeenCalledOnce()
     player.position.value = 2
     await flush()
-    expect(content(byClass('preview'))).toBe('TwoThree')
+    expect(content(byClass('preview'))).toBe('Two')
     click(byClass('preview'))
     await flush()
     expect(content(all().find(el => el.props['aria-current'])!)).toBe('Two')
