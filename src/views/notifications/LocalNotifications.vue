@@ -9,7 +9,7 @@
         <span v-if="total" class="count-pill">{{ total }}</span>
       </div>
       <div class="actions">
-        <notification-sound-button v-model="notificationVolume" />
+        <volume-button v-model="notificationVolume" :label="$t(notificationVolume === 0 ? 'notification_sound_off' : 'notification_sound_on')" />
       </div>
     </div>
 
@@ -51,7 +51,7 @@ import { storeToRefs } from 'pinia'
 import PeerGroupShell from '@/components/PeerGroupShell.vue'
 import NotificationItem from '@/components/NotificationItem.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
-import NotificationSoundButton from '@/components/NotificationSoundButton.vue'
+import VolumeButton from '@/components/VolumeButton.vue'
 import { useMainStore } from '@/stores/main'
 import { useLocalNotifications } from './local-notifications'
 

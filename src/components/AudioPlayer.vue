@@ -1,188 +1,176 @@
 <template>
   <div class="quick-content-main">
     <div class="top-app-bar">
-      <button v-tooltip="$t('close')" class="btn-icon" @click.prevent="store.quick = ''">
+      <button v-tooltip="$t('close')" class="btn-icon" :aria-label="$t('close')" @click.prevent="store.quick = ''">
         <i-material-symbols:arrow-back-rounded />
       </button>
-      <div class="title">{{ fileAudio.name.value || current?.title || $t('audio_player') }}</div>
+      <div class="title">{{ $t('audio_player') }}</div>
+      <button v-tooltip="$t('show_more')" class="btn-icon" :aria-label="$t('show_more')" :aria-expanded="nativeControls" @click="nativeControls = !nativeControls">
+        <i-material-symbols:more-horiz />
+      </button>
     </div>
-    <div class="quick-content-body">
-      <audio ref="audioRef" class="audio" controls :src="(fileAudio.path.value ? fileAudio.src.value : src) || undefined" />
-      <div v-if="audios.length" class="buttons">
-        <button class="btn-icon" @click.stop="playPrev">
-          <i-material-symbols:skip-previous-outline-rounded />
+    <div class="quick-content-body player">
+      <div class="now-playing">
+        <div v-if="path" class="track-info">
+          <div class="image-container cover">
+            <FileThumb :thumb-url="cover" alt="" :fallback-src="defaultCover" />
+          </div>
+          <div class="metadata">
+            <div class="song" :title="title">{{ title }}</div>
+            <div v-if="current?.artist && !fileAudio.path.value" class="artist">{{ current.artist }}</div>
+          </div>
+          <button class="btn-icon" :aria-label="$t(showLyrics ? 'playlist' : 'lyrics')" @click="showLyrics = !showLyrics">
+            <i-material-symbols:expand-more-rounded v-if="showLyrics" />
+            <i-lucide:scroll-text v-else />
+          </button>
+        </div>
+        <button v-if="!showLyrics && preview.length" class="preview" @click="showLyrics = true">
+          <span v-for="(line, i) in preview" :key="i" :class="{ highlighted: !i && lyrics.index.value >= 0 }">{{ line.text }}</span>
         </button>
-        <button class="btn-icon mode" @click.stop="changeMode">
-          <i-material-symbols:shuffle-outline-rounded v-if="mode === 'SHUFFLE'" />
-          <i-material-symbols:repeat-rounded v-else-if="mode === 'REPEAT'" />
-          <i-material-symbols:repeat-one-rounded v-else />
-        </button>
-        <button class="btn-icon" @click.stop="playNext">
-          <i-material-symbols:skip-next-outline-rounded />
-        </button>
-        <v-icon-button v-tooltip="$t('clear_list')" :loading="clearLoading" @click.prevent="clearPlaylist">
+        <audio v-show="nativeControls" ref="audioRef" controls :src="source || undefined" @volumechange="readVolume" />
+        <AudioTimeline v-if="!nativeControls" :key="path" />
+        <div class="controls">
+          <button v-tooltip="$t(modeLabel)" class="btn-icon" :aria-label="$t(modeLabel)" :disabled="!queueTotal" @click="changeMode">
+            <i-material-symbols:shuffle-outline-rounded v-if="mode === 'SHUFFLE'" />
+            <i-material-symbols:repeat-rounded v-else-if="mode === 'REPEAT'" />
+            <i-material-symbols:repeat-one-rounded v-else />
+          </button>
+          <button class="btn-icon" :aria-label="$t('play_previous')" :disabled="!queueTotal" @click="playPrev">
+            <i-material-symbols:skip-previous-outline-rounded />
+          </button>
+          <button
+            class="btn-icon play" :aria-label="$t(fileAudio.paused.value ? 'play' : 'pause')" :disabled="!source && !queueTotal"
+            @click="source ? togglePlayback() : playNext()">
+            <i-material-symbols:play-arrow-rounded v-if="fileAudio.paused.value" />
+            <i-material-symbols:pause-rounded v-else />
+          </button>
+          <button class="btn-icon" :aria-label="$t('play_next')" :disabled="!queueTotal" @click="playNext">
+            <i-material-symbols:skip-next-outline-rounded />
+          </button>
+          <VolumeButton v-if="visible" :model-value="volume" :label="$t('audio_volume')" borderless @update:model-value="setVolume" />
+        </div>
+      </div>
+      <div class="tabs">
+        <v-text-button :aria-pressed="!showLyrics" @click="showLyrics = false">{{ $t('playlist') }} {{ queueTotal }}</v-text-button>
+        <v-text-button :aria-pressed="showLyrics" @click="showLyrics = true">{{ $t('lyrics') }}</v-text-button>
+        <v-icon-button v-if="!showLyrics && queueTotal" v-tooltip="$t('clear_list')" class="clear" :aria-label="$t('clear_list')" :loading="clearLoading" @click.prevent="clearPlaylist">
           <i-material-symbols:delete-forever-outline-rounded />
         </v-icon-button>
       </div>
-      <section ref="listEl" class="list-items">
-        <div
-          v-for="(item, index) in playlistAudios"
-          :key="item.mediaId ?? item.path"
-          class="item"
-          :class="{ selected: item.mediaId === current?.mediaId, dragging: fromIndex === index }"
-          :style="itemStyle(index)"
-          @click.stop="onItemClick(item)"
-          @mousedown="fixUserSelect"
-          @pointerdown="start($event, index)"
-        >
-          <div class="item-number">{{ index + 1 }}</div>
-          <div class="content">
-            <div class="title">{{ item.title }}</div>
-            <div class="subtitle">{{ item.artist }} {{ formatDurationMs(item.durationMs) }}</div>
-          </div>
-          <button v-tooltip="$t('remove_from_playlist')" class="btn-icon icon" @click.stop="deleteItem(item)">
-            <i-material-symbols:playlist-remove class="playlist-remove-icon" />
-          </button>
-        </div>
-      </section>
-      <v-outlined-button v-if="audios.length < queueTotal" :loading="queueLoading" @click="loadMore">
-        {{ $t('load_more') }}
-      </v-outlined-button>
+      <AudioLyrics v-if="showLyrics" :lyrics="lyrics" @back="showLyrics = false" />
+      <AudioQueue
+        v-show="!showLyrics" :items="playlistAudios" :current="current" :total="queueTotal" :loading="queueLoading"
+        @play="playItem" @remove="deleteItem" @more="loadMore" @reorder="reorder" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useFileAudio } from '@/hooks/file-audio'
-import { ref } from 'vue'
-import { formatDurationMs, formatSeconds } from '@/lib/format'
+import { useAudioPlaylist } from '@/hooks/audio-player'
+import { audioPlayback } from '@/hooks/audio-playlist-store'
+import { useAudioLyrics } from '@/hooks/audio-lyrics'
+import { getFileId, getFileUrl } from '@/lib/api/file'
+import { getFileName } from '@/lib/file-path'
 import type { IAudioItem } from '@/lib/interfaces'
 import { useMainStore } from '@/stores/main'
-import { fixUserSelect } from '@/hooks/text-selection'
-import { useAudioPlaylist } from '@/hooks/audio-player'
-import { useDragSort } from '@/hooks/use-drag-sort'
+import { useTempStore } from '@/stores/temp'
+import AudioQueue from './audio/AudioQueue.vue'
+import AudioLyrics from './audio/AudioLyrics.vue'
+import AudioTimeline from './AudioTimeline.vue'
+import VolumeButton from './VolumeButton.vue'
+import defaultCover from '@/assets/audio-cover.svg'
+import FileThumb from './files/FileThumb.vue'
 
 const store = useMainStore()
+const temp = useTempStore()
 const fileAudio = useFileAudio()
 const audioRef = fileAudio.element
-
-const { mode, audios, playlistAudios, queueTotal, queueLoading, loadMore, current, src, clearLoading, playPrev, playNext, changeMode, playItem, deleteItem, clearPlaylist, onReorder } =
-  useAudioPlaylist(audioRef, fileAudio)
-
-const listEl = ref<HTMLElement>()
-
-const { fromIndex, suppressClick, itemStyle, start } = useDragSort({
-  containerRef: listEl,
-  itemSelector: '.item',
-  onEnd(from, to) {
-    const items = [...playlistAudios.value]
-    const [moved] = items.splice(from, 1)
-    items.splice(to, 0, moved)
-    playlistAudios.value = items
-    onReorder()
-  },
+const { mode, playlistAudios, queueTotal, queueLoading, loadMore, current, src, clearLoading, togglePlayback,
+  playPrev, playNext, changeMode, playItem, deleteItem, clearPlaylist, onReorder } = useAudioPlaylist(audioRef, fileAudio)
+const visible = computed(() => store.quick === 'audio')
+const source = computed(() => fileAudio.path.value ? fileAudio.src.value : src.value)
+const path = computed(() => fileAudio.path.value || audioPlayback.value.path || '')
+const title = computed(() => fileAudio.name.value || current.value?.title || getFileName(path.value))
+const cover = computed(() => {
+  if (!visible.value || !path.value || !temp.urlTokenKey) return ''
+  const id = getFileId(temp.urlTokenKey, path.value, audioPlayback.value.mediaId ?? '')
+  return getFileUrl(id, '&size=SM')
 })
-
-function onItemClick(item: IAudioItem) {
-  if (suppressClick.value) return
-  playItem(item)
+const nativeControls = ref(false)
+const showLyrics = ref(false)
+const lyrics = useAudioLyrics(computed(() => visible.value ? path.value : ''), fileAudio.position)
+const preview = computed(() => {
+  const start = Math.max(0, lyrics.index.value)
+  return lyrics.lines.value.slice(start, start + 2)
+})
+const modeLabel = computed(() => ({ REPEAT: 'audio_repeat', REPEAT_ONE: 'repeat_one', SHUFFLE: 'audio_shuffle' })[mode.value])
+const volume = ref(1)
+function readVolume() {
+  const audio = audioRef.value!
+  volume.value = audio.muted ? 0 : audio.volume
+}
+function setVolume(value: number) {
+  const audio = audioRef.value!
+  audio.volume = value
+  audio.muted = false
+}
+function reorder(items: IAudioItem[]) {
+  playlistAudios.value = items
+  void onReorder()
 }
 </script>
 
-<style lang="scss" scoped>
-.list-items .item {
-  cursor: pointer;
+<style scoped lang="scss">
+.player {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font-variant-numeric: tabular-nums;
+}
+.now-playing {
+  padding: 16px 24px;
+  background: linear-gradient(155deg, var(--md-sys-color-surface-variant), var(--md-sys-color-surface-container-low));
+}
+.track-info, .controls, .tabs { display: flex; align-items: center; }
+.track-info { gap: 16px; margin-bottom: 16px; }
+.cover { flex: 0 0 80px; height: 80px; border-radius: 16px; overflow: hidden; }
+.metadata { flex: 1; min-width: 0; }
+.song, .artist, .preview span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.song { font-size: 1.25rem; font-weight: 600; }
+.artist, .preview { font-size: .875rem; color: var(--md-sys-color-on-surface-variant); }
+.artist { margin-top: 4px; }
+.preview {
   display: grid;
-  grid-template-areas: 'number content icon';
-  grid-template-columns: auto 1fr auto;
-  gap: 16px;
-  align-items: center;
-  padding: 8px 16px;
-  transition: transform 0.2s ease;
-  will-change: transform;
-  user-select: none;
-}
-
-.list-items .item.dragging {
-  opacity: 0.85;
-  background: var(--md-sys-color-surface-container-high);
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.list-items .item .item-number {
-  grid-area: number;
-}
-
-.list-items .item .content {
-  grid-area: content;
-  user-select: none;
-}
-
-.list-items .item .title {
-  margin: 0;
-}
-
-.list-items .item .subtitle {
-  margin-top: 4px;
-  font-size: 0.875rem;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.list-items .item .icon {
-  grid-area: icon;
-}
-
-.play-title {
-  text-align: center;
-  padding: 16px;
-  white-space: pre-wrap;
-  font-size: 0.825rem;
-}
-
-.buttons {
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  padding: 8px;
-}
-
-.mode {
-  margin: 0px 32px;
-}
-
-.audio {
-  display: block;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
   width: 100%;
+  min-height: 52px;
+  background: none;
+  border: none;
+  padding: 0;
+  margin-bottom: 8px;
+  cursor: pointer;
 }
-
-.playlist-remove-icon {
-  color: var(--md-sys-color-error) !important;
+.highlighted { color: var(--md-sys-color-primary); font-size: 1rem; font-weight: 600; }
+audio { display: block; width: 100%; }
+.controls { justify-content: space-between; margin-top: 8px; }
+.controls .play {
+  width: 56px; height: 56px; flex-basis: 56px;
+  :deep(svg) { width: 32px; height: 32px; }
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
 }
-
-.item-number {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  background: var(--md-sys-color-surface-container);
-  color: var(--md-sys-color-on-surface);
-  border-radius: 28px;
-  font-weight: 500;
-  font-size: 0.875rem;
-  cursor: move;
-  user-select: none;
-  transition: all 0.2s ease;
+.tabs {
+  padding: 8px 16px;
+  gap: 8px;
+  flex-wrap: wrap;
+  [aria-pressed] { border-radius: 16px; }
+  [aria-pressed=true] { background: var(--md-sys-color-surface-variant); font-weight: 600; }
+  [aria-pressed=false] { color: var(--md-sys-color-on-surface-variant); }
 }
-
-.item-number:hover {
-  background: var(--md-sys-color-surface-container-high);
-  transform: scale(1.05);
-}
-
-.item-number:active {
-  cursor: move;
-  transform: scale(0.95);
-}
+.clear { margin-inline-start: auto; }
+.player > .queue, .player > .lyrics { flex: 1; min-height: 120px; }
+.btn-icon:focus-visible, .preview:focus-visible { outline: 2px solid var(--md-sys-color-primary); }
 </style>

@@ -63,12 +63,11 @@ export function provideFileAudio(
   watch(element, (audio, _, cleanup) => {
     if (!audio) return
     const update = () => {
-      if (!path.value) return
       position.value = audio.currentTime
       duration.value = Number.isFinite(audio.duration) ? audio.duration : 0
       paused.value = audio.paused
     }
-    const events = ['play', 'pause', 'timeupdate', 'durationchange', 'ended']
+    const events = ['play', 'pause', 'timeupdate', 'durationchange', 'ended', 'emptied', 'seeked']
     for (const event of events) audio.addEventListener(event, update)
     cleanup(() => { for (const event of events) audio.removeEventListener(event, update) })
   })

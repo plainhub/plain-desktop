@@ -519,6 +519,12 @@ export const mediaPlayHistoryGQL = `
   }
 `
 
+export const audioLyricsByPathGQL = `
+  query audioLyricsByPath($path: String!) {
+    audioLyricsByPath(path: $path)
+  }
+`
+
 export const audioQueueGQL = `
   query audioQueue($offset: Int!, $limit: Int!) {
     items: audioQueueItems(query: "", offset: $offset, limit: $limit) {

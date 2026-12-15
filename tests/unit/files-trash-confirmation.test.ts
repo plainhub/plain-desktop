@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { h, KeepAlive, provide, ref } from 'vue'
 import FilesTrashView from '@/views/files/FilesTrashView.vue'
 import FilePreviewListItem from '@/views/files/FilePreviewListItem.vue'
+import AudioTimeline from '@/components/AudioTimeline.vue'
 import FileAudioControls from '@/components/FileAudioControls.vue'
 import FileTrashActions from '@/views/files/FileTrashActions.vue'
 import FileItemDetails from '@/views/files/FileItemDetails.vue'
@@ -70,6 +71,7 @@ clientTemplate(FilePreviewListItem, 'src/views/files/FilePreviewListItem.vue')
 clientTemplate(FileTrashActions, 'src/views/files/FileTrashActions.vue')
 clientTemplate(FileItemDetails, 'src/views/files/FileItemDetails.vue')
 clientTemplate(ListItemPhone, 'src/components/base/ListItemPhone.vue')
+clientTemplate(AudioTimeline, 'src/components/AudioTimeline.vue')
 clientTemplate(FileAudioControls, 'src/components/FileAudioControls.vue')
 clientTemplate(FileItemLayout, 'src/views/files/FileItemLayout.vue')
 clientTemplate(NoDataPlaceholder, 'src/components/NoDataPlaceholder.vue')

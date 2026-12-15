@@ -16,7 +16,7 @@
         />
       </div>
       <div class="actions">
-        <notification-sound-button v-model="notificationVolume" />
+        <volume-button v-model="notificationVolume" :label="$t(notificationVolume === 0 ? 'notification_sound_off' : 'notification_sound_on')" />
         <button v-if="notifications.length" v-tooltip="$t('clear_list')" class="btn-icon" @click.prevent="clearAll">
           <i-material-symbols:delete-forever-outline-rounded />
         </button>
@@ -45,7 +45,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
-import NotificationSoundButton from '@/components/NotificationSoundButton.vue'
+import VolumeButton from '@/components/VolumeButton.vue'
 import NotificationItem from '@/components/NotificationItem.vue'
 import { useNotifications } from './notifications'
 

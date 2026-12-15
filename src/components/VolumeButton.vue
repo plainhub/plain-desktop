@@ -1,7 +1,7 @@
 <template>
-  <v-dropdown v-model="open">
+  <v-dropdown v-model="open" :borderless="borderless">
     <template #trigger>
-      <button v-tooltip="tooltip" class="btn-icon" @click.prevent>
+      <button v-tooltip="label" :aria-label="label" class="btn-icon" @click.prevent>
         <i-material-symbols:volume-off-rounded v-if="modelValue === 0" />
         <i-material-symbols:volume-down-rounded v-else-if="modelValue < 0.5" />
         <i-material-symbols:volume-up-rounded v-else />
@@ -9,6 +9,7 @@
     </template>
     <div class="sound-popup">
       <input
+        :aria-label="label"
         :value="modelValue"
         type="range"
         min="0"
@@ -22,23 +23,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { ref } from 'vue'
 
-const props = defineProps<{ modelValue: number }>()
+defineProps<{ modelValue: number; label: string; borderless?: boolean }>()
 defineEmits<{ (e: 'update:modelValue', v: number): void }>()
 
-const { t } = useI18n()
 const open = ref(false)
-
-const tooltip = computed(() =>
-  props.modelValue === 0 ? t('notification_sound_off') : t('notification_sound_on')
-)
 </script>
 
 <style lang="scss" scoped>
 .sound-popup {
-  padding: 8px 12px;
+  padding: 8px 16px;
   display: flex;
   align-items: center;
 }

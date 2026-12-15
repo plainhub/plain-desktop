@@ -1,0 +1,124 @@
+import defaultCover from '@/assets/audio-cover.svg'
+import { h, reactive, ref } from 'vue'
+import { expect, it, vi } from 'vitest'
+import FileThumb from '@/components/files/FileThumb.vue'
+import AudioPlayer from '@/components/AudioPlayer.vue'
+import AudioTimeline from '@/components/AudioTimeline.vue'
+import AudioLyrics from '@/components/audio/AudioLyrics.vue'
+import AudioQueue from '@/components/audio/AudioQueue.vue'
+import VListItem from '@/components/base/VListItem.vue'
+import { lyricLines } from '@/hooks/audio-lyrics'
+import { click, clientTemplate, content, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
+
+const state = reactive({ quick: '', context: 'a' })
+const playback = ref({ path: '/first.wav', mediaId: '1' })
+const fetchLyrics = vi.fn()
+const tracks = ref(['first', 'second'].map((title, index) => ({
+  path: '/' + title + '.wav', mediaId: String(index + 1), title, artist: 'Test', durationMs: 62000,
+})))
+const player = { element: ref(), src: ref('direct.wav'), path: ref(''), name: ref(''), duration: ref(62), position: ref(0), paused: ref(true), seek: vi.fn() }
+const queue = {
+  playlistAudios: tracks, current: ref(tracks.value[0]), queueTotal: ref(2), queueLoading: ref(false),
+  src: ref('test.wav'), mode: ref('REPEAT'), togglePlayback: vi.fn(), playNext: vi.fn(), playPrev: vi.fn(),
+  playItem: vi.fn(), clearPlaylist: vi.fn(), deleteItem: vi.fn(), changeMode: vi.fn(),
+}
+vi.mock('@/hooks/file-audio', () => ({ useFileAudio: () => player }))
+vi.mock('@/hooks/audio-player', () => ({ useAudioPlaylist: () => queue }))
+vi.mock('@/hooks/audio-playlist-store', () => ({ get audioPlayback() { return playback } }))
+vi.mock('@/stores/main', () => ({ useMainStore: () => state }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ urlTokenKey: null }) }))
+vi.mock('@/lib/api/query', () => ({ audioLyricsByPathGQL: 'lyrics' }))
+vi.mock('@/lib/api/gql-client', () => ({ getGraphqlContextKey: () => state.context, gqlFetchOp: (...args: unknown[]) => fetchLyrics(...args) }))
+vi.mock('@/lib/api/file', () => ({}))
+vi.mock('/ficons/default.svg', () => ({ default: '/ficons/default.svg' }))
+vi.mock('/ficons/folder.svg', () => ({ default: '/ficons/folder.svg' }))
+vi.mock('@/components/VolumeButton.vue', () => ({ default: () => null }))
+
+clientTemplate(FileThumb, 'src/components/files/FileThumb.vue')
+clientTemplate(AudioPlayer, 'src/components/AudioPlayer.vue')
+clientTemplate(AudioLyrics, 'src/components/audio/AudioLyrics.vue')
+clientTemplate(AudioQueue, 'src/components/audio/AudioQueue.vue')
+clientTemplate(AudioTimeline, 'src/components/AudioTimeline.vue')
+clientTemplate(VListItem, 'src/components/base/VListItem.vue')
+
+it('formats repeated timestamps, fractions and offsets in playback order, keeping plain lyrics untimed', () => {
+  expect(lyricLines('[ar:Artist]\r\n[00:03.5][00:01.250] A\n[offset:+250]\n[00:02]B')).toEqual([
+    { time: 1, text: 'A' }, { time: 1.75, text: 'B' }, { time: 3.25, text: 'A' },
+  ])
+  expect(lyricLines('One\nTwo')).toEqual([{ time: null, text: 'One' }, { time: null, text: 'Two' }])
+  expect(lyricLines('[ti:Title]\n')).toEqual([])
+})
+
+it('keeps one media element and the queue while syncing only the active sidebar and track', async () => {
+  const Button = { render(this: any) { return h('button', this.$slots.default?.()) } }
+  const view = renderView(AudioPlayer, {}, { VListItem, VOutlinedButton: Button, VTextButton: Button, VIconButton: Button })
+  const all = () => nodes(view.root)
+  const byLabel = (name: string) => all().find(el => el.props['aria-label'] === name)!
+  const byClass = (name: string) => all().find(el => el.props.class === name)!
+  const audio = all().find(el => el.tag === 'audio')!
+  try {
+    expect(fetchLyrics).not.toHaveBeenCalled()
+    fetchLyrics.mockResolvedValueOnce({ data: { audioLyricsByPath: '[00:01]One\n[00:02]Two\n[00:03]Three' } })
+    state.quick = 'audio'
+    await flush()
+    expect(fetchLyrics).toHaveBeenCalledWith('audioLyricsByPathGQL', 'lyrics', { path: '/first.wav' })
+    const cover = all().find(el => el.tag === 'img')!
+    expect(cover.parent?.props.class).toContain('image-container')
+    expect(cover.props.src).toBe(defaultCover)
+    expect(content(byClass('preview'))).toBe('OneTwo')
+    click(byLabel('play'))
+    expect(queue.togglePlayback).toHaveBeenCalledOnce()
+    click(byLabel('show_more'))
+    await flush()
+    expect(audio.style.display).not.toBe('none')
+    click(byLabel('show_more'))
+    await flush()
+    expect(all().filter(el => el.tag === 'audio')).toEqual([audio])
+    fire(byLabel('duration'), 'onChange', { target: { valueAsNumber: 7 } })
+    expect(player.seek).toHaveBeenCalledWith(7)
+    click(all().filter(el => el.tag === 'li')[1]!)
+    expect(queue.playItem).toHaveBeenCalledWith(tracks.value[1])
+    click(byLabel('remove_from_playlist'))
+    expect(queue.deleteItem).toHaveBeenCalledWith(tracks.value[0])
+    click(byLabel('clear_list'))
+    expect(queue.clearPlaylist).toHaveBeenCalledOnce()
+    player.position.value = 2
+    await flush()
+    expect(content(byClass('preview'))).toBe('TwoThree')
+    click(byClass('preview'))
+    await flush()
+    expect(content(all().find(el => el.props['aria-current'])!)).toBe('Two')
+    click(all().find(el => el.text === 'Three')!)
+    expect(player.seek).toHaveBeenLastCalledWith(3)
+    expect(fetchLyrics).toHaveBeenCalledOnce()
+
+    const old = Promise.withResolvers<unknown>()
+    fetchLyrics.mockReturnValueOnce(old.promise)
+    playback.value.path = '/second.wav'
+    await flush()
+    expect(content(byClass('lyrics'))).toContain('loading')
+    state.quick = ''
+    await flush()
+    playback.value.path = '/third.wav'
+    await flush()
+    expect(fetchLyrics).toHaveBeenCalledTimes(2)
+    fetchLyrics.mockResolvedValueOnce({ data: { audioLyricsByPath: 'Plain' } })
+    state.quick = 'audio'
+    await flush()
+    old.resolve({ data: { audioLyricsByPath: 'Late' } })
+    await flush()
+    expect(content(byClass('lyrics'))).toBe('Plain')
+    expect(byClass('line').tag).toBe('div')
+    fetchLyrics.mockResolvedValueOnce({ data: { audioLyricsByPath: null } })
+    state.context = 'b'
+    await flush()
+    expect(content(byClass('lyrics'))).toContain('no_lyrics')
+    fetchLyrics.mockRejectedValueOnce(new Error('Offline'))
+    player.path.value = '/direct.wav'
+    await flush()
+    expect(content(byClass('lyrics'))).toContain('load_failed')
+    expect(fetchLyrics).toHaveBeenCalledTimes(5)
+  } finally {
+    view.unmount()
+  }
+})

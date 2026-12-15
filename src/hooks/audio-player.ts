@@ -345,6 +345,11 @@ export function useAudioPlaylist(audioRef: Ref<HTMLAudioElement | undefined>, fi
     current,
     src,
     clearLoading,
+    togglePlayback() {
+      if (fileAudio?.path.value) return fileAudio.toggle()
+      if (audioRef.value?.paused) _play()
+      else pauseAudio()
+    },
     playPrev,
     playNext,
     changeMode,

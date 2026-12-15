@@ -3,6 +3,7 @@ import { h, KeepAlive, provide, ref } from 'vue'
 import { click, clientTemplate, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 import AppFilesView from '@/views/app-files/AppFilesView.vue'
 import AppFileItem from '@/views/app-files/AppFileItem.vue'
+import AudioTimeline from '@/components/AudioTimeline.vue'
 import FileAudioControls from '@/components/FileAudioControls.vue'
 import { provideFileAudio } from '@/hooks/file-audio'
 
@@ -21,6 +22,7 @@ vi.mock('@/lib/api/query', () => ({
 
 clientTemplate(AppFilesView, 'src/views/app-files/AppFilesView.vue')
 clientTemplate(AppFileItem, 'src/views/app-files/AppFileItem.vue')
+clientTemplate(AudioTimeline, 'src/components/AudioTimeline.vue')
 clientTemplate(FileAudioControls, 'src/components/FileAudioControls.vue')
 
 it('uses the same fid for opening an App file and showing its inline controls', async () => {

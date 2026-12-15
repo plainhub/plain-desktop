@@ -662,6 +662,14 @@ export interface GqlOperations {
       query: string
     }
   }
+  audioLyricsByPathGQL: {
+    result: {
+      audioLyricsByPath?: string
+    }
+    variables: {
+      path: string
+    }
+  }
   audioQueueChangedSubscription: {
     result: {
       audioQueueChanged: boolean
