@@ -34,8 +34,7 @@ it('keeps playlist removal separate from queue, tags, trash and download destina
     return () => h(AudioActionButtons, {
       item: { id: 'a', title: 'Song', path: '/test.ogg', tags: [] }, filter: {}, dataType: DataType.AUDIO, tags: [],
       trash, downloadFile, restore: vi.fn(), restoreLoading: () => false, trashLoading: () => false, deleteItem: vi.fn(),
-      animatingIds: [], playLoading: false, playPath: '', handleRemoveFromPlaylist: queue,
-      addToPlaylist: vi.fn(), pause: vi.fn(), isAudioPlaying: () => false, isInPlaylist: () => true,
+      animating: false, playLoading: false, playing: false, queued: true, onToggleQueue: queue, pause: vi.fn(),
     })
   } }, {}, {
     DownloadButton, VDropdown, VIconButton, VCircularProgress: empty, DeleteConfirmPopup: empty,
@@ -52,6 +51,9 @@ it('keeps playlist removal separate from queue, tags, trash and download destina
     expect(remove).toHaveBeenCalledExactlyOnceWith('a')
     expect(queue).not.toHaveBeenCalled()
     expect(trash).not.toHaveBeenCalled()
+    click(buttons()[0]!)
+    expect(queue).toHaveBeenCalledOnce()
+    expect(remove).toHaveBeenCalledOnce()
     await toggle()
     expect(menu('save_to')).toBeDefined()
     click(menu('add_to_tags'))

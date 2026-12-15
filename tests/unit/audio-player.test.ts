@@ -3,6 +3,7 @@ import { compileStyle, parse } from '@vue/compiler-sfc'
 import defaultCover from '@/assets/audio-cover.svg'
 import { h, reactive, ref } from 'vue'
 import { expect, it, vi } from 'vitest'
+import AudioCover from '@/components/audio/AudioCover.vue'
 import FileThumb from '@/components/files/FileThumb.vue'
 import AudioPlayer from '@/components/AudioPlayer.vue'
 import AudioTimeline from '@/components/AudioTimeline.vue'
@@ -28,14 +29,19 @@ vi.mock('@/hooks/file-audio', () => ({ useFileAudio: () => player }))
 vi.mock('@/hooks/audio-player', () => ({ useAudioPlaylist: () => queue }))
 vi.mock('@/hooks/audio-playlist-store', () => ({ get audioPlayback() { return playback } }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => state }))
-vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ urlTokenKey: null }) }))
+const temp = reactive<{ urlTokenKey: Uint8Array | null }>({ urlTokenKey: null })
+vi.mock('@/stores/temp', () => ({ useTempStore: () => temp }))
 vi.mock('@/lib/api/query', () => ({ audioLyricsByPathGQL: 'lyrics' }))
 vi.mock('@/lib/api/gql-client', () => ({ getGraphqlContextKey: () => state.context, gqlFetchOp: (...args: unknown[]) => fetchLyrics(...args) }))
-vi.mock('@/lib/api/file', () => ({}))
+vi.mock('@/lib/api/file', () => ({
+  getFileId: (key: Uint8Array | null, path: string, id: string) => key ? id + path : '',
+  getFileUrl: (id: string, query: string) => id + query,
+}))
 vi.mock('/ficons/default.svg', () => ({ default: '/ficons/default.svg' }))
 vi.mock('/ficons/folder.svg', () => ({ default: '/ficons/folder.svg' }))
 vi.mock('@/components/VolumeButton.vue', () => ({ default: () => null }))
 
+clientTemplate(AudioCover, 'src/components/audio/AudioCover.vue')
 clientTemplate(FileThumb, 'src/components/files/FileThumb.vue')
 clientTemplate(AudioPlayer, 'src/components/AudioPlayer.vue')
 clientTemplate(AudioLyrics, 'src/components/audio/AudioLyrics.vue')
@@ -67,6 +73,9 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     const cover = all().find(el => el.tag === 'img')!
     expect(cover.parent?.props.class).toContain('image-container')
     expect(cover.props.src).toBe(defaultCover)
+    temp.urlTokenKey = new Uint8Array(32)
+    await flush()
+    expect(all().find(el => el.tag === 'img')?.props.src).toBe('1/first.wav&size=SM')
     expect.soft(content(byClass('now-playing'))).not.toContain('One')
     const toolbar = byClass('top-app-bar')
     expect(content(toolbar)).toBe('')

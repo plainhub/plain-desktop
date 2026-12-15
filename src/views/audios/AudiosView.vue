@@ -26,14 +26,18 @@
       <AudioListItem
         v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact" :show-updated-at="showUpdatedAt"
         :selected-ids="selection.selectedIds" :shift-effecting-ids="selection.shiftEffectingIds" :should-select="selection.shouldSelect"
-        :buckets-map="bucketsMap" :filter="filter" :data-type="dataType" :tags="tags"
-        :animating-ids="animatingIds" :play-loading="playLoading" :play-path="playPath" :main-store="mainStore"
+        :buckets-map="bucketsMap" :data-type="dataType" :play="play"
         :handle-item-click="selection.handleItemClick" :handle-mouse-over="selection.handleMouseOver" :toggle-select="selection.toggleSelect"
-        :view-bucket="viewBucket" :delete-item="deleteItem" :restore="actions.restore"
-        :download-file="download.downloadFile" :trash="actions.trash" :handle-remove-from-playlist="handleRemoveFromPlaylist"
-        :add-to-playlist="handleAddToPlaylist" :play="play" :pause="pause"
-        :is-audio-playing="isAudioPlaying" :is-in-playlist="isInPlaylist"
-        :restore-loading="actions.restoreLoading" :trash-loading="actions.trashLoading" />
+        @view-bucket="viewBucket(mainStore, $event)">
+        <template #actions>
+          <AudioActionButtons
+            :item="item" :filter="filter" :data-type="dataType" :tags="tags"
+            :animating="animatingIds.includes(item.id)" :queued="isInPlaylist(item)"
+            :play-loading="playLoading && item.path === playPath" :playing="isAudioPlaying(item)" :pause="pause"
+            :delete-item="deleteItem" :restore="actions.restore" :download-file="download.downloadFile" :trash="actions.trash"
+            :restore-loading="actions.restoreLoading" :trash-loading="actions.trashLoading" @toggle-queue="toggleQueue($event, item)" />
+        </template>
+      </AudioListItem>
       <template v-if="loading && !loaded && items.length === 0">
         <AudioSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" :show-updated-at="showUpdatedAt" />
       </template>
@@ -61,6 +65,7 @@ import LayoutPanel from '@/components/LayoutPanel.vue'
 import MediaPageActions from '@/components/media/MediaPageActions.vue'
 import MediaToolbar from '@/components/media/MediaToolbar.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
+import AudioActionButtons from './AudioActionButtons.vue'
 import AudioListItem from './AudioListItem.vue'
 import AudioSkeletonItem from './AudioSkeletonItem.vue'
 import { useTempStore } from '@/stores/temp'
@@ -105,12 +110,12 @@ const isAudioPlaying = (item: IAudioWithFileId) => audioPlaying.value && audioPl
 const { play, playPath, loading: playLoading, pause } = useAudioPlayer(() => !!filter.trash)
 const { addItemsToPlaylist, addToPlaylist, removeFromPlaylist, isInPlaylist } = useAddToPlaylist(items, selection.clearSelection)
 
-function handleRemoveFromPlaylist(e: MouseEvent, item: IAudioWithFileId) {
+function toggleQueue(event: MouseEvent, item: IAudioWithFileId) {
+  const update = isInPlaylist(item) ? removeFromPlaylist : addToPlaylist
   animatingIds.value.push(item.id)
-  setTimeout(() => { removeFromPlaylist(e, item); setTimeout(() => { animatingIds.value = animatingIds.value.filter((id) => id !== item.id) }, 200) }, 150)
-}
-function handleAddToPlaylist(e: MouseEvent, item: IAudioWithFileId) {
-  animatingIds.value.push(item.id)
-  setTimeout(() => { addToPlaylist(e, item); setTimeout(() => { animatingIds.value = animatingIds.value.filter((id) => id !== item.id) }, 200) }, 150)
+  setTimeout(() => {
+    update(event, item)
+    setTimeout(() => { animatingIds.value = animatingIds.value.filter(id => id !== item.id) }, 200)
+  }, 150)
 }
 </script>

@@ -23,8 +23,7 @@ it('mounts an audio row confirmation only while open and allows retry after a fa
   const view = renderView(AudioActionButtons, {
     item, filter: { trash: true }, dataType: DataType.AUDIO, tags: [],
     trash: vi.fn(), restore: vi.fn(), restoreLoading: () => false, trashLoading: () => false, deleteItem,
-    animatingIds: [], playLoading: false, playPath: '', downloadFile: vi.fn(), handleRemoveFromPlaylist: vi.fn(),
-    addToPlaylist: vi.fn(), pause: vi.fn(), isAudioPlaying: () => false, isInPlaylist: () => false,
+    animating: false, playLoading: false, playing: false, queued: false, downloadFile: vi.fn(), pause: vi.fn(),
   }, {
     DownloadButton: empty, VIconButton, VFilledButton, VOutlinedButton, DeleteConfirmPopup, VDropdownMenu, TagRelationsDropdown: empty, TagRelationsPicker: empty, VCircularProgress: empty,
   })

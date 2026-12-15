@@ -12,7 +12,7 @@
       <div class="now-playing">
         <div v-if="path" class="track-info">
           <div class="image-container cover">
-            <FileThumb :thumb-url="cover" alt="" :fallback-src="defaultCover" />
+            <AudioCover :source="visible ? path : ''" :media-id="audioPlayback.mediaId ?? undefined" />
           </div>
           <div class="metadata">
             <div class="song">{{ title }}</div>
@@ -67,20 +67,16 @@ import { useFileAudio } from '@/hooks/file-audio'
 import { useAudioPlaylist } from '@/hooks/audio-player'
 import { audioPlayback } from '@/hooks/audio-playlist-store'
 import { useAudioLyrics } from '@/hooks/audio-lyrics'
-import { getFileId, getFileUrl } from '@/lib/api/file'
 import { getFileName } from '@/lib/file-path'
 import type { IAudioItem } from '@/lib/interfaces'
 import { useMainStore } from '@/stores/main'
-import { useTempStore } from '@/stores/temp'
 import AudioQueue from './audio/AudioQueue.vue'
 import AudioLyrics from './audio/AudioLyrics.vue'
 import AudioTimeline from './AudioTimeline.vue'
 import VolumeButton from './VolumeButton.vue'
-import defaultCover from '@/assets/audio-cover.svg'
-import FileThumb from './files/FileThumb.vue'
+import AudioCover from './audio/AudioCover.vue'
 
 const store = useMainStore()
-const temp = useTempStore()
 const fileAudio = useFileAudio()
 const audioRef = fileAudio.element
 const { mode, playlistAudios, queueTotal, queueLoading, loadMore, current, src, clearLoading, togglePlayback,
@@ -89,11 +85,6 @@ const visible = computed(() => store.quick === 'audio')
 const source = computed(() => fileAudio.path.value ? fileAudio.src.value : src.value)
 const path = computed(() => fileAudio.path.value || audioPlayback.value.path || '')
 const title = computed(() => fileAudio.name.value || current.value?.title || getFileName(path.value))
-const cover = computed(() => {
-  if (!visible.value || !path.value || !temp.urlTokenKey) return ''
-  const id = getFileId(temp.urlTokenKey, path.value, audioPlayback.value.mediaId ?? '')
-  return getFileUrl(id, '&size=SM')
-})
 const nativeControls = ref(false)
 const showLyrics = ref(false)
 const lyrics = useAudioLyrics(computed(() => visible.value ? path.value : ''), fileAudio.position)

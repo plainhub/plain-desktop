@@ -4,7 +4,11 @@ import { removePlaylistTrackKey } from '@/views/audios/hooks/audio-library'
 import emitter from '@/plugins/eventbus'
 import AudioPlaylistModal from '@/views/audios/AudioPlaylistModal.vue'
 import AudioPage from '@/views/audios/AudioPage.vue'
+import AudioCollectionItem from '@/views/audios/AudioCollectionItem.vue'
 import AudioLibrary from '@/views/audios/AudioLibrary.vue'
+import defaultCover from '@/assets/audio-cover.svg'
+import AudioCover from '@/components/audio/AudioCover.vue'
+import FileThumb from '@/components/files/FileThumb.vue'
 import VListItem from '@/components/base/VListItem.vue'
 import { click, clientTemplate, content, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
@@ -26,23 +30,30 @@ vi.mock('@/lib/api/subscription-client', () => ({
   },
 }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({ audioSortBy: 'TITLE_DESC' }) }))
-vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: {} }) }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: {}, urlTokenKey: new Uint8Array(32) }) }))
 vi.mock('@/hooks/show-action-error', () => ({ showActionError: (e: unknown) => failure(e) }))
 vi.mock('@/hooks/audio-player', async importOriginal => ({
   ...await importOriginal<typeof import('@/hooks/audio-player')>(),
   usePlayAudioCollection: () => ({ play, playRecent, loading: false }),
   usePlayAudio: () => ({ play: single }),
 }))
-vi.mock('@/lib/api/file', () => ({}))
-vi.mock('@/components/files/FileThumb.vue', () => ({ default: () => null }))
+vi.mock('@/lib/api/file', () => ({
+  getFileId: (_key: Uint8Array, path: string) => path,
+  getFileUrl: (id: string, query: string) => id + query,
+}))
+vi.mock('/ficons/default.svg', () => ({ default: '/ficons/default.svg' }))
+vi.mock('/ficons/folder.svg', () => ({ default: '/ficons/folder.svg' }))
 vi.mock('@/components/NoDataPlaceholder.vue', () => ({ default: (props: any) => h('div', props['placeholder-key'] || 'empty') }))
 vi.mock('@/views/audios/AudiosView.vue', () => ({ default: { props: ['collectionQuery'], setup: (props: any) => {
   const remove = inject(removePlaylistTrackKey, undefined)
   return () => h('div', [props.collectionQuery ?? 'library', remove ? h('button', { onClick: () => remove('song') }, 'remove') : null])
 } } }))
 
+clientTemplate(AudioCover, 'src/components/audio/AudioCover.vue')
+clientTemplate(FileThumb, 'src/components/files/FileThumb.vue')
 clientTemplate(AudioPlaylistModal, 'src/views/audios/AudioPlaylistModal.vue')
 clientTemplate(AudioPage, 'src/views/audios/AudioPage.vue')
+clientTemplate(AudioCollectionItem, 'src/views/audios/AudioCollectionItem.vue')
 clientTemplate(AudioLibrary, 'src/views/audios/AudioLibrary.vue')
 clientTemplate(VListItem, 'src/components/base/VListItem.vue')
 
@@ -167,12 +178,17 @@ it('refreshes active collections on media updates and reconnect only and ignores
 it('browses recent tracks and playlists under the same artist strip without fetching again', async () => {
   const tracks = ['z', 'a'].map(id => ({ media: { id, title: id, path: '/' + id, artist: 'Artist', durationMs: 60000 } }))
   request.mockResolvedValue({ data: {
-    audioArtists: [{ name: 'Artist', samplePath: '' }], mediaPlayHistory: tracks,
+    audioArtists: [{ name: 'Artist', samplePath: '/artist' }], mediaPlayHistory: tracks,
     audioPlaylists: [{ id: 'mix', name: 'Mix', itemCount: 0, coverCandidatePaths: [] }],
   } })
   const view = mount('artists')
   try {
     await flush()
+    const covers = () => nodes(view.root).filter(el => el.tag === 'img')
+    expect(covers().map(img => img.props.src)).toEqual(['/artist&size=SM', '/z&size=SM', '/a&size=SM'])
+    fire(covers()[1]!, 'onError', {})
+    await flush()
+    expect(covers()[1]?.props.src).toBe(defaultCover)
     expect(view.text()).toContain('audio_discover')
     expect(request.mock.calls[0][1]).toContain('type:AUDIO play_count:>0')
     click(view.button('play_all'))
@@ -182,6 +198,7 @@ it('browses recent tracks and playlists under the same artist strip without fetc
     click(view.button('audio_playlists'))
     await flush()
     expect(view.button('play_all')).toBeUndefined()
+    expect(covers().map(img => img.props.src)).toEqual(['/artist&size=SM', defaultCover])
     expect(view.button('Artist')).toBeDefined()
     click(view.button('Mix'))
     expect(push).toHaveBeenCalledWith({ path: '/audios', query: { library: 'playlists', item: 'mix' } })

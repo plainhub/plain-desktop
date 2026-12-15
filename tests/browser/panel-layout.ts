@@ -4,6 +4,7 @@ import { createPinia } from 'pinia'
 import LayoutPanel from '@/components/LayoutPanel.vue'
 import { formatTimeAgo } from '@/lib/format'
 import { DataType } from '@/lib/data'
+import AudioActionButtons from '@/views/audios/AudioActionButtons.vue'
 import AudioListItem from '@/views/audios/AudioListItem.vue'
 import FileItemLayout, { fileRowEstimate } from '@/views/files/FileItemLayout.vue'
 import FileListItem from '@/views/files/FileListItem.vue'
@@ -38,15 +39,18 @@ const song = {
 }
 const noop = () => {}
 const showUpdatedAt = ref(true)
-const audioRow = (compact: boolean, index: number) => h(AudioListItem, {
-  item: { ...song, id: String(index) }, index, isPhone: compact, showUpdatedAt: showUpdatedAt.value, selectedIds: [], shiftEffectingIds: [],
-  shouldSelect: false, imageErrorIds: [], bucketsMap: {}, filter: { tagIds: [] },
-  dataType: DataType.AUDIO, tags: [], animatingIds: [], playLoading: false, playPath: '', mainStore: {},
-  handleItemClick: noop, handleMouseOver: noop, toggleSelect: noop, onImageError: noop,
-  viewBucket: noop, deleteItem: noop, restore: noop, downloadFile: noop, trash: noop,
-  handleRemoveFromPlaylist: noop, addToPlaylist: noop, play: noop, pause: noop,
-  isAudioPlaying: () => index === 1, isInPlaylist: () => false, restoreLoading: () => false, trashLoading: () => false,
-})
+const audioRow = (compact: boolean, index: number) => {
+  const item = { ...song, id: String(index) }
+  return h(AudioListItem, {
+    item, index, isPhone: compact, showUpdatedAt: showUpdatedAt.value, selectedIds: [], shiftEffectingIds: [],
+    shouldSelect: false, bucketsMap: {}, dataType: DataType.AUDIO,
+    handleItemClick: noop, handleMouseOver: noop, toggleSelect: noop, onViewBucket: noop, play: noop,
+  }, { actions: () => h(AudioActionButtons, {
+    item, filter: { tagIds: [] }, dataType: DataType.AUDIO, tags: [], animating: false, queued: false,
+    playLoading: false, playing: index === 1, pause: noop, deleteItem: noop, restore: noop,
+    downloadFile: noop, trash: noop, restoreLoading: () => false, trashLoading: () => false,
+  }) })
+}
 const app = createApp({
   setup: () => () => h(LayoutPanel, { as: 'main', class: 'main-files', style: 'width:720px' }, {
     default: ({ compact }: { compact: boolean }) => [

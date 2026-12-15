@@ -21,7 +21,7 @@
         <button
           v-for="artist in overview.audioArtists" :key="artist.name" class="artist collection-name"
           :aria-label="artist.name" @click="open('artists', artist.name)">
-          <span class="avatar"><FileThumb :thumb-url="cover(artist.samplePath)" :fallback-src="defaultCover" alt="" /></span>
+          <span class="avatar"><AudioCover :source="artist.samplePath" /></span>
           {{ artist.name }}
         </button>
       </div>
@@ -36,26 +36,21 @@
     </template>
     <ul v-if="overview && (playlists ? overview.audioPlaylists.length : recent.length)" class="collections">
       <template v-if="playlists">
-        <v-list-item
-          v-for="entry in overview.audioPlaylists" :key="entry.id" clickable
-          @click="open('playlists', entry.id)">
-          <template #start><FileThumb :thumb-url="cover(entry.coverCandidatePaths[0])" :fallback-src="defaultCover" alt="" /></template>
-          <template #title><button class="collection-name" @click.stop="open('playlists', entry.id)">{{ entry.name }}</button></template>
-          <template #subtitle>{{ $t('audio_track_count', entry.itemCount) }}</template>
+        <AudioCollectionItem
+          v-for="entry in overview.audioPlaylists" :key="entry.id"
+          :path="entry.coverCandidatePaths[0]" :name="entry.name" :subtitle="$t('audio_track_count', entry.itemCount)"
+          @open="open('playlists', entry.id)">
           <template #end>
             <button class="btn-icon" :disabled="playing || !entry.itemCount" :aria-label="$t('play') + ' ' + entry.name" @click.stop="playGroup('playlists', entry.id)">
               <i-material-symbols:play-arrow-rounded />
             </button>
           </template>
-        </v-list-item>
+        </AudioCollectionItem>
       </template>
       <template v-else>
-        <v-list-item v-for="track in recent" :key="track.id" clickable @click="playTrack(track)">
-          <template #start><FileThumb :thumb-url="cover(track.path)" :fallback-src="defaultCover" alt="" /></template>
-          <template #title><button class="collection-name" @click.stop="playTrack(track)">{{ track.title }}</button></template>
-          <template v-if="track.artist" #subtitle>{{ track.artist }}</template>
-          <template #value>{{ formatDurationMs(track.durationMs) }}</template>
-        </v-list-item>
+        <AudioCollectionItem
+          v-for="track in recent" :key="track.id" :path="track.path" :name="track.title"
+          :subtitle="track.artist" :value="formatDurationMs(track.durationMs)" @open="playTrack(track)" />
       </template>
     </ul>
     <NoDataPlaceholder v-else :loading="loading" :placeholder-key="error || (detail || overview ? 'no_data' : '')" :access="temp.app.access" :device-type="temp.app.deviceType" feature="AUDIO" />
@@ -66,15 +61,14 @@
 <script setup lang="ts">
 import { computed, onDeactivated, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import defaultCover from '@/assets/audio-cover.svg'
-import FileThumb from '@/components/files/FileThumb.vue'
+import AudioCover from '@/components/audio/AudioCover.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import { usePlayAudio, usePlayAudioCollection } from '@/hooks/audio-player'
-import { getFileId, getFileUrl } from '@/lib/api/file'
 import { getGraphqlContextKey } from '@/lib/api/gql-client'
 import { formatDurationMs } from '@/lib/format'
 import { useMainStore } from '@/stores/main'
 import { useTempStore } from '@/stores/temp'
+import AudioCollectionItem from './AudioCollectionItem.vue'
 import AudiosView from './AudiosView.vue'
 import AudioPlaylistModal from './AudioPlaylistModal.vue'
 import { collectionQuery, useAudioLibrary, type AudioLibraryKind } from './hooks/audio-library'
@@ -105,9 +99,6 @@ function playTrack(track: typeof recent.value[number]) {
 function playGroup(kind: AudioLibraryKind, key: string, shuffle = false) {
   void play(collectionQuery(kind, key), main.audioSortBy, shuffle)
 }
-function cover(path: string) {
-  return path && temp.urlTokenKey ? getFileUrl(getFileId(temp.urlTokenKey, path), '&size=SM') : ''
-}
 </script>
 
 <style scoped>
@@ -120,9 +111,6 @@ button.artist.collection-name { flex: 0 0 80px; scroll-snap-align: start; paddin
 .library-tabs :deep(.v-filter-chip) { border: 0; }
 .library-tabs > :last-child { margin-inline-start: auto; }
 .collections { margin: 0; padding: 0 8px; }
-.collections li { gap: 16px; border-radius: 16px; }
-.collections :deep(.start) { width: 48px; height: 48px; }
-.collections :deep(img) { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
-.collection-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-button.collection-name { background: none; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; }
+.collection-name, .collections :deep(.collection-name) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.collection-name, .collections :deep(button.collection-name) { background: none; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; }
 </style>

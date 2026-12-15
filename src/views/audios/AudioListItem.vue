@@ -1,118 +1,36 @@
 <template>
-  <section
-    v-if="!isPhone"
-    class="media-item selectable-card"
-    :class="{ selected: selectedIds.includes(item.id), selecting: shiftEffectingIds.includes(item.id) }"
-    @click.stop="handleItemClick($event, item, index, () => play(item))"
-    @mouseenter.stop="handleMouseOver($event, index)"
-  >
-    <div class="start">
-      <v-checkbox class="checkbox" touch-target="wrapper" :checked="shiftEffectingIds.includes(item.id) ? shouldSelect : selectedIds.includes(item.id)" @click.stop="toggleSelect($event, item, index)" />
-      <field-id :id="index + 1" class="number" :raw="item" />
-    </div>
-    <div class="image">
-      <FileThumb :thumb-url="cover" :extension="getFileExtension(item.path)" />
-    </div>
-    <div class="title">{{ item.title }}</div>
-    <div class="subtitle">
+  <MediaItemLayout
+    :item="item" :index="index" :title="item.title" :compact="isPhone"
+    :selected="selected" :selecting="selecting" :checked="selecting ? shouldSelect : selected"
+    @click="handleItemClick($event, item, index, () => play(item))"
+    @mouseenter="handleMouseOver($event, index)"
+    @checkbox-click="toggleSelect($event, item, index)">
+    <template #image>
+      <div class="image"><AudioCover :source="item" /></div>
+    </template>
+    <template #metadata>
       <span v-if="item.artist" class="artist">{{ item.artist }}</span>
       <span>{{ formatFileSize(item.size) }}</span>
       <span class="duration">{{ formatDurationMs(item.durationMs) }}</span>
-      <a @click.stop.prevent="viewBucket(mainStore, item.bucketId)">{{ bucketsMap[item.bucketId]?.name }}</a>
+    </template>
+    <template v-if="!isPhone || bucketsMap[item.bucketId] || item.tags.length" #links>
+      <a @click.stop.prevent="emit('viewBucket', item.bucketId)">{{ bucketsMap[item.bucketId]?.name }}</a>
       <item-tags :tags="item.tags" :type="dataType" :only-links="true" />
-    </div>
-    <AudioActionButtons
-      :item="item"
-      :filter="filter"
-      :data-type="dataType"
-      :tags="tags"
-      :animating-ids="animatingIds"
-      :play-loading="playLoading"
-      :play-path="playPath"
-      :delete-item="deleteItem"
-      :restore="restore"
-      :download-file="downloadFile"
-      :trash="trash"
-      :handle-remove-from-playlist="handleRemoveFromPlaylist"
-      :add-to-playlist="addToPlaylist"
-      :pause="pause"
-      :is-audio-playing="isAudioPlaying"
-      :is-in-playlist="isInPlaylist"
-      :restore-loading="restoreLoading"
-      :trash-loading="trashLoading"
-    />
-    <div v-if="showUpdatedAt" class="time">
-      <span v-tooltip="formatDateTime(item.updatedAt)">
-        {{ formatTimeAgo(item.updatedAt) }}
-      </span>
-    </div>
-  </section>
-
-  <!-- phone Layout -->
-  <ListItemPhone
-    v-else
-    :is-selected="selectedIds.includes(item.id)"
-    :is-selecting="shiftEffectingIds.includes(item.id)"
-    :checkbox-checked="shiftEffectingIds.includes(item.id) ? shouldSelect : selectedIds.includes(item.id)"
-    :show-checkbox="true"
-    @click="handleItemClick($event, item, index, () => play(item))"
-    @mouseenter.stop="handleMouseOver($event, index)"
-    @checkbox-click="(event: MouseEvent) => toggleSelect(event, item, index)"
-  >
-    <template #image>
-      <div class="image">
-        <FileThumb :thumb-url="cover" :extension="getFileExtension(item.path)" />
-      </div>
     </template>
-
-    <template #title>{{ item.title }}</template>
-
-    <template #subtitle>
-      <div class="subtitle">
-        <span v-if="item.artist" class="artist">{{ item.artist }}</span>
-        <span>{{ formatFileSize(item.size) }}</span>
-        <span class="duration">{{ formatDurationMs(item.durationMs) }}</span>
-      </div>
-      <div v-if="bucketsMap[item.bucketId] || item.tags.length > 0" class="subtitle">
-        <a @click.stop.prevent="viewBucket(mainStore, item.bucketId)">{{ bucketsMap[item.bucketId]?.name }}</a>
-        <item-tags :tags="item.tags" :type="dataType" :only-links="true" />
-      </div>
-      <div v-if="showUpdatedAt" class="subtitle">
-        <span class="time" v-tooltip="formatDateTime(item.updatedAt)">{{ formatTimeAgo(item.updatedAt) }}</span>
-      </div>
+    <template v-if="showUpdatedAt" #time>
+      <span v-tooltip="formatDateTime(item.updatedAt)" :class="{ time: isPhone }">{{ formatTimeAgo(item.updatedAt) }}</span>
     </template>
-
-    <template #actions>
-      <AudioActionButtons
-        :item="item"
-        :filter="filter"
-        :data-type="dataType"
-        :tags="tags"
-        :animating-ids="animatingIds"
-        :play-loading="playLoading"
-        :play-path="playPath"
-        :delete-item="deleteItem"
-        :restore="restore"
-        :download-file="downloadFile"
-        :trash="trash"
-        :handle-remove-from-playlist="handleRemoveFromPlaylist"
-        :add-to-playlist="addToPlaylist"
-        :pause="pause"
-        :is-audio-playing="isAudioPlaying"
-        :is-in-playlist="isInPlaylist"
-        :restore-loading="restoreLoading"
-        :trash-loading="trashLoading"
-      />
-    </template>
-  </ListItemPhone>
+    <template #actions><slot name="actions" /></template>
+  </MediaItemLayout>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { IAudioWithFileId, IBucket, IFilter, ITag } from '@/lib/interfaces'
+import type { IAudioWithFileId, IBucket } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
 import { formatFileSize, formatDurationMs, formatDateTime, formatTimeAgo } from '@/lib/format'
-import { getFileUrl, getFileExtension } from '@/lib/api/file'
+import AudioCover from '@/components/audio/AudioCover.vue'
+import MediaItemLayout from '@/components/media/MediaItemLayout.vue'
 
 interface Props {
   item: IAudioWithFileId
@@ -123,32 +41,15 @@ interface Props {
   isPhone: boolean
   showUpdatedAt: boolean
   bucketsMap: Record<string, IBucket>
-  filter: IFilter
   dataType: DataType
-  tags: ITag[]
-  animatingIds: string[]
-  playLoading: boolean
-  playPath: string
-  mainStore: any
-  // Functions passed from parent
   handleItemClick: (event: MouseEvent, item: IAudioWithFileId, index: number, callback: () => void) => void
   handleMouseOver: (event: MouseEvent, index: number) => void
   toggleSelect: (event: MouseEvent, item: IAudioWithFileId, index: number) => void
-  viewBucket: (store: any, bucketId: string) => void
-  deleteItem: (dataType: DataType, item: IAudioWithFileId) => void
-  restore: (dataType: DataType, query: string) => void
-  downloadFile: (path: string, fileName: string) => void
-  trash: (dataType: DataType, query: string) => void
-  handleRemoveFromPlaylist: (event: MouseEvent, item: IAudioWithFileId) => void
-  addToPlaylist: (event: MouseEvent, item: IAudioWithFileId) => void
   play: (item: IAudioWithFileId) => void
-  pause: () => void
-  isAudioPlaying: (item: IAudioWithFileId) => boolean
-  isInPlaylist: (item: IAudioWithFileId) => boolean
-  restoreLoading: (query: string) => boolean
-  trashLoading: (query: string) => boolean
 }
 
 const props = defineProps<Props>()
-const cover = computed(() => getFileUrl(props.item.fileId, '&size=SM&v=' + encodeURIComponent(props.item.updatedAt)))
+const emit = defineEmits<{ viewBucket: [id: string] }>()
+const selected = computed(() => props.selectedIds.includes(props.item.id))
+const selecting = computed(() => props.shiftEffectingIds.includes(props.item.id))
 </script>
