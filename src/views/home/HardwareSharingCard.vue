@@ -232,12 +232,26 @@ async function refreshInputs() {
     inputs.value = result
     if (result.camera === 'ready' && camera.error === t('hardware_camera_approval')) camera.error = ''
   } catch {
-    if (live.value && current === check) {
+    if (live.value && current === check && !cameraSettingsNeeded.value) {
       inputs.value = undefined
       speaker.error = t('hardware_output_check_failed')
     }
   }
 }
+
+watch(() => live.value && cameraSettingsNeeded.value, (pending, _, cleanup) => {
+  if (!pending) return
+  let stopped = false
+  let timer = setTimeout(poll, 1000)
+  async function poll() {
+    await refreshInputs()
+    if (!stopped) timer = setTimeout(poll, 1000)
+  }
+  cleanup(() => {
+    stopped = true
+    clearTimeout(timer)
+  })
+})
 
 async function setup(row: Row, uninstall: boolean) {
   menu.value = false

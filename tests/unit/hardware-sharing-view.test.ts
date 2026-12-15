@@ -710,6 +710,45 @@ it('offers settings for an enabled but missing camera and rechecks on focus with
   }
 })
 
+it('detects the camera after returning from settings even when registration finishes after focus', async () => {
+  vi.stubGlobal('window', new EventTarget())
+  vi.useFakeTimers()
+  fixture.inputs.mockClear()
+  fixture.readOutput.mockResolvedValue('available')
+  const status = { routing: 'settings', speaker: 'ready', microphone: 'ready', camera: 'approval' }
+  fixture.inputs.mockResolvedValue(status)
+  const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
+  try {
+    await flush()
+    const settings = nodes(page.root).find(n => n.tag === 'button' && content(n).trim() === 'device_discovery.open_system_settings')!
+    click(settings)
+    await flush()
+    fixture.inputs.mockResolvedValue({ ...status, camera: 'notDetected' })
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(content(page.root)).toContain('hardware_camera_not_detected')
+
+    fixture.inputs.mockRejectedValueOnce(new Error('Camera status temporarily unavailable'))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(fixture.inputs).toHaveBeenCalledTimes(3)
+    expect(content(page.root)).toContain('hardware_camera_not_detected')
+
+    fixture.inputs.mockResolvedValue({ ...status, camera: 'ready' })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(content(page.root)).not.toContain('hardware_camera_not_detected')
+    expect(content(page.root)).not.toContain('device_discovery.open_system_settings')
+
+    const completedChecks = fixture.inputs.mock.calls.length
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(fixture.inputs).toHaveBeenCalledTimes(completedChecks)
+  } finally {
+    page.unmount()
+    fixture.inputs.mockRestore()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  }
+})
+
 it.each([
   ['Camera phone', 2, 'CAMERA_NOT_DETECTED', 'hardware_camera_not_detected'],
   ['Camera phone', 2, 'CAMERA_START_FAILED', 'hardware_camera_start_failed'],
