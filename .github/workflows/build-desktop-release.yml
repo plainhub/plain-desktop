@@ -20,6 +20,16 @@ on:
         required: true
       APPLE_TEAM_ID:
         required: true
+      APPLE_INSTALLER_CERTIFICATE:
+        required: true
+      APPLE_INSTALLER_CERTIFICATE_PASSWORD:
+        required: true
+      APPLE_INSTALLER_SIGNING_IDENTITY:
+        required: true
+      APPLE_CAMERA_PROFILE:
+        required: true
+      APPLE_CAMERA_APP_PROFILE:
+        required: true
 
 jobs:
   build:
@@ -114,6 +124,10 @@ jobs:
           echo 'CC=gcc-14' >> "$GITHUB_ENV"
           echo 'CXX=g++-14' >> "$GITHUB_ENV"
 
+      - name: Test macOS hardware packaging
+        if: matrix.platform == 'macos'
+        run: yarn node --test tests/scripts/test_macos_release.mjs
+
       - name: Validate macOS signing secrets
         if: matrix.platform == 'macos'
         shell: bash
@@ -124,10 +138,17 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_INSTALLER_CERTIFICATE: ${{ secrets.APPLE_INSTALLER_CERTIFICATE }}
+          APPLE_INSTALLER_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_INSTALLER_CERTIFICATE_PASSWORD }}
+          APPLE_INSTALLER_SIGNING_IDENTITY: ${{ secrets.APPLE_INSTALLER_SIGNING_IDENTITY }}
+          APPLE_CAMERA_PROFILE: ${{ secrets.APPLE_CAMERA_PROFILE }}
+          APPLE_CAMERA_APP_PROFILE: ${{ secrets.APPLE_CAMERA_APP_PROFILE }}
         run: |
           set -euo pipefail
           missing=0
-          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID \
+            APPLE_INSTALLER_CERTIFICATE APPLE_INSTALLER_CERTIFICATE_PASSWORD APPLE_INSTALLER_SIGNING_IDENTITY \
+            APPLE_CAMERA_PROFILE APPLE_CAMERA_APP_PROFILE; do
             if [ -z "${!name:-}" ]; then
               echo "::error::Missing GitHub secret: ${name}"
               missing=1
@@ -141,6 +162,8 @@ jobs:
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_INSTALLER_CERTIFICATE: ${{ secrets.APPLE_INSTALLER_CERTIFICATE }}
+          APPLE_INSTALLER_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_INSTALLER_CERTIFICATE_PASSWORD }}
         run: |
           set -euo pipefail
           cert_path="$RUNNER_TEMP/build_certificate.p12"
@@ -153,9 +176,40 @@ jobs:
           security import "$cert_path" \
             -P "$APPLE_CERTIFICATE_PASSWORD" \
             -A -t cert -f pkcs12 -k "$keychain_path"
+          echo "$APPLE_INSTALLER_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/installer.p12"
+          security import "$RUNNER_TEMP/installer.p12" -P "$APPLE_INSTALLER_CERTIFICATE_PASSWORD" \
+            -T /usr/bin/pkgbuild -t cert -f pkcs12 -k "$keychain_path"
           security list-keychains -d user -s "$keychain_path" login
           security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain_path"
           security find-identity -v -p codesigning
+
+      - name: Prepare signed macOS hardware components
+        if: matrix.platform == 'macos'
+        shell: bash
+        env:
+          PLAINAPP_HAL_APP_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          PLAINAPP_HAL_INSTALLER_IDENTITY: ${{ secrets.APPLE_INSTALLER_SIGNING_IDENTITY }}
+          APPLE_CAMERA_PROFILE: ${{ secrets.APPLE_CAMERA_PROFILE }}
+          APPLE_CAMERA_APP_PROFILE: ${{ secrets.APPLE_CAMERA_APP_PROFILE }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          hardware="$RUNNER_TEMP/hardware"
+          mkdir -p "$hardware"
+          echo "$APPLE_CAMERA_PROFILE" | base64 --decode > "$hardware/camera.provisionprofile"
+          echo "$APPLE_CAMERA_APP_PROFILE" | base64 --decode > "$hardware/host.provisionprofile"
+          bash src-tauri/macos-speaker/build-package.sh "$hardware"
+          for package in "$hardware"/*.pkg; do
+            xcrun notarytool submit "$package" --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+            xcrun stapler staple "$package"
+          done
+          {
+            echo "PLAINAPP_HAL_PACKAGE=$hardware/PlainApp-Speaker.pkg"
+            echo "PLAINAPP_CAMERA_PROFILE=$hardware/camera.provisionprofile"
+            echo "PLAINAPP_CAMERA_APP_PROFILE=$hardware/host.provisionprofile"
+          } >> "$GITHUB_ENV"
 
       - name: Build desktop app
         shell: bash
@@ -279,6 +333,34 @@ jobs:
           $installer = New-Object -ComObject WindowsInstaller.Installer
           $installer.OpenDatabase($msi, 0) | Out-Null
 
+      - name: Verify macOS notarization
+        if: matrix.platform == 'macos'
+        shell: bash
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          for arch in aarch64 x64; do
+            file="release-artifacts/PlainApp-${{ steps.meta.outputs.version_name }}-macos-$arch.dmg"
+            xcrun stapler validate "$file"
+            mount_dir="$(mktemp -d)"
+            hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$file" >/dev/null
+            trap 'hdiutil detach "$mount_dir" >/dev/null' EXIT
+            app_path="$mount_dir/PlainApp.app"
+            codesign --verify --deep --strict --verbose=2 "$app_path"
+            python3 scripts/verify-macos-hardware.py "$app_path"
+            runtime="$(codesign -dvv "$app_path" 2>&1 | sed -n 's/^Runtime Version=//p' | head -n 1)"
+            major="${runtime%%.*}"
+            if [ -z "$runtime" ] || ! [[ "$runtime" =~ ^[0-9]+(\.[0-9]+)*$ ]] || [ "${major:-0}" -gt 15 ]; then
+              echo "::error::$file has Runtime Version=$runtime — macOS kills binaries whose runtime version exceeds the OS version (e.g. 26.x runtime is killed on macOS 15). Build with the macOS 15 SDK."
+              exit 1
+            fi
+            echo "$file: Runtime Version=$runtime OK"
+            spctl -a -vv -t open --context context:primary-signature "$app_path"
+            hdiutil detach "$mount_dir" >/dev/null
+            trap - EXIT
+          done
+
       - name: Upload platform artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -287,53 +369,12 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      - name: Verify macOS notarization
-        if: matrix.platform == 'macos'
-        shell: bash
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          files=(target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
-                 target/x86_64-apple-darwin/release/bundle/dmg/*.dmg)
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "::error::No macOS DMG artifacts found"
-            exit 1
-          fi
-          for file in "${files[@]}"; do
-            xcrun stapler validate "$file"
-            mount_dir="$(mktemp -d)"
-            hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$file" >/dev/null
-            app_path="$(find "$mount_dir" -maxdepth 2 -type d -name '*.app' | head -n 1)"
-            if [ -z "$app_path" ]; then
-              hdiutil detach "$mount_dir" >/dev/null
-              echo "::error::No .app bundle found inside $file"
-              exit 1
-            fi
-            codesign --verify --deep --strict --verbose=2 "$app_path"
-            ents_xml="$(codesign -d --entitlements :- "$app_path" 2>&1 || true)"
-            if grep -q 'com\.apple\.developer\.' <<<"$ents_xml"; then
-              hdiutil detach "$mount_dir" >/dev/null
-              echo "::error::$file carries restricted entitlements (com.apple.developer.*). Developer ID apps without an embedded provisioning profile are killed at launch by taskgated (CODESIGNING 1 / 'no eligible provisioning profiles found')."
-              exit 1
-            fi
-            runtime="$(codesign -dvv "$app_path" 2>&1 | sed -n 's/^Runtime Version=//p' | head -n 1)"
-            major="${runtime%%.*}"
-            if [ -z "$runtime" ] || ! [[ "$runtime" =~ ^[0-9]+(\.[0-9]+)*$ ]] || [ "${major:-0}" -gt 15 ]; then
-              hdiutil detach "$mount_dir" >/dev/null
-              echo "::error::$file has Runtime Version=$runtime — macOS kills binaries whose runtime version exceeds the OS version (e.g. 26.x runtime is killed on macOS 15). Build with the macOS 15 SDK."
-              exit 1
-            fi
-            echo "$file: Runtime Version=$runtime OK"
-            spctl -a -vv -t open --context context:primary-signature "$app_path"
-            hdiutil detach "$mount_dir" >/dev/null
-          done
-
       - name: Cleanup macOS signing keychain
         if: matrix.platform == 'macos' && always()
         shell: bash
         run: |
           security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" || true
-          rm -f "$RUNNER_TEMP/build_certificate.p12"
+          rm -f "$RUNNER_TEMP/build_certificate.p12" "$RUNNER_TEMP/installer.p12"
 
   linux-smoke:
     name: Launch Linux release on Ubuntu 24.04

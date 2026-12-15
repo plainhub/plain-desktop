@@ -9,6 +9,10 @@ build() {
 }
 
 if [ "$(uname)" = "Darwin" ]; then
+  if [ "${GITHUB_ACTIONS:-}" = true ]; then
+    : "${PLAINAPP_HAL_PACKAGE:?Missing signed audio packages}"
+    : "${PLAINAPP_CAMERA_PROFILE:?Missing camera extension profile}"
+  fi
   config='{"bundle":{"macOS":{"entitlements":"./entitlements.plist.identity"}}}'
   if [ -n "${PLAINAPP_HAL_PACKAGE:-}" ]; then
     packages="$(dirname "$PLAINAPP_HAL_PACKAGE")"
