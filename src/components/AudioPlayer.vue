@@ -20,7 +20,7 @@
           </div>
           <button v-if="lyrics.lines.value.length" class="btn-icon" :aria-label="$t(showLyrics ? 'playlist' : 'lyrics')" @click="showLyrics = !showLyrics">
             <i-material-symbols:expand-more-rounded v-if="showLyrics" />
-            <i-lucide:scroll-text v-else />
+            <i-material-symbols:lyrics-outline-rounded v-else />
           </button>
         </div>
         <audio v-show="nativeControls" ref="audioRef" class="timeline" controls :src="source || undefined" @volumechange="readVolume" />

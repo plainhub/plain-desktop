@@ -31,5 +31,12 @@
     "license": "ISC",
     "icons": 1,
     "license-file": "public/licenses/lucide.txt"
+  },
+  {
+    "source": "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/lyrics/materialsymbolsrounded/lyrics_20px.svg",
+    "upstream": "https://github.com/google/material-design-icons",
+    "license": "Apache-2.0",
+    "icons": 1,
+    "license-file": "public/licenses/material-symbols.txt"
   }
 ]

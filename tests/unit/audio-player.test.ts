@@ -94,6 +94,7 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     const header = byClass('track-info')
     expect(content(header)).toContain('Test')
     expect(byLabel('lyrics').parent).toBe(header)
+    expect(nodes(byLabel('lyrics')).some(el => el.tag === 'i-material-symbols:lyrics-outline-rounded')).toBe(true)
     queue.current.value = { ...tracks.value[1]!, artist: '' }
     await flush()
     expect(content(byClass('track-info'))).toBe('second')
