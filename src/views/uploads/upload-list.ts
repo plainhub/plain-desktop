@@ -11,8 +11,9 @@ import { useMainStore } from '@/stores/main'
 import { useI18n } from 'vue-i18n'
 import { addUploadTask } from '@/lib/upload/upload-queue'
 import { sortByName } from '@/lib/array'
-import { batchCreatedAt, keyOf, partitionBatches, removeUploadHistory } from '@/lib/upload/batch'
-import { registerUploadItems, setUploadStatus, uploadBatches } from '@/lib/upload/batch-progress'
+import { batchCreatedAt, keyOf, sortedUploads, removeUploadHistory } from '@/lib/upload/batch'
+import { registerUploadItems, uploadBatches } from '@/lib/upload/batch-progress'
+import { downloadBatches } from '@/lib/transfer-progress'
 
 export function useUploadList() {
   const tempStore = useTempStore()
@@ -24,8 +25,12 @@ export function useUploadList() {
 
   function chooseFilterType(value: string) {
     filterType.value = value
-    if (listItemsRef.value) listItemsRef.value.scrollTop = 0
+    listItemsRef.value?.scrollToOffset(0)
   }
+
+  watch(() => downloadBatches.size, (count, previous) => {
+    if (count > previous) chooseFilterType('in_progress')
+  })
 
   const fileTasks = ref<FileTask[]>([])
   watch([() => store.quick, getGraphqlContextKey], ([quick], _, onCleanup) => {
@@ -47,23 +52,34 @@ export function useUploadList() {
     }
   }
 
-  const successfulFileTask = (task: FileTask) => task.status === 'DONE'
-  const successfulUploadIds = computed(() => Array.from(uploadBatches)
-    .filter(([, batch]) => batch.totalFiles > 0 && batch.done === batch.totalFiles)
-    .map(([id]) => id))
-  const canClearCompleted = computed(() => filterType.value === 'completed' &&
-    (fileTasks.value.some(successfulFileTask) || successfulUploadIds.value.length > 0))
+  const tasks = computed(() => {
+    const uploads = sortedUploads(uploadBatches)
+    const downloads = [...downloadBatches.values()].reverse().map(batch => ({ id: batch.id, kind: 'download_batch' as const, batch }))
+    const rows = fileTasks.value.map(task => ({ id: task.id, kind: 'file_task' as const, task }))
+    const inProgress = []
+    const completed = []
+    for (const row of [...downloads, ...uploads, ...rows]) {
+      const finished = row.kind === 'file_task' ? isFinishedFileTask(row.task.status) : row.batch.done === row.batch.totalFiles
+      if (finished) completed.push(row)
+      else inProgress.push(row)
+    }
+    return { inProgress, completed }
+  })
+
+  const successful = computed(() => tasks.value.completed.filter(row => row.kind !== 'file_task' || row.task.status === 'DONE'))
+  const canClearCompleted = computed(() => filterType.value === 'completed' && successful.value.length > 0)
   const clearingCompleted = ref(false)
 
   async function clearCompleted() {
     if (!canClearCompleted.value || clearingCompleted.value) return
-    const uploads = successfulUploadIds.value
+    const records = successful.value
     clearingCompleted.value = true
     try {
-      if (fileTasks.value.some(successfulFileTask)) {
-        await removeFileTasks('status:DONE')
+      if (records.some(row => row.kind === 'file_task')) await removeFileTasks('status:DONE')
+      for (const row of records) {
+        if (row.kind === 'upload_batch') removeUploadHistory(row.id)
+        if (row.kind === 'download_batch') downloadBatches.delete(row.id)
       }
-      uploads.forEach(removeUploadHistory)
     } catch (error) {
       showActionError(error)
     } finally {
@@ -71,20 +87,11 @@ export function useUploadList() {
     }
   }
 
-  const tasks = computed(() => {
-    const uploads = partitionBatches(uploadBatches)
-    const rows = fileTasks.value.map(task => ({ id: task.id, kind: 'file_task' as const, task }))
-    return {
-      inProgress: [...uploads.inProgress, ...rows.filter(row => !isFinishedFileTask(row.task.status))],
-      completed: [...uploads.completed, ...rows.filter(row => isFinishedFileTask(row.task.status))],
-    }
-  })
   const visibleTasks = computed(() => filterType.value === 'in_progress' ? tasks.value.inProgress : tasks.value.completed)
-  const completedCount = computed(() => tasks.value.completed.length)
-  const totalCount = computed(() => tasks.value.inProgress.length + tasks.value.completed.length)
 
   function getLabel(type: string) {
-    return t(type) + (type === 'completed' ? ` (${completedCount.value})` : ` (${totalCount.value - completedCount.value})`)
+    const rows = type === 'completed' ? tasks.value.completed : tasks.value.inProgress
+    return `${t(type)} (${rows.length})`
   }
 
   watch(
@@ -107,7 +114,6 @@ export function useUploadList() {
         for (const item of newItems) {
           if (item.status !== 'created') continue
           addUploadTask(item, true)
-          setUploadStatus(item, 'pending')
         }
       }
     },

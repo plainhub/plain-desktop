@@ -19,7 +19,6 @@ vi.mock('@/lib/api/file', () => ({ initMediaFileIds: vi.fn(), tokenToKey: vi.fn(
 vi.mock('@/plugins/eventbus', () => ({ default: { on: vi.fn(), off: vi.fn() } }))
 vi.mock('@/hooks/sidebar', () => ({ useRightSidebarResize: () => ({ resizeWidth: 0 }) }))
 vi.mock('@/lib/device/current', () => ({ getMainStateKey: () => fixture.stateKey }))
-vi.mock('@/lib/upload/batch-progress', () => ({ hasActiveUploadBatches: () => false }))
 vi.mock('@/hooks/audio-playlist-store', () => ({ useAudioPlaylistStore: () => ({ refetch: queue.refetch }) }))
 vi.mock('@/components/modal', () => ({ openModal: vi.fn() }))
 vi.mock('@/views/chat/PairingRequestModal.vue', () => ({ default: {} }))

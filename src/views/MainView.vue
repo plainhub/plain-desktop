@@ -67,13 +67,11 @@
           v-tooltip="$t(action.tooltipKey)"
           class="q-action"
           toggle
-          :class="{ selected: store.quick === action.id, uploading: action.id === 'upload' && hasActiveUploads }"
+          :class="{ selected: store.quick === action.id }"
           @click="toggleQuick(action.id)"
         >
-          <span v-if="action.id === 'upload'" class="upload-action-icon">
-            <component :is="action.icon" />
-          </span>
-          <component :is="action.icon" v-else />
+          <component :is="action.icon" />
+          <TransferIndicators v-if="action.id === 'upload'" />
         </v-icon-button>
         <div v-show="store.quick" class="drag-indicator" @mousedown="resizeWidth">
           <i-material-symbols:drag-indicator />
@@ -99,6 +97,7 @@
 </template>
 
 <script setup lang="ts">
+import TransferIndicators from '@/components/TransferIndicators.vue'
 import { mainPageKey } from '@/lib/page-key'
 import { provideFileAudio } from '@/hooks/file-audio'
 import { beginFilePlayback } from '@/hooks/audio-player'
@@ -131,7 +130,7 @@ const isTauri = __IS_TAURI__
 
 const {
   store, app, appReady, errorMessage,
-  hasTasks, hasActiveUploads, hasLeftSidebar, showHeaderSearch, localMode,
+  hasTasks, hasLeftSidebar, showHeaderSearch, localMode,
   toggleSidebar, toggleQuick, getSidebar2CacheKey, resizeWidth,
 } = useMainView()
 
@@ -233,27 +232,15 @@ const hasPomodoro = computed(() => quickActions.value.some((action) => action.id
   .q-action {
     margin: 8px;
 
-    &.uploading {
-      color: var(--md-sys-color-primary);
-
-      .upload-action-icon {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-
-        &::before {
-          content: '';
-          position: absolute;
-          width: 28px;
-          height: 28px;
-          border-radius: 50%;
-          border: 2px solid transparent;
-          border-top-color: var(--md-sys-color-primary);
-          border-right-color: var(--md-sys-color-primary);
-          animation: upload-ring-spin 0.85s linear infinite;
-        }
-      }
+    &:has(.transfer-indicators) {
+      flex: none;
+      height: auto;
+      width: 48px;
+      margin-inline: 4px;
+      border-radius: 16px;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 0;
     }
   }
 
@@ -262,12 +249,6 @@ const hasPomodoro = computed(() => quickActions.value.some((action) => action.id
     margin-top: auto;
     margin-bottom: auto;
     cursor: col-resize;
-  }
-}
-
-@keyframes upload-ring-spin {
-  to {
-    transform: rotate(360deg);
   }
 }
 

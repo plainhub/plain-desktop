@@ -14,7 +14,6 @@ import { useRightSidebarResize } from '@/hooks/sidebar'
 import { getMainStateKey } from '@/lib/device/current'
 import { get as prefsGet, set as prefsSet, loggingOut } from '@/lib/prefs/browser'
 import { debounce } from '@/lib/array'
-import { hasActiveUploadBatches } from '@/lib/upload/batch-progress'
 import { useAudioPlaylistStore } from '@/hooks/audio-playlist-store'
 import { openModal } from '@/components/modal'
 import type { PairingRequest } from '@/lib/pairing-types'
@@ -42,8 +41,6 @@ export function useMainView() {
   function toggleSidebar() { store.miniSidebar = !store.miniSidebar }
 
   const hasTasks = computed(() => tempStore.uploads.length > 0)
-
-  const hasActiveUploads = computed(() => hasActiveUploadBatches())
 
   const hasLeftSidebar = computed(() => {
     const route = router.currentRoute.value
@@ -181,7 +178,7 @@ export function useMainView() {
 
   return {
     store, app, appReady, errorMessage,
-    hasTasks, hasActiveUploads, hasLeftSidebar, showHeaderSearch, localMode,
+    hasTasks, hasLeftSidebar, showHeaderSearch, localMode,
     toggleSidebar, toggleQuick, getSidebar2CacheKey, resizeWidth,
   }
 }

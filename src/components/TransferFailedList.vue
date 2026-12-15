@@ -2,8 +2,8 @@
   <div class="failed-list">
     <div v-for="it in visibleItems" :key="it.id" class="failed-row">
       <div class="failed-info">
-        <div class="failed-name">{{ nameOf(it) }}</div>
-        <div class="failed-error">{{ uploadErrorText(t, it.error) }}</div>
+        <div class="failed-name">{{ transferFileName(it) }}</div>
+        <div class="failed-error">{{ 'file' in it ? uploadErrorText(t, it.error) : it.error }}</div>
       </div>
       <v-icon-button v-tooltip="$t('retry')" class="failed-retry-btn" @click="$emit('retry', it)">
         <i-material-symbols:refresh-rounded />
@@ -18,15 +18,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { IUploadItem } from '@/stores/temp'
+import { transferFileName, type TransferItem } from '@/lib/transfer-progress'
 import { uploadErrorText } from '@/lib/upload/errors'
 
 const props = defineProps<{
-  items: IUploadItem[]
+  items: TransferItem[]
 }>()
 
 defineEmits<{
-  retry: [item: IUploadItem]
+  retry: [item: TransferItem]
 }>()
 
 const { t } = useI18n()
@@ -37,10 +37,6 @@ const visibleCount = ref(INITIAL_COUNT)
 
 const visibleItems = computed(() => props.items.slice(0, visibleCount.value))
 const remaining = computed(() => props.items.length - visibleItems.value.length)
-
-function nameOf(it: IUploadItem): string {
-  return it.relativePath || it.file.name
-}
 
 function showMore() {
   visibleCount.value += STEP
@@ -93,7 +89,7 @@ function showMore() {
 .show-more {
   align-self: center;
   margin-top: 4px;
-  padding: 4px 12px;
+  padding: 4px 16px;
   border: none;
   border-radius: 999px;
   background: var(--md-sys-color-surface-container-highest);

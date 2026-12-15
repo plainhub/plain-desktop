@@ -36,7 +36,7 @@ export function useAppsActions(opts: UseAppsActionsOptions) {
   const { input: fileInput, upload: uploadFiles, uploadChanged } = useFileUpload(uploads)
   const { dropping, fileDragEnter, fileDragLeave, dropFiles } = useDragDropUpload(uploads)
   const { downloadItems: downloadItemsZip } = useDownloadItems(urlTokenKey, DataType.PACKAGE, clearSelection, () => generateDownloadFileName('apps'))
-  const { downloadFile } = useDownload(urlTokenKey)
+  const { downloadEach } = useDownload(urlTokenKey)
 
   function downloadItems(realAllChecked: boolean, ids: string[], query: string) {
     if (!realAllChecked && ids.length === 1) {
@@ -52,10 +52,7 @@ export function useAppsActions(opts: UseAppsActionsOptions) {
 
   async function downloadItemsEach(ids: string[]) {
     const selected = items.value.filter((it) => ids.includes(it.id))
-    for (const item of selected) {
-      downloadApp(item)
-      await new Promise((resolve) => setTimeout(resolve, 250))
-    }
+    await downloadEach(selected.map(appEntry), 'apps')
     clearSelection()
   }
 
@@ -105,8 +102,12 @@ export function useAppsActions(opts: UseAppsActionsOptions) {
     item.isUninstalling = false
   }
 
+  function appEntry(item: IPackageItem) {
+    return { path: item.path, size: item.size, fileName: `${item.name.replace(' ', '')}-${item.id}.apk` }
+  }
+
   function downloadApp(item: IPackageItem) {
-    downloadFile(item.path, `${item.name.replace(' ', '')}-${item.id}.apk`)
+    void downloadEach([appEntry(item)], 'apps')
   }
 
   function dropApkFiles(e: DragEvent) {

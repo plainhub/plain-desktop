@@ -90,7 +90,7 @@ it('moves the selected Files to Trash immediately and keeps the surviving select
       filter,
       rootDir: computed(() => '/fixtures'), urlTokenKey: ref(null), t: (key) => key,
       fetch: noop,
-      downloadFile: noop, downloadDir: noop, downloadFiles: noop,
+      downloadEach: async () => {}, downloadFiles: noop,
       createPath: ref(''), createVariables: noop, createMutation: noop,
       renameItem: ref(), renameMutation: noop, renameVariables: noop, renameDone: () => true,
     })

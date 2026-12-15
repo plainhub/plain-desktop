@@ -7,27 +7,20 @@ import EditValueModal from '@/components/EditValueModal.vue'
 import ShareOptionsModal, { type ShareOptionsDecision } from '@/components/ShareOptionsModal.vue'
 import { getGraphqlContextKey } from '@/lib/api/gql-client'
 import { shareExpiresAt } from '@/lib/share-options'
-import { generateRecordId } from '@/lib/record-id.generated'
+import { useFileDownloadSelection, type FileDownloadSelection } from '@/hooks/file-download-selection'
 import { getFileUrlByPath } from '@/lib/api/file'
-import { initMutation, setTempValueGQL, addFavoriteFolderGQL, createShareGQL, trashFilesGQL } from '@/lib/api/mutation'
+import { initMutation, addFavoriteFolderGQL, createShareGQL, trashFilesGQL } from '@/lib/api/mutation'
 import { useFilesTrash } from './useFilesTrash'
 import emitter from '@/plugins/eventbus'
 import toast from '@/components/toaster'
 import { copyTextToClipboard } from '@/lib/clipboard'
 
-interface UseFilesActionsOptions {
-  items: Ref<IFile[]>
+interface UseFilesActionsOptions extends FileDownloadSelection {
   total: Ref<number>
-  selectedIds: Ref<string[]>
-  clearSelection: () => void
   filter: IFileFilter
   rootDir: ComputedRef<string>
   urlTokenKey: Ref<Uint8Array | null>
-  t: (key: string, args?: any) => string
   fetch: () => void
-  downloadFile: (path: string) => void
-  downloadDir: (path: string) => void
-  downloadFiles: (key: string) => void
   createPath: Ref<string>
   createVariables: (value: string) => any
   createMutation: () => any
@@ -41,13 +34,11 @@ export function useFilesActions(opts: UseFilesActionsOptions) {
   const {
     items, total, selectedIds, clearSelection, filter, rootDir, urlTokenKey,
     t, fetch,
-    downloadFile, downloadDir, downloadFiles,
     createPath, createVariables, createMutation,
     renameItem, renameMutation, renameVariables, renameDone,
   } = opts
 
-  const { loading: downloadLoading, mutate: setTempValue, onDone: setTempValueDone } = initMutation({ document: setTempValueGQL }, showActionError)
-  setTempValueDone((r: any) => { downloadFiles(r.data.setTempValue.key); clearSelection() })
+  const downloads = useFileDownloadSelection(opts)
 
   const { mutate: addFavoriteFolderMutation, onDone: addFavDone } = initMutation({
     document: addFavoriteFolderGQL,
@@ -62,35 +53,6 @@ export function useFilesActions(opts: UseFilesActionsOptions) {
       items.value = remaining
       total.value -= removed
     }
-  }
-
-  const getSelectedItems = () => {
-    const selected = items.value.filter((it) => selectedIds.value.includes(it.id))
-    if (selected.length === 0) { toast(t('select_first'), 'error'); return null }
-    return selected
-  }
-
-  const downloadSelectedItem = () => {
-    const selected = getSelectedItems()
-    if (!selected || selected.length !== 1) return
-    const item = selected[0]
-    item.isDir ? downloadDir(item.path) : downloadFile(item.path)
-    clearSelection()
-  }
-
-  const downloadEachItems = async () => {
-    const selected = getSelectedItems()
-    if (!selected) return
-    for (const it of selected) {
-      it.isDir ? downloadDir(it.path) : downloadFile(it.path)
-      await new Promise((resolve) => setTimeout(resolve, 250))
-    }
-    clearSelection()
-  }
-
-  const downloadZipItems = () => {
-    if (!getSelectedItems()) return
-    setTempValue({ key: generateRecordId(), value: JSON.stringify(selectedIds.value.map((p) => ({ path: p }))) })
   }
 
   const { mutate: trashFiles } = initMutation({ document: trashFilesGQL }, showActionError)
@@ -156,7 +118,7 @@ export function useFilesActions(opts: UseFilesActionsOptions) {
   }
 
   return {
-    downloadLoading, downloadSelectedItem, downloadEachItems, downloadZipItems, trashItems, trashItem,
+    ...downloads, trashItems, trashItem,
     trashingIds, collapsingIds, bulkTrashing, isTrashing,
     copyLinkItem, shareLinkItem, renameItemClick, createDir, addToFavoritesClick, onDeleted,
   }

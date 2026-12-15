@@ -1,0 +1,61 @@
+import { reactive } from 'vue'
+import type { NativeTarget } from '@/lib/api/native-client'
+import type { IUploadItem } from '@/stores/temp'
+import type { BatchProgress } from '@/lib/upload/batch-progress'
+
+export interface DownloadItem {
+  id: number
+  name: string
+  size: number
+  path: string
+  source?: string
+  bytes: number
+  error: string
+}
+
+export interface DownloadBatch {
+  id: string
+  target: NativeTarget
+  directory: string
+  label: string
+  totalFiles: number
+  totalBytes: number
+  bytes: number
+  done: number
+  active: Map<number, DownloadItem>
+  failedItems: DownloadItem[]
+}
+
+export const downloadBatches = reactive(new Map<string, DownloadBatch>())
+
+export type TransferBatch = BatchProgress | DownloadBatch
+
+export type TransferItem = IUploadItem | DownloadItem
+
+export function transferFileName(item: TransferItem) {
+  return 'file' in item ? item.relativePath || item.fileName || item.file.name : item.name
+}
+
+export function transferredBytes(batch: TransferBatch) {
+  return 'uploadedBytes' in batch ? batch.uploadedBytes : batch.bytes
+}
+
+export function percent(bytes: number, total: number) {
+  return total > 0 ? Math.min(100, Math.floor(bytes / total * 100)) : 0
+}
+
+export function transferIndicator(batches: Iterable<TransferBatch>) {
+  let total = 0
+  let bytes = 0
+  let failures = 0
+  let active = false
+  for (const batch of batches) {
+    if (batch.done === batch.totalFiles) continue
+    failures += batch.failedItems.length
+    active ||= batch.done + batch.failedItems.length < batch.totalFiles
+    total += batch.totalBytes
+    bytes += transferredBytes(batch)
+  }
+  if (active) return total ? `${percent(bytes, total)}%` : '…'
+  return failures ? `${failures} !` : ''
+}

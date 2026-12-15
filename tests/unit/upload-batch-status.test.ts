@@ -1,18 +1,27 @@
-import { createSSRApp } from 'vue'
+import { useUploadList } from '@/views/uploads/upload-list'
+import { createSSRApp, reactive, effectScope, nextTick } from 'vue'
 import { renderToString } from '@vue/server-renderer'
+import * as i18n from 'vue-i18n'
 import { createI18n } from 'vue-i18n'
 import { expect, it, vi } from 'vitest'
-import UploadBatchTaskItem from '@/components/UploadBatchTaskItem.vue'
-import { registerUploadItems, removeUploadBatch } from '@/lib/upload/batch-progress'
+import TransferTaskItem from '@/components/TransferTaskItem.vue'
+import { registerUploadItems, removeUploadBatch, uploadBatches } from '@/lib/upload/batch-progress'
 import { addUploadTaskAndWait, pauseUploadsByBatch, removeUploadsByBatch, resumeUploadsByBatch } from '@/lib/upload/upload-queue'
 import zhCN from '@/locales/zh-CN'
 import type { IUploadItem } from '@/stores/temp'
 
+vi.mock('vue-i18n', { spy: true })
 const { upload } = vi.hoisted(() => ({ upload: vi.fn() }))
 vi.mock('@/lib/upload/upload', () => ({ upload, discardUploadChunks: vi.fn() }))
 vi.mock('@/lib/upload/context', () => ({ getUploadContext: vi.fn(), cancelUploadOperations: vi.fn() }))
 vi.mock('@/plugins/eventbus', () => ({ default: { emit: vi.fn() } }))
-vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ uploads: [] }) }))
+const temp = reactive({ uploads: [] as IUploadItem[] })
+vi.mock('@/stores/temp', () => ({ useTempStore: () => temp }))
+vi.mock('@/stores/main', () => ({ useMainStore: () => ({ quick: '' }) }))
+vi.mock('@/lib/api/gql-client', () => ({ getGraphqlContextKey: () => 'test' }))
+vi.mock('@/lib/api/mutation', () => ({ deleteFileTasksGQL: 'deleteFileTasks' }))
+vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {} }))
+vi.mock('@/hooks/show-action-error', () => ({ showActionError: vi.fn() }))
 
 const batchId = 'batch'
 
@@ -22,7 +31,7 @@ function makeItem(id: string): IUploadItem {
 }
 
 function renderBatch() {
-  const app = createSSRApp(UploadBatchTaskItem, { batchId })
+  const app = createSSRApp(TransferTaskItem, { batchId, batch: uploadBatches.get(batchId)! })
   app.use(createI18n({ legacy: false, locale: 'zh-CN', messages: { 'zh-CN': zhCN } }))
   app.component('VIconButton', { template: '<button><slot /></button>' })
   app.directive('tooltip', {})
@@ -58,6 +67,31 @@ it('shows a partially completed upload batch as paused, then completes on resume
     expect(upload.mock.calls.map(([item]) => item.id)).toEqual([first.id, second.id, second.id])
   } finally {
     interrupted.resolve()
+    removeUploadsByBatch(batchId)
+    removeUploadBatch(batchId)
+    vi.unstubAllGlobals()
+  }
+})
+
+it('shows only running files in an upload batch before and after resume', async () => {
+  vi.stubGlobal('window', new EventTarget())
+  const scope = effectScope()
+  upload.mockReturnValue(new Promise(() => {}))
+  try {
+    vi.mocked(i18n.useI18n).mockReturnValueOnce(createI18n({ legacy: false }).global)
+    scope.run(useUploadList)
+    temp.uploads = Array.from({ length: 6 }, (_, i) => makeItem(String(i)))
+    await nextTick()
+    const batch = uploadBatches.get(batchId)!
+    expect(batch.active.size).toBe(3)
+    pauseUploadsByBatch(batchId)
+    expect(batch.active.size).toBe(0)
+    resumeUploadsByBatch(batchId)
+    expect(batch.active.size).toBe(3)
+    expect(batch.pending).toBe(3)
+  } finally {
+    vi.restoreAllMocks()
+    scope.stop()
     removeUploadsByBatch(batchId)
     removeUploadBatch(batchId)
     vi.unstubAllGlobals()

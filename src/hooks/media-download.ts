@@ -10,7 +10,7 @@ import { isSystemPhotoPath } from '@/lib/media/trash-path'
 import { mediaGroups } from '@/lib/tag'
 import { useTempStore } from '@/stores/temp'
 
-type DownloadItem = Pick<IMedia, 'id' | 'path' | 'title'>
+type DownloadItem = Pick<IMedia, 'id' | 'path' | 'title' | 'size'>
 type Selection = Pick<ReturnType<typeof useSelectable>, 'clearSelection' | 'realAllChecked' | 'selectedIds' | 'selectedIdSet'>
 
 export function useMediaDownload({ dataType, q }: Pick<MediaRoute, 'dataType' | 'q'>, items: Ref<DownloadItem[]>, selection: Selection) {
@@ -22,13 +22,15 @@ export function useMediaDownload({ dataType, q }: Pick<MediaRoute, 'dataType' | 
     clearSelection,
     () => generateDownloadFileName(mediaGroups[dataType])
   )
-  const { downloadFile } = useDownload(urlTokenKey)
+  const { downloadFile, downloadEach } = useDownload(urlTokenKey)
+
+  function entry(item: DownloadItem) {
+    const { path, size } = item
+    return isSystemPhotoPath(path) ? { path, size, fileName: mediaFileName(item), mediaId: item.id } : { path, size }
+  }
 
   function downloadMediaFile(item: DownloadItem) {
-    if (isSystemPhotoPath(item.path)) {
-      return downloadFile(item.path, mediaFileName(item), item.id)
-    }
-    return downloadFile(item.path)
+    return downloadEach([entry(item)], mediaGroups[dataType])
   }
 
   function selected() {
@@ -46,10 +48,7 @@ export function useMediaDownload({ dataType, q }: Pick<MediaRoute, 'dataType' | 
 
   async function each() {
     const rows = items.value.filter(item => selectedIdSet.value.has(item.id))
-    for (const item of rows) {
-      void downloadMediaFile(item)
-      await new Promise((resolve) => setTimeout(resolve, 250))
-    }
+    await downloadEach(rows.map(entry), mediaGroups[dataType])
     clearSelection()
   }
 

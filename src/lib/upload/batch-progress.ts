@@ -41,6 +41,8 @@ const STATUS_KEYS: readonly UploadStatusKey[] = [
 export interface BatchProgress {
   /** ISO timestamp of the first item — stable ordering key for the batch list. */
   createdAt: string
+  directory: string
+  active: Map<string, IUploadItem>
   totalFiles: number
   totalBytes: number
   uploadedBytes: number
@@ -92,6 +94,8 @@ function pausingKeyOf(status: string): keyof BatchProgress | undefined {
 function zeroProgress(item: IUploadItem): BatchProgress {
   return {
     createdAt: item.createdAt ?? '',
+    directory: item.baseDir || item.dir,
+    active: new Map(),
     totalFiles: 0,
     totalBytes: 0,
     uploadedBytes: 0,
@@ -128,7 +132,13 @@ export function registerUploadItems(items: IUploadItem[]): void {
     agg.totalBytes += item.file?.size || 0
     agg.uploadedBytes += item.uploadedSize || 0
     agg[statusKey(item.status)]++
+    trackItem(agg, item, item.status)
   }
+}
+
+function trackItem(batch: BatchProgress, item: IUploadItem, status: string) {
+  if (status === 'uploading') batch.active.set(item.id, item)
+  if (status === 'error') batch.failedItems.push(item)
 }
 
 function progressOf(item: IUploadItem): BatchProgress | undefined {
@@ -150,9 +160,9 @@ export function setUploadStatus(item: IUploadItem, next: string): void {
       ;(agg as any)[pausingFrom]--
       if (pausingTo) (agg as any)[pausingTo]++
     }
-    if (next === 'error') {
-      agg.failedItems.push(item)
-    } else if (prev === 'error') {
+    if (prev === 'uploading') agg.active.delete(item.id)
+    trackItem(agg, item, next)
+    if (prev === 'error') {
       const index = agg.failedItems.indexOf(item)
       if (index >= 0) agg.failedItems.splice(index, 1)
     }
@@ -190,13 +200,6 @@ export function setUploadPausing(item: IUploadItem, value: boolean): void {
 /** Drop a batch's aggregate when its items leave `tempStore.uploads`. */
 export function removeUploadBatch(batchId: string): void {
   uploadBatches.delete(batchId)
-}
-
-export function hasActiveUploadBatches(): boolean {
-  for (const agg of uploadBatches.values()) {
-    if (agg.created + agg.pending + agg.uploading + agg.saving + agg.paused > 0) return true
-  }
-  return false
 }
 
 export function resetUploadBatchesForTests(): void {

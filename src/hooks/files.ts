@@ -1,3 +1,5 @@
+import { startDownloads } from '@/lib/download-batch'
+import { downloadSource, isDownloadReference } from '@/lib/download-dir'
 import { useOpenMedia } from '@/hooks/open-media'
 import { joinPath, normalizeDirectoryPath } from '@/lib/file-path'
 import { showActionError } from '@/hooks/show-action-error'
@@ -164,26 +166,51 @@ export const useFavoriteFolders = () => {
   return { favoriteFolders, refetch }
 }
 
+interface DownloadEntry {
+  path: string
+  size?: number
+  fileName?: string
+  mediaId?: string
+  isDir?: boolean
+}
+
 export const useDownload = (urlTokenKey: Ref<Uint8Array | null>) => {
+  const target = (): NativeTarget => isLocalMode() ? { kind: 'LOCAL' } : { kind: 'PEER', peerId: getRemoteClientId() }
+
+  function fileUrl({ path, isDir, mediaId = '' }: DownloadEntry) {
+    const id = getFileId(urlTokenKey.value, path, mediaId)
+    return isDir ? getProxyUrl(`/zip/dir?id=${encodeURIComponent(id)}`) : getFileUrl(id, '', FileAction.Download)
+  }
+
+  function fileName({ path, fileName, isDir }: DownloadEntry) {
+    return fileName || (isDir ? `${getFileName(normalizeDirectoryPath(path))}.zip` : getFileName(path))
+  }
+
+  async function downloadEach(entries: DownloadEntry[], label = 'files') {
+    if (!entries.length) return
+    if (__IS_TAURI__) {
+      startDownloads(target(), entries.map((entry, id) => ({
+        id, name: fileName(entry), size: entry.size ?? 0, path: entry.path, bytes: 0, error: '',
+        source: entry.isDir || !isDownloadReference(entry.path) ? downloadSource(fileUrl(entry)) : undefined,
+      })), label)
+      return
+    }
+    for (const entry of entries) {
+      download(fileUrl(entry), fileName(entry))
+      if (entries.length > 1) await new Promise(resolve => setTimeout(resolve, 250))
+    }
+  }
+
   return {
-    async downloadFile(path: string, fileName?: string, mediaId = '') {
-      const name = fileName || getFileName(path)
-      const id = getFileId(urlTokenKey.value, path, mediaId)
-      const url = getFileUrl(id, '', FileAction.Download)
-      const target: NativeTarget = isLocalMode() ? { kind: 'LOCAL' } : { kind: 'PEER', peerId: getRemoteClientId() }
-      download(url, name, false, { path, target })
+    downloadEach,
+    downloadFile(path: string, fileName?: string, mediaId = '') {
+      return downloadEach([{ path, fileName, mediaId }])
     },
     async downloadFileAs(path: string) {
-      const id = getFileId(urlTokenKey.value, path)
-      const url = getFileUrl(id, '', FileAction.Download)
-      const target: NativeTarget = isLocalMode() ? { kind: 'LOCAL' } : { kind: 'PEER', peerId: getRemoteClientId() }
-      downloadAs(url, getFileName(path), { path, target })
+      downloadAs(fileUrl({ path }), getFileName(path), { path, target: target() })
     },
-    async downloadDir(path: string, fileName?: string) {
-      const name = fileName || `${getFileName(normalizeDirectoryPath(path))}.zip`
-      const id = getFileId(urlTokenKey.value, path)
-      const url = getProxyUrl(`/zip/dir?id=${encodeURIComponent(id)}`)
-      download(url, name)
+    downloadDir(path: string, fileName?: string) {
+      return downloadEach([{ path, fileName, isDir: true }])
     },
     downloadFiles(key: string) {
       const id = encryptUrlParams(

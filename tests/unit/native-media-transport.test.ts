@@ -4,7 +4,7 @@ const fixture = vi.hoisted(() => ({
   local: true, mime: 'video/mp4', inlineAllowed: true,
   invoke: vi.fn(), graphql: vi.fn(), proxy: vi.fn(), events: [] as string[],
 }))
-vi.mock('@tauri-apps/api/core', () => ({ invoke: fixture.invoke }))
+vi.mock('@tauri-apps/api/core', async () => ({ invoke: fixture.invoke, ...await import('../helpers/download-channel') }))
 vi.mock('@/lib/desktop-download-directories', () => ({ readDesktopDirectories: async () => ['/downloads'] }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => fixture.local }))
 vi.mock('@/lib/device/client-id', () => ({ getRemoteClientId: () => fixture.local ? '' : '706c6169-89f1-81c6-8bc7-6b67c2ffa178' }))
@@ -29,13 +29,13 @@ beforeEach(() => {
     fixture.events.push('http')
     return `http://127.0.0.1:8910${fixture.local ? '' : '/proxy/706c6169-89f1-81c6-8bc7-6b67c2ffa178'}${path}`
   })
-  fixture.invoke.mockImplementation(async (command: string) => {
+  fixture.invoke.mockImplementation(async (command: string, args) => {
     if (command === 'native_resource_open') {
       fixture.events.push('open')
       return { id: 'media', url: 'plain-resource://file/media', name: 'fixture', mime: fixture.mime, size: 4, inlineAllowed: fixture.inlineAllowed }
     }
     if (command === 'native_resource_close') fixture.events.push('close')
-    if (command === 'native_resource_download') return '/downloads/clip.mp4'
+    if (command === 'native_resource_download') return args.channel.onmessage({ index: 0, kind: 'saved', path: '/downloads/clip.mp4' })
     return true
   })
 })
@@ -100,7 +100,7 @@ it.each([true, false])('keeps explicit-target file export native while media pre
   const src = await resolveFileUrlByPath(owner, key, '/fixture/clip.mp4', 4)
   const target = local ? { kind: 'LOCAL' as const } : { kind: 'PEER' as const, peerId: '706c6169-89f1-81c6-8bc7-6b67c2ffa178' }
   expect(await downloadToDir(src, 'clip.mp4', { path: '/fixture/clip.mp4', target })).toBe('/downloads/clip.mp4')
-  expect(fixture.invoke).toHaveBeenLastCalledWith('native_resource_download', { path: '/fixture/clip.mp4', target, scope: 'document', directory: '/downloads', name: 'clip.mp4' })
+  expect(fixture.invoke).toHaveBeenLastCalledWith('native_resource_download', { files: [{ path: '/fixture/clip.mp4', name: 'clip.mp4' }], target, scope: 'document', directory: '/downloads', channel: expect.any(Object) })
   expect(fixture.graphql).not.toHaveBeenCalled()
 })
 

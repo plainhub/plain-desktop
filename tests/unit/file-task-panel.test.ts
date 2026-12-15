@@ -100,13 +100,41 @@ it('clears successful records and uploads without removing failed or active work
     await panel.clearCompleted()
     snapshot([failed, running])
     expect(mocks.fetch).toHaveBeenLastCalledWith('deleteFileTasksGQL', 'deleteFileTasks', { query: 'status:DONE' })
-    expect(panel.visibleTasks.value.map(row => row.id)).toEqual(['upload-error', 'failed'])
+    expect(panel.visibleTasks.value.map(row => row.id)).toEqual(['failed'])
     expect(panel.canClearCompleted.value).toBe(false)
     panel.chooseFilterType('in_progress')
-    expect(panel.visibleTasks.value.map(row => row.id)).toEqual(['uploading', 'running'])
+    expect(panel.visibleTasks.value.map(row => row.id)).toEqual(['uploading', 'upload-error', 'running'])
   } finally {
     scope.stop()
     main.quick = ''
     uploadBatches.clear()
+  }
+})
+
+it('returns to active downloads and clears successful batches without clearing retries', async () => {
+  const { downloadBatches } = await import('@/lib/transfer-progress')
+  const scope = effectScope()
+  const panel = scope.run(useUploadList)!
+  try {
+    panel.chooseFilterType('completed')
+    for (const id of ['first', 'second']) {
+      downloadBatches.set(id, {
+        id, target: { kind: 'LOCAL' }, directory: '/downloads', label: 'files', totalFiles: 1,
+        totalBytes: 40, bytes: 0, done: 0, active: new Map(), failedItems: [],
+      })
+    }
+    await nextTick()
+    expect(panel.filterType.value).toBe('in_progress')
+    expect(panel.visibleTasks.value.map(row => row.id)).toEqual(['second', 'first'])
+    downloadBatches.get('first')!.done = 1
+    downloadBatches.get('second')!.failedItems.push({ id: 0, path: '/fixture', name: 'fixture', bytes: 0, size: 40, error: 'fixture' })
+    expect(panel.visibleTasks.value.map(row => row.id)).toEqual(['second'])
+    panel.chooseFilterType('completed')
+    expect(panel.visibleTasks.value.map(row => row.id)).toEqual(['first'])
+    await panel.clearCompleted()
+    expect([...downloadBatches.keys()]).toEqual(['second'])
+  } finally {
+    scope.stop()
+    downloadBatches.clear()
   }
 })

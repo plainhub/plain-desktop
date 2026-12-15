@@ -4,7 +4,7 @@
     <span v-if="selectedIds.length">{{ $t('x_selected', { count: realAllChecked ? total.toLocaleString() : selectedIds.length.toLocaleString() }) }}</span>
     <span v-else>{{ $t('recent_files') }} ({{ total.toLocaleString() }})</span>
     <template v-if="checked">
-      <download-button :single="selectedIds.length === 1" @download="downloadSelectedItem" @download-each="downloadEachItems" @download-zip="downloadZipItems" />
+      <download-button :single="selectedIds.length === 1" @download="downloadSelectedItems" @download-each="downloadSelectedItems" @download-zip="downloadZipItems" />
     </template>
   </div>
   <div v-if="loading && items.length === 0" class="scroller main-list">
@@ -26,7 +26,7 @@ import FilePreviewListItem from './FilePreviewListItem.vue'
 import { useFilesRecent } from '@/hooks/files-recent'
 
 const {
-  app, items, list, listError, loading, compact, downloadSelectedItem, downloadEachItems, downloadZipItems,
+  app, items, list, listError, loading, compact, downloadSelectedItems, downloadZipItems,
 } = useFilesRecent()
 const { selectedIds, allChecked, realAllChecked, checked, total, toggleAllChecked } = list.selection
 </script>

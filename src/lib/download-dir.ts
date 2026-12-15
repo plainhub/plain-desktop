@@ -5,21 +5,35 @@ import { readDesktopDirectories } from './desktop-download-directories'
 import { GqlError } from '@/lib/api/gql-error'
 import { getProxyUrl } from '@/lib/api/api'
 import { nativeGraphql, nativeViewScope, type NativeTarget } from '@/lib/api/native-client'
-import { invoke } from '@/lib/api/native-invoke'
+import { Channel, invoke } from '@/lib/api/native-invoke'
 import { isNativeResourceUrl, nativeResourceReference } from '@/hooks/native-resource-url'
 
 export type DownloadReference = string | { path: string; target: NativeTarget }
 
+export type DownloadEvent =
+  | { index: number; kind: 'progress'; bytes: number; total: number }
+  | { index: number; kind: 'saved'; path: string }
+  | { index: number; kind: 'failed'; error: string }
+
+export async function downloadResources(target: NativeTarget, directory: string, files: { path: string; name: string }[], update: (event: DownloadEvent) => void) {
+  const scope = await nativeViewScope()
+  const channel = new Channel<DownloadEvent>(update)
+  await invoke<void>('native_resource_download', { target, scope, directory, files, channel })
+}
+
+export function isDownloadReference(path: string) {
+  return !/^(https?:|blob:|fsid:|content:|ph:)/i.test(path)
+}
+
 function resourceSource(url: string, reference?: DownloadReference): { path: string; target: NativeTarget } | null {
   if (isNativeResourceUrl(url)) return nativeResourceReference(url)
-  if (!reference || typeof reference === 'string' || /^(https?:|blob:|fsid:|content:|ph:)/i.test(reference.path)) return null
+  if (!reference || typeof reference === 'string' || !isDownloadReference(reference.path)) return null
   return reference
 }
 
 async function writeDownload(url: string, path: string): Promise<string> {
   const { writeFile } = await import('@tauri-apps/plugin-fs')
-  const { pathname, search } = new URL(url)
-  const res = await fetch(getProxyUrl(pathname + search))
+  const res = await fetch(downloadSource(url))
   if (!res.ok) throw new Error(`download failed: HTTP ${res.status}`)
   if (res.body) {
     await writeFile(path, res.body)
@@ -31,15 +45,23 @@ async function writeDownload(url: string, path: string): Promise<string> {
 
 export async function downloadToDir(url: string, name: string, reference?: DownloadReference): Promise<string> {
   const resource = resourceSource(url, reference)
-  const source = resource ? '' : (() => {
-    const { pathname, search } = new URL(url)
-    return getProxyUrl(pathname + search)
-  })()
+  const source = resource ? '' : downloadSource(url)
   const [directory] = await readDesktopDirectories()
-  if (resource) {
-    const scope = await nativeViewScope()
-    return invoke<string>('native_resource_download', { ...resource, scope, directory, name })
-  }
+  if (!resource) return copyDownload(source, directory, name)
+  return new Promise<string>((resolve, reject) => {
+    downloadResources(resource.target, directory, [{ path: resource.path, name }], event => {
+      if (event.kind === 'saved') resolve(event.path)
+      if (event.kind === 'failed') reject(new Error(event.error))
+    }).catch(reject)
+  })
+}
+
+export function downloadSource(url: string) {
+  const { pathname, search } = new URL(url)
+  return getProxyUrl(pathname + search)
+}
+
+export async function copyDownload(source: string, directory: string, name: string) {
   const response = await nativeGraphql<{
     data?: { copyFileToDirectory: string }
     errors?: Array<{ message: string }>

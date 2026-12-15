@@ -91,6 +91,7 @@ class UploadQueue {
       evictOnFailure,
     }
 
+    setUploadStatus(upload, 'pending')
     this.queue.push(task)
     armUnloadGuard(uploadQueue)
     this.processQueue()
@@ -144,7 +145,7 @@ class UploadQueue {
     for (const task of this.tasksByBatch(batchId)) {
       if (task.status !== 'paused') continue
       task.status = 'pending'
-      setUploadStatus(task.upload, 'uploading')
+      setUploadStatus(task.upload, 'pending')
       task.aborted = false
       resumed = true
     }
@@ -171,7 +172,7 @@ class UploadQueue {
 
   private resetTaskForRetry(task: ManagedUploadTask): void {
     task.status = 'pending'
-    setUploadStatus(task.upload, 'uploading')
+    setUploadStatus(task.upload, 'pending')
     task.upload.error = ''
     resetUploadProgress(task.upload)
     task.aborted = false

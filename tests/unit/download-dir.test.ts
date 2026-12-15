@@ -20,7 +20,7 @@ vi.mock('@/hooks/native-resource-url', () => ({
   nativeResourceReference: fixture.reference,
 }))
 vi.mock('@/lib/api/api', () => ({ getProxyUrl: fixture.proxy }))
-vi.mock('@tauri-apps/api/core', () => ({ invoke: fixture.invoke }))
+vi.mock('@tauri-apps/api/core', async () => ({ invoke: fixture.invoke, ...await import('../helpers/download-channel') }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => fixture.local }))
 vi.mock('@tauri-apps/api/path', () => ({ downloadDir: fixture.directory }))
 vi.mock('@tauri-apps/plugin-fs', () => ({ writeFile: fixture.write, exists: fixture.exists }))
@@ -94,12 +94,12 @@ it('does not report a saved path when Rust refuses or produces no file', async (
 
 
 it.each(['plain-resource://file/owned-handle', 'http://plain-resource.file/owned-handle'])('exports the target-bound original reference for %s without JS file IO', async (url) => {
-  fixture.invoke.mockResolvedValue('/downloads/image.png')
+  fixture.invoke.mockImplementation((_, { channel }) => channel.onmessage({ index: 0, kind: 'saved', path: '/downloads/image.png' }))
   const fetch = vi.spyOn(globalThis, 'fetch')
   try {
     expect(await downloadToDir(url, 'image.png', 'fid:owned-image')).toBe('/downloads/image.png')
     expect(fixture.invoke).toHaveBeenCalledExactlyOnceWith('native_resource_download', {
-      path: 'fid:owned-image', target: { kind: 'LOCAL' }, scope: 'document', directory: '/downloads', name: 'image.png',
+      files: [{ path: 'fid:owned-image', name: 'image.png' }], target: { kind: 'LOCAL' }, scope: 'document', directory: '/downloads', channel: expect.any(Object),
     })
     expect(fixture.proxy).not.toHaveBeenCalled()
     expect(fetch).not.toHaveBeenCalled()
@@ -129,10 +129,10 @@ it('uses the native save dialog with the captured original target', async () => 
 
 it('downloads large original references through Rust even when their preview is still HTTP', async () => {
   fixture.local = false
-  fixture.invoke.mockResolvedValue('/downloads/large.mp4')
+  fixture.invoke.mockImplementation((_, { channel }) => channel.onmessage({ index: 0, kind: 'saved', path: '/downloads/large.mp4' }))
   expect(await downloadToDir('https://device.invalid/fs?id=large', 'large.mp4', { path: '/peer/large.mp4', target: { kind: 'PEER', peerId: '706c6169-8ed4-8fb1-b534-79c532096b42' } })).toBe('/downloads/large.mp4')
   expect(fixture.invoke).toHaveBeenCalledExactlyOnceWith('native_resource_download', {
-    path: '/peer/large.mp4', target: { kind: 'PEER', peerId: '706c6169-8ed4-8fb1-b534-79c532096b42' }, scope: 'document', directory: '/downloads', name: 'large.mp4',
+    files: [{ path: '/peer/large.mp4', name: 'large.mp4' }], target: { kind: 'PEER', peerId: '706c6169-8ed4-8fb1-b534-79c532096b42' }, scope: 'document', directory: '/downloads', channel: expect.any(Object),
   })
   expect(fixture.proxy).not.toHaveBeenCalled()
   expect(fixture.write).not.toHaveBeenCalled()

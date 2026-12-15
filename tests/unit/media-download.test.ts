@@ -8,7 +8,7 @@ const downloads = vi.hoisted(() => ({ file: vi.fn(), zip: vi.fn() }))
 vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ urlTokenKey: ref(null) }) }))
 vi.mock('@/hooks/files', () => ({
-  useDownload: () => ({ downloadFile: downloads.file }),
+  useDownload: () => ({ downloadEach: downloads.file }),
   useDownloadItems: () => ({ downloadItems: downloads.zip }),
 }))
 vi.mock('@/lib/api/mutation', () => ({ initMutation: vi.fn() }))
@@ -16,15 +16,15 @@ vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 
 it('downloads the current selection and keeps system photo names and query-wide targets', async () => {
   const items = ref([
-    { id: 'a', title: 'A.jpg', path: 'ph://photo' },
-    { id: 'b', title: 'B.png', path: '/images/B.png' },
+    { id: 'a', title: 'A.jpg', path: 'ph://photo', size: 42 },
+    { id: 'b', title: 'B.png', path: '/images/B.png', size: 99 },
   ])
   const q = ref('')
   const selection = useSelectable(items)
   const download = useMediaDownload({ dataType: DataType.IMAGE, q }, items, selection)
   selection.selectedIds.value = ['a']
   download.selected()
-  expect(downloads.file).toHaveBeenCalledWith('ph://photo', 'A.jpg', 'a')
+  expect(downloads.file).toHaveBeenCalledWith([{ path: 'ph://photo', size: 42, fileName: 'A.jpg', mediaId: 'a' }], 'images')
   expect(selection.checked.value).toBe(false)
 
   selection.selectAll()
@@ -37,13 +37,10 @@ it('downloads the current selection and keeps system photo names and query-wide 
 
   selection.clearSelection()
   selection.selectAll()
-  vi.useFakeTimers()
-  try {
-    downloads.file.mockClear()
-    const done = download.each()
-    await vi.runAllTimersAsync()
-    await done
-    expect(downloads.file.mock.calls).toEqual([['ph://photo', 'A.jpg', 'a'], ['/images/B.png']])
-    expect(selection.checked.value).toBe(false)
-  } finally { vi.useRealTimers() }
+  downloads.file.mockClear()
+  await download.each()
+  expect(downloads.file).toHaveBeenCalledExactlyOnceWith([
+    { path: 'ph://photo', size: 42, fileName: 'A.jpg', mediaId: 'a' }, { path: '/images/B.png', size: 99 },
+  ], 'images')
+  expect(selection.checked.value).toBe(false)
 })

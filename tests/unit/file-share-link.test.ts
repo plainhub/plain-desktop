@@ -39,7 +39,7 @@ function mountRow(overrides: Record<string, unknown> = {}) {
       const actions = useFilesActions({
         items: ref([file]), total: ref(1), selectedIds: ref([]), clearSelection: noop,
         filter, rootDir: computed(() => '/fixtures'), urlTokenKey: ref(null), t: key => key,
-        fetch: noop, downloadFile: noop, downloadDir: noop,
+        fetch: noop, downloadEach: async () => {},
         downloadFiles: noop, createPath: ref(''), createVariables: noop, createMutation: noop,
         renameItem: ref(), renameMutation: noop, renameVariables: noop, renameDone: () => true,
       })

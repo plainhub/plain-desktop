@@ -6,6 +6,7 @@
 
 use std::sync::Arc;
 
+use plain_server::native::resources::{DownloadEvent, DownloadFile, ResourceDestination};
 use plain_server::server::ContentServer;
 use tauri::{Runtime, State, WebviewWindow};
 
@@ -98,24 +99,24 @@ pub async fn native_resource_download<R: Runtime>(
     core: State<'_, Arc<ContentServer>>,
     views: State<'_, NativeViews>,
     target: NativeTarget,
-    path: String,
+    files: Vec<DownloadFile>,
     scope: String,
     directory: String,
-    name: String,
-) -> Result<String, String> {
+    channel: tauri::ipc::Channel<DownloadEvent>,
+) -> Result<(), String> {
     let scope = views.existing_scope(window.label(), &scope)?;
     let peer_id = match &target {
         NativeTarget::Local {} => None,
         NativeTarget::Peer { peer_id } => Some(peer_id.as_str()),
     };
     core.native_resources()?
-        .export(
-            &scope,
-            peer_id,
-            &path,
-            plain_server::native::resources::ResourceDestination::Directory { directory, name },
-        )
-        .await
+        .export_batch(&scope, peer_id, &directory, files, |event| {
+            if let Err(error) = channel.send(event) {
+                log::warn!("Download callback failed: {error}");
+            }
+        })
+        .await;
+    Ok(())
 }
 
 #[tauri::command]
@@ -156,7 +157,8 @@ pub async fn native_resource_save_as<R: Runtime>(
             &scope,
             peer_id,
             &path,
-            plain_server::native::resources::ResourceDestination::File(destination),
+            ResourceDestination::File(destination),
+            |_, _| {},
         )
         .await
         .map(Some)
