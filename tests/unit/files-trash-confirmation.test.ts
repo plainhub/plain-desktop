@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import FileRowThumb from '@/views/files/FileRowThumb.vue'
 import { h, KeepAlive, provide, ref } from 'vue'
 import FilesTrashView from '@/views/files/FilesTrashView.vue'
 import FilePreviewListItem from '@/views/files/FilePreviewListItem.vue'
@@ -66,6 +67,7 @@ vi.mock('@/lib/browser', () => ({ openUrl: state.preview }))
 vi.mock('@/hooks/files', () => ({ useDownload: () => ({ downloadFile: vi.fn() }), useFileLightbox: () => vi.fn() }))
 vi.mock('@/hooks/open-media', () => ({ useOpenMedia: () => ({ open: vi.fn() }) }))
 
+clientTemplate(FileRowThumb, 'src/views/files/FileRowThumb.vue')
 clientTemplate(FilesTrashView, 'src/views/files/FilesTrashView.vue')
 clientTemplate(FilePreviewListItem, 'src/views/files/FilePreviewListItem.vue')
 clientTemplate(FileTrashActions, 'src/views/files/FileTrashActions.vue')
@@ -306,6 +308,7 @@ it.each([false, true])('opens a trashed file and reuses row selection (phone: %s
     await flush()
     const rows = () => nodes(view.root).filter(node => String(node.props.class).split(' ').includes(isPhone ? 'list-item-phone' : 'file-item'))
     const row = rows()[0]!
+    expect(nodes(row).some(node => node.props.class?.split(' ').includes('image-container'))).toBe(true)
     expect(nodes(row).some(node => node.props['aria-label'] === 'info')).toBe(true)
     expect(content(row)).toContain(state.rows[0]!.path)
     if (isPhone) {

@@ -10,15 +10,8 @@
     @checkbox-click="toggleSelect($event, item, index)"
   >
     <template #image>
-      <div class="image image-container" @click="!deleting && !selectedIds.length && viewItem($event, item)">
-        <FileThumb draggable="false"
-          :is-dir="item.isDir"
-          :thumb-url="thumbUrl"
-          :extension="item.extension"
-        />
-      </div>
+      <FileRowThumb :item="item" @click="!deleting && !selectedIds.length && viewItem($event, item)" />
     </template>
-    
     <template #actions>
       <FileActionButtons
         :item="item"
@@ -42,10 +35,8 @@
 </template>
 
 <script setup lang="ts">
-import { fileThumbUrl, type IFile } from '@/lib/file'
-import { computed } from 'vue'
-import { storeToRefs } from 'pinia'
-import { useTempStore } from '@/stores/temp'
+import type { IFile } from '@/lib/file'
+import FileRowThumb from './FileRowThumb.vue'
 import { useI18n } from 'vue-i18n'
 import { contextmenu } from '@/components/contextmenu'
 
@@ -74,9 +65,6 @@ interface Props {
 
 const props = defineProps<Props>()
 const { t } = useI18n()
-
-const { urlTokenKey } = storeToRefs(useTempStore())
-const thumbUrl = computed(() => fileThumbUrl(urlTokenKey.value, props.item))
 
 const emit = defineEmits<{
   downloadDir: [path: string]

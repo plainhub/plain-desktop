@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import FileRowThumb from '@/views/files/FileRowThumb.vue'
 import { computed, h, ref } from 'vue'
 import FileActionButtons from '@/views/files/FileActionButtons.vue'
 import FileListItem from '@/views/files/FileListItem.vue'
@@ -25,6 +26,7 @@ vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ urlTokenKey: ref(null) 
 vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
+clientTemplate(FileRowThumb, 'src/views/files/FileRowThumb.vue')
 clientTemplate(FileActionButtons, 'src/views/files/FileActionButtons.vue')
 clientTemplate(FileListItem, 'src/views/files/FileListItem.vue')
 

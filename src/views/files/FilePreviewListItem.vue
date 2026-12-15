@@ -8,11 +8,7 @@
     @checkbox-click="list.selection.toggleSelect($event, item, index)"
   >
     <template #image>
-      <div class="image">
-        <FileThumb draggable="false"
-          :is-dir="item.isDir" :thumb-url="thumbUrl" :extension="item.extension"
-        />
-      </div>
+      <FileRowThumb :item="item" />
     </template>
     <template #actions>
       <div class="actions">
@@ -39,14 +35,12 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useTempStore } from '@/stores/temp'
-import { fileThumbUrl, type IFile } from '@/lib/file'
+import type { IFile } from '@/lib/file'
+import FileRowThumb from './FileRowThumb.vue'
 import type { FilePreviewList } from '@/hooks/file-preview-list'
 import FileItemLayout from './FileItemLayout.vue'
 
 const props = defineProps<{ item: IFile; index: number; isPhone: boolean; list: FilePreviewList }>()
-const temp = useTempStore()
-const thumbUrl = computed(() => fileThumbUrl(temp.urlTokenKey, props.item))
 const selected = computed(() => props.list.selection.selectedIdSet.value.has(props.item.id))
 const selecting = computed(() => props.list.selection.shiftEffectingIdSet.value.has(props.item.id))
 const infoOpen = ref(false)

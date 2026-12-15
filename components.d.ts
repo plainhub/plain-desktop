@@ -134,6 +134,7 @@ declare module 'vue' {
     FileItemLayout: typeof import('./src/views/files/FileItemLayout.vue')['default']
     FileListItem: typeof import('./src/views/files/FileListItem.vue')['default']
     FilePreviewListItem: typeof import('./src/views/files/FilePreviewListItem.vue')['default']
+    FileRowThumb: typeof import('./src/views/files/FileRowThumb.vue')['default']
     FilesActionButtons: typeof import('./src/views/files/FilesActionButtons.vue')['default']
     FileSkeletonItem: typeof import('./src/views/files/FileSkeletonItem.vue')['default']
     FilesRecentView: typeof import('./src/views/files/FilesRecentView.vue')['default']
