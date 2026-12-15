@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "identifier": "windows-titlebar",
+  "platforms": ["windows"],
+  "windows": ["main", "window-*"],
+  "permissions": [
+    "core:window:allow-set-decorations",
+    "core:window:allow-minimize",
+    "core:window:allow-close"
+  ]
+}
