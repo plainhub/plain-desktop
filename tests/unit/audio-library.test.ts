@@ -5,6 +5,7 @@ import emitter from '@/plugins/eventbus'
 import AudioPlaylistMenu from '@/views/audios/AudioPlaylistMenu.vue'
 import AudioPlaylistRemoveButton from '@/views/audios/AudioPlaylistRemoveButton.vue'
 import DeleteConfirmPopup from '@/components/base/DeleteConfirmPopup.vue'
+import AudioTrackPicker from '@/views/audios/AudioTrackPicker.vue'
 import AudioPlaylistModal from '@/views/audios/AudioPlaylistModal.vue'
 import AudioPage from '@/views/audios/AudioPage.vue'
 import AudioCollectionItem from '@/views/audios/AudioCollectionItem.vue'
@@ -59,6 +60,7 @@ clientTemplate(FileThumb, 'src/components/files/FileThumb.vue')
 clientTemplate(AudioPlaylistMenu, 'src/views/audios/AudioPlaylistMenu.vue')
 clientTemplate(AudioPlaylistRemoveButton, 'src/views/audios/AudioPlaylistRemoveButton.vue')
 clientTemplate(DeleteConfirmPopup, 'src/components/base/DeleteConfirmPopup.vue')
+clientTemplate(AudioTrackPicker, 'src/views/audios/AudioTrackPicker.vue')
 clientTemplate(AudioPlaylistModal, 'src/views/audios/AudioPlaylistModal.vue')
 clientTemplate(AudioPage, 'src/views/audios/AudioPage.vue')
 clientTemplate(AudioCollectionItem, 'src/views/audios/AudioCollectionItem.vue')
@@ -78,7 +80,7 @@ function mount(library?: string, item?: string) {
     VTextField: { methods: { focus() {} }, props: ['modelValue'], emits: ['update:modelValue'], render(this: any) {
       return h('input', { value: this.modelValue, onInput: (value: string) => this.$emit('update:modelValue', value) })
     } },
-    VPagination: { render(this: any) { return h('button', { onClick: () => this.$attrs.go(2) }, 'page2') } },
+    VCircularProgress: () => h('progress'),
     VCheckbox: Button,
     VListItem, VFilledButton: Button, VTextButton: Button, VIconButton: Button,
   })
@@ -92,6 +94,7 @@ afterEach(() => {
   delete query.item
   delete query.page
   request.mockReset()
+  vi.unstubAllGlobals()
   vi.clearAllMocks()
   vi.useRealTimers()
   expect(listeners.size).toBe(0)
@@ -244,29 +247,93 @@ it('creates a named playlist, keeping the form open on failure and ignoring blan
   } finally { view.unmount() }
 })
 
-it('adds only new selections to the saved playlist and reloads membership without touching playback', async () => {
+const track = (id: string) => ({ id, title: id, artist: 'Artist', path: '/' + id + '.mp3', durationMs: 62000 })
+
+it('keeps new selections across scrolling and library searches and submits only new IDs', async () => {
+  vi.useFakeTimers()
+  let intersect!: () => void
+  const disconnect = vi.fn()
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(cb: IntersectionObserverCallback) { intersect = () => cb([{ isIntersecting: true }] as IntersectionObserverEntry[], this as unknown as IntersectionObserver) }
+    observe() {}
+    disconnect = disconnect
+  })
   const audioPlaylist = { name: 'Mix', itemCount: 1 }
-  const items = ['a', 'b', 'c'].map(id => ({ id, title: id, artist: 'Artist' }))
-  request.mockResolvedValueOnce({ data: { audioPlaylist, items: [{ mediaId: 'a' }] } })
-    .mockResolvedValueOnce({ data: { items: items.slice(0, 2), total: 51 } })
-    .mockResolvedValueOnce({ data: { items: items.slice(2), total: 51 } })
+  const first = Array.from({ length: 50 }, (_, i) => track(String(i)))
+  request.mockResolvedValueOnce({ data: { audioPlaylist, items: [{ mediaId: '0' }] } })
+    .mockResolvedValueOnce({ data: { items: first, total: 51 } })
+    .mockResolvedValueOnce({ data: { items: [track('50')] } })
+    .mockResolvedValueOnce({ data: { items: [track('found')], total: 1 } })
     .mockResolvedValueOnce({ data: { addAudioPlaylistItems: true } })
-    .mockResolvedValueOnce({ data: { audioPlaylist: { ...audioPlaylist, itemCount: 3 }, items: items.map(({ id }) => ({ mediaId: id })) } })
+    .mockResolvedValueOnce({ data: { audioPlaylist: { ...audioPlaylist, itemCount: 4 }, items: ['0', '1', '50', 'found'].map(mediaId => ({ mediaId })) } })
+  const view = mount('playlists', 'mix')
+  const rows = () => nodes(view.root).filter(el => el.tag === 'li')
+  try {
+    await flush()
+    click(view.button('audio_add_tracks'))
+    await flush()
+    expect(rows()).toHaveLength(50)
+    expect(content(rows()[0]!)).toContain('Artist01:02')
+    expect(nodes(rows()[0]!).some(el => el.tag === 'i-material-symbols:check-rounded')).toBe(true)
+    click(rows()[0]!)
+    click(rows()[1]!)
+    intersect()
+    intersect()
+    await flush()
+    expect(request.mock.calls[2][2]).toMatchObject({ offset: 50, limit: 50, skipCount: true })
+    expect(rows()).toHaveLength(51)
+    expect(disconnect).toHaveBeenCalled()
+    click(rows()[50]!)
+    const input = nodes(view.root).find(el => el.tag === 'input')!
+    fire(input, 'onInput', 'A')
+    await flush()
+    fire(input, 'onInput', ' A: B ')
+    await flush()
+    expect(request).toHaveBeenCalledTimes(3)
+    await vi.advanceTimersByTimeAsync(250)
+    await flush()
+    expect(request.mock.calls[3][2]).toMatchObject({ offset: 0, query: String.raw`text:A:\ B`, skipCount: false })
+    expect(rows()).toHaveLength(1)
+    click(rows()[0]!)
+    click(view.button('add'))
+    await flush()
+    expect(request.mock.calls[4][2]).toEqual({ id: 'mix', query: 'ids:=1,50,found' })
+    expect(view.text()).toContain('ids:0,1,50,found')
+    expect(play).not.toHaveBeenCalled()
+  } finally { view.unmount() }
+})
+
+it('ignores late results and cancels pending searches when closing the picker', async () => {
+  vi.useFakeTimers()
+  const old = Promise.withResolvers<unknown>()
+  request.mockResolvedValueOnce(emptyPlaylist('Mix'))
+    .mockReturnValueOnce(old.promise)
+    .mockResolvedValueOnce({ data: { total: 0, items: [] } })
+    .mockResolvedValueOnce({ data: { total: 1, items: [track('new')] } })
   const view = mount('playlists', 'mix')
   try {
     await flush()
     click(view.button('audio_add_tracks'))
     await flush()
-    for (const row of nodes(view.root).filter(el => el.tag === 'li')) click(row)
-    click(view.button('page2'))
+    const input = nodes(view.root).find(el => el.tag === 'input')!
+    fire(input, 'onInput', 'missing')
     await flush()
-    expect(request.mock.calls[2][2].offset).toBe(50)
-    click(nodes(view.root).find(el => el.tag === 'li')!)
-    click(view.button('add'))
+    await vi.advanceTimersByTimeAsync(250)
+    old.resolve({ data: { total: 1, items: [track('old')] } })
     await flush()
-    expect(request.mock.calls[3][2]).toEqual({ id: 'mix', query: 'ids:=b,c' })
-    expect(view.text()).toContain('ids:a,b,c')
-    expect(play).not.toHaveBeenCalled()
+    expect(view.text()).toContain('search_no_results')
+    expect(view.text()).not.toContain('old')
+    fire(input, 'onInput', '')
+    await flush()
+    await vi.advanceTimersByTimeAsync(250)
+    expect(request.mock.calls[3][2].query).toBe('')
+    expect(view.text()).toContain('new')
+    fire(input, 'onInput', 'cancelled')
+    await flush()
+    click(view.button('cancel'))
+    await flush()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(request).toHaveBeenCalledTimes(4)
   } finally { view.unmount() }
 })
 

@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { h, provide } from 'vue'
+import { h, provide, ref } from 'vue'
+import { mediaCatalogKey, mediaActionsKey } from '@/hooks/media-item'
+import MediaItemActions from '@/components/media/MediaItemActions.vue'
 import { DataType } from '@/lib/data'
 import AudioPlaylistRemoveButton from '@/views/audios/AudioPlaylistRemoveButton.vue'
 import AudioActionButtons from '@/views/audios/AudioActionButtons.vue'
@@ -15,6 +17,7 @@ vi.mock('@/lib/desktop-download-directories', () => ({
   desktopDirectories: { value: ['/fixture'] }, readDesktopDirectories: vi.fn(),
 }))
 clientTemplate(AudioPlaylistRemoveButton, 'src/views/audios/AudioPlaylistRemoveButton.vue')
+clientTemplate(MediaItemActions, 'src/components/media/MediaItemActions.vue')
 clientTemplate(AudioActionButtons, 'src/views/audios/AudioActionButtons.vue')
 clientTemplate(DownloadButton, 'src/components/DownloadButton.vue')
 clientTemplate(TransferDropdown, 'src/components/TransferDropdown.vue')
@@ -33,9 +36,13 @@ it('keeps playlist removal separate from queue, tags, trash and download destina
   const empty = () => null
   const view = renderView({ setup() {
     provide(removePlaylistTracksKey, remove)
+    provide(mediaCatalogKey, { dataType: DataType.AUDIO, tags: ref([]), bucketsMap: ref({}), viewBucket: vi.fn() })
+    provide(mediaActionsKey, {
+      filter: {}, actions: { trash, restore: vi.fn(), restoreLoading: () => false, trashLoading: () => false },
+      downloadMediaFile: downloadFile, deleteItem: vi.fn(),
+    })
     return () => h(AudioActionButtons, {
-      item: { id: 'a', title: 'Song', path: '/test.ogg', tags: [] }, filter: {}, dataType: DataType.AUDIO, tags: [],
-      trash, downloadFile, restore: vi.fn(), restoreLoading: () => false, trashLoading: () => false, deleteItem: vi.fn(),
+      item: { id: 'a', title: 'Song', path: '/test.ogg', tags: [], size: 1, artist: '', bucketId: '', durationMs: 1, createdAt: '', updatedAt: '' },
       animating: false, playLoading: false, playing: false, queued: true, onToggleQueue: queue, pause: vi.fn(),
     })
   } }, {}, {
@@ -65,7 +72,7 @@ it('keeps playlist removal separate from queue, tags, trash and download destina
     await toggle()
     click(menu('download'))
     await flush()
-    expect(downloadFile).toHaveBeenCalledExactlyOnceWith('/test.ogg', 'test.ogg')
+    expect(downloadFile).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ path: '/test.ogg' }))
     await toggle()
     click(menu('move_to_trash'))
     await flush()

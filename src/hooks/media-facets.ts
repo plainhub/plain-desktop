@@ -6,10 +6,9 @@ import { getGraphqlContextKey, gqlFetch } from '@/lib/api/gql-client'
 import { GqlError } from '@/lib/api/gql-error'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 import { bucketsTagsGQL } from '@/lib/api/query'
-import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { mediaGroups } from '@/lib/tag'
 import type { IBucket, IMediaItemsActionedEvent, ITag } from '@/lib/interfaces'
-import { subscribeMediaLibraryUpdates } from '@/lib/media/library-updates'
+import { subscribeMediaCatalogUpdates } from '@/lib/media/library-updates'
 import emitter from '@/plugins/eventbus'
 
 interface MediaFacets {
@@ -47,7 +46,6 @@ function useLibraryFacets(type: keyof typeof mediaGroups, active: () => boolean)
     if (!enabled) return
 
     let revision = 0
-    let connected = true
     const refresh = async () => {
       const request = ++revision
       try {
@@ -81,17 +79,9 @@ function useLibraryFacets(type: keyof typeof mediaGroups, active: () => boolean)
     const itemsChanged = ({ type }: IMediaItemsActionedEvent) => tagsChanged(type)
     emitter.on('refetch_tags', tagsChanged)
     emitter.on('media_items_actioned', itemsChanged)
-    const stopMedia = subscribeMediaLibraryUpdates(type, refresh)
-    const stopAccess = graphqlSubscriptions.subscribe('accessUpdated', refresh)
-    const stopConnection = graphqlSubscriptions.onConnectionChange(status => {
-      if (status === null) return
-      if (status && !connected) void refresh()
-      connected = status
-    })
+    const stopMedia = subscribeMediaCatalogUpdates(type, refresh)
     onCleanup(() => {
       load = undefined
-      stopConnection()
-      stopAccess()
       stopMedia()
       emitter.off('refetch_tags', tagsChanged)
       emitter.off('media_items_actioned', itemsChanged)

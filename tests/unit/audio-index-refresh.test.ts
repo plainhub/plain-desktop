@@ -1,6 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { createSSRApp, defineComponent, h, onServerPrefetch, reactive, ref, toRefs } from 'vue'
+import { createSSRApp, defineComponent, h, inject, onServerPrefetch, reactive, ref, toRefs } from 'vue'
 import { renderToString } from '@vue/server-renderer'
+import { mediaActionsKey } from '@/hooks/media-item'
+const downloadFile = vi.fn()
+let downloadTrack: () => void
 const state = vi.hoisted(() => ({ handle: undefined as any, list: undefined as any, fetch: vi.fn(), loading: undefined as any, store: undefined as any, page: undefined as any, beforeRender: undefined as any }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => state.store }))
 vi.mock('pinia', () => ({ storeToRefs: (store: any) => toRefs(reactive(store)) }))
@@ -13,7 +16,7 @@ vi.mock('@/hooks/audio-playlist-store', () => ({ audioPlayback: ref({}) }))
 vi.mock('@/hooks/media', () => ({ useBuckets: () => ({}), useDeleteMediaItem: () => vi.fn() }))
 vi.mock('@/views/audios/hooks/useAudiosHooks', () => ({ useAudioPlayer: () => ({}), useAddToPlaylist: () => ({}) }))
 vi.mock('@/hooks/media-selection', () => ({ useMediaSelectionActions: () => ({}) }))
-vi.mock('@/hooks/media-download', () => ({ useMediaDownload: () => ({}) }))
+vi.mock('@/hooks/media-download', () => ({ useMediaDownload: () => ({ downloadFile }) }))
 vi.mock('@/hooks/media-page-upload', () => ({ useMediaPageUpload: () => ({ uploadMenu: ref({}) }) }))
 vi.mock('@/hooks/media-facets', () => ({ useMediaFacets: () => {
   const facets = { tags: ref([]), buckets: ref([]) }
@@ -32,7 +35,11 @@ vi.mock('@/hooks/media-updates', () => ({ useMediaUpdates: (_route: unknown, lis
 vi.mock('@/components/media/MediaToolbar.vue', () => ({ default: defineComponent({ render() { return h('header', this.$slots.actions?.()) } }) }))
 vi.mock('@/components/media/MediaPageActions.vue', () => ({ default: defineComponent({ props: ['upload'], render() { return this.upload ? h('button', 'Upload') : null } }) }))
 vi.mock('@/components/NoDataPlaceholder.vue', () => ({ default: defineComponent({ props: ['loading'], setup: (props) => () => h('div', { class: 'empty', 'data-loading': String(props.loading) }) }) }))
-vi.mock('@/views/audios/AudioListItem.vue', () => ({ default: defineComponent({ props: ['item', 'showUpdatedAt'], setup: (props) => () => h('div', { class: 'audio', 'data-id': props.item.id, 'data-updated-at': String(props.showUpdatedAt) }) }) }))
+vi.mock('@/views/audios/AudioListItem.vue', () => ({ default: defineComponent({ props: ['item', 'showUpdatedAt'], setup(props) {
+  const { downloadMediaFile } = inject(mediaActionsKey)!
+  downloadTrack = () => downloadMediaFile(props.item)
+  return () => h('div', { class: 'audio', 'data-id': props.item.id, 'data-updated-at': String(props.showUpdatedAt) })
+} }) }))
 vi.mock('@/views/audios/AudioSkeletonItem.vue', () => ({ default: defineComponent({ render: () => h('div', { class: 'skeleton' }) }) }))
 import AudiosView from '@/views/audios/AudiosView.vue'
 async function render(beforeRender?: () => void, collectionQuery?: string) {
@@ -48,6 +55,12 @@ async function render(beforeRender?: () => void, collectionQuery?: string) {
   return renderToString(app)
 }
 afterEach(() => vi.unstubAllGlobals())
+it('keeps the single track download name when using shared media actions', async () => {
+  const path = '/music/Test Song Demo.ogg'
+  await render(() => state.handle({ items: [{ id: 'track', path }], total: 1 }, '', { variables: { offset: 0, limit: 50 } }))
+  downloadTrack()
+  expect(downloadFile).toHaveBeenCalledExactlyOnceWith(path, 'Test-Song Demo.ogg')
+})
 it('keeps the empty state visible during index refresh instead of flashing skeletons', async () => {
   expect((await render()).match(/class="skeleton"/g)).toHaveLength(20)
   const html = await render(() => {

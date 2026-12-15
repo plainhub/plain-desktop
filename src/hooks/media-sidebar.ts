@@ -11,8 +11,7 @@ import { mediaGroups } from '@/lib/tag'
 import { initLazyQuery } from '@/lib/api/query'
 import { buildQuery, parseQuery } from '@/lib/search'
 import emitter from '@/plugins/eventbus'
-import { subscribeMediaLibraryUpdates, type MediaDataType } from '@/lib/media/library-updates'
-import { graphqlSubscriptions } from '@/lib/api/subscription-client'
+import { subscribeMediaCatalogUpdates, type MediaDataType } from '@/lib/media/library-updates'
 import { getGraphqlContextKey } from '@/lib/api/gql-client'
 
 export function useMediaSidebar(type: Extract<DataType, MediaDataType>, gql: string) {
@@ -93,19 +92,10 @@ export function useMediaSidebar(type: Extract<DataType, MediaDataType>, gql: str
     updateActive()
     void refresh()
     emitter.on('media_items_actioned', mediaItemsActionedHandler)
-    const stopLibrary = subscribeMediaLibraryUpdates(type, refresh)
-    const stopAccess = graphqlSubscriptions.subscribe('accessUpdated', refresh)
-    let connected = true
-    const stopConnection = graphqlSubscriptions.onConnectionChange(status => {
-      if (status === null) return
-      if (status && !connected) void refresh()
-      connected = status
-    })
+    const stopLibrary = subscribeMediaCatalogUpdates(type, refresh)
     stopUpdates = () => {
       emitter.off('media_items_actioned', mediaItemsActionedHandler)
       stopLibrary()
-      stopAccess()
-      stopConnection()
     }
   }
   function deactivate() {

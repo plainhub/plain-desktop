@@ -1,7 +1,7 @@
 <template>
   <div class="top-app-bar">
     <v-icon-button v-if="item" :aria-label="$t('back')" @click="open(library)"><i-material-symbols:arrow-back-rounded /></v-icon-button>
-    <div class="title"><span class="collection-name">{{ detail?.name || $t(item ? 'audio_playlists' : 'audio_discover') }}</span></div>
+    <div class="title"><span class="audio-collection-name">{{ detail?.name || $t(item ? 'audio_playlists' : 'audio_discover') }}</span></div>
     <div v-if="overview?.audioArtists.length" class="actions">
       <v-icon-button :aria-label="$t('audio_previous_artists')" @click="scrollArtists(-1)"><i-material-symbols:chevron-left-rounded /></v-icon-button>
       <v-icon-button :aria-label="$t('audio_next_artists')" @click="scrollArtists(1)"><i-material-symbols:chevron-right-rounded /></v-icon-button>
@@ -22,7 +22,7 @@
     <template v-if="overview">
       <div v-if="overview.audioArtists.length" ref="strip" class="strip" :aria-label="$t('audio_artists')">
         <button
-          v-for="artist in overview.audioArtists" :key="artist.name" class="artist collection-name"
+          v-for="artist in overview.audioArtists" :key="artist.name" class="artist audio-collection-name"
           :aria-label="artist.name" @click="open('artists', artist.name)">
           <span class="avatar"><AudioCover :source="artist.samplePath" /></span>
           {{ artist.name }}
@@ -108,13 +108,11 @@ function playGroup(kind: AudioLibraryKind, key: string, shuffle = false) {
 <style scoped>
 .strip, .library-tabs { display: flex; align-items: center; }
 .strip { margin: 8px 16px; gap: 16px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
-button.artist.collection-name { flex: 0 0 80px; scroll-snap-align: start; padding: 8px 0; }
+button.artist.audio-collection-name { flex: 0 0 80px; scroll-snap-align: start; padding: 8px 0; }
 .avatar { display: block; margin: 0 auto 8px; width: 64px; height: 64px; }
 .avatar img { border-radius: 50%; object-fit: cover; }
 .library-tabs { gap: 8px; flex-wrap: wrap; padding: 8px 16px; }
 .library-tabs :deep(.v-filter-chip) { border: 0; }
 .library-tabs > :last-child { margin-inline-start: auto; }
 .collections { margin: 0; padding: 0 8px; }
-.collection-name, .collections :deep(.collection-name) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-button.collection-name, .collections :deep(button.collection-name) { background: none; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; }
 </style>

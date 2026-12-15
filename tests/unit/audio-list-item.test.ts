@@ -1,4 +1,5 @@
-import { h } from 'vue'
+import { h, provide, ref } from 'vue'
+import { mediaCatalogKey, mediaSelectionKey } from '@/hooks/media-item'
 import { expect, it, vi } from 'vitest'
 import defaultCover from '@/assets/audio-cover.svg'
 import AudioCover from '@/components/audio/AudioCover.vue'
@@ -36,11 +37,14 @@ it.each([
   const onViewBucket = vi.fn()
   const toggleSelect = vi.fn()
   const handleItemClick = vi.fn()
-  const view = renderView(AudioListItem, {
-    item, isPhone, showUpdatedAt, index, selectedIds: [], shiftEffectingIds: [], shouldSelect: false,
-    bucketsMap: { music: { name: 'Music' } }, dataType: DataType.AUDIO,
-    handleItemClick, handleMouseOver: vi.fn(), toggleSelect, onViewBucket, play: vi.fn(),
-  }, { ListItemPhone, FieldId, VCheckbox: () => h('input'), ItemTags: () => null })
+  const view = renderView({ setup() {
+    provide(mediaSelectionKey, {
+      selection: { selectedIdSet: new Set(), shiftEffectingIdSet: new Set(), checked: false, shouldSelect: false, handleItemClick, handleMouseOver: vi.fn(), toggleSelect },
+      view: vi.fn(),
+    })
+    provide(mediaCatalogKey, { dataType: DataType.AUDIO, bucketsMap: ref({ music: { name: 'Music', id: 'music', count: 1 } }), tags: ref([]), viewBucket: onViewBucket })
+    return () => h(AudioListItem, { item, isPhone, showUpdatedAt, index })
+  } }, {}, { ListItemPhone, FieldId, VCheckbox: () => h('input'), ItemTags: () => null })
   try {
     click(nodes(view.root).find(el => el.tag === 'input')!)
     expect(toggleSelect).toHaveBeenCalledExactlyOnceWith(expect.anything(), item, index)

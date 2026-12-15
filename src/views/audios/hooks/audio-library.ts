@@ -1,4 +1,4 @@
-import { provide, ref, shallowRef, watch, type InjectionKey } from 'vue'
+import { provide, ref, shallowRef, watch, type InjectionKey, type Ref } from 'vue'
 import { audioSelectionQuery } from '@/hooks/audio-player'
 import { showActionError } from '@/hooks/show-action-error'
 import { removeAudioPlaylistItemsGQL } from '@/lib/api/mutation'
@@ -8,9 +8,8 @@ import type { GqlResultType } from '@/lib/api/graphql/operations'
 import { GqlError } from '@/lib/api/gql-error'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 import { audioDiscoverGQL, audioPlaylistMembersGQL } from '@/lib/api/query'
-import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { DataType } from '@/lib/data'
-import { subscribeMediaLibraryUpdates } from '@/lib/media/library-updates'
+import { subscribeMediaCatalogUpdates } from '@/lib/media/library-updates'
 import emitter from '@/plugins/eventbus'
 import { buildQuery } from '@/lib/search'
 
@@ -70,43 +69,45 @@ export function useAudioLibrary(kind: AudioLibraryKind, item: string) {
   return { overview: result, detail, ...state }
 }
 
-export function useAudioRequest<T>(load: ((active: () => boolean) => Promise<T>) | undefined) {
+export function useAudioRequest<T>(load: (active: () => boolean, previous?: T) => Promise<T>, search?: Ref<string>) {
   const result = shallowRef<T>()
   const loading = ref(false)
   const error = ref('')
-  let reload: (() => Promise<void>) | undefined
-  if (load) usePageScope(scope => {
+  let reload: ((previous?: T) => Promise<void>) | undefined
+  usePageScope(scope => {
     let revision = 0
-    const refresh = async () => {
+    const fetch = async (previous?: T) => {
       const current = ++revision
       const active = () => scope.active && current === revision
       loading.value = true
       error.value = ''
       try {
-        const value = await load(active)
+        const value = await load(active, previous)
         if (active()) result.value = value
       } catch (e) {
         if (!active()) return
-        result.value = undefined
+        result.value = previous
         error.value = e instanceof GqlError ? e.message : HttpErrorCode.NetworkError
       } finally {
         if (active()) loading.value = false
       }
     }
-    reload = refresh
+    const refresh = () => fetch()
+    reload = fetch
     scope.onDispose(() => { reload = undefined })
     scope.onDispose(watch(getGraphqlContextKey, () => {
       result.value = undefined
       void refresh()
     }, { immediate: true }))
-    scope.onDispose(subscribeMediaLibraryUpdates(DataType.AUDIO, refresh))
-    scope.onDispose(graphqlSubscriptions.subscribe('accessUpdated', refresh))
-    let connected = true
-    scope.onDispose(graphqlSubscriptions.onConnectionChange(status => {
-      if (status === null) return
-      if (status && !connected) void refresh()
-      connected = status
+    if (search) scope.onDispose(watch(search, (_, __, cleanup) => {
+      revision++
+      result.value = undefined
+      loading.value = true
+      error.value = ''
+      const timer = setTimeout(refresh, 250)
+      cleanup(() => clearTimeout(timer))
     }))
+    scope.onDispose(subscribeMediaCatalogUpdates(DataType.AUDIO, refresh))
   })
-  return { result, loading, error, refresh: () => reload?.() }
+  return { result, loading, error, refresh: () => reload?.(), loadMore: () => reload?.(result.value) }
 }

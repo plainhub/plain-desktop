@@ -25,18 +25,13 @@
     <div v-if="upload && dropping" class="drag-mask" @drop.stop.prevent="upload.onDrop" @dragleave.stop.prevent="upload.fileDragLeave">{{ $t('release_to_send_files') }}</div>
     <LayoutPanel v-slot="{ compact }" as="div" :compact-width="640" class="main-list audio-list" :class="{ 'select-mode': selection.checked }">
       <AudioListItem
-        v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact" :show-updated-at="showUpdatedAt"
-        :selected-ids="selection.selectedIds" :shift-effecting-ids="selection.shiftEffectingIds" :should-select="selection.shouldSelect"
-        :buckets-map="bucketsMap" :data-type="dataType" :play="play"
-        :handle-item-click="selection.handleItemClick" :handle-mouse-over="selection.handleMouseOver" :toggle-select="selection.toggleSelect"
-        @view-bucket="viewBucket(mainStore, $event)">
+        v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact" :show-updated-at="showUpdatedAt">
         <template #actions>
           <AudioActionButtons
-            :item="item" :filter="filter" :data-type="dataType" :tags="tags"
+            :item="item"
             :animating="animatingIds.includes(item.id)" :queued="isInPlaylist(item)"
             :play-loading="playLoading && item.path === playPath" :playing="isAudioPlaying(item)" :pause="pause"
-            :delete-item="deleteItem" :restore="actions.restore" :download-file="download.downloadFile" :trash="actions.trash"
-            :restore-loading="actions.restoreLoading" :trash-loading="actions.trashLoading" @toggle-queue="toggleQueue($event, item)" />
+            @toggle-queue="toggleQueue($event, item)" />
         </template>
       </AudioListItem>
       <template v-if="loading && !loaded && items.length === 0">
@@ -52,8 +47,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, proxyRefs, ref } from 'vue'
+import { computed, provide, proxyRefs, ref } from 'vue'
 import { audiosGQL } from '@/lib/api/query'
+import { getFileName } from '@/lib/file-path'
 import type { IAudio, IAudioWithFileId } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
 import { getSortItems } from '@/lib/file'
@@ -77,6 +73,7 @@ import { useMediaUpdates } from '@/hooks/media-updates'
 import { useMediaSelectionActions } from '@/hooks/media-selection'
 import { useMediaDownload } from '@/hooks/media-download'
 import { useMediaPageUpload } from '@/hooks/media-page-upload'
+import { mediaActionsKey, mediaCatalogKey, mediaSelectionKey } from '@/hooks/media-item'
 import { useDeleteMediaItem } from '@/hooks/media'
 
 const mainStore = useMainStore()
@@ -104,13 +101,19 @@ const actions = proxyRefs(useMediaSelectionActions(route, list.selection))
 const download = useMediaDownload(route, items, list.selection)
 const upload = props.collectionQuery ? undefined : useMediaPageUpload(dataType, filter, buckets)
 const { fileInput, dirFileInput, dropping, uploadMenu } = upload ?? {}
-const deleteItem = useDeleteMediaItem()
 
 const showUpdatedAt = computed(() => audioSortBy.value === 'UPDATED_AT_ASC' || audioSortBy.value === 'UPDATED_AT_DESC')
 const animatingIds = ref<string[]>([])
 const isAudioPlaying = (item: IAudioWithFileId) => audioPlaying.value && audioPlayback.value.mediaId === item.id
 const { play, playPath, loading: playLoading, pause } = useAudioPlayer(() => !!filter.trash)
 const { addItemsToPlaylist, addToPlaylist, removeFromPlaylist, isInPlaylist } = useAddToPlaylist(selection.clearSelection)
+
+provide(mediaSelectionKey, { selection, view: index => play(items.value[index]!) })
+provide(mediaCatalogKey, { dataType, tags, bucketsMap, viewBucket: id => viewBucket(mainStore, id) })
+provide(mediaActionsKey, {
+  filter, actions, deleteItem: useDeleteMediaItem(),
+  downloadMediaFile: ({ path }) => download.downloadFile(path, getFileName(path).replace(' ', '-')),
+})
 
 function toggleQueue(event: MouseEvent, item: IAudioWithFileId) {
   const update = isInPlaylist(item) ? removeFromPlaylist : addToPlaylist

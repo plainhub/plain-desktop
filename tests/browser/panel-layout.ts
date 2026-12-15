@@ -1,4 +1,5 @@
 import { createApp, defineComponent, h, ref } from 'vue'
+import { mediaCatalogKey, mediaSelectionKey, mediaActionsKey } from '@/hooks/media-item'
 import { createI18n } from 'vue-i18n'
 import { createPinia } from 'pinia'
 import LayoutPanel from '@/components/LayoutPanel.vue'
@@ -42,13 +43,9 @@ const showUpdatedAt = ref(true)
 const audioRow = (compact: boolean, index: number) => {
   const item = { ...song, id: String(index) }
   return h(AudioListItem, {
-    item, index, isPhone: compact, showUpdatedAt: showUpdatedAt.value, selectedIds: [], shiftEffectingIds: [],
-    shouldSelect: false, bucketsMap: {}, dataType: DataType.AUDIO,
-    handleItemClick: noop, handleMouseOver: noop, toggleSelect: noop, onViewBucket: noop, play: noop,
+    item, index, isPhone: compact, showUpdatedAt: showUpdatedAt.value,
   }, { actions: () => h(AudioActionButtons, {
-    item, filter: { tagIds: [] }, dataType: DataType.AUDIO, tags: [], animating: false, queued: false,
-    playLoading: false, playing: index === 1, pause: noop, deleteItem: noop, restore: noop,
-    downloadFile: noop, trash: noop, restoreLoading: () => false, trashLoading: () => false,
+    item, animating: false, queued: false, playLoading: false, playing: index === 1, pause: noop,
   }) })
 }
 const app = createApp({
@@ -72,6 +69,15 @@ const app = createApp({
 app.use(createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false, messages: { en: { x_items: '{count} items' } } }))
 app.use(createPinia()).use(tooltip)
 useTempStore().urlTokenKey = new Uint8Array(32)
+app.provide(mediaSelectionKey, {
+  selection: { selectedIdSet: new Set(), shiftEffectingIdSet: new Set(), checked: false, shouldSelect: false, handleItemClick: noop, handleMouseOver: noop, toggleSelect: noop },
+  view: noop,
+})
+app.provide(mediaCatalogKey, { dataType: DataType.AUDIO, bucketsMap: ref({}), tags: ref([]), viewBucket: noop })
+app.provide(mediaActionsKey, {
+  filter: {}, actions: { trash: async () => {}, restore: async () => {}, restoreLoading: () => false, trashLoading: () => false },
+  deleteItem: async () => false, downloadMediaFile: async () => {},
+})
 app.mount('#app')
 
 async function settleLayout() {

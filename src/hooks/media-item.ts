@@ -5,7 +5,7 @@ import type { useMediaSelectionActions } from '@/hooks/media-selection'
 import type { useMediaDownload } from '@/hooks/media-download'
 import type { useDeleteMediaItem } from '@/hooks/media'
 import { DataType } from '@/lib/data'
-import type { IBucket, IFilter, IImageItem, ITag, IVideoItem } from '@/lib/interfaces'
+import type { IAudioWithFileId, IBucket, IFilter, IImageItem, ITag, IVideoItem } from '@/lib/interfaces'
 
 export type MediaItem = IImageItem | IVideoItem
 
@@ -18,7 +18,7 @@ export const mediaSelectionKey: InjectionKey<{
 }> = Symbol()
 
 export const mediaCatalogKey: InjectionKey<{
-  dataType: DataType.IMAGE | DataType.VIDEO
+  dataType: DataType.IMAGE | DataType.VIDEO | DataType.AUDIO
   bucketsMap: Ref<Record<string, IBucket>>
   tags: Ref<ITag[]>
   viewBucket: (id: string) => void
@@ -31,7 +31,7 @@ export const mediaActionsKey: InjectionKey<{
   downloadMediaFile: ReturnType<typeof useMediaDownload>['downloadMediaFile']
 }> = Symbol()
 
-export function useMediaItem(props: { item: MediaItem; index: number }) {
+export function useMediaItem(props: { item: MediaItem | IAudioWithFileId; index: number }) {
   const { selection, view } = inject(mediaSelectionKey)!
   const catalog = inject(mediaCatalogKey)!
   const selected = computed(() => selection.selectedIdSet.has(props.item.id))

@@ -1,24 +1,12 @@
 <template>
-  <v-modal @close="close">
+  <v-modal :width="members ? '512px' : undefined" @close="close">
     <template #headline>{{ $t(members ? 'audio_add_tracks' : playlistId ? 'rename' : 'audio_new_playlist') }}</template>
     <template #content>
       <v-text-field v-if="!members" ref="input" v-model="name" :placeholder="$t('name')" @keyup.enter="submit" />
-      <template v-else>
-        <ul v-if="tracks?.items.length" class="tracks">
-          <v-list-item
-            v-for="track in tracks.items" :key="track.id" :title="track.title" :subtitle="track.artist"
-            :clickable="!existing.has(track.id)" :active="selected.has(track.id)" @click="toggle(track.id)">
-            <template #start>
-              <i-material-symbols:check-rounded v-if="existing.has(track.id)" />
-              <v-checkbox v-else :label="track.title" :checked="selected.has(track.id)" @click.stop="toggle(track.id)" />
-            </template>
-          </v-list-item>
-        </ul>
-        <p v-else>{{ $t(error || (loading ? 'loading' : 'no_data')) }}</p>
-        <v-pagination v-if="tracks?.total && tracks.total > limit" :total="tracks.total" :page="page" :limit="limit" :go="go" />
-      </template>
+      <AudioTrackPicker v-else :existing="existing" :selected="selected" :saving="saving" @toggle="toggle" />
     </template>
     <template #actions>
+      <span v-if="members" class="selected-count">{{ $t('x_selected', { count: selected.size }) }}</span>
       <v-text-button :disabled="saving" @click="close">{{ $t('cancel') }}</v-text-button>
       <v-filled-button :disabled="!valid" :loading="saving" @click="submit">{{ $t(members ? 'add' : playlistId ? 'rename' : 'create') }}</v-filled-button>
     </template>
@@ -31,8 +19,8 @@ import { audioSelectionQuery } from '@/hooks/audio-player'
 import { showActionError } from '@/hooks/show-action-error'
 import { getGraphqlContextKey, gqlFetchOp } from '@/lib/api/gql-client'
 import { addAudioPlaylistItemsGQL, createAudioPlaylistGQL, updateAudioPlaylistGQL } from '@/lib/api/mutation'
-import { audiosGQL } from '@/lib/api/query'
-import { audioData, useAudioRequest } from './hooks/audio-library'
+import AudioTrackPicker from './AudioTrackPicker.vue'
+import { audioData } from './hooks/audio-library'
 
 const props = defineProps<{ playlistId: string; members?: string[]; currentName?: string }>()
 const emit = defineEmits<{ close: []; created: [id: string]; changed: [] }>()
@@ -43,19 +31,7 @@ const selected = ref(new Set<string>())
 const existing = computed(() => new Set(props.members))
 const saving = ref(false)
 const valid = computed(() => props.members ? selected.value.size > 0 : !!name.value.trim() && name.value.trim() !== props.currentName)
-const limit = 50
-const page = ref(1)
-const { result: tracks, loading, error, refresh } = useAudioRequest(props.members ? async () => {
-  return audioData(await gqlFetchOp('audiosGQL', audiosGQL, {
-    query: '', offset: (page.value - 1) * limit, limit, sortBy: 'TITLE_ASC', skipCount: false,
-  }, { fresh: true }))
-} : undefined)
 
-function go(value: number) {
-  page.value = value
-  tracks.value = undefined
-  refresh()
-}
 function toggle(id: string) {
   if (existing.value.has(id) || saving.value) return
   if (selected.value.has(id)) selected.value.delete(id)
@@ -96,6 +72,5 @@ async function submit() {
 </script>
 
 <style scoped>
-.tracks { margin: 0; padding: 0; }
-.tracks li { border-radius: 16px; gap: 8px; }
+.selected-count { margin-inline-end: auto; align-self: center; color: var(--md-sys-color-on-surface-variant); }
 </style>

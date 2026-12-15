@@ -11,3 +11,19 @@ export function subscribeMediaLibraryUpdates(type: MediaDataType, refresh: () =>
   })
   return () => { stop(); scheduler.dispose() }
 }
+
+export function subscribeMediaCatalogUpdates(type: MediaDataType, refresh: () => void) {
+  const stopMedia = subscribeMediaLibraryUpdates(type, refresh)
+  const stopAccess = graphqlSubscriptions.subscribe('accessUpdated', refresh)
+  let connected = true
+  const stopConnection = graphqlSubscriptions.onConnectionChange(status => {
+    if (status === null) return
+    if (status && !connected) refresh()
+    connected = status
+  })
+  return () => {
+    stopMedia()
+    stopAccess()
+    stopConnection()
+  }
+}

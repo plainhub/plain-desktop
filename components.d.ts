@@ -39,6 +39,7 @@ declare module 'vue' {
     AudiosSidebar: typeof import('./src/views/audios/AudiosSidebar.vue')['default']
     AudiosView: typeof import('./src/views/audios/AudiosView.vue')['default']
     AudioTimeline: typeof import('./src/components/AudioTimeline.vue')['default']
+    AudioTrackPicker: typeof import('./src/views/audios/AudioTrackPicker.vue')['default']
     AuthShell: typeof import('./src/components/AuthShell.vue')['default']
     BookmarkItem: typeof import('./src/views/bookmarks/BookmarkItem.vue')['default']
     BookmarkList: typeof import('./src/views/bookmarks/BookmarkList.vue')['default']

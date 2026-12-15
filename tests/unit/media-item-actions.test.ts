@@ -7,7 +7,7 @@ import { click, clientTemplate, fire, flush, nodes, renderView } from '../helper
 
 clientTemplate(MediaItemActions, 'src/components/media/MediaItemActions.vue')
 
-it.each([DataType.IMAGE, DataType.VIDEO] as const)('uses the current %s row for downloads, trash, restore and confirmed deletion', async dataType => {
+it.each([DataType.IMAGE, DataType.VIDEO, DataType.AUDIO] as const)('uses the current %s row for downloads, trash, restore and confirmed deletion', async dataType => {
   const filter = reactive({ trash: false })
   const item = ref({
     id: 'a', title: 'first', path: '/first', size: 1, tags: [], bucketId: 'album', createdAt: '', updatedAt: '', fileId: '',
@@ -25,6 +25,7 @@ it.each([DataType.IMAGE, DataType.VIDEO] as const)('uses the current %s row for 
   }, {}, {
     VIconButton: { render: () => h('button') },
     DownloadButton: { render: () => h('download') },
+    TagRelationsPicker: () => null,
     TagRelationsDropdown: { render: () => h('tags') },
     DeleteConfirmPopup: { render: () => h('popup') },
   })
@@ -50,6 +51,6 @@ it.each([DataType.IMAGE, DataType.VIDEO] as const)('uses the current %s row for 
     fire(find('popup')[0], 'onConfirm', undefined)
     await flush()
     expect(deleteItem).toHaveBeenCalledWith(dataType, item.value)
-    expect(find('popup')[0].props.modelValue).toBe(false)
+    expect(find('popup')).toHaveLength(0)
   } finally { view.unmount() }
 })

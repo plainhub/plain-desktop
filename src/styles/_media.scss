@@ -211,3 +211,7 @@
   padding: 16px 0;
   min-height: 1px;
 }
+
+.audio-collection-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.audio-collection-name { background: none; border: 0; color: inherit; font: inherit; padding: 0; }
+button.audio-collection-name:enabled { cursor: pointer; }
