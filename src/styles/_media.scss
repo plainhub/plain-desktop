@@ -133,7 +133,11 @@
   }
 }
 
-.audio-list .media-item {
+.main-list.audio-list .media-item {
+  padding-block-end: 0;
+  .image {
+    align-self: center;
+  }
   grid-template-areas:
     'start image title actions time'
     'start image subtitle actions time';

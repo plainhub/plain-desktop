@@ -237,6 +237,10 @@ defineExpose({
     display: flex;
     align-items: center;
     justify-content: center;
+
+    &:has(> svg) {
+      width: 40px;
+    }
   }
 
   .trailing-icon {

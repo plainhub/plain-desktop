@@ -3,6 +3,7 @@ import { mediaCatalogKey, mediaSelectionKey, mediaActionsKey } from '@/hooks/med
 import { createI18n } from 'vue-i18n'
 import { createPinia } from 'pinia'
 import LayoutPanel from '@/components/LayoutPanel.vue'
+import VTextField from '@/components/base/VTextField.vue'
 import { formatTimeAgo } from '@/lib/format'
 import { DataType } from '@/lib/data'
 import AudioActionButtons from '@/views/audios/AudioActionButtons.vue'
@@ -52,6 +53,7 @@ const app = createApp({
   setup: () => () => h(LayoutPanel, { as: 'main', class: 'main-files', style: 'width:720px' }, {
     default: ({ compact }: { compact: boolean }) => [
       h('span', { id: 'parent-layout' }, compact ? 'compact' : 'wide'),
+      h(VTextField, { type: 'search', variant: 'filled' }, { 'leading-icon': () => h('svg', { width: 20, height: 20 }) }),
       h('div', { class: 'main-list' }, [false, true].map(isPhone =>
         h(FileListItem, {
           item: { ...files[1]!, name: 'landscape.svg', extension: 'svg', path: new URL('./landscape.svg', location.href).href },
@@ -92,6 +94,12 @@ function firstVisibleRow() {
 }
 
 await settleLayout()
+const field = document.querySelector<HTMLInputElement>('input[type="search"]')!
+const icon = document.querySelector('.leading-icon svg')!.getBoundingClientRect()
+const iconCenter = icon.left + icon.width / 2 - field.getBoundingClientRect().left
+if (Math.abs(iconCenter - parseFloat(getComputedStyle(field).paddingLeft) / 2) > 0.5) {
+  throw new Error(`Search icon is off center at ${iconCenter}px`)
+}
 for (const [row, size] of [['.file-item', 50], ['.list-item-phone', 40]] as const) {
   const thumbnail = document.querySelector<HTMLImageElement>(`main > .main-list ${row} .image-thumb`)!
   await thumbnail.decode()
@@ -135,6 +143,17 @@ for (const showTime of [true, false, true]) {
         throw new Error('Wide audio row must not reserve a hidden time column')
       }
       const actions = row.querySelector<HTMLElement>('.actions')!
+      if (width > 640) {
+        const card = row.getBoundingClientRect()
+        for (const element of [row.querySelector('.image')!, actions]) {
+          const rect = element.getBoundingClientRect()
+          const top = rect.top - card.top
+          const bottom = card.bottom - rect.bottom
+          if (Math.abs(top - bottom) > 1) {
+            throw new Error(`Audio ${element.className} has unequal vertical gaps at ${width}px: ${top} and ${bottom}`)
+          }
+        }
+      }
       const buttons = [...actions.querySelectorAll('button.btn-icon')]
       if (row.matches('.list-item-phone') !== (width <= 640) ||
           row.scrollWidth > row.clientWidth ||
