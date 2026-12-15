@@ -1,4 +1,5 @@
 export default {
+  media_drive_root: 'Raiz de {drive}',
   media_exclusions: {
     title: 'Diretórios de mídia excluídos',
     hint: 'Oculta arquivos destes diretórios e subdiretórios nas listas e pesquisas de mídia. A indexação e a pesquisa comum de arquivos permanecem inalteradas.',

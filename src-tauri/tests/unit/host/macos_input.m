@@ -56,18 +56,44 @@ int main(void) {
         activation.report = ^(CameraState next) { state = next; };
         [activation request:request didFinishWithResult:OSSystemExtensionRequestCompleted];
         assert(state == CameraNotDetected);
-        static uint8_t rgb[1280 * 720 * 3] = { 255, 32, 9 };
-        assert(!camera_sample(rgb, sizeof(rgb) - 1));
-        CMSampleBufferRef frame = camera_sample(rgb, sizeof(rgb));
-        assert(frame);
-        CVPixelBufferRef pixels = CMSampleBufferGetImageBuffer(frame);
-        assert(CVPixelBufferGetWidth(pixels) == 1280 && CVPixelBufferGetHeight(pixels) == 720);
-        assert(CVPixelBufferGetPixelFormatType(pixels) == kCVPixelFormatType_32BGRA);
-        assert(!CVPixelBufferLockBaseAddress(pixels, kCVPixelBufferLock_ReadOnly));
-        const uint8_t *pixel = CVPixelBufferGetBaseAddress(pixels);
-        assert(pixel[0] == 9 && pixel[1] == 32 && pixel[2] == 255 && pixel[3] == 255);
-        CVPixelBufferUnlockBaseAddress(pixels, kCVPixelBufferLock_ReadOnly);
-        CFRelease(frame);
-        puts("PASS: 720p camera samples and BGRA output");
+        NSString *folder = [@(__FILE__) stringByDeletingLastPathComponent];
+        PlainCameraDecoder *decoder = [PlainCameraDecoder new];
+        Input input = {.decoder = (__bridge void *)decoder};
+        assert(!CMSimpleQueueCreate(NULL, 3, &input.queue));
+        for (unsigned pass = 0; pass < 3; ++pass) {
+            bool hevc = pass == 1;
+            NSString *keyName = hevc ? @"top-red.h265" : @"top-red.h264";
+            NSString *deltaName = hevc ? @"top-red-delta.h265" : @"top-red-delta.h264";
+            NSData *key = [NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:keyName]];
+            NSData *delta = [NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:deltaName]];
+            assert(key.length && delta.length);
+            assert(!plain_input_write(&input, delta.bytes, delta.length, hevc, false, 0));
+            assert(!plain_input_write(&input, key.bytes, 3, hevc, true, 0));
+            assert(!plain_input_write(&input, key.bytes, key.length, hevc, true, 4));
+            for (unsigned turn = 0; turn < 4; ++turn) {
+                assert(plain_input_write(&input, key.bytes, key.length, hevc, true, turn));
+                assert(!plain_input_write(&input, delta.bytes, delta.length, !hevc, false, turn));
+                assert(plain_input_write(&input, delta.bytes, delta.length, hevc, false, turn));
+                assert(CMSimpleQueueGetCount(input.queue) == 1);
+                CMSampleBufferRef frame = (CMSampleBufferRef)CMSimpleQueueDequeue(input.queue);
+                CVPixelBufferRef pixels = CMSampleBufferGetImageBuffer(frame);
+                assert(CVPixelBufferGetWidth(pixels) == CameraWidth && CVPixelBufferGetHeight(pixels) == CameraHeight);
+                assert(CVPixelBufferGetPixelFormatType(pixels) == kCVPixelFormatType_32BGRA);
+                assert(!CVPixelBufferLockBaseAddress(pixels, kCVPixelBufferLock_ReadOnly));
+                const uint8_t *base = CVPixelBufferGetBaseAddress(pixels);
+                size_t stride = CVPixelBufferGetBytesPerRow(pixels);
+                const uint8_t *topLeft = base + 8 * stride + 8 * 4;
+                const uint8_t *bottomRight = base + 710 * stride + 1270 * 4;
+                bool red = turn == 0 || turn == 3;
+                assert(topLeft[red ? 2 : 0] > 200 && topLeft[red ? 0 : 2] < 40);
+                assert(bottomRight[red ? 0 : 2] > 200 && bottomRight[red ? 2 : 0] < 40);
+                CVPixelBufferUnlockBaseAddress(pixels, kCVPixelBufferLock_ReadOnly);
+                CFRelease(frame);
+                assert(plain_input_write(&input, delta.bytes, delta.length, hevc, false, turn));
+                CFRelease(CMSimpleQueueDequeue(input.queue));
+            }
+        }
+        CFRelease(input.queue);
+        puts("PASS: H.264 / H.265 switching, 720p BGRA, rotation, cropping and bounded camera output");
     }
 }

@@ -34,7 +34,7 @@
             <div v-if="row.session && row.target" class="session" :class="{ pending: row === speaker && state === 'select-output', active: !row.target.offline && (row === speaker ? state === 'playing' : row.session.status === 'ACTIVE') }">
               <span>{{ row.target.name }}</span>
               <VIconButton v-if="row !== camera && hasSettings && row.session.status === 'ACTIVE'" v-tooltip="$t('hardware_open_sound_settings')" :aria-label="$t('hardware_open_sound_settings')" :disabled="row.busy" @click="openSettings(row)">
-                <i-lucide:arrow-left-right style="transform: rotate(90deg)" />
+                <i-material-symbols:settings-outline-rounded />
               </VIconButton>
               <VIconButton v-else-if="row === camera && nextFacing" v-tooltip="$t('hardware_flip_camera')" :aria-label="$t('hardware_flip_camera')" :disabled="row.busy" @click="flipCamera">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -49,7 +49,7 @@
               {{ $t('device_discovery.open_system_settings') }}
               <i-material-symbols:open-in-new-rounded />
             </VFilledButton>
-            <VFilledButton v-else-if="row === speaker && inputs?.speakerUpdateAvailable" :disabled="row.busy" @click="setup(row, false)">
+            <VFilledButton v-else-if="row.updateAvailable" :disabled="row.busy" @click="setup(row, false)">
               {{ $t('hardware_update_driver') }}
             </VFilledButton>
             <VFilledButton v-else-if="row.setup" :title="row.kind === 'CAMERA' ? undefined : $t(row === speaker ? 'hardware_install_component_help' : 'hardware_microphone_help')" :disabled="row.busy" @click="setup(row, false)">
@@ -74,15 +74,19 @@
           </template>
         </I18nT>
         <p v-else-if="row === speaker && state === 'unsupported'" class="help-text" role="status">{{ $t('hardware_system_version') }}</p>
-        <p v-if="inputs?.routing === 'sink' && row === speaker && state === 'select-output'" class="help-text">{{ $t('hardware_select_system_output') }}</p>
+        <p v-if="inputs?.routing === 'sink' && row === speaker && state === 'select-output'" class="help-text">{{ $t('hardware_select_system_output', { settings: $t('hardware_sound_settings') }) }}</p>
       </div>
     </div>
     <p v-if="!loading && !targets.length" class="help-text">{{ $t('hardware_no_devices') }}</p>
     <VModal v-if="help" @close="help = false">
       <template #headline>{{ $t('hardware_sharing') }}</template>
       <template #content>
-        <p>{{ $t('hardware_select_system_output') }}</p>
-        <p>{{ $t('hardware_select_system_input') }}</p>
+        <I18nT v-for="row in [speaker, microphone]" :key="row.kind" :keypath="row === speaker ? 'hardware_select_system_output' : 'hardware_select_system_input'" tag="p">
+          <template #settings>
+            <a v-if="hasSettings" class="sound-settings" :href="soundSettingsUrl" @click.prevent="openSettings(row)">{{ $t('hardware_sound_settings') }}</a>
+            <span v-else>{{ $t('hardware_sound_settings') }}</span>
+          </template>
+        </I18nT>
         <p>{{ $t('hardware_select_camera') }}</p>
         <p v-if="hasSettings">{{ $t('hardware_uninstall_help') }}</p>
       </template>
@@ -109,7 +113,7 @@ import { openNative } from '@/lib/api/subscription-connection'
 import { SubscriptionClient } from '@/lib/api/subscription-client'
 import { accessUpdated, hardwareSessionChanged } from '@/lib/api/subscription-operations'
 import { speakerCardState, type SpeakerOutput } from './speaker-state'
-import { openSoundSettings, openCameraSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTargets, readHardwareAccess, readHardwareSessions, setCameraFacing, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareType } from './hardware-sharing'
+import { soundSettingsUrl, openSoundSettings, openCameraSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTargets, readHardwareAccess, readHardwareSessions, setCameraFacing, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareType } from './hardware-sharing'
 
 const { t } = useI18n()
 const live = ref(false)
@@ -130,7 +134,7 @@ const camera = makeRow('CAMERA')
 const rows = [speaker, microphone, camera]
 const installed = computed(() => rows.filter(row => row.kind !== 'CAMERA' && (row.local === 'ready' || row.local === 'inUse')))
 const cameraSettingsNeeded = computed(() => camera.local === 'approval' || camera.local === 'notDetected')
-const compact = computed(() => !targets.value.length && !camera.setup && !cameraSettingsNeeded.value && !speaker.setup && !inputs.value?.speakerUpdateAvailable && !rows.some(row => row.local === 'updating' || row.session || row.busy || row.error) && state.value !== 'unsupported' && state.value !== 'restore-output')
+const compact = computed(() => !targets.value.length && !camera.setup && !cameraSettingsNeeded.value && !speaker.setup && !rows.some(row => row.updateAvailable || row.local === 'updating' || row.session || row.busy || row.error) && state.value !== 'unsupported' && state.value !== 'restore-output')
 type Row = ReturnType<typeof makeRow>
 
 function makeRow(kind: HardwareType) {
@@ -155,6 +159,9 @@ function makeRow(kind: HardwareType) {
     kind, feature, label: `hardware_${key}`, id, target,
     allowed: computed(() => target.value?.app.access.includes(feature)),
     devices, local,
+    updateAvailable: computed(() => kind === 'SPEAKER'
+      ? inputs.value?.speakerUpdateAvailable
+      : kind === 'MICROPHONE' && inputs.value?.microphoneUpdateAvailable),
     setup: computed(() => kind === 'CAMERA'
       ? !!local.value && ['enable', 'location', 'signature', 'failed'].includes(local.value)
       : local.value === 'missing' && (kind !== 'SPEAKER' || output.value === 'missing')),
@@ -239,12 +246,26 @@ async function refreshInputs() {
     inputs.value = result
     if (result.camera === 'ready' && camera.error === t('hardware_camera_approval')) camera.error = ''
   } catch {
-    if (live.value && current === check) {
+    if (live.value && current === check && !cameraSettingsNeeded.value) {
       inputs.value = undefined
       speaker.error = t('hardware_output_check_failed')
     }
   }
 }
+
+watch(() => live.value && cameraSettingsNeeded.value, (pending, _, cleanup) => {
+  if (!pending) return
+  let stopped = false
+  let timer = setTimeout(poll, 1000)
+  async function poll() {
+    await refreshInputs()
+    if (!stopped) timer = setTimeout(poll, 1000)
+  }
+  cleanup(() => {
+    stopped = true
+    clearTimeout(timer)
+  })
+})
 
 async function setup(row: Row, uninstall: boolean) {
   menu.value = false
@@ -492,6 +513,12 @@ onBeforeUnmount(leave)
 </script>
 
 <style scoped>
+.sound-settings {
+  color: var(--md-sys-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .dropdown-item.driver-action {
   width: 100%;
   border: 0;

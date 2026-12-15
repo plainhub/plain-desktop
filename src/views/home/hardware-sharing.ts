@@ -85,7 +85,8 @@ export async function readSpeakerOutput(): Promise<SpeakerOutput> {
   }
 }
 
-export const openSoundSettings = () => openUrl('x-apple.systempreferences:com.apple.Sound-Settings.extension')
+export const soundSettingsUrl = 'x-apple.systempreferences:com.apple.Sound-Settings.extension'
+export const openSoundSettings = () => openUrl(soundSettingsUrl)
 
 type DriverState = 'missing' | 'ready' | 'installed' | 'inUse' | 'updating' | 'unavailable'
 export interface InputStatus {
@@ -93,6 +94,7 @@ export interface InputStatus {
   speaker: DriverState
   speakerUpdateAvailable: boolean
   microphone: DriverState
+  microphoneUpdateAvailable: boolean
   camera: 'ready' | 'notDetected' | 'enable' | 'approval' | 'unavailable' | 'location' | 'signature' | 'failed'
 }
 

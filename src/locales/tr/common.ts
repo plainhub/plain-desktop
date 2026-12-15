@@ -1,4 +1,5 @@
 export default {
+  media_drive_root: '{drive} kök dizini',
   media_exclusions: {
     title: 'Hariç tutulan medya klasörleri',
     hint: 'Bu klasörlerdeki ve alt klasörlerdeki dosyaları medya listelerinden ve medya arama sonuçlarından gizler. Klasör dizinleme ve normal dosya araması değişmez.',

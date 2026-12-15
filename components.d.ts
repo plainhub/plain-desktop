@@ -559,6 +559,7 @@ declare module 'vue' {
     WarningDropdown: typeof import('./src/components/WarningDropdown.vue')['default']
     WebHttpsWarning: typeof import('./src/components/base/WebHttpsWarning.vue')['default']
     WebLoginRequests: typeof import('./src/components/WebLoginRequests.vue')['default']
+    WindowsWindowControls: typeof import('./src/components/WindowsWindowControls.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
   }

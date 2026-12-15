@@ -1,4 +1,5 @@
 export default {
+  media_drive_root: 'Thư mục gốc của {drive}',
   media_exclusions: {
     title: 'Thư mục phương tiện bị loại trừ',
     hint: 'Ẩn tệp trong các thư mục này và thư mục con khỏi danh sách và kết quả tìm kiếm phương tiện. Không ảnh hưởng đến lập chỉ mục và tìm kiếm tệp thông thường.',

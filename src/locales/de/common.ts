@@ -1,4 +1,5 @@
 export default {
+  media_drive_root: 'Stammverzeichnis von {drive}',
   media_exclusions: {
     title: 'Ausgeschlossene Medienordner',
     hint: 'Dateien in diesen Ordnern und Unterordnern in Medienlisten und Mediensuchergebnissen ausblenden. Ordnerindizierung und normale Dateisuche bleiben unverändert.',

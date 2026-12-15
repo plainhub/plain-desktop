@@ -37,7 +37,7 @@ vi.mock('@/lib/prefs/core', () => ({ hardwareDevicesKey: 'hardware_sharing_devic
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (key: string) => key }),
   Translation: { props: ['keypath'], setup: (props: { keypath: string }, { slots }: import('vue').SetupContext) =>
-    () => h('p', [props.keypath, slots.name?.(), slots.link?.()]) },
+    () => h('p', [props.keypath, slots.name?.(), slots.link?.(), slots.settings?.()]) },
 }))
 vi.mock('@/lib/api/subscription-connection', () => ({ openNative: vi.fn() }))
 vi.mock('@/lib/api/subscription-client', () => ({
@@ -101,6 +101,7 @@ vi.mock('@/views/home/hardware-sharing', () => ({
   startStream: fixture.startAudio,
   stopStream: fixture.stopAudio,
   readSpeakerOutput: fixture.readOutput,
+  soundSettingsUrl: 'x-apple.systempreferences:com.apple.Sound-Settings.extension',
   openSoundSettings: fixture.soundSettings,
   openCameraSettings: fixture.cameraSettings,
   readInputStatus: fixture.inputs,
@@ -311,6 +312,15 @@ it.each(['settings', 'sink', 'loopback'])('connects phone inputs independently a
       await flush()
       expect(content(page.root)).toContain('hardware_select_camera')
       expect(content(page.root).includes('hardware_uninstall_help')).toBe(routing === 'settings')
+      const links = nodes(page.root).filter(n => n.tag === 'a' && content(n) === 'hardware_sound_settings')
+      expect(links).toHaveLength(routing === 'settings' ? 2 : 0)
+      fixture.soundSettings.mockClear()
+      for (const link of links) {
+        expect(link.props.href).toBe('x-apple.systempreferences:com.apple.Sound-Settings.extension')
+        click(link)
+        await flush()
+      }
+      expect(fixture.soundSettings).toHaveBeenCalledTimes(links.length)
       click(buttons('close')[0])
       await flush()
       expect(content(page.root)).not.toContain('hardware_select_camera')
@@ -473,6 +483,36 @@ it('offers the speaker driver update only on request and refreshes after install
     expect(button('hardware_update_driver')).toBeUndefined()
     expect(button('hardware_reconnect')).toBeDefined()
     expect(fixture.start).not.toHaveBeenCalled()
+    expect(fixture.installer).toHaveBeenCalledTimes(1)
+  } finally {
+    fixture.inputs.mockRestore()
+    page.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('offers the microphone update independently and refreshes after the installer closes', async () => {
+  vi.stubGlobal('window', new EventTarget())
+  fixture.installer.mockClear()
+  const status = { routing: 'settings', microphone: 'ready', microphoneUpdateAvailable: true, speaker: 'ready', camera: 'ready' }
+  fixture.inputs.mockResolvedValue(status)
+  fixture.readOutput.mockResolvedValue('available')
+  const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
+  const updates = () => nodes(page.root).filter(n => n.tag === 'button' && content(n) === 'hardware_update_driver')
+  try {
+    await flush()
+    expect(updates()).toHaveLength(1)
+    expect(fixture.installer).not.toHaveBeenCalled()
+    click(updates()[0])
+    await flush()
+    expect(fixture.installer).toHaveBeenCalledExactlyOnceWith('MICROPHONE', false)
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(updates()).toHaveLength(1)
+    fixture.inputs.mockResolvedValue({ ...status, microphoneUpdateAvailable: false })
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(updates()).toHaveLength(0)
     expect(fixture.installer).toHaveBeenCalledTimes(1)
   } finally {
     fixture.inputs.mockRestore()
@@ -729,6 +769,45 @@ it('offers settings for an enabled but missing camera and rechecks on focus with
   } finally {
     fixture.inputs.mockRestore()
     page.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('detects the camera after returning from settings even when registration finishes after focus', async () => {
+  vi.stubGlobal('window', new EventTarget())
+  vi.useFakeTimers()
+  fixture.inputs.mockClear()
+  fixture.readOutput.mockResolvedValue('available')
+  const status = { routing: 'settings', speaker: 'ready', microphone: 'ready', camera: 'approval' }
+  fixture.inputs.mockResolvedValue(status)
+  const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
+  try {
+    await flush()
+    const settings = nodes(page.root).find(n => n.tag === 'button' && content(n).trim() === 'device_discovery.open_system_settings')!
+    click(settings)
+    await flush()
+    fixture.inputs.mockResolvedValue({ ...status, camera: 'notDetected' })
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(content(page.root)).toContain('hardware_camera_not_detected')
+
+    fixture.inputs.mockRejectedValueOnce(new Error('Camera status temporarily unavailable'))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(fixture.inputs).toHaveBeenCalledTimes(3)
+    expect(content(page.root)).toContain('hardware_camera_not_detected')
+
+    fixture.inputs.mockResolvedValue({ ...status, camera: 'ready' })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(content(page.root)).not.toContain('hardware_camera_not_detected')
+    expect(content(page.root)).not.toContain('device_discovery.open_system_settings')
+
+    const completedChecks = fixture.inputs.mock.calls.length
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(fixture.inputs).toHaveBeenCalledTimes(completedChecks)
+  } finally {
+    page.unmount()
+    fixture.inputs.mockRestore()
+    vi.useRealTimers()
     vi.unstubAllGlobals()
   }
 })

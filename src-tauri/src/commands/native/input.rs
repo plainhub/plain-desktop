@@ -5,6 +5,8 @@ mod desktop {
     #[cfg(target_os = "windows")]
     use super::super::windows_hardware as platform;
     use plain_rs::features::services::hardware_sharing::HardwareType;
+    #[cfg(target_os = "macos")]
+    use plain_server::native::hardware::CaptureFrame;
     use plain_server::server::ContentServer;
     #[cfg(not(target_os = "macos"))]
     use platform::Device;
@@ -18,8 +20,9 @@ mod desktop {
     #[cfg(target_os = "macos")]
     unsafe extern "C" {
         fn plain_audio_device(input: bool) -> u32;
-        fn plain_speaker_has_controls(device: u32) -> bool;
+        fn plain_audio_update_available(input: bool, bundled: u32) -> bool;
         fn plain_audio_in_use(device: u32, input: bool) -> bool;
+        fn plain_camera_hevc() -> bool;
         fn plain_camera_bundled() -> bool;
         fn plain_camera_request(
             activate: bool,
@@ -27,7 +30,14 @@ mod desktop {
             notify: extern "C" fn(*mut c_void, u32, bool),
         );
         fn plain_input_open(video: bool, detected: *mut bool) -> *mut c_void;
-        fn plain_input_write(handle: *mut c_void, bytes: *const u8, length: usize) -> bool;
+        fn plain_input_write(
+            handle: *mut c_void,
+            bytes: *const u8,
+            length: usize,
+            hevc: bool,
+            key: bool,
+            turns: u8,
+        ) -> bool;
         fn plain_input_close(handle: *mut c_void);
     }
 
@@ -55,8 +65,26 @@ mod desktop {
             }
             Ok(Self(raw as usize))
         }
-        fn write(&self, frame: Vec<u8>) -> Result<(), String> {
-            if unsafe { plain_input_write(self.0 as *mut c_void, frame.as_ptr(), frame.len()) } {
+        fn write(&self, frame: CaptureFrame<'_>) -> Result<(), String> {
+            let (bytes, hevc, key, turns) = match &frame {
+                CaptureFrame::Pcm(samples) => (samples.as_slice(), false, false, 0),
+                CaptureFrame::Video {
+                    data,
+                    hevc,
+                    key,
+                    turns,
+                } => (*data, *hevc, *key, *turns),
+            };
+            if unsafe {
+                plain_input_write(
+                    self.0 as *mut c_void,
+                    bytes.as_ptr(),
+                    bytes.len(),
+                    hevc,
+                    key,
+                    turns,
+                )
+            } {
                 Ok(())
             } else {
                 Err("System input rejected the frame".into())
@@ -147,6 +175,7 @@ mod desktop {
         speaker: Driver,
         speaker_update_available: bool,
         microphone: Driver,
+        microphone_update_available: bool,
         camera: Camera,
     }
 
@@ -200,20 +229,24 @@ mod desktop {
         };
         let output = unsafe { plain_audio_device(false) };
         let speaker = driver("Speaker", output, false, speaker.active());
+        let microphone = driver(
+            "Microphone",
+            unsafe { plain_audio_device(true) },
+            true,
+            inputs.microphone.lock().unwrap().is_some(),
+        );
+        let build = env!("PLAINAPP_HAL_BUILD").parse().unwrap();
+        let update = |state: &Driver, name: &str, input: bool| {
+            matches!(state, Driver::Ready | Driver::InUse | Driver::Installed)
+                && resources.join(format!("PlainApp-{name}.pkg")).is_file()
+                && unsafe { plain_audio_update_available(input, build) }
+        };
         Ok(InputStatus {
             routing: "settings",
-            speaker_update_available: matches!(
-                speaker,
-                Driver::Ready | Driver::InUse | Driver::Installed
-            ) && !unsafe { plain_speaker_has_controls(output) }
-                && resources.join("PlainApp-Speaker.pkg").is_file(),
+            speaker_update_available: update(&speaker, "Speaker", false),
+            microphone_update_available: update(&microphone, "Microphone", true),
             speaker,
-            microphone: driver(
-                "Microphone",
-                unsafe { plain_audio_device(true) },
-                true,
-                inputs.microphone.lock().unwrap().is_some(),
-            ),
+            microphone,
             camera,
         })
     }
@@ -245,6 +278,7 @@ mod desktop {
             routing: platform::ROUTING,
             speaker: driver(speaker),
             speaker_update_available: false,
+            microphone_update_available: false,
             microphone: driver(microphone),
             camera: if camera {
                 Camera::Ready
@@ -289,6 +323,16 @@ mod desktop {
             let (connected, ready) = oneshot::channel();
             let mut reply = Some(reply);
             let transfer = async {
+                #[cfg(target_os = "macos")]
+                let stream = client.receive_encoded(
+                    &peer_id,
+                    &session_id,
+                    kind,
+                    kind == HardwareType::Camera && unsafe { plain_camera_hevc() },
+                    |frame| device.write(frame),
+                    connected,
+                );
+                #[cfg(not(target_os = "macos"))]
                 let stream = client.receive(
                     &peer_id,
                     &session_id,

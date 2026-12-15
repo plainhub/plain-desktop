@@ -7,6 +7,7 @@
 #import <CoreVideo/CoreVideo.h>
 #import "../../macos-speaker/device.h"
 #import "../../macos-camera/camera.h"
+#import "macos_camera.h"
 
 typedef enum : uint32_t {
     CameraEnable, CameraApproval, CameraReady, CameraLocation, CameraSignature, CameraFailed, CameraNotDetected
@@ -137,6 +138,19 @@ AudioObjectID plain_audio_device(bool input) {
     return audio_device(input ? CFSTR(PLAIN_MIC_UID) : CFSTR(PLAIN_SPEAKER_UID));
 }
 
+bool plain_audio_update_available(bool input, UInt32 bundled) {
+    @autoreleasepool {
+        NSString *name = input ? @"PlainAppMicrophone.driver" : @"PlainAppSpeaker.driver";
+        NSString *path = [@"/Library/Audio/Plug-Ins/HAL" stringByAppendingPathComponent:name];
+        NSURL *url = [NSURL fileURLWithPath:[path stringByAppendingPathComponent:@"Contents/Info.plist"]];
+        NSDictionary *info = [NSDictionary dictionaryWithContentsOfURL:url error:nil];
+        NSString *expected = input ? @PLAIN_MIC_UID : @PLAIN_SPEAKER_UID;
+        if (![info[@"CFBundleIdentifier"] isEqual:expected]) return false;
+        NSInteger installed = [info[@"CFBundleVersion"] integerValue];
+        return installed > 0 && installed < bundled;
+    }
+}
+
 bool plain_audio_in_use(AudioObjectID device, bool input) {
     UInt32 selected, running;
     if (!audio_property(kAudioObjectSystemObject, input ? kAudioHardwarePropertyDefaultInputDevice :
@@ -156,42 +170,11 @@ static bool microphone_write(AudioObjectID device, const uint8_t *bytes, size_t 
     return result == noErr;
 }
 
-static CMSampleBufferRef camera_sample(const uint8_t *rgb, size_t length) {
-    if (length != CameraWidth * CameraHeight * 3) return NULL;
-    CVPixelBufferRef pixels = NULL;
-    NSDictionary *attributes = @{(id)kCVPixelBufferIOSurfacePropertiesKey: @{}};
-    if (CVPixelBufferCreate(NULL, CameraWidth, CameraHeight, kCVPixelFormatType_32BGRA,
-            (__bridge CFDictionaryRef)attributes, &pixels)) return NULL;
-    if (CVPixelBufferLockBaseAddress(pixels, 0)) {
-        CVPixelBufferRelease(pixels);
-        return NULL;
-    }
-    uint8_t *base = CVPixelBufferGetBaseAddress(pixels);
-    for (size_t y = 0; y < CameraHeight; y++) {
-        uint8_t *dst = base + y * CVPixelBufferGetBytesPerRow(pixels);
-        for (size_t x = 0; x < CameraWidth; x++, rgb += 3, dst += 4) {
-            dst[0] = rgb[2];
-            dst[1] = rgb[1];
-            dst[2] = rgb[0];
-            dst[3] = 255;
-        }
-    }
-    CVPixelBufferUnlockBaseAddress(pixels, 0);
-    CMVideoFormatDescriptionRef format = NULL;
-    CMSampleBufferRef sample = NULL;
-    if (!CMVideoFormatDescriptionCreateForImageBuffer(NULL, pixels, &format)) {
-        CMSampleTimingInfo timing = {CMTimeMake(1, CameraRate), CMClockGetTime(CMClockGetHostTimeClock()), kCMTimeInvalid};
-        CMSampleBufferCreateReadyWithImageBuffer(NULL, pixels, format, &timing, &sample);
-        CFRelease(format);
-    }
-    CVPixelBufferRelease(pixels);
-    return sample;
-}
-
 typedef struct {
     UInt32 device;
     CMIOStreamID stream;
     CMSimpleQueueRef queue;
+    void *decoder;
 } Input;
 
 static void queue_changed(CMIOStreamID stream, void *token, void *context) {}
@@ -215,7 +198,10 @@ void *plain_input_open(bool video, bool *detected) {
             OSStatus status = CMIOStreamCopyBufferQueue(ids[i], queue_changed, NULL, &input->queue);
             if (!status && input->queue) {
                 status = CMIODeviceStartStream(device, ids[i]);
-                if (!status) return input;
+                if (!status) {
+                    input->decoder = (__bridge_retained void *)[PlainCameraDecoder new];
+                    return input;
+                }
                 NSLog(@"PlainApp Camera stream start failed (%d)", status);
             } else {
                 NSLog(@"PlainApp Camera queue unavailable (%d)", status);
@@ -228,20 +214,21 @@ void *plain_input_open(bool video, bool *detected) {
     }
 }
 
-bool plain_input_write(Input *input, const uint8_t *bytes, size_t length) {
+bool plain_camera_hevc(void) {
+    return VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC);
+}
+
+bool plain_input_write(Input *input, const uint8_t *bytes, size_t length, bool hevc, bool key, uint8_t turns) {
     @autoreleasepool {
         if (!input->queue) return microphone_write(input->device, bytes, length);
-        if (CMSimpleQueueGetFullness(input->queue) >= 1) return true;
-        CMSampleBufferRef frame = camera_sample(bytes, length);
-        if (!frame) return false;
-        if (!CMSimpleQueueEnqueue(input->queue, frame)) return true;
-        CFRelease(frame);
-        return false;
+        PlainCameraDecoder *decoder = (__bridge PlainCameraDecoder *)input->decoder;
+        return [decoder decode:bytes length:length hevc:hevc key:key turns:turns queue:input->queue];
     }
 }
 
 void plain_input_close(Input *input) {
     if (input->queue) {
+        CFBridgingRelease(input->decoder);
         CMIODeviceStopStream(input->device, input->stream);
         CFRelease(input->queue);
     } else {

@@ -1,4 +1,5 @@
 export default {
+  media_drive_root: 'Radice di {drive}',
   media_exclusions: {
     title: 'Cartelle multimediali escluse',
     hint: 'Nasconde i file di queste cartelle e sottocartelle dagli elenchi e dalle ricerche multimediali. Indicizzazione e ricerca normale dei file restano invariate.',
