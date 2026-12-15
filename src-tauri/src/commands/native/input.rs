@@ -5,6 +5,8 @@ mod desktop {
     #[cfg(target_os = "windows")]
     use super::super::windows_hardware as platform;
     use plain_rs::features::services::hardware_sharing::HardwareType;
+    #[cfg(target_os = "macos")]
+    use plain_server::native::hardware::CaptureFrame;
     use plain_server::server::ContentServer;
     #[cfg(not(target_os = "macos"))]
     use platform::Device;
@@ -27,7 +29,13 @@ mod desktop {
             notify: extern "C" fn(*mut c_void, u32, bool),
         );
         fn plain_input_open(video: bool, detected: *mut bool) -> *mut c_void;
-        fn plain_input_write(handle: *mut c_void, bytes: *const u8, length: usize) -> bool;
+        fn plain_input_write(
+            handle: *mut c_void,
+            bytes: *const u8,
+            length: usize,
+            key: bool,
+            turns: u8,
+        ) -> bool;
         fn plain_input_close(handle: *mut c_void);
     }
 
@@ -55,8 +63,20 @@ mod desktop {
             }
             Ok(Self(raw as usize))
         }
-        fn write(&self, frame: Vec<u8>) -> Result<(), String> {
-            if unsafe { plain_input_write(self.0 as *mut c_void, frame.as_ptr(), frame.len()) } {
+        fn write(&self, frame: CaptureFrame<'_>) -> Result<(), String> {
+            let (bytes, key, turns) = match &frame {
+                CaptureFrame::Pcm(samples) => (samples.as_slice(), false, 0),
+                CaptureFrame::H264 { data, key, turns } => (*data, *key, *turns),
+            };
+            if unsafe {
+                plain_input_write(
+                    self.0 as *mut c_void,
+                    bytes.as_ptr(),
+                    bytes.len(),
+                    key,
+                    turns,
+                )
+            } {
                 Ok(())
             } else {
                 Err("System input rejected the frame".into())
@@ -289,6 +309,15 @@ mod desktop {
             let (connected, ready) = oneshot::channel();
             let mut reply = Some(reply);
             let transfer = async {
+                #[cfg(target_os = "macos")]
+                let stream = client.receive_encoded(
+                    &peer_id,
+                    &session_id,
+                    kind,
+                    |frame| device.write(frame),
+                    connected,
+                );
+                #[cfg(not(target_os = "macos"))]
                 let stream = client.receive(
                     &peer_id,
                     &session_id,

@@ -65,9 +65,12 @@ fn main() {
         println!("cargo:rustc-link-lib=static:-bundle=clang_rt.osx");
         println!("cargo:rerun-if-env-changed=DEVELOPER_DIR");
         println!("cargo:rerun-if-changed=macos-camera/camera.h");
+        println!("cargo:rerun-if-changed=src/host/macos_camera.h");
         println!("cargo:rerun-if-changed=macos-speaker/device.h");
         println!("cargo:rerun-if-changed=macos-speaker/pcm.h");
         for framework in [
+            "Accelerate",
+            "VideoToolbox",
             "CoreBluetooth",
             "CoreAudio",
             "CoreMedia",
