@@ -1,4 +1,5 @@
 export default {
+  media_drive_root: '{drive} 根目錄',
   media_exclusions: {
     title: '媒體排除目錄',
     hint: '僅從媒體清單和媒體搜尋結果中隱藏這些目錄及其子目錄中的檔案，不影響目錄索引和一般檔案搜尋。',

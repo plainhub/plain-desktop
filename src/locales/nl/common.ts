@@ -1,4 +1,5 @@
 export default {
+  media_drive_root: 'Hoofdmap van {drive}',
   media_exclusions: {
     title: 'Uitgesloten mediamappen',
     hint: 'Verberg bestanden in deze mappen en submappen in medialijsten en mediazoekresultaten. Mapindexering en normaal zoeken naar bestanden blijven ongewijzigd.',

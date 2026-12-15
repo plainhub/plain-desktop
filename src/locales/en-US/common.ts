@@ -1,4 +1,5 @@
 export default {
+  media_drive_root: '{drive} root',
   media_exclusions: {
     title: 'Excluded media directories',
     hint: 'Hide files in these directories and their subdirectories from media lists and media search results. Directory indexing and ordinary file search are unchanged.',

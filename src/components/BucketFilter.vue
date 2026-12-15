@@ -8,12 +8,12 @@
   </div>
   <ul v-show="!isCollapsed" class="nav">
     <SidebarListItem
-      v-for="item in sortedBuckets" :key="item.id" :title="item.name" :active="item.id === selected" :class="{ 'has-thumb': showThumb }"
+      v-for="{ item, title, canRename } in sortedBuckets" :key="item.id" :title="title" :active="item.id === selected" :class="{ 'has-thumb': showThumb }"
       @click="view(mainStore, item.id)">
       <template v-if="showThumb" #start>
         <RawDataPopup v-if="props.type === DataType.IMAGE" :data="item" borderless>
           <template #trigger="{ open }">
-            <button type="button" class="bucket-thumb-trigger" :aria-label="`${$t('session_management.view_raw')}: ${item.name}`" :aria-expanded="open">
+            <button type="button" class="bucket-thumb-trigger" :aria-label="`${$t('session_management.view_raw')}: ${title}`" :aria-expanded="open">
               <BucketThumb size="XS" :items="item.coverItems" />
             </button>
           </template>
@@ -28,17 +28,17 @@
       <template #end>
         <span class="count">{{ item.itemCount.toLocaleString() }}</span>
       </template>
-      <template #actions>
+      <template v-if="canRename" #actions>
         <v-icon-button
-          :id="'bucket-' + item.id" v-tooltip="$t('actions')" :aria-label="`${$t('actions')}: ${item.name}`" class="sm"
-          @click.prevent.stop="showMenu(item)" @keydown.enter.stop @keydown.space.stop>
+          :id="'bucket-' + item.id" v-tooltip="$t('actions')" :aria-label="`${$t('actions')}: ${title}`" class="sm"
+          @click.prevent.stop="showMenu(item.id)" @keydown.enter.stop @keydown.space.stop>
           <i-material-symbols:more-horiz />
         </v-icon-button>
       </template>
     </SidebarListItem>
   </ul>
-  <v-dropdown-menu v-model="menuVisible" :anchor="'bucket-' + selectedItem?.id">
-    <div class="dropdown-item" @click="renameFolder(selectedItem!); menuVisible = false">{{ $t('rename') }}</div>
+  <v-dropdown-menu v-if="selectedBucket?.canRename" v-model="menuVisible" :anchor="'bucket-' + selectedBucket.item.id">
+    <div class="dropdown-item" @click="renameFolder">{{ $t('rename') }}</div>
   </v-dropdown-menu>
 </template>
 
@@ -54,7 +54,7 @@ import { names } from '@/lib/tag'
 import { DataType } from '@/lib/data'
 import { sortByName } from '@/lib/array'
 import BucketThumb from '@/components/BucketThumb.vue'
-import { useRename } from '@/hooks/files'
+import { useRename, useVolumes } from '@/hooks/files'
 import { directoryPathKey, normalizeDirectoryPath } from '@/lib/file-path'
 import { fileNameError, getDirFromPath } from '@/lib/file'
 import { openModal } from '@/components/modal'
@@ -69,8 +69,9 @@ const { t } = useI18n()
 
 const mainStore = useMainStore()
 const { buckets: mediaBuckets, refresh } = useMediaFacets()![names[props.type]]!
+const { storageVolumes } = useVolumes()
 const menuVisible = ref(false)
-const selectedItem = ref<IBucket>()
+const selectedBucketId = ref<string>()
 
 const isCollapsed = computed(() => !!mainStore.bucketFilterCollapsed?.[props.type])
 
@@ -80,13 +81,26 @@ function toggleCollapsed() {
   mainStore.bucketFilterCollapsed[props.type] = !isCollapsed.value
 }
 
-const sortedBuckets = computed(() =>
-  sortByName(mediaBuckets.value ?? [], (b) => b.name ?? '', { numeric: true })
-)
+const sortedBuckets = computed(() => {
+  const volumesByRoot = new Map(storageVolumes.value.filter(volume => volume.mountPoint)
+    .map(volume => [directoryPathKey(volume.mountPoint), volume]))
+  const buckets = (mediaBuckets.value ?? []).map(item => {
+    const directory = bucketDirectory(item)
+    const volume = volumesByRoot.get(directoryPathKey(directory))
+    const drive = /^[A-Z]:\/$/.test(directory) ? directory.slice(0, 2) : ''
+    const isRoot = !!volume || !!drive || directory === '/' || /^\/\/[^/]+\/[^/]+$/.test(directory)
+    const label = volume?.name.trim()
+    const title = drive ? (label ? `${label} (${drive})` : t('media_drive_root', { drive })) : (label || item.name)
+    return { item, directory, title, canRename: !!directory && !isRoot }
+  })
+  return sortByName(buckets, bucket => bucket.title, { numeric: true })
+})
+const selectedBucket = computed(() => sortedBuckets.value.find(bucket => bucket.item.id === selectedBucketId.value))
 const { view } = useBuckets(props.type)
 
 function bucketDirectory(bucket: IBucket) {
-  return getDirFromPath(normalizeDirectoryPath(bucket.coverItems[0].path))
+  const path = bucket.coverItems[0]?.path
+  return path ? getDirFromPath(normalizeDirectoryPath(path)) : ''
 }
 
 const { renameItem, renamedPath, renameMutation, renameVariables, renameDone } = useRename<{ id: string; path: string }>(async () => {
@@ -98,15 +112,19 @@ const { renameItem, renamedPath, renameMutation, renameVariables, renameDone } =
   if (renamed) view(mainStore, renamed.id)
 })
 
-function showMenu(item: IBucket) {
-  selectedItem.value = item
-  const anchorElement = document.getElementById('bucket-' + item.id)
+function showMenu(id: string) {
+  selectedBucketId.value = id
+  const anchorElement = document.getElementById('bucket-' + id)
   document.dispatchEvent(new CustomEvent('dropdown-toggle', { detail: { exclude: anchorElement } }))
   menuVisible.value = true
 }
 
-function renameFolder(item: IBucket) {
-  renameItem.value = { id: item.id, path: bucketDirectory(item) }
+function renameFolder() {
+  const bucket = selectedBucket.value
+  menuVisible.value = false
+  if (!bucket?.canRename) return
+  const { item, directory } = bucket
+  renameItem.value = { id: item.id, path: directory }
   openModal(EditValueModal, {
     title: t('rename'), placeholder: t('name'), value: item.name, borderless: true,
     validate: fileNameError,

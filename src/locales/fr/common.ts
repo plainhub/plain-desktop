@@ -1,4 +1,5 @@
 export default {
+  media_drive_root: 'Racine de {drive}',
   media_exclusions: {
     title: 'Dossiers multimédias exclus',
     hint: 'Masquer les fichiers de ces dossiers et sous-dossiers dans les listes et recherches multimédias. L’indexation et la recherche ordinaire de fichiers restent inchangées.',

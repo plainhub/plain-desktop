@@ -1,17 +1,28 @@
 import RawDataPopup from '@/components/RawDataPopup.vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
+import type { IBucket, Volume } from '@/lib/interfaces'
 import { clientTemplate, renderView, nodes, click, fire, flush, content, type Node } from '../helpers/vue-node-renderer'
 
-const state = vi.hoisted(() => ({ modal: vi.fn(), fetch: vi.fn(), refetch: vi.fn(), view: vi.fn(), toast: vi.fn() }))
+const state = vi.hoisted(() => ({
+  modal: vi.fn(), fetch: vi.fn(), refetch: vi.fn(), view: vi.fn(), toast: vi.fn(),
+  buckets: undefined as IBucket[] | undefined,
+  volumes: [] as Pick<Volume, 'mountPoint' | 'name'>[],
+}))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: { developerMode: true } }) }))
 vi.mock('@/plugins/router', () => ({ default: { currentRoute: ref({ path: '/images', query: {} }) } }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({ bucketFilterCollapsed: {} }) }))
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
+vi.mock('vue-i18n', () => ({ useI18n: () => ({
+  t: (key: string, values?: { drive: string }) => key === 'media_drive_root' ? `${values?.drive} 根目录` : key,
+}) }))
+vi.mock('@/hooks/files', async importOriginal => ({
+  ...await importOriginal<typeof import('@/hooks/files')>(),
+  useVolumes: () => ({ storageVolumes: ref(state.volumes) }),
+}))
 vi.mock('@/hooks/media', () => ({ useBuckets: () => ({ view: state.view }) }))
 vi.mock('@/hooks/media-facets', () => ({
   useMediaFacets: () => {
-    const buckets = ref([{ id: '431', name: 'Photos', itemCount: 12, coverItems: [{ path: '/fixture/Photos/image.jpg' }] }])
+    const buckets = ref(state.buckets ?? [{ id: '431', name: 'Photos', itemCount: 12, coverItems: [{ path: '/fixture/Photos/image.jpg' }] }])
     state.refetch.mockImplementation(async () => {
       buckets.value = [
         { id: 'other', name: 'Album', itemCount: 2, coverItems: [{ path: '/elsewhere/Album/another.jpg' }] },
@@ -40,7 +51,13 @@ clientTemplate(BucketFilter, 'src/components/BucketFilter.vue')
 clientTemplate(SidebarListItem, 'src/components/SidebarListItem.vue')
 
 let unmount: (() => void) | undefined
-afterEach(() => { unmount?.(); vi.clearAllMocks(); vi.unstubAllGlobals() })
+afterEach(() => {
+  unmount?.()
+  state.buckets = undefined
+  state.volumes = []
+  vi.clearAllMocks()
+  vi.unstubAllGlobals()
+})
 
 function mountBuckets(type: string, selected: string) {
   const events = { addEventListener: vi.fn(), removeEventListener: vi.fn() }
@@ -64,6 +81,55 @@ it.each(['IMAGE', 'VIDEO', 'AUDIO'])('only overrides the fallback folder icon fo
   const view = mountBuckets(type, '')
   const outline = nodes(view.root).find(node => node.tag === 'i-material-symbols:folder-outline-rounded')
   expect(Boolean(outline)).toBe(type === 'AUDIO')
+})
+
+it.each([
+  ['PlainBuild', 'PlainBuild (D:)'],
+  ['', 'D: 根目录'],
+  [undefined, 'D: 根目录'],
+])('renders and filters the drive root with volume label %s', async (name, title) => {
+  state.buckets = [{ id: 'D:', name: 'D:', itemCount: 1, coverItems: [{ path: 'D:\\image.jpg', updatedAt: '', thumbHash: null }] }]
+  if (name !== undefined) state.volumes = [{ mountPoint: 'd:/', name }]
+  const view = mountBuckets('IMAGE', 'D:')
+  const elements = nodes(view.root)
+  const row = elements.find(node => node.tag === 'li' && content(node).includes(title))!
+  expect(row.props.class).toContain('active')
+  expect(nodes(row).some(node => node.props['aria-label']?.startsWith('actions:'))).toBe(false)
+  click(row)
+  await flush()
+  expect(state.view).toHaveBeenCalledWith(expect.anything(), 'D:')
+  expect(state.modal).not.toHaveBeenCalled()
+})
+
+it('uses the mounted root title and still renames folders beneath that root', async () => {
+  state.volumes = [{ mountPoint: '/mnt/media/', name: 'Archive' }]
+  state.buckets = [
+    { id: '/mnt/media', name: 'media', itemCount: 1, coverItems: [{ path: '/mnt/media/image.jpg', updatedAt: '', thumbHash: null }] },
+    { id: '/mnt/media/Photos', name: 'Photos', itemCount: 1, coverItems: [{ path: '/mnt/media/Photos/image.jpg', updatedAt: '', thumbHash: null }] },
+  ]
+  const view = mountBuckets('IMAGE', '')
+  expect(content(view.root)).toContain('Archive1')
+  expect(nodes(view.root).some(node => node.props['aria-label'] === 'actions: Archive')).toBe(false)
+  click(nodes(view.root).find(node => node.props['aria-label'] === 'actions: Photos')!)
+  await flush()
+  click(nodes(view.root).find(node => node.props.class === 'dropdown-item')!)
+  expect(state.modal.mock.calls[0][1].getVariables('Album')).toEqual({ path: '/mnt/media/Photos', name: 'Album' })
+})
+
+it('keeps rename available for an ordinary Windows folder', async () => {
+  state.volumes = [{ mountPoint: 'D:\\', name: 'PlainBuild' }]
+  state.buckets = [{ id: 'D:/Photos', name: 'Photos', itemCount: 1, coverItems: [{ path: 'd:\\Photos\\image.jpg', updatedAt: '', thumbHash: null }] }]
+  const view = mountBuckets('IMAGE', 'D:/Photos')
+  click(nodes(view.root).find(node => node.props['aria-label'] === 'actions: Photos')!)
+  await flush()
+  click(nodes(view.root).find(node => node.props.class === 'dropdown-item')!)
+  await flush()
+  const options = state.modal.mock.calls[0][1]
+  const variables = options.getVariables('Album')
+  expect(variables).toEqual({ path: 'D:/Photos', name: 'Album' })
+  state.fetch.mockResolvedValueOnce({ data: { renameFile: 'D:/Album' } })
+  await options.mutation().mutate(variables)
+  expect(state.fetch).toHaveBeenCalledWith(expect.stringContaining('renameFile'), variables, { dedupe: false })
 })
 
 async function openRename(type = 'IMAGE', selected = '431') {

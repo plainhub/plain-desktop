@@ -1,4 +1,5 @@
 export default {
+  media_drive_root: '{drive} 루트',
   media_exclusions: {
     title: '미디어 제외 폴더',
     hint: '이 폴더와 하위 폴더의 파일을 미디어 목록과 미디어 검색 결과에서 숨깁니다. 폴더 색인과 일반 파일 검색에는 영향을 주지 않습니다.',

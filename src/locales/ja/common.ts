@@ -1,4 +1,5 @@
 export default {
+  media_drive_root: '{drive} のルート',
   media_exclusions: {
     title: 'メディアの除外フォルダ',
     hint: 'これらのフォルダとサブフォルダ内のファイルをメディア一覧とメディア検索結果から非表示にします。フォルダのインデックスと通常のファイル検索には影響しません。',
