@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { compileStyle, parse } from '@vue/compiler-sfc'
 import defaultCover from '@/assets/audio-cover.svg'
 import { h, reactive, ref } from 'vue'
 import { expect, it, vi } from 'vitest'
@@ -66,7 +68,14 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     expect(cover.parent?.props.class).toContain('image-container')
     expect(cover.props.src).toBe(defaultCover)
     expect(content(byClass('preview'))).toBe('One')
-    click(byLabel('play'))
+    const play = byLabel('play')
+    expect(play.props.class).toBe('btn-icon play')
+    const filename = 'src/components/AudioPlayer.vue'
+    const style = parse(readFileSync(new URL('../../' + filename, import.meta.url), 'utf8')).descriptor.styles[0]!
+    const { code, errors } = compileStyle({ filename, source: style.content, scoped: true, id: 'data-v-player', preprocessLang: 'scss' })
+    expect(errors).toEqual([])
+    expect(code).toMatch(/\.controls button\.btn-icon\.play\[data-v-player\]\s*\{[^}]*background: var\(--md-sys-color-primary\);[^}]*color: var\(--md-sys-color-on-primary\)/)
+    click(play)
     expect(queue.togglePlayback).toHaveBeenCalledOnce()
     click(byLabel('show_more'))
     await flush()

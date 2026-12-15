@@ -152,7 +152,7 @@ function reorder(items: IAudioItem[]) {
 .highlighted { color: var(--md-sys-color-primary); font-size: 1rem; font-weight: 600; }
 audio { display: block; width: 100%; }
 .controls { justify-content: space-between; margin-top: 4px; }
-.controls .play {
+.controls button.btn-icon.play {
   width: 40px; height: 40px; flex-basis: 40px;
   :deep(svg) { width: 24px; height: 24px; }
   background: var(--md-sys-color-primary);
