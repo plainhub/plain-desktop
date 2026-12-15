@@ -22,7 +22,10 @@ const fixture = vi.hoisted(() => ({
   installer: vi.fn(),
 }))
 vi.mock('@/lib/prefs/core', () => ({ hardwareDevicesKey: 'hardware_sharing_devices', get: fixture.saved, set: fixture.save }))
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: (key: string) => key }),
+  I18nT: (props: { keypath: string }, { slots }: any) => h('p', [props.keypath, slots.settings()]),
+}))
 vi.mock('@/lib/api/subscription-connection', () => ({ openNative: vi.fn() }))
 vi.mock('@/lib/api/subscription-client', () => ({
   SubscriptionClient: class {
@@ -79,6 +82,7 @@ vi.mock('@/views/home/hardware-sharing', () => ({
   startStream: fixture.startAudio,
   stopStream: fixture.stopAudio,
   readSpeakerOutput: fixture.readOutput,
+  soundSettingsUrl: 'x-apple.systempreferences:com.apple.Sound-Settings.extension',
   openSoundSettings: fixture.soundSettings,
   openCameraSettings: fixture.cameraSettings,
   readInputStatus: fixture.inputs,
@@ -288,6 +292,15 @@ it.each(['settings', 'sink', 'loopback'])('connects phone inputs independently a
       await flush()
       expect(content(page.root)).toContain('hardware_select_camera')
       expect(content(page.root).includes('hardware_uninstall_help')).toBe(routing === 'settings')
+      const links = nodes(page.root).filter(n => n.tag === 'a' && content(n) === 'hardware_sound_settings')
+      expect(links).toHaveLength(routing === 'settings' ? 2 : 0)
+      fixture.soundSettings.mockClear()
+      for (const link of links) {
+        expect(link.props.href).toBe('x-apple.systempreferences:com.apple.Sound-Settings.extension')
+        click(link)
+        await flush()
+      }
+      expect(fixture.soundSettings).toHaveBeenCalledTimes(links.length)
       click(buttons('close')[0])
       await flush()
       expect(content(page.root)).not.toContain('hardware_select_camera')

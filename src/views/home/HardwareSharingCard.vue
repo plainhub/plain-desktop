@@ -70,15 +70,19 @@
         <p v-else-if="row.target && !row.allowed" class="help-text">{{ $t('hardware_enable', { name: $t(row.label) }) }}</p>
         <p v-else-if="row.message" class="help-text" role="status">{{ row.message }}</p>
         <p v-else-if="row === speaker && state === 'unsupported'" class="help-text" role="status">{{ $t('hardware_system_version') }}</p>
-        <p v-if="inputs?.routing === 'sink' && row === speaker && state === 'select-output'" class="help-text">{{ $t('hardware_select_system_output') }}</p>
+        <p v-if="inputs?.routing === 'sink' && row === speaker && state === 'select-output'" class="help-text">{{ $t('hardware_select_system_output', { settings: $t('hardware_sound_settings') }) }}</p>
       </div>
     </div>
     <p v-if="!loading && !targets.length" class="help-text">{{ $t('hardware_no_devices') }}</p>
     <VModal v-if="help" @close="help = false">
       <template #headline>{{ $t('hardware_sharing') }}</template>
       <template #content>
-        <p>{{ $t('hardware_select_system_output') }}</p>
-        <p>{{ $t('hardware_select_system_input') }}</p>
+        <I18nT v-for="row in [speaker, microphone]" :key="row.kind" :keypath="row === speaker ? 'hardware_select_system_output' : 'hardware_select_system_input'" tag="p">
+          <template #settings>
+            <a v-if="hasSettings" class="sound-settings" :href="soundSettingsUrl" @click.prevent="openSettings(row)">{{ $t('hardware_sound_settings') }}</a>
+            <span v-else>{{ $t('hardware_sound_settings') }}</span>
+          </template>
+        </I18nT>
         <p>{{ $t('hardware_select_camera') }}</p>
         <p v-if="hasSettings">{{ $t('hardware_uninstall_help') }}</p>
       </template>
@@ -89,7 +93,7 @@
 
 <script setup lang="ts">
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import VModal from '@/components/base/VModal.vue'
 import VTextButton from '@/components/base/VTextButton.vue'
 import VDropdown from '@/components/base/VDropdown.vue'
@@ -102,7 +106,7 @@ import { openNative } from '@/lib/api/subscription-connection'
 import { SubscriptionClient } from '@/lib/api/subscription-client'
 import { hardwareSessionChanged } from '@/lib/api/subscription-operations'
 import { speakerCardState, type SpeakerOutput } from './speaker-state'
-import { openSoundSettings, openCameraSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTargets, readHardwareSessions, setCameraFacing, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareType } from './hardware-sharing'
+import { soundSettingsUrl, openSoundSettings, openCameraSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTargets, readHardwareSessions, setCameraFacing, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareType } from './hardware-sharing'
 
 const { t } = useI18n()
 const live = ref(false)
@@ -474,6 +478,12 @@ onBeforeUnmount(leave)
 </script>
 
 <style scoped>
+.sound-settings {
+  color: var(--md-sys-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .dropdown-item.driver-action {
   width: 100%;
   border: 0;
