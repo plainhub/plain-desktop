@@ -105,6 +105,8 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     click(byLabel('show_more'))
     await flush()
     expect(audio.style.display).not.toBe('none')
+    expect(byClass('timeline')).toBe(audio)
+    expect(byClass('timeline compact')).toBeUndefined()
     click(byLabel('show_more'))
     await flush()
     expect(all().filter(el => el.tag === 'audio')).toEqual([audio])

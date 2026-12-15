@@ -23,7 +23,7 @@
             <i-lucide:scroll-text v-else />
           </button>
         </div>
-        <audio v-show="nativeControls" ref="audioRef" controls :src="source || undefined" @volumechange="readVolume" />
+        <audio v-show="nativeControls" ref="audioRef" class="timeline" controls :src="source || undefined" @volumechange="readVolume" />
         <AudioTimeline v-if="!nativeControls" :key="path" compact />
         <div class="controls">
           <button v-tooltip="$t(modeLabel)" class="btn-icon" :aria-label="$t(modeLabel)" :disabled="!queueTotal" @click="changeMode">
