@@ -1,3 +1,4 @@
+import { buildQuery } from '@/lib/search'
 import { getFileName } from '@/lib/file-path'
 import type { provideFileAudio } from './file-audio'
 import { showActionError } from '@/hooks/show-action-error'
@@ -7,7 +8,7 @@ import { useTempStore } from '@/stores/temp'
 import { storeToRefs } from 'pinia'
 import type { IAudioItem } from '@/lib/interfaces'
 import { getFileId, getFileUrl, getFileUrlByPath } from '@/lib/api/file'
-import { initMutation, replaceAudioQueueGQL, selectAudioGQL, updateAudioPlayModeGQL, removeAudioFromQueueGQL, clearAudioQueueGQL, reorderAudioQueueGQL, enqueueAndSelectAudioGQL } from '@/lib/api/mutation'
+import { initMutation, playRecentAudioGQL, replaceAudioQueueGQL, selectAudioGQL, updateAudioPlayModeGQL, removeAudioFromQueueGQL, clearAudioQueueGQL, reorderAudioQueueGQL, enqueueAndSelectAudioGQL } from '@/lib/api/mutation'
 import { audioPlayMode, audioPlayback, useAudioPlaylistStore } from '@/hooks/audio-playlist-store'
 import emitter, { type AudioPlayRequest } from '@/plugins/eventbus'
 import { useMediaPlayHistory } from './media-play-history'
@@ -39,21 +40,32 @@ function queueSelection(run: () => Promise<void>) {
   return command
 }
 
+export function audioSelectionQuery(ids: string[]) {
+  return buildQuery([{ name: 'ids', op: '=', value: ids.join(',') }])
+}
+
 export function usePlayAudioCollection() {
   const { mutate, loading } = initMutation({ document: replaceAudioQueueGQL }, showActionError)
-  function play(query: string, sortBy: string, shuffle: boolean) {
+  const recent = initMutation({ document: playRecentAudioGQL }, showActionError)
+  function replace(request: () => Promise<IAudioItem | null | undefined>) {
     const active = currentSelection()
     return queueSelection(async () => {
       if (!active()) return
-      const result = await mutate({ query, sortBy, shuffle })
-      if (!active() || !result?.data) return
+      const track = await request()
+      if (!active() || track === undefined) return
       beginSelection()
-      const track: IAudioItem | null = result.data.replaceAudioQueue
       if (track) emitter.emit('do_play_audio', track)
       else emitter.emit('pause_audio')
     })
   }
-  return { play, loading }
+  function play(query: string, sortBy: string, shuffle: boolean) {
+    return replace(async () => (await mutate({ query, sortBy, shuffle }))?.data?.replaceAudioQueue)
+  }
+  function playRecent(ids: string[]) {
+    if (!ids.length) return
+    return replace(async () => (await recent.mutate({ query: audioSelectionQuery(ids), mediaId: ids[0] }))?.data?.selectAudio)
+  }
+  return { play, playRecent, loading: computed(() => loading.value || recent.loading.value) }
 }
 
 export function usePlayAudio(enqueue = false) {

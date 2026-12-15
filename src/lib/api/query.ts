@@ -525,14 +525,12 @@ export const audioLyricsByPathGQL = `
   }
 `
 
-export const audioArtistsGQL = `
-  query audioArtists {
-    audioArtists { name itemCount samplePath }
-  }
-`
-
-export const audioPlaylistsGQL = `
-  query audioPlaylists {
+export const audioDiscoverGQL = `
+  query audioDiscover {
+    audioArtists { name samplePath }
+    mediaPlayHistory(query: "type:AUDIO play_count:>0", offset: 0, limit: 8) {
+      media { ... on Audio { id title artist path durationMs } }
+    }
     audioPlaylists { id name itemCount coverCandidatePaths }
   }
 `

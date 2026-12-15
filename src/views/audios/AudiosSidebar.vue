@@ -1,9 +1,6 @@
 <template>
-  <media-sidebar :type="DataType.AUDIO" :gql="audioCountGQL" :custom-active="artists || playlists">
-    <SidebarListItem :title="$t('audio_artists')" :active="artists" @click="router.push('/audios?library=artists')">
-      <template #start><i-material-symbols:person-outline-rounded /></template>
-    </SidebarListItem>
-    <SidebarListItem :title="$t('audio_playlists')" :active="playlists" @click="router.push('/audios?library=playlists')">
+  <media-sidebar :type="DataType.AUDIO" :gql="audioCountGQL" :custom-active="discover">
+    <SidebarListItem :title="$t('audio_discover')" :active="discover" @click="router.push('/audios?library=artists')">
       <template #start><i-material-symbols:queue-music-rounded /></template>
     </SidebarListItem>
   </media-sidebar>
@@ -16,6 +13,5 @@ import { audioCountGQL } from '@/lib/api/query'
 
 const route = useRoute()
 const router = useRouter()
-const artists = computed(() => route.query.library === 'artists')
-const playlists = computed(() => route.query.library === 'playlists')
+const discover = computed(() => route.query.library === 'artists' || route.query.library === 'playlists')
 </script>

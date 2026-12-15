@@ -1,12 +1,18 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { h, KeepAlive, ref } from 'vue'
+import emitter from '@/plugins/eventbus'
+import AudioPlaylistModal from '@/views/audios/AudioPlaylistModal.vue'
 import AudioPage from '@/views/audios/AudioPage.vue'
 import AudioLibrary from '@/views/audios/AudioLibrary.vue'
 import VListItem from '@/components/base/VListItem.vue'
-import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
+import { click, clientTemplate, content, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 const request = vi.fn()
 const play = vi.fn()
+const playRecent = vi.fn()
+const single = vi.fn()
+const failure = vi.fn()
+const overview = { audioArtists: [], mediaPlayHistory: [], audioPlaylists: [] }
 const push = vi.fn()
 const query: Record<string, string> = {}
 const listeners = new Map<string, (value: unknown) => void>()
@@ -20,12 +26,18 @@ vi.mock('@/lib/api/subscription-client', () => ({
 }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({ audioSortBy: 'TITLE_DESC' }) }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: {} }) }))
-vi.mock('@/hooks/audio-player', () => ({ usePlayAudioCollection: () => ({ play, loading: false }) }))
+vi.mock('@/hooks/show-action-error', () => ({ showActionError: (e: unknown) => failure(e) }))
+vi.mock('@/hooks/audio-player', async importOriginal => ({
+  ...await importOriginal<typeof import('@/hooks/audio-player')>(),
+  usePlayAudioCollection: () => ({ play, playRecent, loading: false }),
+  usePlayAudio: () => ({ play: single }),
+}))
 vi.mock('@/lib/api/file', () => ({}))
 vi.mock('@/components/files/FileThumb.vue', () => ({ default: () => null }))
 vi.mock('@/components/NoDataPlaceholder.vue', () => ({ default: (props: any) => h('div', props['placeholder-key'] || 'empty') }))
 vi.mock('@/views/audios/AudiosView.vue', () => ({ default: { props: ['collectionQuery'], setup: (props: any) => () => h('div', props.collectionQuery ?? 'library') } }))
 
+clientTemplate(AudioPlaylistModal, 'src/views/audios/AudioPlaylistModal.vue')
 clientTemplate(AudioPage, 'src/views/audios/AudioPage.vue')
 clientTemplate(AudioLibrary, 'src/views/audios/AudioLibrary.vue')
 clientTemplate(VListItem, 'src/components/base/VListItem.vue')
@@ -36,6 +48,13 @@ function mount(library?: string, item?: string) {
   const active = ref(true)
   const Button = { render(this: any) { return h('button', this.$slots.default?.()) } }
   const view = renderView({ render: () => h(KeepAlive, {}, () => active.value ? h(AudioPage) : null) }, {}, {
+    VModal: { render(this: any) { return h('div', [this.$slots.headline(), this.$slots.content(), this.$slots.actions()]) } },
+    VFilterChip: { render(this: any) { return h('button', this.$attrs.label) } },
+    VTextField: { methods: { focus() {} }, props: ['modelValue'], emits: ['update:modelValue'], render(this: any) {
+      return h('input', { onInput: (value: string) => this.$emit('update:modelValue', value) })
+    } },
+    VPagination: { render(this: any) { return h('button', { onClick: () => this.$attrs.go(2) }, 'page2') } },
+    VCheckbox: Button,
     VListItem, VFilledButton: Button, VTextButton: Button, VIconButton: Button,
   })
   const button = (name: string) => nodes(view.root).find(el => el.tag === 'button' && (el.props['aria-label'] === name || content(el) === name))!
@@ -63,7 +82,7 @@ it.each(['', 'bucket_id:1', 'tag_id:2', 'trash:true'])('keeps the standard audio
 
 it('opens an artist independently of playback and uses one escaped exact query for tracks and shuffle', async () => {
   const name = 'Sky "Blue"'
-  request.mockResolvedValue({ data: { audioArtists: [{ name, itemCount: 2, samplePath: '' }] } })
+  request.mockResolvedValue({ data: { ...overview, audioArtists: [{ name, itemCount: 2, samplePath: '' }] } })
   const list = mount('artists')
   try {
     await flush()
@@ -101,7 +120,7 @@ it.each([{ data: { audioPlaylist: { name: 'Empty', itemCount: 0 }, items: [] } }
   const view = mount('playlists', 'p1')
   try {
     await flush()
-    expect(view.text()).toContain(response.errors ? 'DENIED' : 'empty')
+    expect(view.text()).toContain(response.errors ? 'DENIED' : 'no_data')
     expect(view.text()).not.toContain('library')
     expect(view.button('play_all')).toBeUndefined()
   } finally { view.unmount() }
@@ -109,7 +128,7 @@ it.each([{ data: { audioPlaylist: { name: 'Empty', itemCount: 0 }, items: [] } }
 
 it('refreshes active collections on media updates and reconnect only and ignores late responses', async () => {
   vi.useFakeTimers()
-  const result = (name: string) => ({ data: { audioPlaylists: [{ name, id: 'p1', itemCount: 1, coverCandidatePaths: [] }] } })
+  const result = (name: string) => ({ data: { ...overview, audioPlaylists: [{ name, id: 'p1', itemCount: 1, coverCandidatePaths: [] }] } })
   let finish!: (value: unknown) => void
   request.mockResolvedValue(result('Mix'))
   const view = mount('playlists')
@@ -137,5 +156,102 @@ it('refreshes active collections on media updates and reconnect only and ignores
     expect(view.text()).toContain('Mix')
     expect(view.text()).not.toContain('Old')
     expect(request).toHaveBeenCalledTimes(5)
+  } finally { view.unmount() }
+})
+
+it('browses recent tracks and playlists under the same artist strip without fetching again', async () => {
+  const tracks = ['z', 'a'].map(id => ({ media: { id, title: id, path: '/' + id, artist: 'Artist', durationMs: 60000 } }))
+  request.mockResolvedValue({ data: {
+    audioArtists: [{ name: 'Artist', samplePath: '' }], mediaPlayHistory: tracks,
+    audioPlaylists: [{ id: 'mix', name: 'Mix', itemCount: 0, coverCandidatePaths: [] }],
+  } })
+  const view = mount('artists')
+  try {
+    await flush()
+    expect(view.text()).toContain('audio_discover')
+    expect(request.mock.calls[0][1]).toContain('type:AUDIO play_count:>0')
+    click(view.button('play_all'))
+    expect(playRecent).toHaveBeenCalledWith(['z', 'a'])
+    click(view.button('z'))
+    expect(single).toHaveBeenCalledWith(expect.objectContaining({ mediaId: 'z' }))
+    click(view.button('audio_playlists'))
+    await flush()
+    expect(view.button('play_all')).toBeUndefined()
+    expect(view.button('Artist')).toBeDefined()
+    click(view.button('Mix'))
+    expect(push).toHaveBeenCalledWith({ path: '/audios', query: { library: 'playlists', item: 'mix' } })
+    expect(request).toHaveBeenCalledTimes(1)
+  } finally { view.unmount() }
+})
+
+it('creates a named playlist, keeping the form open on failure and ignoring blank submissions', async () => {
+  request.mockResolvedValueOnce({ data: overview }).mockResolvedValueOnce({ errors: [{ message: 'DENIED' }] })
+    .mockResolvedValueOnce({ data: { createAudioPlaylist: { id: 'new' } } })
+  const view = mount('playlists')
+  try {
+    await flush()
+    click(view.button('audio_new_playlist'))
+    await flush()
+    const input = nodes(view.root).find(el => el.tag === 'input')!
+    fire(input, 'onInput', '  ')
+    click(view.button('create'))
+    expect(request).toHaveBeenCalledTimes(1)
+    fire(input, 'onInput', '  Mix  ')
+    click(view.button('create'))
+    await flush()
+    expect(failure).toHaveBeenCalledOnce()
+    expect(push).not.toHaveBeenCalled()
+    click(view.button('create'))
+    await flush()
+    expect(request.mock.calls[2][2]).toEqual({ name: 'Mix' })
+    expect(push).toHaveBeenCalledWith({ path: '/audios', query: { library: 'playlists', item: 'new' } })
+    expect(play).not.toHaveBeenCalled()
+  } finally { view.unmount() }
+})
+
+it('adds only new selections to the saved playlist and reloads membership without touching playback', async () => {
+  const audioPlaylist = { name: 'Mix', itemCount: 1 }
+  const items = ['a', 'b', 'c'].map(id => ({ id, title: id, artist: 'Artist' }))
+  request.mockResolvedValueOnce({ data: { audioPlaylist, items: [{ mediaId: 'a' }] } })
+    .mockResolvedValueOnce({ data: { items: items.slice(0, 2), total: 51 } })
+    .mockResolvedValueOnce({ data: { items: items.slice(2), total: 51 } })
+    .mockResolvedValueOnce({ data: { addAudioPlaylistItems: true } })
+    .mockResolvedValueOnce({ data: { audioPlaylist: { ...audioPlaylist, itemCount: 3 }, items: items.map(({ id }) => ({ mediaId: id })) } })
+  const view = mount('playlists', 'mix')
+  try {
+    await flush()
+    click(view.button('audio_add_tracks'))
+    await flush()
+    for (const row of nodes(view.root).filter(el => el.tag === 'li')) click(row)
+    click(view.button('page2'))
+    await flush()
+    expect(request.mock.calls[2][2].offset).toBe(50)
+    click(nodes(view.root).find(el => el.tag === 'li')!)
+    click(view.button('add'))
+    await flush()
+    expect(request.mock.calls[3][2]).toEqual({ id: 'mix', query: 'ids:=b,c' })
+    expect(view.text()).toContain('ids:a,b,c')
+    expect(play).not.toHaveBeenCalled()
+  } finally { view.unmount() }
+})
+
+it('refreshes recent playback only while Discover is active', async () => {
+  request.mockResolvedValueOnce({ data: overview }).mockResolvedValue({ data: { ...overview,
+    mediaPlayHistory: [{ media: { id: 'one', title: 'Playing', artist: '', path: '/one', durationMs: 1000 } }],
+  } })
+  const view = mount('artists')
+  try {
+    await flush()
+    emitter.emit('audio_history_changed')
+    await flush()
+    expect(view.text()).toContain('Playing')
+    view.active.value = false
+    await flush()
+    emitter.emit('audio_history_changed')
+    expect(request).toHaveBeenCalledTimes(2)
+    view.active.value = true
+    await flush()
+    emitter.emit('audio_history_changed')
+    expect(request).toHaveBeenCalledTimes(4)
   } finally { view.unmount() }
 })

@@ -297,6 +297,27 @@ export const addAudioToQueueGQL = `
   }
 `
 
+export const createAudioPlaylistGQL = `
+  mutation createAudioPlaylist($name: String!) {
+    createAudioPlaylist(name: $name) { id }
+  }
+`
+
+export const addAudioPlaylistItemsGQL = `
+  mutation addAudioPlaylistItems($id: ID!, $query: String!) {
+    addAudioPlaylistItems(id: $id, query: $query)
+  }
+`
+
+export const playRecentAudioGQL = `
+  mutation playRecentAudio($query: String!, $mediaId: ID!) {
+    clearAudioQueue
+    addAudioToQueue(query: $query)
+    selectAudio(mediaId: $mediaId) { ...AudioItemFragment }
+  }
+  ${audioItemFragment}
+`
+
 export const replaceAudioQueueGQL = `
   mutation replaceAudioQueue($query: String!, $sortBy: AudioSortBy!, $shuffle: Boolean!) {
     replaceAudioQueue(query: $query, sortBy: $sortBy, shuffle: $shuffle) {

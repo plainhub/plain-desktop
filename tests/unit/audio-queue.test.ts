@@ -96,6 +96,7 @@ vi.mock('@/lib/api/mutation', () => ({
   recordMediaPlayGQL: 'record-media-play',
   saveMediaPlayProgressGQL: 'save-media-progress',
   replaceAudioQueueGQL: 'replace',
+  playRecentAudioGQL: 'recent',
   selectAudioGQL: 'play',
   enqueueAndSelectAudioGQL: 'enqueue-play',
   reportAudioPlaybackGQL: 'report',
@@ -110,7 +111,7 @@ vi.mock('@/lib/api/mutation', () => ({
         commands.push({ document, variables })
         const result = document === 'record-media-play'
           ? (reportResults.length ? await reportResults.shift() : { data: { reportAudioPlayback: true } })
-          : document === 'replace' ? await selectionResults.shift()
+          : document === 'replace' || document === 'recent' ? await selectionResults.shift()
           : document === 'play' || document === 'enqueue-play' ? (selectionResults.length ? await selectionResults.shift() : { data: { selectAudio: tracks(Number((variables as { mediaId: string }).mediaId), 1)[0] } })
           : { data: { updateAudioPlayMode: true } }
         for (const callback of callbacks) callback(result)
@@ -583,5 +584,20 @@ it('retains automatic advancement if replacing the queue fails', async () => {
     const ended = element.addEventListener.mock.calls.find(([type]) => type === 'ended')![1]
     await ended()
     expect(player.src.value).toBe('/audio/2')
+  } finally { app.unmount() }
+})
+
+it('starts the recent queue in history order and skips empty selections', async () => {
+  const { usePlayAudioCollection } = await import('@/hooks/audio-player')
+  const { app, player, element } = await startBrowserPlayer()
+  try {
+    selectionResults.push({ data: { selectAudio: tracks(3, 1)[0] } })
+    commands.length = 0
+    const collection = usePlayAudioCollection()
+    await collection.playRecent([])
+    await collection.playRecent(['3', '1'])
+    await vi.waitFor(() => expect(element.play).toHaveBeenCalledTimes(2))
+    expect(player.src.value).toBe('/audio/3')
+    expect(commands).toEqual([{ document: 'recent', variables: { query: 'ids:=3,1', mediaId: '3' } }])
   } finally { app.unmount() }
 })

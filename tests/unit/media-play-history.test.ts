@@ -51,6 +51,7 @@ it.each(['AUDIO', 'VIDEO'] as const)('records actual %s play once, samples posit
   await vi.advanceTimersByTimeAsync(3000)
   await media.play()
   expect(writes()).toHaveLength(count)
+  expect(io.emit.mock.calls.filter(([event]) => event === 'audio_history_changed')).toHaveLength(type === 'AUDIO' ? 1 : 0)
 })
 
 it('restores a video before play and records the resumed position from the actual playing event', async () => {

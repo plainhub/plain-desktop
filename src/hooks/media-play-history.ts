@@ -26,7 +26,9 @@ export function useMediaPlayHistory() {
       const variables = { mediaId, type, positionMs: Number.isFinite(element.currentTime) ? Math.max(0, Math.trunc(element.currentTime * 1000)) : 0 }
       if (video) video.positionMs = variables.positionMs
       const write = lastWrite.then(async () => {
-        if (context === getGraphqlContextKey()) await (record ? recordPlay : saveProgress)(variables)
+        if (context !== getGraphqlContextKey()) return
+        const result = await (record ? recordPlay : saveProgress)(variables)
+        if (type === 'AUDIO' && result?.data?.recordMediaPlay) emitter.emit('audio_history_changed')
       }).catch(error => emitter.emit('toast', error instanceof Error ? error.message : HttpErrorCode.NetworkError))
       lastWrite = write
       pendingWrites.set(key, write)

@@ -29,6 +29,7 @@ declare module 'vue' {
     AudioLyrics: typeof import('./src/components/audio/AudioLyrics.vue')['default']
     AudioPage: typeof import('./src/views/audios/AudioPage.vue')['default']
     AudioPlayer: typeof import('./src/components/AudioPlayer.vue')['default']
+    AudioPlaylistModal: typeof import('./src/views/audios/AudioPlaylistModal.vue')['default']
     AudioQueue: typeof import('./src/components/audio/AudioQueue.vue')['default']
     AudioSkeletonItem: typeof import('./src/views/audios/AudioSkeletonItem.vue')['default']
     AudiosSidebar: typeof import('./src/views/audios/AudiosSidebar.vue')['default']

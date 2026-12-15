@@ -528,6 +528,15 @@ export interface GqlOperations {
     }
     variables: undefined
   }
+  addAudioPlaylistItemsGQL: {
+    result: {
+      addAudioPlaylistItems: boolean
+    }
+    variables: {
+      id: string
+      query: string
+    }
+  }
   addAudioToQueueGQL: {
     result: {
       addAudioToQueue: boolean
@@ -653,16 +662,6 @@ export interface GqlOperations {
       id: string
     }
   }
-  audioArtistsGQL: {
-    result: {
-      audioArtists: Array<{
-        name: string
-        itemCount: number
-        samplePath: string
-      }>
-    }
-    variables: undefined
-  }
   audioCountGQL: {
     result: {
       total: number
@@ -671,6 +670,30 @@ export interface GqlOperations {
     variables: {
       query: string
     }
+  }
+  audioDiscoverGQL: {
+    result: {
+      audioArtists: Array<{
+        name: string
+        samplePath: string
+      }>
+      mediaPlayHistory: Array<{
+        media: {
+          id: string
+          title: string
+          artist: string
+          path: string
+          durationMs: number
+        }
+      }>
+      audioPlaylists: Array<{
+        id: string
+        name: string
+        itemCount: number
+        coverCandidatePaths: Array<string>
+      }>
+    }
+    variables: undefined
   }
   audioLyricsByPathGQL: {
     result: {
@@ -695,17 +718,6 @@ export interface GqlOperations {
       offset: number
       limit: number
     }
-  }
-  audioPlaylistsGQL: {
-    result: {
-      audioPlaylists: Array<{
-        id: string
-        name: string
-        itemCount: number
-        coverCandidatePaths: Array<string>
-      }>
-    }
-    variables: undefined
   }
   audioQueueChangedSubscription: {
     result: {
@@ -1026,6 +1038,16 @@ export interface GqlOperations {
       createApiToken: {
         clientId: string
         token: string
+      }
+    }
+    variables: {
+      name: string
+    }
+  }
+  createAudioPlaylistGQL: {
+    result: {
+      createAudioPlaylist: {
+        id: string
       }
     }
     variables: {
@@ -2593,6 +2615,17 @@ export interface GqlOperations {
       }>
     }
     variables: undefined
+  }
+  playRecentAudioGQL: {
+    result: {
+      clearAudioQueue: boolean
+      addAudioToQueue: boolean
+      selectAudio: Fragment_AudioItemFragment
+    }
+    variables: {
+      query: string
+      mediaId: string
+    }
   }
   pomodoroActionSubscription: {
     result: {

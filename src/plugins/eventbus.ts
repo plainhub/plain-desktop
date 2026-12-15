@@ -12,6 +12,7 @@ type Events = {
   refetch_favorite_folders: undefined
   do_play_audio: AudioPlayRequest
   pause_audio: undefined
+  audio_history_changed: undefined
   item_tags_updated: IItemTagsUpdatedEvent
   items_tags_updated: IItemsTagsUpdatedEvent
   refetch_tags: string
