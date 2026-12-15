@@ -7,11 +7,18 @@
       <div class="title">
         {{ $t('header_actions.clipboard') }}
         <v-switch
-          :checked="clipboardEnabled === true"
-          :disabled="savingMaster || clipboardEnabled === undefined"
+          v-if="clipboardEnabled !== undefined"
+          :checked="clipboardEnabled"
           :label="$t('header_actions.clipboard')"
-          defer-change
           @change="setMaster"
+        />
+        <v-text-button v-else-if="readFailed" type="button" @click="retry">{{ $t('retry') }}</v-text-button>
+        <v-circular-progress
+          v-if="savingMaster || (clipboardEnabled === undefined && !readFailed)"
+          class="sm"
+          indeterminate
+          role="status"
+          :aria-label="$t(savingMaster ? 'saving' : 'loading')"
         />
         <v-dropdown v-model="showHelp">
           <template #trigger>
@@ -50,7 +57,7 @@ import { useClipboardMasterSwitch } from './master-switch'
 const store = useMainStore()
 const showHelp = ref(false)
 const { t } = useI18n()
-const { enabled: clipboardEnabled, saving: savingMaster, setEnabled } = useClipboardMasterSwitch(() => store.quick === 'clipboard')
+const { enabled: clipboardEnabled, saving: savingMaster, readFailed, setEnabled, retry } = useClipboardMasterSwitch(() => store.quick === 'clipboard')
 
 async function setMaster(checked: boolean) {
   try { await setEnabled(checked) } catch { toast(t('FAILED'), 'error') }
