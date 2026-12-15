@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { createRenderer, nextTick, reactive, ref } from 'vue'
+import { createRenderer, h, nextTick, reactive, ref } from 'vue'
 
 const queue = vi.hoisted(() => ({ refetch: vi.fn(), stop: vi.fn(), subscribe: vi.fn() }))
 const fixture = vi.hoisted(() => ({ store: null as any, remote: null as any, handle: null as any, replace: vi.fn(), requiresDeveloperMode: false, path: '/', stateKey: 'main_state:test' as string | undefined }))
@@ -17,7 +17,6 @@ vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: { subscr
 vi.mock('@/lib/api/query', () => ({ appGQL: '', initQuery: (options: any) => { fixture.handle = options.handle; return { refetch: vi.fn() } } }))
 vi.mock('@/lib/api/file', () => ({ initMediaFileIds: vi.fn(), tokenToKey: vi.fn() }))
 vi.mock('@/plugins/eventbus', () => ({ default: { on: vi.fn(), off: vi.fn() } }))
-vi.mock('@/hooks/sidebar', () => ({ useRightSidebarResize: () => ({ resizeWidth: 0 }) }))
 vi.mock('@/lib/device/current', () => ({ getMainStateKey: () => fixture.stateKey }))
 vi.mock('@/hooks/audio-playlist-store', () => ({ useAudioPlaylistStore: () => ({ refetch: queue.refetch }) }))
 vi.mock('@/components/modal', () => ({ openModal: vi.fn() }))
@@ -162,3 +161,28 @@ it.each([['/terminal', false], ['/files', true], ['/images', true]])(
     app.unmount()
   },
 )
+
+it('starts a right drag at the displayed width when the saved width exceeds available space', () => {
+  fixture.stateKey = undefined
+  vi.stubGlobal('window', new EventTarget())
+  fixture.store = { $state: reactive({}), quickContentWidth: 1200 }
+  fixture.remote = ref(false)
+  const handle = new EventTarget()
+  const renderer = createRenderer<any, any>({ insert: vi.fn(), remove: vi.fn(), createElement: () => ({ clientWidth: 536 }), createText: () => ({}), createComment: () => ({}), setText: vi.fn(), setElementText: vi.fn(), parentNode: () => null, nextSibling: () => null, patchProp: vi.fn() })
+  const app = renderer.createApp({
+    setup() {
+      const { resizeWidth } = useMainView()
+      handle.addEventListener('mousedown', resizeWidth)
+      return () => h('div', { ref: 'quickContent' })
+    },
+  })
+  app.mount({})
+  try {
+    handle.dispatchEvent(Object.assign(new Event('mousedown'), { clientX: 664, button: 0, buttons: 1 }))
+    window.dispatchEvent(Object.assign(new Event('mousemove'), { clientX: 696, buttons: 1 }))
+    expect(fixture.store.quickContentWidth).toBe(504)
+  } finally {
+    window.dispatchEvent(new Event('mouseup'))
+    app.unmount()
+  }
+})

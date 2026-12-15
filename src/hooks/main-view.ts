@@ -1,7 +1,7 @@
 import { setUrlToken } from '@/lib/api/api'
 import { isLocalMode } from '@/lib/device/local-mode'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
-import { onMounted, ref, watch, computed, onUnmounted } from 'vue'
+import { onMounted, ref, watch, computed, onUnmounted, useTemplateRef } from 'vue'
 import { useMainStore } from '@/stores/main'
 import { useRouter } from 'vue-router'
 import { useTempStore } from '@/stores/temp'
@@ -86,9 +86,10 @@ export function useMainView() {
     document: appGQL,
   }).refetch
 
+  const quickContent = useTemplateRef<HTMLElement>('quickContent')
   const { resizeWidth } = useRightSidebarResize(
     300,
-    () => store.quickContentWidth,
+    () => quickContent.value!.clientWidth,
     (width: number) => { store.quickContentWidth = width },
   )
 

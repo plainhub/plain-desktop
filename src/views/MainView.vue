@@ -79,7 +79,7 @@
       </div>
       <transition name="width">
         <div
-          v-if="appReady" v-show="store.quick" class="quick-content layout-panel"
+          v-if="appReady" v-show="store.quick" ref="quickContent" class="quick-content layout-panel"
           :style="{ width: store.quickContentWidth + 'px' }">
           <file-tasks v-show="store.quick === 'upload'" />
           <audio-player v-show="store.quick === 'audio'" />
@@ -207,7 +207,7 @@ const hasPomodoro = computed(() => quickActions.value.some((action) => action.id
   grid-template-areas:
     'rail head quick-actions quick-content'
     'rail page-content quick-actions quick-content';
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: auto 1fr auto minmax(0, max-content);
   grid-template-rows: auto 1fr;
   flex: 1;
   min-height: 0;
@@ -254,6 +254,7 @@ const hasPomodoro = computed(() => quickActions.value.some((action) => action.id
 
 .quick-content {
   grid-area: quick-content;
+  max-width: 100%;
   overflow: hidden;
   min-height: 0;
 }
