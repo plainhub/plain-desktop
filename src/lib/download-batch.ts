@@ -70,6 +70,7 @@ async function runDownloads(batch: DownloadBatch, files: DownloadItem[]) {
       update(file, file.size, file.size)
       batch.active.delete(file.id)
       batch.done++
+      if (batch.done === batch.totalFiles) batch.lastSavedPath = event.path
     } else {
       update(file, event.bytes, event.total)
       batch.active.set(file.id, file)

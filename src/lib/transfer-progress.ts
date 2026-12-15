@@ -19,6 +19,7 @@ export interface DownloadBatch {
   directory: string
   label: string
   name?: string
+  lastSavedPath?: string
   controls: Set<number>
   paused: boolean
   totalFiles: number

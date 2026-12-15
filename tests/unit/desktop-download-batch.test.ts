@@ -55,6 +55,7 @@ it('dispatches 200 selected videos as one desktop batch with one destination loo
     expect(transferIndicator(downloadBatches.values())).toBe('99%')
     channel.onmessage({ kind: 'failed', index: 199, error: 'fixture' })
     expect(batch.done).toBe(199)
+    expect(batch.lastSavedPath).toBeUndefined()
     expect(transferIndicator(downloadBatches.values())).toBe('1 !')
     expect(batch.failedItems.map(file => file.name)).toEqual(['199.mp4'])
     retryDownloads(batch)
@@ -62,7 +63,8 @@ it('dispatches 200 selected videos as one desktop batch with one destination loo
     const retry = fixture.invoke.mock.calls[1][1]
     expect(retry.files).toEqual([{ path: '/videos/199.mp4', name: '199.mp4' }])
     expect(fixture.directories).toHaveBeenCalledTimes(1)
-    retry.channel.onmessage({ kind: 'saved', index: 0, path: '/downloads/199.mp4' })
+    retry.channel.onmessage({ kind: 'saved', index: 0, path: '/downloads/199 (1).mp4' })
+    expect(batch.lastSavedPath).toBe('/downloads/199 (1).mp4')
     expect(batch.done).toBe(200)
     expect(batch.bytes).toBe(20000)
     expect(transferIndicator(downloadBatches.values())).toBe('')
@@ -99,6 +101,7 @@ it('opens one transfer for the selected videos archive and retries the original 
     const retry = fixture.invoke.mock.calls[1][1]
     expect(retry.files).toEqual(files)
     retry.channel.onmessage({ kind: 'saved', index: 0, path: '/downloads/archive.zip' })
+    expect(batch.lastSavedPath).toBe('/downloads/archive.zip')
     expect(batch.done).toBe(1)
     expect(batch.bytes).toBe(60)
   } finally {

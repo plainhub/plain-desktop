@@ -15,10 +15,10 @@
       <span v-if="!finished && !download?.paused && batch.active.size">{{ formatFileSize(speed) }}/s</span>
     </div>
     <div class="line">
-      <span v-if="batch.directory" class="destination" :title="batch.directory">
+      <component :is="destinationAction ? 'button' : 'span'" v-if="batch.directory" class="destination" :title="batch.directory" v-bind="destinationAction">
         <i-material-symbols:folder-outline-rounded />
         <span dir="auto">{{ batch.directory }}</span>
-      </span>
+      </component>
       <v-icon-button v-if="stats?.canPause || (running && !running.paused)" v-tooltip="$t('pause')" :aria-label="$t('pause')" @click="pauseBatch">
         <i-material-symbols:pause-rounded />
       </v-icon-button>
@@ -26,10 +26,7 @@
       <v-icon-button v-if="stats?.canResume || running?.paused" v-tooltip="$t('resume')" class="resume-btn" :aria-label="$t('resume')" @click="download ? controlDownloads(download, 'resume') : resumeUploadsByBatch(batchId)">
         <i-material-symbols:play-arrow-rounded />
       </v-icon-button>
-      <v-icon-button v-if="running" v-tooltip="$t('cancel')" :aria-label="$t('cancel')" @click="controlDownloads(running, 'cancel')">
-        <i-material-symbols:stop-rounded />
-      </v-icon-button>
-      <v-icon-button v-if="upload || finished || failed" v-tooltip="$t('remove')" :aria-label="$t('remove')" @click="remove">
+      <v-icon-button v-tooltip="closeLabel" :aria-label="closeLabel" @click="closeTask">
         <i-material-symbols:close-rounded />
       </v-icon-button>
     </div>
@@ -56,6 +53,8 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatFileSize } from '@/lib/format'
 import { downloadBatches, percent, transferredBytes, transferFileName, type TransferItem, type TransferBatch } from '@/lib/transfer-progress'
+import { showActionError } from '@/hooks/show-action-error'
+import { revealInFolder } from '@/lib/download-dir'
 import { controlDownloads, retryDownloads } from '@/lib/download-batch'
 import { batchStatsFromProgress, removeUploadHistory } from '@/lib/upload/batch'
 import { setUploadPausing } from '@/lib/upload/batch-progress'
@@ -72,6 +71,15 @@ const upload = computed(() => !!stats.value)
 const failed = computed(() => props.batch.failedItems.length > 0 && props.batch.done + props.batch.failedItems.length === props.batch.totalFiles)
 const finished = computed(() => props.batch.done === props.batch.totalFiles)
 const running = computed(() => !finished.value && !failed.value ? download.value : null)
+const closeLabel = computed(() => t(running.value ? 'cancel' : 'remove'))
+const destinationAction = computed(() => {
+  const path = download.value?.lastSavedPath
+  return path ? {
+    type: 'button',
+    'aria-label': t('show_in_folder') + ' ' + props.batch.directory,
+    onClick: () => revealInFolder(path).catch(showActionError),
+  } : null
+})
 const bytes = computed(() => transferredBytes(props.batch))
 const waiting = computed(() => {
   const batch = props.batch
@@ -120,7 +128,8 @@ function retry(item?: TransferItem) {
   else retryUploadsByBatch(props.batchId)
 }
 
-function remove() {
+function closeTask() {
+  if (running.value) return controlDownloads(running.value, 'cancel')
   if (upload.value) removeUploadHistory(props.batchId)
   else downloadBatches.delete(props.batchId)
 }
@@ -162,7 +171,7 @@ function remove() {
 }
 .heading { color: var(--md-sys-color-on-surface); font-size: 1rem; font-weight: 600; }
 .line { justify-content: space-between; }
-.summary, .retry {
+.summary, .retry, button.destination {
   border: 0;
   padding: 4px 0;
   background: transparent;

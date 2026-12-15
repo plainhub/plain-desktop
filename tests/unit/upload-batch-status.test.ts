@@ -4,6 +4,7 @@ import { renderToString } from '@vue/server-renderer'
 import * as i18n from 'vue-i18n'
 import { createI18n } from 'vue-i18n'
 import { expect, it, vi } from 'vitest'
+import type { DownloadBatch, TransferBatch } from '@/lib/transfer-progress'
 import TransferTaskItem from '@/components/TransferTaskItem.vue'
 import { registerUploadItems, removeUploadBatch, uploadBatches } from '@/lib/upload/batch-progress'
 import { addUploadTaskAndWait, pauseUploadsByBatch, removeUploadsByBatch, resumeUploadsByBatch } from '@/lib/upload/upload-queue'
@@ -30,8 +31,8 @@ function makeItem(id: string): IUploadItem {
   return { id, batchId, file, fileName: file.name, dir: '/fixtures', status: 'created', uploadedSize: 0, error: '' }
 }
 
-function renderBatch() {
-  const app = createSSRApp(TransferTaskItem, { batchId, batch: uploadBatches.get(batchId)! })
+function renderBatch(batch: TransferBatch = uploadBatches.get(batchId)!) {
+  const app = createSSRApp(TransferTaskItem, { batchId, batch })
   app.use(createI18n({ legacy: false, locale: 'zh-CN', messages: { 'zh-CN': zhCN } }))
   app.component('VIconButton', { template: '<button><slot /></button>' })
   app.directive('tooltip', {})
@@ -64,6 +65,7 @@ it('shows a partially completed upload batch as paused, then completes on resume
     const completedCard = await renderBatch()
     expect(completedCard).toContain('已上传')
     expect(completedCard).not.toContain('resume-btn')
+    expect(completedCard).not.toContain('在文件夹中显示')
     expect(upload.mock.calls.map(([item]) => item.id)).toEqual([first.id, second.id, second.id])
   } finally {
     interrupted.resolve()
@@ -96,4 +98,25 @@ it('shows only running files in an upload batch before and after resume', async 
     removeUploadBatch(batchId)
     vi.unstubAllGlobals()
   }
+})
+
+it.each([
+  { name: 'videos.zip', totalFiles: 1 },
+  { name: undefined, totalFiles: 200 },
+])('shows one destination action only after all $totalFiles downloads finish', async ({ name, totalFiles }) => {
+  const batch: DownloadBatch = {
+    id: batchId, target: { kind: 'LOCAL' }, directory: '/downloads', label: 'videos', name, totalFiles,
+    controls: new Set(), active: new Map(), failedItems: [], paused: false, bytes: 0, totalBytes: 100, done: 0,
+  }
+  const active = await renderBatch(batch)
+  expect(active).toContain('aria-label="取消"')
+  expect(active).toContain('close-rounded')
+  expect(active).not.toContain('在文件夹中显示')
+
+  batch.done = totalFiles
+  batch.lastSavedPath = '/downloads/' + (name ?? 'last.mp4')
+  const completed = await renderBatch(batch)
+  expect(completed).toContain('aria-label="移除"')
+  expect(completed).not.toContain('aria-label="取消"')
+  expect(completed).toMatch(/<button[^>]*class="destination"[^>]*>.*folder-outline-rounded.*\/downloads.*?<\/button>/)
 })
