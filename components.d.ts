@@ -461,6 +461,7 @@ declare module 'vue' {
     RemoteAccessAddresses: typeof import('./src/views/home/remote-access/RemoteAccessAddresses.vue')['default']
     RemoteAccessCard: typeof import('./src/views/home/remote-access/RemoteAccessCard.vue')['default']
     RenameChannelModal: typeof import('./src/views/chat/RenameChannelModal.vue')['default']
+    RequestAccessButton: typeof import('./src/components/RequestAccessButton.vue')['default']
     RequestApproval: typeof import('./src/components/RequestApproval.vue')['default']
     RequestVerificationCode: typeof import('./src/components/RequestVerificationCode.vue')['default']
     SaveFormatButton: typeof import('./src/views/image-editor/components/SaveFormatButton.vue')['default']

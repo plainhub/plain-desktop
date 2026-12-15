@@ -1,3 +1,5 @@
+import { DeviceType } from '@/lib/status'
+import RequestAccessButton from '@/components/RequestAccessButton.vue'
 import DeviceSelect from '@/components/DeviceSelect.vue'
 import { h, KeepAlive, ref } from 'vue'
 import { expect, it, vi } from 'vitest'
@@ -5,6 +7,10 @@ import { click, clientTemplate, content, flush, nodes, renderView } from '../hel
 
 const fixture = vi.hoisted(() => ({
   empty: false,
+  request: vi.fn(),
+  access: vi.fn(async (_id: string): Promise<string[]> => ['HARDWARE_SPEAKER', 'HARDWARE_MICROPHONE', 'HARDWARE_CAMERA']),
+  pushed: undefined as (() => void) | undefined,
+  attached: undefined as (() => void) | undefined,
   saved: vi.fn(() => ({})),
   save: vi.fn(async (_key: string, _value: unknown) => {}),
   sessions: vi.fn(async (_peer: string) => []),
@@ -21,6 +27,12 @@ const fixture = vi.hoisted(() => ({
   cameraSettings: vi.fn(),
   installer: vi.fn(),
 }))
+vi.mock('@/lib/api/mutation', () => ({ requestAccessGQL: 'requestAccess', initMutation: () => ({ loading: false }) }))
+vi.mock('@/lib/api/peer-client', () => ({ gqlFetchPeer: fixture.request }))
+vi.mock('@/lib/device/login-peers', () => ({ findLoginPeer: (id: string) => ({ id }) }))
+vi.mock('@/plugins/tapphone', () => ({ default: vi.fn() }))
+vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/show-action-error', () => ({ showActionError: vi.fn() }))
 vi.mock('@/lib/prefs/core', () => ({ hardwareDevicesKey: 'hardware_sharing_devices', get: fixture.saved, set: fixture.save }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/lib/api/subscription-connection', () => ({ openNative: vi.fn() }))
@@ -29,12 +41,17 @@ vi.mock('@/lib/api/subscription-client', () => ({
     private ready?: () => void
     setOperations() {}
     onConnectionChange() { return () => {} }
-    subscribe(_: string, next: (session: any) => void, _end: () => void, ready: () => void) {
+    subscribe(field: string, next: (session: any) => void, _end: () => void, ready: () => void) {
+      if (field === 'accessUpdated') {
+        fixture.pushed = () => next(true)
+        fixture.attached = ready
+        return () => { fixture.pushed = undefined }
+      }
       fixture.events = next
       this.ready = ready
       return () => {}
     }
-    start() { this.ready?.() }
+    start() { fixture.attached?.(); this.ready?.() }
     stop() {}
   },
 }))
@@ -73,6 +90,7 @@ vi.mock('@/views/home/hardware-sharing', () => ({
   ],
   retainOfflineTargets: (found: unknown[]) => found,
   readHardwareSessions: fixture.sessions,
+  readHardwareAccess: fixture.access,
   setCameraFacing: fixture.flip,
   startHardware: fixture.start,
   stopHardware: fixture.stop,
@@ -89,6 +107,7 @@ vi.mock('@/views/home/hardware-sharing', () => ({
 import * as hardware from '@/views/home/hardware-sharing'
 import View from '@/views/home/HardwareSharingCard.vue'
 
+clientTemplate(RequestAccessButton, 'src/components/RequestAccessButton.vue')
 clientTemplate(DeviceSelect, 'src/components/DeviceSelect.vue')
 
 const soundIcons = (root: Parameters<typeof nodes>[0]) =>
@@ -736,6 +755,64 @@ it.each([
   } finally {
     fixture.inputs.mockRestore()
     page.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('requests each missing permission from the selected peer and follows access updates while active', async () => {
+  vi.stubGlobal('window', new EventTarget())
+  vi.useFakeTimers()
+  const features = ['HARDWARE_SPEAKER', 'HARDWARE_MICROPHONE', 'HARDWARE_CAMERA'] as const
+  fixture.saved.mockReturnValueOnce({ speaker: 'one', microphone: 'one', camera: 'one' })
+  fixture.request.mockResolvedValue({ data: { requestAccess: true } })
+  fixture.access.mockReset().mockResolvedValue([])
+  fixture.readOutput.mockResolvedValue('available')
+  const load = vi.spyOn(hardware, 'loadHardwareTargets').mockImplementation(async () =>
+    [{ id: 'one', name: 'Phone', deviceType: DeviceType.PHONE, app: { capabilities: [...features], access: [] } }])
+  const active = ref(true)
+  const Card = clientTemplate(View, 'src/views/home/HardwareSharingCard.vue')
+  const page = renderView({ setup: () => () => h(KeepAlive, () => active.value ? h(Card) : null) })
+  const links = () => nodes(page.root).filter(n => n.tag === 'button' && content(n).trim() === 'open_access_settings')
+  try {
+    await flush()
+    expect(links()).toHaveLength(3)
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(fixture.access).toHaveBeenCalledTimes(1)
+    links().forEach(click)
+    await flush()
+    expect(fixture.request.mock.calls).toEqual(features.map(feature => [{ id: 'one' }, 'requestAccess', { feature }]))
+    expect(links()).toHaveLength(3)
+    expect(fixture.access).toHaveBeenCalledTimes(1)
+    fixture.access.mockResolvedValue([...features])
+    fixture.pushed!()
+    await flush()
+    expect(links()).toHaveLength(0)
+    expect(fixture.access).toHaveBeenCalledWith('one')
+    expect(fixture.access).toHaveBeenCalledTimes(2)
+    fixture.access.mockResolvedValue(features.slice(1))
+    fixture.attached!()
+    await flush()
+    expect(links()).toHaveLength(1)
+    let finish!: (value: string[]) => void
+    fixture.access.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    fixture.pushed!()
+    active.value = false
+    await flush()
+    expect(fixture.pushed).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(fixture.access).toHaveBeenCalledTimes(4)
+    active.value = true
+    await flush()
+    finish([...features])
+    await flush()
+    expect(links()).toHaveLength(1)
+    expect(load).toHaveBeenCalledTimes(2)
+    expect(fixture.access).toHaveBeenCalledTimes(5)
+  } finally {
+    page.unmount()
+    vi.useRealTimers()
+    fixture.access.mockReset()
+    load.mockRestore()
     vi.unstubAllGlobals()
   }
 })

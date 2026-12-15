@@ -67,8 +67,10 @@
         <p v-else-if="row.local === 'updating'" class="help-text" role="status">{{ $t(audioFailed ? 'hardware_audio_failed' : 'hardware_audio_updating') }}</p>
         <p v-else-if="row === camera && cameraGuide" class="help-text" role="status">{{ cameraGuide }}</p>
         <p v-else-if="row.target?.offline" class="help-text">{{ $t('offline') }}</p>
-        <p v-else-if="row.target && !row.allowed" class="help-text">{{ $t('hardware_enable', { name: $t(row.label) }) }}</p>
-        <p v-else-if="row.message" class="help-text" role="status">{{ row.message }}</p>
+        <p v-else-if="row.target && !row.allowed" class="help-text">
+          {{ $t('hardware_enable', { name: $t(row.label) }) }}
+          <RequestAccessButton :feature="row.feature" :peer-id="row.target.id" />
+        </p>
         <p v-else-if="row === speaker && state === 'unsupported'" class="help-text" role="status">{{ $t('hardware_system_version') }}</p>
         <p v-if="inputs?.routing === 'sink' && row === speaker && state === 'select-output'" class="help-text">{{ $t('hardware_select_system_output') }}</p>
       </div>
@@ -90,6 +92,9 @@
 <script setup lang="ts">
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import RequestAccessButton from '@/components/RequestAccessButton.vue'
+import { showActionError } from '@/hooks/show-action-error'
+import tapPhone from '@/plugins/tapphone'
 import VModal from '@/components/base/VModal.vue'
 import VTextButton from '@/components/base/VTextButton.vue'
 import VDropdown from '@/components/base/VDropdown.vue'
@@ -100,9 +105,9 @@ import VOutlinedButton from '@/components/base/VOutlinedButton.vue'
 import * as prefs from '@/lib/prefs/core'
 import { openNative } from '@/lib/api/subscription-connection'
 import { SubscriptionClient } from '@/lib/api/subscription-client'
-import { hardwareSessionChanged } from '@/lib/api/subscription-operations'
+import { accessUpdated, hardwareSessionChanged } from '@/lib/api/subscription-operations'
 import { speakerCardState, type SpeakerOutput } from './speaker-state'
-import { openSoundSettings, openCameraSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTargets, readHardwareSessions, setCameraFacing, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareType } from './hardware-sharing'
+import { openSoundSettings, openCameraSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTargets, readHardwareAccess, readHardwareSessions, setCameraFacing, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareType } from './hardware-sharing'
 
 const { t } = useI18n()
 const live = ref(false)
@@ -123,7 +128,7 @@ const camera = makeRow('CAMERA')
 const rows = [speaker, microphone, camera]
 const installed = computed(() => rows.filter(row => row.kind !== 'CAMERA' && (row.local === 'ready' || row.local === 'inUse')))
 const cameraSettingsNeeded = computed(() => camera.local === 'approval' || camera.local === 'notDetected')
-const compact = computed(() => !targets.value.length && !camera.setup && !cameraSettingsNeeded.value && !speaker.setup && !inputs.value?.speakerUpdateAvailable && !rows.some(row => row.local === 'updating' || row.session || row.busy || row.error || row.message) && state.value !== 'unsupported' && state.value !== 'restore-output')
+const compact = computed(() => !targets.value.length && !camera.setup && !cameraSettingsNeeded.value && !speaker.setup && !inputs.value?.speakerUpdateAvailable && !rows.some(row => row.local === 'updating' || row.session || row.busy || row.error) && state.value !== 'unsupported' && state.value !== 'restore-output')
 type Row = ReturnType<typeof makeRow>
 
 function makeRow(kind: HardwareType) {
@@ -145,13 +150,13 @@ function makeRow(kind: HardwareType) {
     },
   })
   return reactive({
-    kind, label: `hardware_${key}`, id, target,
+    kind, feature, label: `hardware_${key}`, id, target,
     allowed: computed(() => target.value?.app.access.includes(feature)),
     devices, local,
     setup: computed(() => kind === 'CAMERA'
       ? !!local.value && ['enable', 'location', 'signature', 'failed'].includes(local.value)
       : local.value === 'missing' && (kind !== 'SPEAKER' || output.value === 'missing')),
-    session: ref<HardwareSession>(), busy: false, error: '', message: '',
+    session: ref<HardwareSession>(), busy: false, error: '',
   })
 }
 
@@ -246,7 +251,7 @@ async function setup(row: Row, uninstall: boolean) {
     if (!live.value || !canRemove(row)) return
   }
   row.busy = true
-  row.error = row.message = ''
+  row.error = ''
   try {
     if (row.kind === 'CAMERA') {
       await activateCamera(state => {
@@ -295,6 +300,10 @@ async function refreshTargets() {
         found.push({ ...target, offline: true })
       }
     }
+    for (const peer of found) {
+      const selected = rows.find(row => row.id === peer.id)?.target
+      if (selected && !selected.offline) peer.app.access = selected.app.access
+    }
     targets.value = retainOfflineTargets(found, targets.value)
   } finally {
     if (current === scan) loading.value = false
@@ -307,16 +316,33 @@ watch(() => candidates.value.map(({ id, name, deviceType }) => [id, name, device
 
 function subscribe(peerId: string) {
   const client = new SubscriptionClient(callbacks => openNative(callbacks, { kind: 'PEER', peerId }), () => live.value)
-  client.setOperations([hardwareSessionChanged])
+  client.setOperations([hardwareSessionChanged, accessUpdated])
   let disposed = false
   let sessions = new Map<HardwareType, HardwareSession | undefined>()
   const selected = () => rows.filter(row => row.id === peerId)
+  let accessRead = 0
   const offConnection = client.onConnectionChange(connected => {
     if (!connected) {
       ready.delete(peerId)
       sessions = new Map()
+      accessRead++
     }
   })
+  async function refreshAccess() {
+    const current = ++accessRead
+    try {
+      const access = await readHardwareAccess(peerId)
+      if (disposed || current !== accessRead) return
+      const target = targets.value.find(peer => peer.id === peerId)
+      if (target) target.app.access = access
+    } catch (error) {
+      if (!disposed && current === accessRead) showActionError(error)
+    }
+  }
+  const offAccess = client.subscribe('accessUpdated', () => {
+    tapPhone('')
+    return refreshAccess()
+  }, undefined, refreshAccess)
   const off = client.subscribe('hardwareSessionChanged', (event: HardwareSession) => {
     if (disposed) return
     const row = selected().find(item => item.kind === event.type)
@@ -329,7 +355,10 @@ function subscribe(peerId: string) {
       if (row?.session?.id !== event.id) return
       row.session = undefined
       void stopStream(row.kind).catch(() => { row.error = t('hardware_connect_failed') })
-      row.message = event.closeReason === 'REVOKED' ? t('hardware_enable', { name: t(row.label) }) : ''
+      if (event.closeReason === 'REVOKED' && row.target) {
+        accessRead++
+        row.target.app.access = row.target.app.access.filter(feature => feature !== row.feature)
+      }
       if (row.kind === 'SPEAKER') void refreshOutput()
     }
   }, () => {
@@ -352,6 +381,7 @@ function subscribe(peerId: string) {
     disposed = true
     ready.delete(peerId)
     offConnection()
+    offAccess()
     off()
     client.stop()
   }
@@ -363,7 +393,7 @@ watch(() => live.value ? rows.map(row => row.id) : [], (ids, previous) => {
     if (previous?.[index] !== ids[index]) {
       const id = ids[index]
       row.session = id ? subscriptions.get(id)?.session(row.kind) : undefined
-      row.error = row.message = ''
+      row.error = ''
     }
   }
   for (const [id, subscription] of subscriptions) if (!ids.includes(id)) {
@@ -377,7 +407,7 @@ async function connect(row: Row) {
   const id = row.id
   if (!id || !canConnect(row)) return
   row.busy = true
-  row.error = row.message = ''
+  row.error = ''
   let created: HardwareSession | undefined
   try {
     created = await startHardware(id, row.kind)

@@ -1,3 +1,5 @@
+import VTextButton from '@/components/base/VTextButton.vue'
+import RequestAccessButton from '@/components/RequestAccessButton.vue'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import FileRowThumb from '@/views/files/FileRowThumb.vue'
 import { h, KeepAlive, provide, ref } from 'vue'
@@ -76,6 +78,8 @@ clientTemplate(ListItemPhone, 'src/components/base/ListItemPhone.vue')
 clientTemplate(AudioTimeline, 'src/components/AudioTimeline.vue')
 clientTemplate(FileAudioControls, 'src/components/FileAudioControls.vue')
 clientTemplate(FileItemLayout, 'src/views/files/FileItemLayout.vue')
+clientTemplate(VTextButton, 'src/components/base/VTextButton.vue')
+clientTemplate(RequestAccessButton, 'src/components/RequestAccessButton.vue')
 clientTemplate(NoDataPlaceholder, 'src/components/NoDataPlaceholder.vue')
 
 beforeEach(() => {
@@ -104,6 +108,7 @@ function mountTrash(isPhone = false) {
   } }, {}, {
     DownloadButton: () => null,
     NoDataPlaceholder,
+    VCircularProgress: () => null,
     VTextButton: { setup: (_, { slots }) => () => h('button', slots.default?.()) },
     FileThumb: { render: () => h('span') },
     OnlinePreviewIcon: () => null,

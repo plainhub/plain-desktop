@@ -18,6 +18,9 @@ export const fileTasksChanged: SubscriptionOperation = {
   document: 'subscription { fileTasksChanged { id type status error sourcePaths completedPaths } }',
   access: ['FILES'],
 }
+export const accessUpdated: SubscriptionOperation = {
+  field: 'accessUpdated', document: 'subscription { accessUpdated }', access: [],
+}
 export const hardwareSessionChanged: SubscriptionOperation = {
   field: 'hardwareSessionChanged',
   document: 'subscription { hardwareSessionChanged { id peerId type status closeReason cameraFacing availableCameraFacings } }',
@@ -39,7 +42,7 @@ export const subscriptionOperations: readonly SubscriptionOperation[] = [
   {field: 'pomodoroSettingsChanged', document: 'subscription { pomodoroSettingsChanged }', access: []},
   {field: 'imageModelsUpdated', document: 'subscription { imageModelsUpdated { version status downloadProgress errorMessage modelSize modelDir isIndexing totalImages indexedImages } }', access: []},
   {"field": "deviceNameUpdated", "document": "subscription { deviceNameUpdated }", "access": []},
-  {"field": "accessUpdated", "document": "subscription { accessUpdated }", "access": []},
+  accessUpdated,
   { field: 'volumeChanged', document: `subscription { volumeChanged { ...VolumeFragment } } ${volumeFragment}`, access: [] },
   {"field": "screenMirrorState", "document": "subscription { screenMirrorState { running } }", "access": [], "capability": Capability.SCREEN_MIRROR},
   {"field": "screenMirrorVideoCodec", "document": "subscription { screenMirrorVideoCodec { annexB } }", "access": [], "capability": Capability.SCREEN_MIRROR},

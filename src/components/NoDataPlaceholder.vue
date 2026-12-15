@@ -1,25 +1,19 @@
 <template>
   <div class="no-data-placeholder">
     <span>{{ message }}</span>
-    <v-text-button v-if="showSettingsLink" :loading="mutating" @click="openSettings">{{ $t('open_access_settings') }}</v-text-button>
+    <RequestAccessButton v-if="showSettingsLink && feature" :feature="feature" :peer-id="peerId" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { showActionError } from '@/hooks/show-action-error'
+import RequestAccessButton from './RequestAccessButton.vue'
 import { AccessErrorCode } from '@/lib/api/access-error-code'
-import { GqlError } from '@/lib/api/gql-error'
 import { computed } from 'vue'
 import type { AccessFeature } from '@/lib/interfaces'
 import { useI18n } from 'vue-i18n'
 import { DeviceType } from '@/lib/status'
 import { fileAccessFeatures } from '@/lib/file-access'
 import { noDataKey } from '@/lib/list'
-import { requestAccessGQL, initMutation } from '@/lib/api/mutation'
-import { gqlFetchPeer } from '@/lib/api/peer-client'
-import { findLoginPeer } from '@/lib/device/login-peers'
-import tapPhone from '@/plugins/tapphone'
-import toast from '@/components/toaster'
 
 // withDefaults is required: an absent Boolean prop resolves to false under
 // Vue's boolean casting, which wrongly flipped offline/settings-link states.
@@ -54,33 +48,7 @@ const desktopFileDenied = computed(() => dataKey.value === AccessErrorCode.NoPer
 const message = computed(() => desktopFileDenied.value
   ? t('desktop_file_access_denied', { path: [t('remote_access'), t('access_settings')].join(' → ') })
   : t(dataKey.value))
-const showSettingsLink = computed(() => !desktopFileDenied.value && !!props.feature && (props.showSettingsLink ?? (dataKey.value === AccessErrorCode.NoPermission)))
-
-const { mutate, loading: mutating } = initMutation({ document: requestAccessGQL }, showActionError)
-
-async function openSettings() {
-  const variables = { feature: props.feature }
-  tapPhone(t('check_phone'))
-  try {
-    let result
-    if (props.peerId) {
-      const peer = findLoginPeer(props.peerId)
-      if (!peer) { tapPhone(''); toast(t('offline'), 'error'); return }
-      result = await gqlFetchPeer(peer, requestAccessGQL, variables)
-    } else {
-      result = await mutate(variables)
-    }
-    if (result == null) { tapPhone(''); return }
-    if (result.errors?.length) throw GqlError.fromGraphql(result.errors[0])
-    if (result.data?.requestAccess === false) {
-      tapPhone('')
-      toast(t(AccessErrorCode.NoPermission), 'error')
-    }
-  } catch (error) {
-    tapPhone('')
-    toast(t(error instanceof Error ? error.message : String(error)), 'error')
-  }
-}
+const showSettingsLink = computed(() => !desktopFileDenied.value && (props.showSettingsLink ?? (dataKey.value === AccessErrorCode.NoPermission)))
 
 </script>
 

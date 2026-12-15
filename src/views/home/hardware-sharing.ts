@@ -53,6 +53,9 @@ export function retainOfflineTargets(found: HardwareTarget[], known: HardwareTar
   })]
 }
 
+export const readHardwareAccess = async (peerId: string) =>
+  (await call<'hardwareTargetGQL'>(peerId, hardwareTargetGQL)).app.access
+
 export const readHardwareSessions = async (peerId: string) =>
   (await call<'hardwareSessionsGQL'>(peerId, hardwareSessionsGQL)).hardwareSessions
 
