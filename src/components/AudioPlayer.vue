@@ -18,7 +18,7 @@
             <div class="song">{{ title }}</div>
             <div v-if="current?.artist && !fileAudio.path.value" class="artist">{{ current.artist }}</div>
           </div>
-          <button class="btn-icon" :aria-label="$t(showLyrics ? 'playlist' : 'lyrics')" @click="showLyrics = !showLyrics">
+          <button v-if="lyrics.lines.value.length" class="btn-icon" :aria-label="$t(showLyrics ? 'playlist' : 'lyrics')" @click="showLyrics = !showLyrics">
             <i-material-symbols:expand-more-rounded v-if="showLyrics" />
             <i-lucide:scroll-text v-else />
           </button>

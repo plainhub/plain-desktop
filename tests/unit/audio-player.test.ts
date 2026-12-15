@@ -93,6 +93,7 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     expect(byClass('timeline compact')).toBeDefined()
     const header = byClass('track-info')
     expect(content(header)).toContain('Test')
+    expect(byLabel('lyrics').parent).toBe(header)
     queue.current.value = { ...tracks.value[1]!, artist: '' }
     await flush()
     expect(content(byClass('track-info'))).toBe('second')
@@ -135,6 +136,7 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     playback.value.path = '/second.wav'
     await flush()
     expect(content(byClass('lyrics'))).toContain('loading')
+    expect.soft(byLabel('playlist')).toBeUndefined()
     state.quick = ''
     await flush()
     playback.value.path = '/third.wav'
@@ -146,16 +148,19 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     old.resolve({ data: { audioLyricsByPath: 'Late' } })
     await flush()
     expect(content(byClass('lyrics'))).toBe('Plain')
+    expect(byLabel('playlist').parent).toBe(header)
     expect(byClass('line').tag).toBe('div')
     fetchLyrics.mockResolvedValueOnce({ data: { audioLyricsByPath: null } })
     state.context = 'b'
     await flush()
     expect(content(byClass('lyrics'))).toContain('no_lyrics')
+    expect.soft(byLabel('playlist')).toBeUndefined()
     expect(byClass('track-info')).toBe(header)
     fetchLyrics.mockRejectedValueOnce(new Error('Offline'))
     player.path.value = '/direct.wav'
     await flush()
     expect(content(byClass('lyrics'))).toContain('load_failed')
+    expect.soft(byLabel('playlist')).toBeUndefined()
     expect(fetchLyrics).toHaveBeenCalledTimes(5)
   } finally {
     view.unmount()
