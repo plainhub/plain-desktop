@@ -54,7 +54,7 @@
       <image-video-list-skeleton v-if="loading && items.length === 0" :limit="limit" :is-phone="compact" />
     </div>
 
-    <NoDataPlaceholder v-if="!loading && items.length === 0" :loading="loading" :access="app.access" :placeholder-key="listError" feature="VIDEOS" />
+    <NoDataPlaceholder v-if="!loading && items.length === 0" :loading="loading" :access="app.access" :device-type="app.deviceType" :placeholder-key="listError" feature="VIDEOS" />
     <v-pagination v-if="!scrollMode && selection.total > limit" :page="page" :go="gotoPage" :total="selection.total" :limit="limit" :page-size="limit" :on-change-page-size="onChangePageSize" />
     <div v-if="scrollMode" ref="sentinel" class="scroll-sentinel"></div>
     <input ref="fileInput" style="display: none" type="file" accept="video/*" multiple @change="upload.uploadChanged" />

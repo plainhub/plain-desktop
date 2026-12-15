@@ -20,7 +20,7 @@
           </template>
         </FilePreviewListItem>
       </div>
-      <NoDataPlaceholder v-else :placeholder-key="listError" :loading="loading" :access="app.access" feature="FILES" />
+      <NoDataPlaceholder v-else :placeholder-key="listError" :loading="loading" :access="app.access" :device-type="app.deviceType" feature="FILES" />
     </div>
   </div>
   <delete-confirm-popup

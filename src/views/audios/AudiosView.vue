@@ -38,7 +38,7 @@
         <AudioSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" :show-updated-at="showUpdatedAt" />
       </template>
     </LayoutPanel>
-    <NoDataPlaceholder v-if="(loaded || !loading) && items.length === 0" :loading="loading && !loaded" :access="app.access" :placeholder-key="listError" feature="AUDIO" />
+    <NoDataPlaceholder v-if="(loaded || !loading) && items.length === 0" :loading="loading && !loaded" :access="app.access" :device-type="app.deviceType" :placeholder-key="listError" feature="AUDIO" />
     <v-pagination v-if="!scrollMode && selection.total > limit" :page="page" :go="gotoPage" :total="selection.total" :limit="limit" :page-size="limit" :on-change-page-size="onChangePageSize" />
     <div v-if="scrollMode" ref="sentinel" class="scroll-sentinel"></div>
     <input ref="fileInput" style="display: none" type="file" accept="audio/*" multiple @change="upload.uploadChanged" />

@@ -118,7 +118,7 @@ it.each([
   const field = (label: string) => nodes(view.root).find((node) => node.props.label === label)!
   try {
     await flush()
-    expect(mock.native.mock.calls[0][0].variables).toEqual({ keys: ['password_type', 'login_require_approval'] })
+    expect(mock.native.mock.calls[0][0].variables).toEqual({ keys: ['password_type', 'login_require_approval', 'api_permissions'] })
     click(button(configured ? 'change_login_password' : 'set_login_password'))
     await flush()
     expect(field('new_login_password').props.type).toBe('password')
@@ -186,7 +186,7 @@ it('renders a close button in the modal header and closes without saving', async
   }
 })
 
-it('shows the access switches and icons with only the confirmation hint', async () => {
+it('shows the access switches and icons with confirmation and file access hints', async () => {
   mock.local = true
   mock.native.mockReset().mockResolvedValue({ data: { prefs: { password_type: 'NONE', login_require_approval: true } } })
   mock.invoke.mockReset().mockResolvedValue(false)
@@ -195,12 +195,12 @@ it('shows the access switches and icons with only the confirmation hint', async 
     await flush()
     const rows = nodes(view.root).filter(node => node.tag === 'li' &&
       nodes(node).some(child => child.tag === 'input'))
-    expect(rows.map(content)).toEqual(['use_password_login', 'require_login_confirmationlogin_confirmation_hint'])
+    expect(rows.map(content)).toEqual(['use_password_login', 'require_login_confirmationlogin_confirmation_hint', 'filesfile_access_hint'])
     const icons = rows.map(row => nodes(row).find(child => child.tag === 'svg'))
-    expect(icons.map(icon => icon?.props['aria-hidden'])).toEqual(['true', 'true'])
+    expect(icons.map(icon => icon?.props['aria-hidden'])).toEqual(['true', 'true', 'true'])
     const shapes = icons.map(icon => icon!.children.find(node => node.tag === 'path')?.props.d)
     expect(shapes.every(Boolean)).toBe(true)
-    expect(new Set(shapes).size).toBe(2)
+    expect(new Set(shapes).size).toBe(3)
   } finally {
     view.unmount()
   }
@@ -301,6 +301,35 @@ it('re-enables an already saved password when reopened without showing the edito
     expect(find('new_login_password')).toBeUndefined()
     expect(find('use_password_login')?.props.checked).toBe(true)
     expect(mock.native.mock.calls.slice(1).map(([request]) => request.variables)).toEqual([{ key: 'password_type', value: 'FIXED' }])
+  } finally {
+    view.unmount()
+  }
+})
+
+it.each([
+  { permissions: undefined, enabled: false, accepted: true },
+  { permissions: ['IMAGES', 'CLIPBOARD'], enabled: false, accepted: true },
+  { permissions: ['FILES', 'AUDIO', 'DOCS', 'IMAGES', 'VIDEOS', 'CLIPBOARD'], enabled: true, accepted: true },
+  { permissions: [], enabled: false, accepted: false },
+])('patches only file access from $permissions (accepted: $accepted)', async ({ permissions, enabled, accepted }) => {
+  mock.local = true
+  mock.invoke.mockReset().mockResolvedValue(false)
+  mock.native.mockReset().mockResolvedValueOnce({
+    data: { prefs: { password_type: 'NONE', login_require_approval: true, api_permissions: permissions } },
+  }).mockResolvedValueOnce({ data: { setPref: accepted } })
+  const view = dialog()
+  const toggle = () => nodes(view.root).find(node => node.props.label === 'files')!
+  try {
+    await flush()
+    expect(toggle()?.props.checked).toBe(enabled)
+    fire(toggle(), 'onChange', !enabled)
+    await flush()
+    expect(mock.native.mock.calls.slice(1).map(([body]) => body.variables)).toEqual([{
+      key: 'api_permissions',
+      value: { IMAGES: !enabled, VIDEOS: !enabled, AUDIO: !enabled, DOCS: !enabled, FILES: !enabled },
+    }])
+    expect(toggle().props.checked).toBe(accepted ? !enabled : enabled)
+    expect(content(view.root).includes('file_access_save_failed')).toBe(!accepted)
   } finally {
     view.unmount()
   }

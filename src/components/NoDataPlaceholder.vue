@@ -1,6 +1,6 @@
 <template>
   <div class="no-data-placeholder">
-    <span>{{ $t(dataKey) }}</span>
+    <span>{{ message }}</span>
     <v-text-button v-if="showSettingsLink" :loading="mutating" @click="openSettings">{{ $t('open_access_settings') }}</v-text-button>
   </div>
 </template>
@@ -9,11 +9,11 @@
 import { showActionError } from '@/hooks/show-action-error'
 import { AccessErrorCode } from '@/lib/api/access-error-code'
 import { GqlError } from '@/lib/api/gql-error'
-
-
 import { computed } from 'vue'
 import type { AccessFeature } from '@/lib/interfaces'
 import { useI18n } from 'vue-i18n'
+import { DeviceType } from '@/lib/status'
+import { fileAccessFeatures } from '@/lib/file-access'
 import { noDataKey } from '@/lib/list'
 import { requestAccessGQL, initMutation } from '@/lib/api/mutation'
 import { gqlFetchPeer } from '@/lib/api/peer-client'
@@ -29,6 +29,7 @@ const props = withDefaults(
     access?: AccessFeature[]
     placeholderKey?: string
     feature?: AccessFeature
+    deviceType?: DeviceType
     /** Device reachability — an offline device shows 离线 instead of feature states. */
     online?: boolean
     /** Local mode: open the settings page directly on this peer instead of via the desktop server. */
@@ -48,7 +49,12 @@ const props = withDefaults(
 
 const { t } = useI18n()
 const dataKey = computed(() => props.placeholderKey || noDataKey(props.loading, props.access ?? [], props.feature ?? '', props.online))
-const showSettingsLink = computed(() => !!props.feature && (props.showSettingsLink ?? (dataKey.value === AccessErrorCode.NoPermission)))
+const desktopFileDenied = computed(() => dataKey.value === AccessErrorCode.NoPermission
+  && props.deviceType === DeviceType.COMPUTER && !!props.feature && fileAccessFeatures.includes(props.feature))
+const message = computed(() => desktopFileDenied.value
+  ? t('desktop_file_access_denied', { path: [t('remote_access'), t('access_settings')].join(' → ') })
+  : t(dataKey.value))
+const showSettingsLink = computed(() => !desktopFileDenied.value && !!props.feature && (props.showSettingsLink ?? (dataKey.value === AccessErrorCode.NoPermission)))
 
 const { mutate, loading: mutating } = initMutation({ document: requestAccessGQL }, showActionError)
 

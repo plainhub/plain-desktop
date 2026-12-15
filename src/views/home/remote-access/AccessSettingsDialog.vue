@@ -23,10 +23,18 @@
           </v-list-item>
         </ul>
         <ul class="surface-card access-settings-card">
-          <v-list-item class="access-confirmation" :title="$t('require_login_confirmation')" :subtitle="$t('login_confirmation_hint')">
+          <v-list-item :title="$t('require_login_confirmation')" :subtitle="$t('login_confirmation_hint')">
             <template #start><ShieldIcon aria-hidden="true" /></template>
             <template #end>
-              <v-switch :key="String(saving)" :label="$t('require_login_confirmation')" :checked="settings.requireApproval" :disabled="saving" @click.stop @change="saveApproval" />
+              <v-switch :key="String(saving)" :label="$t('require_login_confirmation')" :checked="settings.requireApproval" :disabled="saving" @click.stop @change="saveSwitch('requireApproval', $event)" />
+            </template>
+          </v-list-item>
+        </ul>
+        <ul class="surface-card access-settings-card">
+          <v-list-item :title="$t('files')" :subtitle="$t('file_access_hint')">
+            <template #start><FolderIcon aria-hidden="true" /></template>
+            <template #end>
+              <v-switch :label="$t('files')" :checked="settings.fileAccess" :disabled="saving" defer-change @click.stop @change="saveSwitch('fileAccess', $event)" />
             </template>
           </v-list-item>
         </ul>
@@ -42,6 +50,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import FolderIcon from '~icons/material-symbols/folder-outline-rounded'
 import LockIcon from '~icons/material-symbols/lock-outline'
 import ShieldIcon from '~icons/material-symbols/verified-user-outline-rounded'
 import { popModal } from '@/components/modal'
@@ -131,15 +140,16 @@ async function togglePasswordLogin(enabled: boolean) {
   }
 }
 
-async function saveApproval(enabled: boolean) {
-  if (saving.value || !settings.value || enabled === settings.value.requireApproval) return
+async function saveSwitch(field: 'requireApproval' | 'fileAccess', enabled: boolean) {
+  if (saving.value || !settings.value || enabled === settings.value[field]) return
   saving.value = true
   error.value = ''
   try {
-    await writeLocalAccessSetting('login_require_approval', enabled)
-    settings.value.requireApproval = enabled
+    if (field === 'fileAccess') await writeLocalAccessSetting('api_permissions', enabled)
+    else await writeLocalAccessSetting('login_require_approval', enabled)
+    settings.value[field] = enabled
   } catch {
-    error.value = 'login_confirmation_save_failed'
+    error.value = field === 'fileAccess' ? 'file_access_save_failed' : 'login_confirmation_save_failed'
   } finally {
     saving.value = false
   }
@@ -158,7 +168,7 @@ async function saveApproval(enabled: boolean) {
 .access-settings-summary {
   gap: 8px;
 }
-.access-confirmation :deep(.subtitle) {
+.access-settings-card :deep(.subtitle) {
   white-space: normal;
 }
 .access-settings-card {

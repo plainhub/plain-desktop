@@ -1,3 +1,4 @@
+import { fileAccessFeatures } from '@/lib/file-access'
 import { PeerConnectionErrorCode } from '@/lib/api/peer-connection-error-code'
 import { GqlError } from '@/lib/api/gql-error'
 import { nativeGraphql } from '@/lib/api/native-client'
@@ -33,23 +34,26 @@ async function localData<T>(query: string, variables?: Record<string, unknown>, 
   return response.data
 }
 
-export async function readLocalAccessSettings(): Promise<{ passwordType: 'NONE' | 'FIXED'; requireApproval: boolean; passwordConfigured: boolean }> {
+export async function readLocalAccessSettings(): Promise<{ passwordType: 'NONE' | 'FIXED'; requireApproval: boolean; fileAccess: boolean; passwordConfigured: boolean }> {
   if (!isLocalMode()) throw new Error('Local access settings required')
   const [{ prefs }, passwordConfigured] = await Promise.all([
     localData<{ prefs: Record<string, unknown> }>(
       'query($keys: [String!]!) { prefs(keys: $keys) }',
-      { keys: ['password_type', 'login_require_approval'] },
+      { keys: ['password_type', 'login_require_approval', 'api_permissions'] },
     ),
     invoke<boolean>('native_password_configured'),
   ])
-  const { password_type: passwordType, login_require_approval: requireApproval } = prefs
-  if ((passwordType !== 'NONE' && passwordType !== 'FIXED') || typeof requireApproval !== 'boolean' || typeof passwordConfigured !== 'boolean') throw new Error('Invalid access settings')
-  return { passwordType, requireApproval, passwordConfigured }
+  const { password_type: passwordType, login_require_approval: requireApproval, api_permissions: permissions = [] } = prefs
+  if (!Array.isArray(permissions) || (passwordType !== 'NONE' && passwordType !== 'FIXED') || typeof requireApproval !== 'boolean' || typeof passwordConfigured !== 'boolean') throw new Error('Invalid access settings')
+  return { passwordType, requireApproval, passwordConfigured, fileAccess: fileAccessFeatures.every(feature => permissions.includes(feature)) }
 }
 
-export async function writeLocalAccessSetting(...[key, value]: ['password', string] | ['password_type', 'FIXED' | 'NONE'] | ['login_require_approval', boolean]): Promise<void> {
+export async function writeLocalAccessSetting(...[key, value]: ['password', string] | ['password_type', 'FIXED' | 'NONE'] | ['login_require_approval', boolean] | ['api_permissions', boolean]): Promise<void> {
   if (!isLocalMode()) throw new Error('Local access settings required')
-  const { setPref } = await localData<{ setPref: boolean }>(setPrefGQL, { key, value })
+  const { setPref } = await localData<{ setPref: boolean }>(setPrefGQL, {
+    key,
+    value: key === 'api_permissions' ? Object.fromEntries(fileAccessFeatures.map(feature => [feature, value])) : value,
+  })
   if (!setPref) throw new Error('Access setting write refused')
 }
 

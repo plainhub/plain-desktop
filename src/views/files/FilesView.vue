@@ -55,7 +55,7 @@
         </div>
       </template>
     </VirtualList>
-    <NoDataPlaceholder :placeholder-key="listError" v-if="!loading && items.length === 0" :loading="loading" :access="app.access" feature="FILES" />
+    <NoDataPlaceholder :placeholder-key="listError" v-if="!loading && items.length === 0" :loading="loading" :access="app.access" :device-type="app.deviceType" feature="FILES" />
     <input ref="fileInput" style="display: none" type="file" multiple @change="uploadChanged" />
     <input ref="dirFileInput" style="display: none" type="file" multiple webkitdirectory mozdirectory directory @change="dirUploadChanged" />
   </div>

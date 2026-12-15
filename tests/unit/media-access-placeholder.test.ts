@@ -22,3 +22,12 @@ it.each([
   expect(html).toContain(message)
   expect(html.includes('<button')).toBe(canRequest)
 })
+
+it.each(['IMAGES', 'VIDEOS', 'AUDIO', 'DOCS', 'FILES'] as const)('directs computer users to local settings for %s', async feature => {
+  const app = createSSRApp(NoDataPlaceholder, { loading: false, feature, deviceType: 'COMPUTER', access: [] })
+  app.use(createI18n({ legacy: false, locale: 'zh-CN', messages: { 'zh-CN': zhCN } }))
+  app.component('v-text-button', { template: '<button><slot /></button>' })
+  const html = await renderToString(app)
+  expect(html).toContain('此设备未开启文件访问权限，请在该设备的「远程访问 → 访问设置」中开启。')
+  expect(html).not.toContain('<button')
+})

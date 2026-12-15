@@ -15,7 +15,7 @@
       <FilePreviewListItem :key="item.id" :item="item" :index="index" :is-phone="compact" :list="list" />
     </template>
   </VirtualList>
-  <NoDataPlaceholder v-if="!loading && items.length === 0" :placeholder-key="listError" :loading="loading" :access="app.access" feature="FILES" />
+  <NoDataPlaceholder v-if="!loading && items.length === 0" :placeholder-key="listError" :loading="loading" :access="app.access" :device-type="app.deviceType" feature="FILES" />
 </template>
 
 <script setup lang="ts">
