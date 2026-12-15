@@ -126,11 +126,12 @@ watch(menuRef, (menu, _, onCleanup) => {
   box-shadow: rgba(0, 0, 0, 0.2) 0px 2px 6px 0px;
   border: 1px solid rgba(0, 0, 0, 0.08);
   z-index: 9999;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 
   &.borderless { border: 0; }
 
-  & > * {
+  .dropdown-item {
     white-space: nowrap;
   }
 
