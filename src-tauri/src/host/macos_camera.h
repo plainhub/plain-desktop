@@ -4,7 +4,7 @@
 #import <Accelerate/Accelerate.h>
 
 @interface PlainCameraDecoder : NSObject
-- (BOOL)decode:(const uint8_t *)bytes length:(size_t)length key:(BOOL)key
+- (BOOL)decode:(const uint8_t *)bytes length:(size_t)length hevc:(BOOL)hevc key:(BOOL)key
          turns:(unsigned)turns queue:(CMSimpleQueueRef)queue;
 @end
 
@@ -21,10 +21,13 @@
     if (_pool) CFRelease(_pool);
 }
 
-- (BOOL)configure:(const uint8_t **)sets sizes:(size_t *)sizes {
+- (BOOL)configure:(const uint8_t **)sets sizes:(size_t *)sizes hevc:(BOOL)hevc {
     CMVideoFormatDescriptionRef format = NULL;
-    if (!sets[0] || !sets[1] || CMVideoFormatDescriptionCreateFromH264ParameterSets(
-            NULL, 2, sets, sizes, 4, &format)) return NO;
+    if (!sets[0] || !sets[1] || (hevc && !sets[2])) return NO;
+    OSStatus status = hevc
+        ? CMVideoFormatDescriptionCreateFromHEVCParameterSets(NULL, 3, sets, sizes, 4, NULL, &format)
+        : CMVideoFormatDescriptionCreateFromH264ParameterSets(NULL, 2, sets, sizes, 4, &format);
+    if (status) return NO;
     CMVideoDimensions size = CMVideoFormatDescriptionGetDimensions(format);
     if (size.width != CameraWidth || size.height != CameraHeight) {
         CFRelease(format);
@@ -110,11 +113,11 @@
     return NO;
 }
 
-- (BOOL)decode:(const uint8_t *)bytes length:(size_t)length key:(BOOL)key
+- (BOOL)decode:(const uint8_t *)bytes length:(size_t)length hevc:(BOOL)hevc key:(BOOL)key
          turns:(unsigned)turns queue:(CMSimpleQueueRef)queue {
     if (!bytes || !length || length > UINT32_MAX || turns > 3) return NO;
-    const uint8_t *sets[2] = {};
-    size_t sizes[2] = {};
+    const uint8_t *sets[3] = {};
+    size_t sizes[3] = {};
     // Synchronous VideoToolbox decoding borrows this storage until the sample is released.
     __attribute__((objc_precise_lifetime)) NSMutableData *data = [NSMutableData dataWithCapacity:length];
     const uint8_t *end = bytes + length;
@@ -126,20 +129,27 @@
         if (!bytes) bytes = end;
         else if (bytes > nal && !bytes[-1]) --bytes;
         if (bytes == nal || (nal[0] & 128)) return NO;
-        unsigned kind = nal[0] & 31;
-        if (kind == 7 || kind == 8) {
-            sets[kind-7] = nal;
-            sizes[kind-7] = bytes - nal;
-        } else if (kind == 1 || kind == 5) {
-            if (key != (kind == 5)) return NO;
-            uint32_t size = htonl((uint32_t)(bytes - nal));
-            [data appendBytes:&size length:4];
-            [data appendBytes:nal length:bytes - nal];
-        } else if (kind != 6 && kind != 9 && kind != 12) return NO;
+        if (hevc && (bytes - nal < 3 || !(nal[1] & 7))) return NO;
+        unsigned kind = hevc ? (nal[0] >> 1) & 63 : nal[0] & 31;
+        unsigned first = hevc ? 32 : 7;
+        if (kind >= first && kind <= (hevc ? 34 : 8)) {
+            if (!key) return NO;
+            sets[kind - first] = nal;
+            sizes[kind - first] = bytes - nal;
+            continue;
+        }
+        if (hevc ? (kind == 35 || kind == 38 || kind == 39 || kind == 40)
+                 : (kind == 6 || kind == 9 || kind == 12)) continue;
+        if (hevc ? (kind > 9 && (kind < 16 || kind > 21)) : (kind != 1 && kind != 5)) return NO;
+        if (key != (hevc ? kind >= 16 : kind == 5)) return NO;
+        uint32_t size = htonl((uint32_t)(bytes - nal));
+        [data appendBytes:&size length:4];
+        [data appendBytes:nal length:bytes - nal];
     }
-    if (!key && (sets[0] || sets[1])) return NO;
-    if (key && ![self configure:sets sizes:sizes]) return NO;
-    if (!_session || !data.length) return NO;
+    if (!data.length) return NO;
+    if (key && ![self configure:sets sizes:sizes hevc:hevc]) return NO;
+    if (!_session || CMFormatDescriptionGetMediaSubType(_format) !=
+        (hevc ? kCMVideoCodecType_HEVC : kCMVideoCodecType_H264)) return NO;
     CMBlockBufferRef block = NULL;
     if (CMBlockBufferCreateWithMemoryBlock(NULL, data.mutableBytes, data.length,
             kCFAllocatorNull, NULL, 0, data.length, 0, &block)) return NO;

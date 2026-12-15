@@ -50,8 +50,33 @@ static const AudioServerPlugInCustomPropertyInfo pcm_property = {
 };
 enum { Capacity = 8192 };
 static int16_t samples[Capacity];
-static UInt32 head, queued;
+static _Atomic UInt32 consumed, produced;
 static pthread_mutex_t sample_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t reader_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static void write_samples(const UInt8 *pcm, UInt32 count) {
+    pthread_mutex_lock(&sample_lock);
+    UInt32 end = atomic_load(&produced);
+    if (!count || !atomic_load(&running)) {
+        pthread_mutex_lock(&reader_lock);
+        atomic_store(&consumed, end);
+        pthread_mutex_unlock(&reader_lock);
+    } else {
+        // Only overflow needs to advance the reader before reusing its storage.
+        if (end - atomic_load(&consumed) + count > Capacity) {
+            pthread_mutex_lock(&reader_lock);
+            if (end - atomic_load(&consumed) + count > Capacity)
+                atomic_store(&consumed, end + count - Capacity);
+            pthread_mutex_unlock(&reader_lock);
+        }
+        UInt32 offset = end % Capacity;
+        UInt32 first = count < Capacity - offset ? count : Capacity - offset;
+        memcpy(samples + offset, pcm, first * sizeof(int16_t));
+        memcpy(samples, pcm + first * sizeof(int16_t), (count - first) * sizeof(int16_t));
+        atomic_store(&produced, end + count);
+    }
+    pthread_mutex_unlock(&sample_lock);
+}
 
 static const UInt32 stereo[] = { 1, 2 };
 static const Float64 rate = PLAIN_SPEAKER_RATE;
@@ -276,20 +301,7 @@ static OSStatus set(AudioServerPlugInDriverRef self, AudioObjectID id, pid_t pid
         if (!data || CFGetTypeID(data) != CFDataGetTypeID()) return kAudioHardwareIllegalOperationError;
         CFIndex bytes = CFDataGetLength(data);
         if (bytes > 4096 || bytes % 2) return kAudioHardwareBadPropertySizeError;
-        pthread_mutex_lock(&sample_lock);
-        if (!bytes || !atomic_load(&running)) {
-            queued = 0;
-        } else {
-            const UInt8 *src = CFDataGetBytePtr(data);
-            for (CFIndex i = 0; i < bytes; i += 2) {
-                if (queued == Capacity) {
-                    head = (head + 1) % Capacity;
-                    queued--;
-                }
-                samples[(head + queued++) % Capacity] = (int16_t)(src[i] | (src[i + 1] << 8));
-            }
-        }
-        pthread_mutex_unlock(&sample_lock);
+        write_samples(CFDataGetBytePtr(data), (UInt32)bytes / sizeof(int16_t));
         return 0;
     }
     return has(self, id, pid, addr) ? kAudioHardwareIllegalOperationError : kAudioHardwareUnknownPropertyError;
@@ -308,7 +320,8 @@ static OSStatus start(AudioServerPlugInDriverRef self, AudioObjectID id, UInt32 
 static OSStatus stop(AudioServerPlugInDriverRef self, AudioObjectID id, UInt32 client) {
     if (self != &driver || id != Device) return kAudioHardwareBadObjectError;
     pthread_mutex_lock(&clock_lock);
-    if (atomic_load_explicit(&running, memory_order_relaxed)) atomic_fetch_sub_explicit(&running, 1, memory_order_relaxed);
+    if (atomic_load(&running) && atomic_fetch_sub(&running, 1) == 1 && Input)
+        write_samples(NULL, 0);
     pthread_mutex_unlock(&clock_lock);
     return 0;
 }
@@ -346,15 +359,17 @@ static OSStatus process_audio(AudioServerPlugInDriverRef self, AudioObjectID id,
     if (Input && op == kAudioServerPlugInIOOperationReadInput) {
         if (!main_buffer) return kAudioHardwareIllegalOperationError;
         Float32 *out = main_buffer;
-        memset(out, 0, frames * 2 * sizeof(Float32));
-        if (!pthread_mutex_trylock(&sample_lock)) {
-            for (UInt32 i = 0; i < frames && queued; i++) {
-                out[i * 2] = out[i * 2 + 1] = samples[head] / 32768.0f;
-                head = (head + 1) % Capacity;
-                queued--;
-            }
-            pthread_mutex_unlock(&sample_lock);
+        UInt32 count = 0;
+        if (!pthread_mutex_trylock(&reader_lock)) {
+            UInt32 start = atomic_load(&consumed);
+            UInt32 available = atomic_load(&produced) - start;
+            count = frames < available ? frames : available;
+            for (UInt32 i = 0; i < count; ++i)
+                out[2*i] = out[2*i+1] = samples[(start + i) % Capacity] / 32768.0f;
+            atomic_store(&consumed, start + count);
+            pthread_mutex_unlock(&reader_lock);
         }
+        if (count < frames) memset(out + 2*count, 0, (frames - count) * 2 * sizeof(Float32));
     }
     return cycle(self, id, client, op, frames, info);
 }

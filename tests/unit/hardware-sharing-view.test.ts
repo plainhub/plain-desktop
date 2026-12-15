@@ -471,6 +471,36 @@ it('offers the speaker driver update only on request and refreshes after install
   }
 })
 
+it('offers the microphone update independently and refreshes after the installer closes', async () => {
+  vi.stubGlobal('window', new EventTarget())
+  fixture.installer.mockClear()
+  const status = { routing: 'settings', microphone: 'ready', microphoneUpdateAvailable: true, speaker: 'ready', camera: 'ready' }
+  fixture.inputs.mockResolvedValue(status)
+  fixture.readOutput.mockResolvedValue('available')
+  const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
+  const updates = () => nodes(page.root).filter(n => n.tag === 'button' && content(n) === 'hardware_update_driver')
+  try {
+    await flush()
+    expect(updates()).toHaveLength(1)
+    expect(fixture.installer).not.toHaveBeenCalled()
+    click(updates()[0])
+    await flush()
+    expect(fixture.installer).toHaveBeenCalledExactlyOnceWith('MICROPHONE', false)
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(updates()).toHaveLength(1)
+    fixture.inputs.mockResolvedValue({ ...status, microphoneUpdateAvailable: false })
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(updates()).toHaveLength(0)
+    expect(fixture.installer).toHaveBeenCalledTimes(1)
+  } finally {
+    fixture.inputs.mockRestore()
+    page.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
 it('checks a pending audio change once and clears the message when the device registers', async () => {
   vi.useFakeTimers()
   vi.stubGlobal('window', new EventTarget())

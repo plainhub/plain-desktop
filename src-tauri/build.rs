@@ -9,6 +9,23 @@ fn main() {
             Ok("x86_64") => "x86_64",
             _ => panic!("Unsupported macOS target architecture"),
         };
+        println!("cargo:rerun-if-changed=macos-speaker/Info.plist");
+        let build = Command::new("plutil")
+            .args([
+                "-extract",
+                "CFBundleVersion",
+                "raw",
+                "macos-speaker/Info.plist",
+            ])
+            .output()
+            .expect("Read audio driver version");
+        assert!(build.status.success());
+        let version: u32 = std::str::from_utf8(&build.stdout)
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap();
+        println!("cargo:rustc-env=PLAINAPP_HAL_BUILD={version}");
         for name in ["macos_ble", "macos_speaker", "macos_input"] {
             let source = format!("src/host/{name}.m");
             let object = out.join(format!("{name}.o"));
@@ -87,8 +104,10 @@ fn main() {
 }
 
 fn build_tauri() {
-    let attributes = tauri_build::Attributes::new()
-        .app_manifest(tauri_build::AppManifest::new().commands(&["check_desktop_update", "install_desktop_update"]));
+    let attributes = tauri_build::Attributes::new().app_manifest(
+        tauri_build::AppManifest::new()
+            .commands(&["check_desktop_update", "install_desktop_update"]),
+    );
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows")
         || std::env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc")
     {

@@ -138,6 +138,19 @@ AudioObjectID plain_audio_device(bool input) {
     return audio_device(input ? CFSTR(PLAIN_MIC_UID) : CFSTR(PLAIN_SPEAKER_UID));
 }
 
+bool plain_audio_update_available(bool input, UInt32 bundled) {
+    @autoreleasepool {
+        NSString *name = input ? @"PlainAppMicrophone.driver" : @"PlainAppSpeaker.driver";
+        NSString *path = [@"/Library/Audio/Plug-Ins/HAL" stringByAppendingPathComponent:name];
+        NSURL *url = [NSURL fileURLWithPath:[path stringByAppendingPathComponent:@"Contents/Info.plist"]];
+        NSDictionary *info = [NSDictionary dictionaryWithContentsOfURL:url error:nil];
+        NSString *expected = input ? @PLAIN_MIC_UID : @PLAIN_SPEAKER_UID;
+        if (![info[@"CFBundleIdentifier"] isEqual:expected]) return false;
+        NSInteger installed = [info[@"CFBundleVersion"] integerValue];
+        return installed > 0 && installed < bundled;
+    }
+}
+
 bool plain_audio_in_use(AudioObjectID device, bool input) {
     UInt32 selected, running;
     if (!audio_property(kAudioObjectSystemObject, input ? kAudioHardwarePropertyDefaultInputDevice :
@@ -201,11 +214,15 @@ void *plain_input_open(bool video, bool *detected) {
     }
 }
 
-bool plain_input_write(Input *input, const uint8_t *bytes, size_t length, bool key, uint8_t turns) {
+bool plain_camera_hevc(void) {
+    return VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC);
+}
+
+bool plain_input_write(Input *input, const uint8_t *bytes, size_t length, bool hevc, bool key, uint8_t turns) {
     @autoreleasepool {
         if (!input->queue) return microphone_write(input->device, bytes, length);
         PlainCameraDecoder *decoder = (__bridge PlainCameraDecoder *)input->decoder;
-        return [decoder decode:bytes length:length key:key turns:turns queue:input->queue];
+        return [decoder decode:bytes length:length hevc:hevc key:key turns:turns queue:input->queue];
     }
 }
 

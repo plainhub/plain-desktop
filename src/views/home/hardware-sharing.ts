@@ -91,6 +91,7 @@ export interface InputStatus {
   speaker: DriverState
   speakerUpdateAvailable: boolean
   microphone: DriverState
+  microphoneUpdateAvailable: boolean
   camera: 'ready' | 'notDetected' | 'enable' | 'approval' | 'unavailable' | 'location' | 'signature' | 'failed'
 }
 
