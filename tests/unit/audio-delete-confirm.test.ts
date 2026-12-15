@@ -26,7 +26,7 @@ it('mounts an audio row confirmation only while open and allows retry after a fa
     animatingIds: [], playLoading: false, playPath: '', downloadFile: vi.fn(), handleRemoveFromPlaylist: vi.fn(),
     addToPlaylist: vi.fn(), pause: vi.fn(), isAudioPlaying: () => false, isInPlaylist: () => false,
   }, {
-    DownloadButton: empty, VIconButton, VFilledButton, VOutlinedButton, DeleteConfirmPopup, VDropdownMenu, TagRelationsDropdown: empty, VCircularProgress: empty,
+    DownloadButton: empty, VIconButton, VFilledButton, VOutlinedButton, DeleteConfirmPopup, VDropdownMenu, TagRelationsDropdown: empty, TagRelationsPicker: empty, VCircularProgress: empty,
   })
   const open = () => click(nodes(view.root).find(node => nodes(node).some(icon => icon.tag === 'i-material-symbols:delete-forever-outline-rounded') && node.tag === 'button')!)
   const button = (label: string) => nodes(view.portal).find(node => node.tag === 'button' && content(node) === label)!

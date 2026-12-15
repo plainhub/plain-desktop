@@ -19,6 +19,7 @@ export default {
   audio_discover: 'खोजें',
   audio_recent: 'हाल के',
   audio_new_playlist: 'नई प्लेलिस्ट',
+  audio_remove_track: 'सहेजी गई प्लेलिस्ट से हटाएँ',
   audio_add_tracks: 'गाने जोड़ें',
   audio_previous_artists: 'पिछले कलाकार',
   audio_next_artists: 'अगले कलाकार',

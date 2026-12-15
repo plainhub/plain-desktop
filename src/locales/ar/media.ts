@@ -19,6 +19,7 @@ export default {
   audio_discover: 'استكشاف',
   audio_recent: 'الأخيرة',
   audio_new_playlist: 'قائمة تشغيل جديدة',
+  audio_remove_track: 'إزالة من قائمة التشغيل المحفوظة',
   audio_add_tracks: 'إضافة مقاطع',
   audio_previous_artists: 'الفنانون السابقون',
   audio_next_artists: 'الفنانون التالون',

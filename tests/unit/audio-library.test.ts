@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { h, KeepAlive, ref } from 'vue'
+import { h, inject, KeepAlive, ref } from 'vue'
+import { removePlaylistTrackKey } from '@/views/audios/hooks/audio-library'
 import emitter from '@/plugins/eventbus'
 import AudioPlaylistModal from '@/views/audios/AudioPlaylistModal.vue'
 import AudioPage from '@/views/audios/AudioPage.vue'
@@ -35,7 +36,10 @@ vi.mock('@/hooks/audio-player', async importOriginal => ({
 vi.mock('@/lib/api/file', () => ({}))
 vi.mock('@/components/files/FileThumb.vue', () => ({ default: () => null }))
 vi.mock('@/components/NoDataPlaceholder.vue', () => ({ default: (props: any) => h('div', props['placeholder-key'] || 'empty') }))
-vi.mock('@/views/audios/AudiosView.vue', () => ({ default: { props: ['collectionQuery'], setup: (props: any) => () => h('div', props.collectionQuery ?? 'library') } }))
+vi.mock('@/views/audios/AudiosView.vue', () => ({ default: { props: ['collectionQuery'], setup: (props: any) => {
+  const remove = inject(removePlaylistTrackKey, undefined)
+  return () => h('div', [props.collectionQuery ?? 'library', remove ? h('button', { onClick: () => remove('song') }, 'remove') : null])
+} } }))
 
 clientTemplate(AudioPlaylistModal, 'src/views/audios/AudioPlaylistModal.vue')
 clientTemplate(AudioPage, 'src/views/audios/AudioPage.vue')
@@ -94,6 +98,7 @@ it('opens an artist independently of playback and uses one escaped exact query f
   try {
     const exact = String.raw`artist:=Sky\ \"Blue\"`
     expect(view.text()).toContain(exact)
+    expect(view.button('remove')).toBeUndefined()
     click(view.button('audio_shuffle'))
     expect(play).toHaveBeenCalledWith(exact, 'TITLE_DESC', true)
     expect(request).toHaveBeenCalledTimes(1)
@@ -253,5 +258,60 @@ it('refreshes recent playback only while Discover is active', async () => {
     await flush()
     emitter.emit('audio_history_changed')
     expect(request).toHaveBeenCalledTimes(4)
+  } finally { view.unmount() }
+})
+
+it('keeps artist navigation in the header and removes hover titles and artist quick play', async () => {
+  request.mockResolvedValue({ data: { ...overview, audioArtists: [{ name: 'Fixture', samplePath: '' }],
+    audioPlaylists: [{ id: 'mix', name: 'Mix', itemCount: 2, coverCandidatePaths: [] }] } })
+  const view = mount('playlists')
+  try {
+    await flush()
+    expect(view.button('Fixture').props.title).toBeUndefined()
+    expect(view.button('play Fixture')).toBeUndefined()
+    const bar = nodes(view.root).find(el => el.props.class === 'top-app-bar')!
+    expect(nodes(bar)).toContain(view.button('audio_previous_artists'))
+    expect(nodes(bar)).toContain(view.button('audio_next_artists'))
+    const list = nodes(view.root).find(el => el.tag === 'ul')!
+    expect(nodes(list).filter(el => el.props.title)).toHaveLength(0)
+    expect(view.button('play Mix')).toBeDefined()
+  } finally { view.unmount() }
+})
+
+it('renders recent title, artist and duration without browser hover titles', async () => {
+  request.mockResolvedValue({ data: { ...overview, mediaPlayHistory: [
+    { media: { id: '1', title: 'Fixture', artist: 'Singer', durationMs: 62000, path: '' } },
+  ] } })
+  const view = mount('artists')
+  try {
+    await flush()
+    const list = nodes(view.root).find(el => el.tag === 'ul')!
+    expect(content(list)).toContain('FixtureSinger')
+    expect(nodes(list).filter(el => el.props.title)).toHaveLength(0)
+  } finally { view.unmount() }
+})
+
+it('removes only the chosen member of a saved playlist and preserves the queue on failure and retry', async () => {
+  const membership = (ids: string[]) => ({ data: { audioPlaylist: { name: 'Mix', itemCount: ids.length }, items: ids.map(mediaId => ({ mediaId })) } })
+  request.mockResolvedValueOnce(membership(['song']))
+    .mockResolvedValueOnce({ errors: [{ message: 'DENIED' }] })
+    .mockResolvedValueOnce({ data: { removeAudioPlaylistItems: { affectedCount: 1 } } })
+    .mockResolvedValueOnce(membership([]))
+  const view = mount('playlists', 'mix')
+  try {
+    await flush()
+    click(view.button('remove'))
+    await flush()
+    expect(failure).toHaveBeenCalledOnce()
+    expect(view.text()).toContain('ids:song')
+    click(view.button('remove'))
+    await flush()
+    expect(request.mock.calls.map(call => call[0])).toEqual([
+      'audioPlaylistMembersGQL', 'removeAudioPlaylistItemsGQL', 'removeAudioPlaylistItemsGQL', 'audioPlaylistMembersGQL',
+    ])
+    expect(request.mock.calls[2][2]).toEqual({ id: 'mix', query: 'ids:=song' })
+    expect(view.text()).toContain('no_data')
+    expect(view.button('play_all')).toBeUndefined()
+    expect(play).not.toHaveBeenCalled()
   } finally { view.unmount() }
 })

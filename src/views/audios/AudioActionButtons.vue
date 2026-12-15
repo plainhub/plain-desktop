@@ -10,16 +10,18 @@
       <DownloadButton small @download="downloadFile(item.path, getFileName(item.path).replace(' ', '-'))" />
     </template>
     <template v-else>
-      <v-icon-button
-        v-tooltip="$t('move_to_trash')"
-        class="sm"
-        :loading="trashLoading(`ids:${item.id}`)"
-        @click.stop="trash(dataType, `ids:${item.id}`)"
-      >
-        <i-material-symbols:delete-outline-rounded />
-      </v-icon-button>
-      <DownloadButton small @download="downloadFile(item.path, getFileName(item.path).replace(' ', '-'))" />
-      <TagRelationsDropdown :type="dataType" :tags="tags" :item="{ key: item.id }" :selected="item.tags" />
+      <template v-if="!removeTrack">
+        <v-icon-button
+          v-tooltip="$t('move_to_trash')"
+          class="sm"
+          :loading="trashLoading(`ids:${item.id}`)"
+          @click.stop="trash(dataType, `ids:${item.id}`)"
+        >
+          <i-material-symbols:delete-outline-rounded />
+        </v-icon-button>
+        <DownloadButton small @download="downloadFile(item.path, getFileName(item.path).replace(' ', '-'))" />
+        <TagRelationsDropdown :type="dataType" :tags="tags" :item="{ key: item.id }" :selected="item.tags" />
+      </template>
       <v-icon-button v-if="isInPlaylist(item) && !animatingIds.includes(item.id)" v-tooltip="$t('remove_from_playlist')" class="sm" @click.stop.prevent="handleRemoveFromPlaylist($event, item)">
         <i-material-symbols:playlist-remove class="playlist-remove-icon" />
       </v-icon-button>
@@ -32,6 +34,21 @@
       <v-icon-button v-else-if="!isInPlaylist(item) && animatingIds.includes(item.id)" class="sm" :disabled="true">
         <i-material-symbols:playlist-add class="playlist-add-icon rotating" />
       </v-icon-button>
+      <v-icon-button v-if="removeTrack" v-tooltip="$t('audio_remove_track')" :aria-label="$t('audio_remove_track')" class="sm" :loading="removing" @click.stop="remove">
+        <i-lucide:circle-minus />
+      </v-icon-button>
+      <DownloadButton v-if="removeTrack" small @download="downloadFile(item.path, getFileName(item.path).replace(' ', '-'))" @close="showTags = false">
+        <template #trigger>
+          <v-icon-button class="sm" :aria-label="$t('actions')" :loading="trashLoading(`ids:${item.id}`)"><i-material-symbols:more-horiz /></v-icon-button>
+        </template>
+        <template #actions="{ close }">
+          <button class="dropdown-item" @click.stop="showTags = true">{{ $t('add_to_tags') }}</button>
+          <button class="dropdown-item" @click.stop="close(); trash(dataType, `ids:${item.id}`)">{{ $t('move_to_trash') }}</button>
+        </template>
+        <template v-if="showTags" #panel>
+          <TagRelationsPicker :type="dataType" :tags="tags" :item="{ key: item.id }" :selected="item.tags" />
+        </template>
+      </DownloadButton>
     </template>
     <v-circular-progress v-if="playLoading && item.path === playPath" indeterminate class="sm" />
     <v-icon-button v-else-if="isAudioPlaying(item)" v-tooltip="$t('pause')" class="sm" @click.stop="pause()">
@@ -42,7 +59,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, useId } from 'vue'
+import { removePlaylistTrackKey } from './hooks/audio-library'
+import { inject, ref, useId } from 'vue'
 import type { IAudio, IFilter, ITag } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
 import { getFileName } from '@/lib/api/file'
@@ -73,6 +91,15 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
+const removeTrack = inject(removePlaylistTrackKey, undefined)
+const removing = ref(false)
+const showTags = ref(false)
+async function remove() {
+  removing.value = true
+  try { await removeTrack?.(props.item.id) }
+  finally { removing.value = false }
+}
 
 const deleteAnchor = useId()
 const confirming = ref(false)

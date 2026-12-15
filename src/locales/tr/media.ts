@@ -19,6 +19,7 @@ export default {
   audio_discover: 'Keşfet',
   audio_recent: 'Son çalınanlar',
   audio_new_playlist: 'Yeni çalma listesi',
+  audio_remove_track: 'Kayıtlı çalma listesinden çıkar',
   audio_add_tracks: 'Şarkı ekle',
   audio_previous_artists: 'Önceki sanatçılar',
   audio_next_artists: 'Sonraki sanatçılar',

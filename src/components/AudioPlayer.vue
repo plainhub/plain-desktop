@@ -1,36 +1,30 @@
 <template>
   <div class="quick-content-main">
-    <div class="top-app-bar">
+    <div class="top-app-bar" role="group" :aria-label="$t('audio_player')">
       <button v-tooltip="$t('close')" class="btn-icon" :aria-label="$t('close')" @click.prevent="store.quick = ''">
         <i-material-symbols:arrow-back-rounded />
       </button>
-      <div class="title">{{ $t('audio_player') }}</div>
       <button v-tooltip="$t('show_more')" class="btn-icon" :aria-label="$t('show_more')" :aria-expanded="nativeControls" @click="nativeControls = !nativeControls">
         <i-material-symbols:more-horiz />
       </button>
     </div>
     <div class="quick-content-body player">
       <div class="now-playing">
-        <div v-if="path" class="track-header">
-          <div class="track-info">
-            <div class="image-container cover">
-              <FileThumb :thumb-url="cover" alt="" :fallback-src="defaultCover" />
-            </div>
-            <div class="metadata">
-              <div class="song" :title="title">{{ title }}</div>
-              <div v-if="current?.artist && !fileAudio.path.value" class="artist">{{ current.artist }}</div>
-            </div>
-            <button class="btn-icon" :aria-label="$t(showLyrics ? 'playlist' : 'lyrics')" @click="showLyrics = !showLyrics">
-              <i-material-symbols:expand-more-rounded v-if="showLyrics" />
-              <i-lucide:scroll-text v-else />
-            </button>
+        <div v-if="path" class="track-info">
+          <div class="image-container cover">
+            <FileThumb :thumb-url="cover" alt="" :fallback-src="defaultCover" />
           </div>
-          <button v-if="!showLyrics && preview" class="preview" @click="showLyrics = true">
-            <span :class="{ highlighted: lyrics.index.value >= 0 }">{{ preview }}</span>
+          <div class="metadata">
+            <div class="song">{{ title }}</div>
+            <div v-if="current?.artist && !fileAudio.path.value" class="artist">{{ current.artist }}</div>
+          </div>
+          <button class="btn-icon" :aria-label="$t(showLyrics ? 'playlist' : 'lyrics')" @click="showLyrics = !showLyrics">
+            <i-material-symbols:expand-more-rounded v-if="showLyrics" />
+            <i-lucide:scroll-text v-else />
           </button>
         </div>
         <audio v-show="nativeControls" ref="audioRef" controls :src="source || undefined" @volumechange="readVolume" />
-        <AudioTimeline v-if="!nativeControls" :key="path" />
+        <AudioTimeline v-if="!nativeControls" :key="path" compact />
         <div class="controls">
           <button v-tooltip="$t(modeLabel)" class="btn-icon" :aria-label="$t(modeLabel)" :disabled="!queueTotal" @click="changeMode">
             <i-material-symbols:shuffle-outline-rounded v-if="mode === 'SHUFFLE'" />
@@ -103,7 +97,6 @@ const cover = computed(() => {
 const nativeControls = ref(false)
 const showLyrics = ref(false)
 const lyrics = useAudioLyrics(computed(() => visible.value ? path.value : ''), fileAudio.position)
-const preview = computed(() => lyrics.lines.value[Math.max(0, lyrics.index.value)]?.text)
 const modeLabel = computed(() => ({ REPEAT: 'audio_repeat', REPEAT_ONE: 'repeat_one', SHUFFLE: 'audio_shuffle' })[mode.value])
 const volume = ref(1)
 function readVolume() {
@@ -122,6 +115,7 @@ function reorder(items: IAudioItem[]) {
 </script>
 
 <style scoped lang="scss">
+.top-app-bar { justify-content: space-between; }
 .player {
   display: flex;
   flex-direction: column;
@@ -129,38 +123,28 @@ function reorder(items: IAudioItem[]) {
   font-variant-numeric: tabular-nums;
 }
 .now-playing {
-  padding: 8px 24px;
+  padding: 16px;
   background: linear-gradient(155deg, var(--md-sys-color-surface-variant), var(--md-sys-color-surface-container-low));
 }
 .track-info, .controls, .tabs { display: flex; align-items: center; }
-.track-header { display: grid; grid-template-rows: 56px 24px; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 4px; }
-.track-info { gap: 16px; }
-.cover { flex: 0 0 48px; height: 48px; border-radius: 16px; overflow: hidden; }
+.track-info { height: 40px; gap: 8px; }
+.cover { flex: 0 0 40px; height: 40px; border-radius: 8px; overflow: hidden; }
 .metadata { flex: 1; min-width: 0; }
-.song, .artist, .preview span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.song { font-size: 1.25rem; font-weight: 600; }
-.artist, .preview { font-size: .875rem; color: var(--md-sys-color-on-surface-variant); }
-.artist { margin-top: 4px; }
-.preview {
-  display: block;
-  width: 100%;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-.preview span { display: block; }
-.highlighted { color: var(--md-sys-color-primary); font-size: 1rem; font-weight: 600; }
+.song, .artist { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.song { font-size: 1rem; line-height: 20px; font-weight: 600; }
+.artist { font-size: .875rem; line-height: 20px; color: var(--md-sys-color-on-surface-variant); }
 audio { display: block; width: 100%; }
-.controls { justify-content: space-between; margin-top: 4px; }
+.timeline { margin-block: 8px; }
+.controls { justify-content: space-between; }
 .controls button.btn-icon.play {
-  width: 40px; height: 40px; flex-basis: 40px;
+  width: 32px; height: 32px; flex-basis: 32px;
   :deep(svg) { width: 24px; height: 24px; }
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
 }
 .tabs {
   padding: 8px 16px;
+  padding-inline-start: 8px;
   gap: 8px;
   flex-wrap: wrap;
   [aria-pressed] { border-radius: 16px; }
@@ -169,5 +153,5 @@ audio { display: block; width: 100%; }
 }
 .clear { margin-inline-start: auto; }
 .player > .queue, .player > .lyrics { flex: 1; min-height: 120px; }
-.btn-icon:focus-visible, .preview:focus-visible { outline: 2px solid var(--md-sys-color-primary); }
+.btn-icon:focus-visible { outline: 2px solid var(--md-sys-color-primary); }
 </style>

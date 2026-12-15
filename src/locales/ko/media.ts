@@ -19,6 +19,7 @@ export default {
   audio_discover: '둘러보기',
   audio_recent: '최근 재생',
   audio_new_playlist: '새 재생목록',
+  audio_remove_track: '저장된 재생목록에서 삭제',
   audio_add_tracks: '곡 추가',
   audio_previous_artists: '이전 아티스트',
   audio_next_artists: '다음 아티스트',

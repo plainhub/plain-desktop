@@ -19,6 +19,7 @@ export default {
   audio_discover: 'আবিষ্কার',
   audio_recent: 'সাম্প্রতিক',
   audio_new_playlist: 'নতুন প্লেলিস্ট',
+  audio_remove_track: 'সংরক্ষিত প্লেলিস্ট থেকে সরান',
   audio_add_tracks: 'গান যোগ করুন',
   audio_previous_artists: 'আগের শিল্পীরা',
   audio_next_artists: 'পরের শিল্পীরা',

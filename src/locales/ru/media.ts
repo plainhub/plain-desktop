@@ -19,6 +19,7 @@ export default {
   audio_discover: 'Обзор',
   audio_recent: 'Недавние',
   audio_new_playlist: 'Новый плейлист',
+  audio_remove_track: 'Убрать из сохранённого плейлиста',
   audio_add_tracks: 'Добавить треки',
   audio_previous_artists: 'Предыдущие исполнители',
   audio_next_artists: 'Следующие исполнители',

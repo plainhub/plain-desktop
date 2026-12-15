@@ -20,8 +20,8 @@
     </template>
   </MediaToolbar>
 
-  <div class="scroll-content" @dragover.stop.prevent="upload.fileDragEnter">
-    <div v-show="dropping" class="drag-mask" @drop.stop.prevent="upload.onDrop" @dragleave.stop.prevent="upload.fileDragLeave">{{ $t('release_to_send_files') }}</div>
+  <div class="scroll-content" @dragover.stop.prevent="upload?.fileDragEnter($event)">
+    <div v-if="upload && dropping" class="drag-mask" @drop.stop.prevent="upload.onDrop" @dragleave.stop.prevent="upload.fileDragLeave">{{ $t('release_to_send_files') }}</div>
     <LayoutPanel v-slot="{ compact }" as="div" :compact-width="640" class="main-list audio-list" :class="{ 'select-mode': selection.checked }">
       <AudioListItem
         v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact" :show-updated-at="showUpdatedAt"
@@ -41,8 +41,8 @@
     <NoDataPlaceholder v-if="(loaded || !loading) && items.length === 0" :loading="loading && !loaded" :access="app.access" :device-type="app.deviceType" :placeholder-key="listError" feature="AUDIO" />
     <v-pagination v-if="!scrollMode && selection.total > limit" :page="page" :go="gotoPage" :total="selection.total" :limit="limit" :page-size="limit" :on-change-page-size="onChangePageSize" />
     <div v-if="scrollMode" ref="sentinel" class="scroll-sentinel"></div>
-    <input ref="fileInput" style="display: none" type="file" accept="audio/*" multiple @change="upload.uploadChanged" />
-    <input ref="dirFileInput" style="display: none" type="file" accept="audio/*" multiple webkitdirectory mozdirectory directory @change="upload.dirUploadChanged" />
+    <input v-if="upload" ref="fileInput" style="display: none" type="file" accept="audio/*" multiple @change="upload.uploadChanged" />
+    <input v-if="upload" ref="dirFileInput" style="display: none" type="file" accept="audio/*" multiple webkitdirectory mozdirectory directory @change="upload.dirUploadChanged" />
   </div>
 </template>
 
@@ -95,8 +95,8 @@ const { buckets, tags, bucketsMap, viewBucket } = list.catalog
 const selection = proxyRefs(list.selection)
 const actions = proxyRefs(useMediaSelectionActions(route, list.selection))
 const download = useMediaDownload(route, items, list.selection)
-const upload = useMediaPageUpload(dataType, filter, buckets)
-const { fileInput, dirFileInput, dropping, uploadMenu } = upload
+const upload = props.collectionQuery ? undefined : useMediaPageUpload(dataType, filter, buckets)
+const { fileInput, dirFileInput, dropping, uploadMenu } = upload ?? {}
 const deleteItem = useDeleteMediaItem()
 
 const showUpdatedAt = computed(() => audioSortBy.value === 'UPDATED_AT_ASC' || audioSortBy.value === 'UPDATED_AT_DESC')

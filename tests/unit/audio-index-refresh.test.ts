@@ -14,7 +14,7 @@ vi.mock('@/hooks/media', () => ({ useBuckets: () => ({}), useDeleteMediaItem: ()
 vi.mock('@/views/audios/hooks/useAudiosHooks', () => ({ useAudioPlayer: () => ({}), useAddToPlaylist: () => ({}) }))
 vi.mock('@/hooks/media-selection', () => ({ useMediaSelectionActions: () => ({}) }))
 vi.mock('@/hooks/media-download', () => ({ useMediaDownload: () => ({}) }))
-vi.mock('@/hooks/media-page-upload', () => ({ useMediaPageUpload: () => ({}) }))
+vi.mock('@/hooks/media-page-upload', () => ({ useMediaPageUpload: () => ({ uploadMenu: ref({}) }) }))
 vi.mock('@/hooks/media-facets', () => ({ useMediaFacets: () => {
   const facets = { tags: ref([]), buckets: ref([]) }
   return { images: facets, videos: facets, audios: facets, docs: facets }
@@ -29,19 +29,19 @@ vi.mock('@/hooks/media-updates', () => ({ useMediaUpdates: (_route: unknown, lis
   state.list = list
   onServerPrefetch(() => state.beforeRender?.())
 } }))
-vi.mock('@/components/media/MediaToolbar.vue', () => ({ default: defineComponent({ render: () => h('header') }) }))
-vi.mock('@/components/media/MediaPageActions.vue', () => ({ default: defineComponent({ render: () => null }) }))
+vi.mock('@/components/media/MediaToolbar.vue', () => ({ default: defineComponent({ render() { return h('header', this.$slots.actions?.()) } }) }))
+vi.mock('@/components/media/MediaPageActions.vue', () => ({ default: defineComponent({ props: ['upload'], render() { return this.upload ? h('button', 'Upload') : null } }) }))
 vi.mock('@/components/NoDataPlaceholder.vue', () => ({ default: defineComponent({ props: ['loading'], setup: (props) => () => h('div', { class: 'empty', 'data-loading': String(props.loading) }) }) }))
 vi.mock('@/views/audios/AudioListItem.vue', () => ({ default: defineComponent({ props: ['item', 'showUpdatedAt'], setup: (props) => () => h('div', { class: 'audio', 'data-id': props.item.id, 'data-updated-at': String(props.showUpdatedAt) }) }) }))
 vi.mock('@/views/audios/AudioSkeletonItem.vue', () => ({ default: defineComponent({ render: () => h('div', { class: 'skeleton' }) }) }))
 import AudiosView from '@/views/audios/AudiosView.vue'
-async function render(beforeRender?: () => void) {
+async function render(beforeRender?: () => void, collectionQuery?: string) {
   state.store = reactive({ audioSortBy: 'UPDATED_AT_DESC', audiosScrollPaging: true })
   state.page = ref(1)
   state.loading = ref(true)
   state.fetch.mockReset()
   state.beforeRender = beforeRender
-  const app = createSSRApp(AudiosView)
+  const app = createSSRApp(AudiosView, { collectionQuery })
   app.config.globalProperties.$t = (key: string) => key
   for (const name of ['v-icon-button', 'v-pagination', 'BulkTagDropdown']) app.component(name, { render: () => null })
   app.directive('tooltip', {})
@@ -85,4 +85,16 @@ it.each([
     state.handle({ items: [{ id: 'track', path: '/sample.ogg' }], total: 1 }, '', { variables: { offset: 0, limit: 50 } })
   })
   expect(html).toContain(`data-id="track" data-updated-at="${showUpdatedAt}"`)
+})
+
+it('offers uploads on the main library but not inside artists or playlists', async () => {
+  const library = await render()
+  expect(library).toContain('Upload')
+  expect(library).toContain('type="file"')
+  for (const query of ['artist:=Fixture', 'ids:a,b']) {
+    const html = await render(undefined, query)
+    expect(html).not.toContain('Upload')
+    expect(html).not.toContain('type="file"')
+    expect(html).not.toContain('drag-mask')
+  }
 })

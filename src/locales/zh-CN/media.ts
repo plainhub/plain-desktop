@@ -19,6 +19,7 @@ export default {
   audio_discover: '发现',
   audio_recent: '最近',
   audio_new_playlist: '新建歌单',
+  audio_remove_track: '移出歌单',
   audio_add_tracks: '添加歌曲',
   audio_previous_artists: '上一组歌手',
   audio_next_artists: '下一组歌手',

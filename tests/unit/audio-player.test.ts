@@ -67,7 +67,11 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     const cover = all().find(el => el.tag === 'img')!
     expect(cover.parent?.props.class).toContain('image-container')
     expect(cover.props.src).toBe(defaultCover)
-    expect(content(byClass('preview'))).toBe('One')
+    expect.soft(content(byClass('now-playing'))).not.toContain('One')
+    const toolbar = byClass('top-app-bar')
+    expect(content(toolbar)).toBe('')
+    expect(byLabel('close').parent).toBe(toolbar)
+    expect(byLabel('show_more').parent).toBe(toolbar)
     const play = byLabel('play')
     expect(play.props.class).toBe('btn-icon play')
     const filename = 'src/components/AudioPlayer.vue'
@@ -75,15 +79,18 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     const { code, errors } = compileStyle({ filename, source: style.content, scoped: true, id: 'data-v-player', preprocessLang: 'scss' })
     expect(errors).toEqual([])
     expect(code).toMatch(/\.controls button\.btn-icon\.play\[data-v-player\]\s*\{[^}]*background: var\(--md-sys-color-primary\);[^}]*color: var\(--md-sys-color-on-primary\)/)
-    const header = byClass('track-info').parent!
+    expect.soft(code).toMatch(/\.now-playing\[data-v-player\]\s*\{[^}]*padding: 16px;/)
+    expect(code).toMatch(/\.timeline\[data-v-player\]\s*\{[^}]*margin-block: 8px;/)
+    expect(byClass('timeline compact')).toBeDefined()
+    const header = byClass('track-info')
     expect(content(header)).toContain('Test')
     queue.current.value = { ...tracks.value[1]!, artist: '' }
     await flush()
     expect(content(byClass('track-info'))).toBe('second')
-    expect(byClass('track-info').parent).toBe(header)
-    expect(code).toMatch(/\.track-header\[data-v-player\]\s*\{[^}]*grid-template-rows: 56px 24px;/)
-    expect(header.props.class).toBe('track-header')
-    expect(byClass('preview').parent).toBe(header)
+    expect(byClass('track-info')).toBe(header)
+    expect.soft(code).toMatch(/\.track-info\[data-v-player\]\s*\{[^}]*height: 40px;/)
+    expect.soft(code).not.toContain('grid-template-rows: 40px 20px')
+    expect.soft(code).toMatch(/\.tabs\[data-v-player\]\s*\{[^}]*padding: 8px 16px;[^}]*padding-inline-start: 8px;[^}]*gap: 8px;/)
     click(play)
     expect(queue.togglePlayback).toHaveBeenCalledOnce()
     click(byLabel('show_more'))
@@ -102,10 +109,12 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     expect(queue.clearPlaylist).toHaveBeenCalledOnce()
     player.position.value = 2
     await flush()
-    expect(content(byClass('preview'))).toBe('Two')
-    click(byClass('preview'))
+    expect.soft(content(byClass('now-playing'))).not.toContain('Two')
+    click(byLabel('lyrics'))
     await flush()
     expect(content(all().find(el => el.props['aria-current'])!)).toBe('Two')
+    const lyricStyle = parse(readFileSync(new URL('../../src/components/audio/AudioLyrics.vue', import.meta.url), 'utf8')).descriptor.styles[0]!
+    expect(lyricStyle.content).toMatch(/\.line\[aria-current=true\]\s*\{[^}]*font-size: 1\.5rem;/)
     click(all().find(el => el.text === 'Three')!)
     expect(player.seek).toHaveBeenLastCalledWith(3)
     expect(fetchLyrics).toHaveBeenCalledOnce()
@@ -131,8 +140,7 @@ it('keeps one media element and the queue while syncing only the active sidebar 
     state.context = 'b'
     await flush()
     expect(content(byClass('lyrics'))).toContain('no_lyrics')
-    expect(byClass('track-header')).toBe(header)
-    expect(byClass('preview')).toBeUndefined()
+    expect(byClass('track-info')).toBe(header)
     fetchLyrics.mockRejectedValueOnce(new Error('Offline'))
     player.path.value = '/direct.wav'
     await flush()

@@ -1,4 +1,7 @@
-import { ref, shallowRef, watch } from 'vue'
+import { provide, ref, shallowRef, watch, type InjectionKey } from 'vue'
+import { audioSelectionQuery } from '@/hooks/audio-player'
+import { showActionError } from '@/hooks/show-action-error'
+import { removeAudioPlaylistItemsGQL } from '@/lib/api/mutation'
 import { usePageScope } from '@/hooks/page-scope'
 import { getGraphqlContextKey, gqlFetchOp, type GqlResult } from '@/lib/api/gql-client'
 import type { GqlResultType } from '@/lib/api/graphql/operations'
@@ -10,6 +13,8 @@ import { DataType } from '@/lib/data'
 import { subscribeMediaLibraryUpdates } from '@/lib/media/library-updates'
 import emitter from '@/plugins/eventbus'
 import { buildQuery } from '@/lib/search'
+
+export const removePlaylistTrackKey: InjectionKey<(id: string) => Promise<void>> = Symbol()
 
 export type AudioLibraryKind = 'artists' | 'playlists'
 
@@ -46,6 +51,15 @@ export function useAudioLibrary(kind: AudioLibraryKind, item: string) {
   }
   if (item) {
     const { result, ...state } = useAudioRequest(active => playlistTracks(item, active))
+    provide(removePlaylistTrackKey, async mediaId => {
+      try {
+        const variables = { id: item, query: audioSelectionQuery([mediaId]) }
+        audioData(await gqlFetchOp('removeAudioPlaylistItemsGQL', removeAudioPlaylistItemsGQL, variables, { dedupe: false }))
+        await state.refresh()
+      } catch (error) {
+        showActionError(error)
+      }
+    })
     return { overview, detail: result, ...state }
   }
   const { result, ...state } = useAudioRequest(async () => audioData(await gqlFetchOp('audioDiscoverGQL', audioDiscoverGQL, undefined, { fresh: true })))
@@ -60,7 +74,7 @@ export function useAudioRequest<T>(load: ((active: () => boolean) => Promise<T>)
   const result = shallowRef<T>()
   const loading = ref(false)
   const error = ref('')
-  let reload: (() => void) | undefined
+  let reload: (() => Promise<void>) | undefined
   if (load) usePageScope(scope => {
     let revision = 0
     const refresh = async () => {

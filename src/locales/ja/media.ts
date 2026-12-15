@@ -19,6 +19,7 @@ export default {
   audio_discover: '見つける',
   audio_recent: '最近',
   audio_new_playlist: 'プレイリストを作成',
+  audio_remove_track: 'プレイリストから削除',
   audio_add_tracks: '曲を追加',
   audio_previous_artists: '前のアーティスト',
   audio_next_artists: '次のアーティスト',

@@ -19,6 +19,7 @@ export default {
   audio_discover: 'Entdecken',
   audio_recent: 'Zuletzt gehört',
   audio_new_playlist: 'Neue Playlist',
+  audio_remove_track: 'Aus gespeicherter Playlist entfernen',
   audio_add_tracks: 'Titel hinzufügen',
   audio_previous_artists: 'Vorherige Interpreten',
   audio_next_artists: 'Nächste Interpreten',

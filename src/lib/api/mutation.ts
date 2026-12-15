@@ -309,6 +309,12 @@ export const addAudioPlaylistItemsGQL = `
   }
 `
 
+export const removeAudioPlaylistItemsGQL = `
+  mutation removeAudioPlaylistItems($id: ID!, $query: String!) {
+    removeAudioPlaylistItems(id: $id, query: $query) { affectedCount }
+  }
+`
+
 export const playRecentAudioGQL = `
   mutation playRecentAudio($query: String!, $mediaId: ID!) {
     clearAudioQueue

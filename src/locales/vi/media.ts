@@ -19,6 +19,7 @@ export default {
   audio_discover: 'Khám phá',
   audio_recent: 'Gần đây',
   audio_new_playlist: 'Danh sách phát mới',
+  audio_remove_track: 'Xóa khỏi danh sách phát đã lưu',
   audio_add_tracks: 'Thêm bài hát',
   audio_previous_artists: 'Nghệ sĩ trước',
   audio_next_artists: 'Nghệ sĩ tiếp theo',

@@ -2,7 +2,11 @@
   <div class="top-app-bar">
     <v-icon-button v-if="item" :aria-label="$t('back')" @click="open(library)"><i-material-symbols:arrow-back-rounded /></v-icon-button>
     <div class="title"><span class="collection-name">{{ detail?.name || $t(item ? 'audio_playlists' : 'audio_discover') }}</span></div>
-    <div v-if="detail" class="actions">
+    <div v-if="overview?.audioArtists.length" class="actions">
+      <v-icon-button :aria-label="$t('audio_previous_artists')" @click="scrollArtists(-1)"><i-material-symbols:chevron-left-rounded /></v-icon-button>
+      <v-icon-button :aria-label="$t('audio_next_artists')" @click="scrollArtists(1)"><i-material-symbols:chevron-right-rounded /></v-icon-button>
+    </div>
+    <div v-else-if="detail" class="actions">
       <v-text-button v-if="detail.ids" @click="editing = true"><i-material-symbols:add-rounded />{{ $t('audio_add_tracks') }}</v-text-button>
       <template v-if="detail.query">
         <v-filled-button :disabled="playing" @click="playGroup(library, item)"><i-material-symbols:play-arrow-rounded />{{ $t('play_all') }}</v-filled-button>
@@ -13,20 +17,13 @@
   <AudiosView v-if="detail?.query" :key="detail.query" :collection-query="detail.query" />
   <div v-else class="scroll-content">
     <template v-if="overview">
-      <div v-if="overview.audioArtists.length" class="artists" :aria-label="$t('audio_artists')">
-        <v-icon-button :aria-label="$t('audio_previous_artists')" @click="scrollArtists(-1)"><i-material-symbols:chevron-left-rounded /></v-icon-button>
-        <div ref="strip" class="strip">
-          <div v-for="artist in overview.audioArtists" :key="artist.name" class="artist">
-            <button class="collection-name" :title="artist.name" :aria-label="artist.name" @click="open('artists', artist.name)">
-              <span class="avatar"><FileThumb :thumb-url="cover(artist.samplePath)" :fallback-src="defaultCover" alt="" /></span>
-              {{ artist.name }}
-            </button>
-            <button class="btn-icon quick-play" :disabled="playing" :aria-label="$t('play') + ' ' + artist.name" @click="playGroup('artists', artist.name)">
-              <i-material-symbols:play-arrow-rounded />
-            </button>
-          </div>
-        </div>
-        <v-icon-button :aria-label="$t('audio_next_artists')" @click="scrollArtists(1)"><i-material-symbols:chevron-right-rounded /></v-icon-button>
+      <div v-if="overview.audioArtists.length" ref="strip" class="strip" :aria-label="$t('audio_artists')">
+        <button
+          v-for="artist in overview.audioArtists" :key="artist.name" class="artist collection-name"
+          :aria-label="artist.name" @click="open('artists', artist.name)">
+          <span class="avatar"><FileThumb :thumb-url="cover(artist.samplePath)" :fallback-src="defaultCover" alt="" /></span>
+          {{ artist.name }}
+        </button>
       </div>
       <div class="library-tabs">
         <v-filter-chip :label="$t('audio_recent')" :selected="!playlists" :aria-pressed="!playlists" @click="playlists = false" />
@@ -40,10 +37,11 @@
     <ul v-if="overview && (playlists ? overview.audioPlaylists.length : recent.length)" class="collections">
       <template v-if="playlists">
         <v-list-item
-v-for="entry in overview.audioPlaylists" :key="entry.id" clickable :title="entry.name" :subtitle="$t('audio_track_count', entry.itemCount)"
+          v-for="entry in overview.audioPlaylists" :key="entry.id" clickable
           @click="open('playlists', entry.id)">
           <template #start><FileThumb :thumb-url="cover(entry.coverCandidatePaths[0])" :fallback-src="defaultCover" alt="" /></template>
           <template #title><button class="collection-name" @click.stop="open('playlists', entry.id)">{{ entry.name }}</button></template>
+          <template #subtitle>{{ $t('audio_track_count', entry.itemCount) }}</template>
           <template #end>
             <button class="btn-icon" :disabled="playing || !entry.itemCount" :aria-label="$t('play') + ' ' + entry.name" @click.stop="playGroup('playlists', entry.id)">
               <i-material-symbols:play-arrow-rounded />
@@ -52,9 +50,11 @@ v-for="entry in overview.audioPlaylists" :key="entry.id" clickable :title="entry
         </v-list-item>
       </template>
       <template v-else>
-        <v-list-item v-for="track in recent" :key="track.id" clickable :title="track.title" :subtitle="track.artist" :value="formatDurationMs(track.durationMs)" @click="playTrack(track)">
+        <v-list-item v-for="track in recent" :key="track.id" clickable @click="playTrack(track)">
           <template #start><FileThumb :thumb-url="cover(track.path)" :fallback-src="defaultCover" alt="" /></template>
           <template #title><button class="collection-name" @click.stop="playTrack(track)">{{ track.title }}</button></template>
+          <template v-if="track.artist" #subtitle>{{ track.artist }}</template>
+          <template #value>{{ formatDurationMs(track.durationMs) }}</template>
         </v-list-item>
       </template>
     </ul>
@@ -111,17 +111,11 @@ function cover(path: string) {
 </script>
 
 <style scoped>
-.artists, .strip, .library-tabs { display: flex; align-items: center; }
-.artists { margin: 8px 0; }
-.strip { flex: 1; gap: 16px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
-.artist { position: relative; flex: 0 0 80px; scroll-snap-align: start; }
-.artist .collection-name { width: 80px; padding: 8px 0; }
+.strip, .library-tabs { display: flex; align-items: center; }
+.strip { margin: 8px 16px; gap: 16px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+button.artist.collection-name { flex: 0 0 80px; scroll-snap-align: start; padding: 8px 0; }
 .avatar { display: block; margin: 0 auto 8px; width: 64px; height: 64px; }
 .avatar img { border-radius: 50%; object-fit: cover; }
-.artist .quick-play { position: absolute; top: 40px; right: 0; background: var(--md-sys-color-secondary-container); }
-@media (hover: hover) {
-  .artist:not(:hover, :focus-within) .quick-play { opacity: 0; pointer-events: none; }
-}
 .library-tabs { gap: 8px; flex-wrap: wrap; padding: 8px 16px; }
 .library-tabs :deep(.v-filter-chip) { border: 0; }
 .library-tabs > :last-child { margin-inline-start: auto; }

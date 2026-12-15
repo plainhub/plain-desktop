@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { defineComponent, h, KeepAlive, provide, ref } from 'vue'
 import TagFilter from '@/components/TagFilter.vue'
+import TagRelationsPicker from '@/components/TagRelationsPicker.vue'
 import TagRelationsDropdown from '@/components/TagRelationsDropdown.vue'
 import { useFeedEntry } from '@/hooks/feed-entry'
 import emitter from '@/plugins/eventbus'
@@ -50,6 +51,7 @@ vi.mock('@/lib/api/mutation', () => ({
 }))
 
 clientTemplate(TagFilter, 'src/components/TagFilter.vue')
+clientTemplate(TagRelationsPicker, 'src/components/TagRelationsPicker.vue')
 clientTemplate(TagRelationsDropdown, 'src/components/TagRelationsDropdown.vue')
 const cleanup: Array<() => void> = []
 beforeEach(() => { backend.tags = []; backend.queries.mockClear(); backend.modal = null })

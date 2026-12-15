@@ -19,6 +19,7 @@ export default {
   audio_discover: 'Ontdekken',
   audio_recent: 'Recent',
   audio_new_playlist: 'Nieuwe afspeellijst',
+  audio_remove_track: 'Uit opgeslagen afspeellijst verwijderen',
   audio_add_tracks: 'Nummers toevoegen',
   audio_previous_artists: 'Vorige artiesten',
   audio_next_artists: 'Volgende artiesten',

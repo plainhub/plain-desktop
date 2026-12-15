@@ -19,6 +19,7 @@ export default {
   audio_discover: 'கண்டறி',
   audio_recent: 'சமீபத்தியவை',
   audio_new_playlist: 'புதிய பாடல் பட்டியல்',
+  audio_remove_track: 'சேமித்த பாடல் பட்டியலிலிருந்து நீக்கு',
   audio_add_tracks: 'பாடல்களைச் சேர்',
   audio_previous_artists: 'முந்தைய கலைஞர்கள்',
   audio_next_artists: 'அடுத்த கலைஞர்கள்',

@@ -1,12 +1,15 @@
 <template>
   <v-dropdown v-model="visible" borderless>
     <template #trigger>
-      <v-icon-button v-tooltip="$t(mode)" :aria-label="$t(mode)" :class="{ sm: small }" :loading="loading">
-        <i-material-symbols:upload-rounded v-if="mode === 'upload'" />
-        <i-material-symbols:download-rounded v-else />
-      </v-icon-button>
+      <slot name="trigger">
+        <v-icon-button v-tooltip="$t(mode)" :aria-label="$t(mode)" :class="{ sm: small }" :loading="loading">
+          <i-material-symbols:upload-rounded v-if="mode === 'upload'" />
+          <i-material-symbols:download-rounded v-else />
+        </v-icon-button>
+      </slot>
     </template>
-    <div class="transfer-menu" :class="{ 'fit-content': mode === 'download' && singleDownload && !editable }" @keydown.esc.stop="back">
+    <slot v-if="$slots.panel" name="panel" />
+    <div v-else class="transfer-menu" :class="{ 'fit-content': mode === 'download' && singleDownload && !editable }" @keydown.esc.stop="back">
       <template v-if="directoriesOpen">
         <button ref="backButton" class="dropdown-item" @click="back">
           <i-material-symbols:arrow-back-rounded />{{ $t('save_to') }}
@@ -32,6 +35,7 @@
           <span class="path trailing"><bdi>{{ destination || $t('select_folder') }}</bdi></span>
           <i-material-symbols:chevron-right-rounded v-if="editable" />
         </component>
+        <slot name="actions" :close="close" />
       </template>
     </div>
   </v-dropdown>
@@ -41,7 +45,7 @@
 import { nextTick, ref, watch } from 'vue'
 
 const props = defineProps<{ mode: 'upload' | 'download'; singleDownload?: boolean; destination?: string; folders?: string[]; editable?: boolean; loading?: boolean; small?: boolean; chooseDirectory?: () => Promise<boolean> }>()
-const emit = defineEmits<{ first: []; second: []; select: [index: number]; open: [] }>()
+const emit = defineEmits<{ first: []; second: []; select: [index: number]; open: []; close: [] }>()
 const visible = ref(false)
 const directoriesOpen = ref(false)
 const backButton = ref<HTMLButtonElement>()
@@ -50,7 +54,10 @@ const destinationRow = ref<HTMLElement>()
 watch(visible, open => {
   directoriesOpen.value = false
   if (open) emit('open')
+  else emit('close')
 })
+
+function close() { visible.value = false }
 
 function openDestination() {
   if (!props.editable) return
@@ -90,7 +97,7 @@ function select(index: number) {
   padding: 4px;
 }
 .transfer-menu.fit-content { width: max-content; }
-.dropdown-item {
+.dropdown-item, .transfer-menu :deep(button.dropdown-item) {
   width: 100%;
   min-height: 40px;
   padding: 0 16px;
@@ -101,7 +108,7 @@ function select(index: number) {
   font-family: inherit;
   text-align: start;
 }
-button.dropdown-item:hover { background: var(--md-sys-color-surface-variant); }
+.transfer-menu :deep(button.dropdown-item:hover) { background: var(--md-sys-color-surface-variant); }
 .dropdown-item svg { width: 20px; height: 20px; flex: none; }
 .destination { box-sizing: border-box; background: var(--md-sys-color-surface-container-high); }
 div.destination { cursor: default; }

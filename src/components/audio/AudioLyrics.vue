@@ -54,7 +54,7 @@ button.line { cursor: pointer; }
 button.line:hover { background: var(--md-sys-color-surface-container); }
 .line[aria-current=true] {
   color: var(--md-sys-color-primary);
-  font-size: 1.125rem;
+  font-size: 1.5rem;
   font-weight: 600;
 }
 .empty { display: grid; justify-items: center; gap: 8px; padding: 32px 16px; }

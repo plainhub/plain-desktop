@@ -3,7 +3,12 @@
     :destination="destination" :editable="editable" :folders="folders"
     @select="selectFolder" @open="loadFolders"
     @first="single ? $emit('download') : $emit('download-each')" @second="$emit('download-zip')" :choose-directory="editDirectory"
-  />
+    @close="$emit('close')"
+  >
+    <template v-if="$slots.trigger" #trigger><slot name="trigger" /></template>
+    <template v-if="$slots.panel" #panel><slot name="panel" /></template>
+    <template v-if="$slots.actions" #actions="actions"><slot name="actions" v-bind="actions" /></template>
+  </TransferDropdown>
 </template>
 
 <script setup lang="ts">
@@ -21,6 +26,7 @@ withDefaults(defineProps<{
 }>(), { single: true })
 
 defineEmits<{
+  close: []
   download: []
   'download-each': []
   'download-zip': []

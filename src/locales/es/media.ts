@@ -19,6 +19,7 @@ export default {
   audio_discover: 'Descubrir',
   audio_recent: 'Recientes',
   audio_new_playlist: 'Nueva lista',
+  audio_remove_track: 'Quitar de la lista guardada',
   audio_add_tracks: 'Añadir canciones',
   audio_previous_artists: 'Artistas anteriores',
   audio_next_artists: 'Artistas siguientes',

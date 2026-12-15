@@ -1,0 +1,71 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { h, provide } from 'vue'
+import { DataType } from '@/lib/data'
+import AudioActionButtons from '@/views/audios/AudioActionButtons.vue'
+import { removePlaylistTrackKey } from '@/views/audios/hooks/audio-library'
+import DownloadButton from '@/components/DownloadButton.vue'
+import TransferDropdown from '@/components/TransferDropdown.vue'
+import VDropdown from '@/components/base/VDropdown.vue'
+import VIconButton from '@/components/base/VIconButton.vue'
+import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
+
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
+vi.mock('@/lib/desktop-download-directories', () => ({
+  desktopDirectories: { value: ['/fixture'] }, readDesktopDirectories: vi.fn(),
+}))
+clientTemplate(AudioActionButtons, 'src/views/audios/AudioActionButtons.vue')
+clientTemplate(DownloadButton, 'src/components/DownloadButton.vue')
+clientTemplate(TransferDropdown, 'src/components/TransferDropdown.vue')
+clientTemplate(VDropdown, 'src/components/base/VDropdown.vue')
+clientTemplate(VIconButton, 'src/components/base/VIconButton.vue')
+afterEach(() => vi.unstubAllGlobals())
+
+it('keeps playlist removal separate from queue, tags, trash and download destination controls', async () => {
+  vi.stubGlobal('__IS_TAURI__', true)
+  vi.stubGlobal('document', new EventTarget())
+  vi.stubGlobal('window', new EventTarget())
+  const remove = vi.fn()
+  const trash = vi.fn()
+  const downloadFile = vi.fn()
+  const queue = vi.fn()
+  const empty = () => null
+  const view = renderView({ setup() {
+    provide(removePlaylistTrackKey, remove)
+    return () => h(AudioActionButtons, {
+      item: { id: 'a', title: 'Song', path: '/test.ogg', tags: [] }, filter: {}, dataType: DataType.AUDIO, tags: [],
+      trash, downloadFile, restore: vi.fn(), restoreLoading: () => false, trashLoading: () => false, deleteItem: vi.fn(),
+      animatingIds: [], playLoading: false, playPath: '', handleRemoveFromPlaylist: queue,
+      addToPlaylist: vi.fn(), pause: vi.fn(), isAudioPlaying: () => false, isInPlaylist: () => true,
+    })
+  } }, {}, {
+    DownloadButton, VDropdown, VIconButton, VCircularProgress: empty, DeleteConfirmPopup: empty,
+    TagRelationsDropdown: empty, TagRelationsPicker: () => h('div', 'picker'),
+  }, el => Object.assign(el, { getBoundingClientRect: () => ({ width: 40, left: 0, top: 0, bottom: 40, right: 40 }) }))
+  const buttons = () => nodes(view.root).filter(n => n.tag === 'button')
+  const action = (label: string) => buttons().find(n => n.props['aria-label'] === label)!
+  const toggle = async () => { click(action('actions').parent!); await flush() }
+  const menu = (key: string) => nodes(view.portal).find(n => n.tag === 'button' && content(n).includes(key))!
+  try {
+    expect(buttons()).toHaveLength(3)
+    click(action('audio_remove_track'))
+    await flush()
+    expect(remove).toHaveBeenCalledExactlyOnceWith('a')
+    expect(queue).not.toHaveBeenCalled()
+    expect(trash).not.toHaveBeenCalled()
+    await toggle()
+    expect(menu('save_to')).toBeDefined()
+    click(menu('add_to_tags'))
+    await flush()
+    expect(content(view.portal)).toBe('picker')
+    await toggle()
+    await toggle()
+    click(menu('download'))
+    await flush()
+    expect(downloadFile).toHaveBeenCalledExactlyOnceWith('/test.ogg', 'test.ogg')
+    await toggle()
+    click(menu('move_to_trash'))
+    await flush()
+    expect(trash).toHaveBeenCalledExactlyOnceWith(DataType.AUDIO, 'ids:a')
+    expect(content(view.portal)).toBe('')
+  } finally { view.unmount() }
+})

@@ -2759,6 +2759,17 @@ export interface GqlOperations {
       mediaId: string
     }
   }
+  removeAudioPlaylistItemsGQL: {
+    result: {
+      removeAudioPlaylistItems: {
+        affectedCount: number
+      }
+    }
+    variables: {
+      id: string
+      query: string
+    }
+  }
   removeChatChannelMemberGQL: {
     result: {
       removeChatChannelMember: Fragment_ChatChannelFragment
