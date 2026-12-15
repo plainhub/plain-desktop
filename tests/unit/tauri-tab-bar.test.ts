@@ -3,15 +3,26 @@ import * as Vue from 'vue'
 import { createRenderer, defineComponent, h, nextTick, reactive, ssrContextKey } from 'vue'
 import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 import TauriTabBar from '@/components/TauriTabBar.vue'
+import WindowsWindowControls from '@/components/WindowsWindowControls.vue'
+import controlsSource from '@/components/WindowsWindowControls.vue?raw'
 import source from '@/components/TauriTabBar.vue?raw'
 
 const fixture = vi.hoisted(() => ({
   store: { app: { deviceName: '' } },
+  win: {
+    setDecorations: vi.fn(),
+    onResized: vi.fn(),
+    isMaximized: vi.fn(),
+    minimize: vi.fn(),
+    toggleMaximize: vi.fn(),
+    close: vi.fn(),
+  },
   native: vi.fn(),
   current: vi.fn(),
   addresses: vi.fn(),
 }))
 
+vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => fixture.win }))
 vi.mock('vue-router', () => ({ useRouter: () => ({}), useRoute: () => ({ meta: {} }) }))
 vi.mock('pinia', async () => ({ storeToRefs: (await import('vue')).toRefs }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => fixture.store }))
@@ -27,21 +38,25 @@ vi.mock('@/components/modal', () => ({ pushModal: vi.fn() }))
 vi.mock('@/components/contextmenu', () => ({ contextmenu: vi.fn() }))
 vi.mock('@/views/chat/NearbyView.vue', () => ({ default: {} }))
 
-const { descriptor } = parse(source)
-const template = compileTemplate({
-  source: descriptor.template!.content,
-  filename: 'TauriTabBar.vue',
-  id: 'tab-bar',
-  compilerOptions: {
-    mode: 'function',
-    prefixIdentifiers: true,
-    bindingMetadata: compileScript(descriptor, { id: 'tab-bar' }).bindings,
-    isCustomElement: tag => tag.startsWith('i-material-symbols:'),
-  },
-})
-TauriTabBar.render = new Function('Vue', template.code)(Vue)
+function compileRender(source: string, filename: string) {
+  const { descriptor } = parse(source)
+  const template = compileTemplate({
+    source: descriptor.template!.content,
+    filename,
+    id: 'tab-bar',
+    compilerOptions: {
+      mode: 'function',
+      prefixIdentifiers: true,
+      bindingMetadata: compileScript(descriptor, { id: 'tab-bar' }).bindings,
+      isCustomElement: tag => tag.startsWith('i-material-symbols:'),
+    },
+  })
+  return new Function('Vue', template.code)(Vue)
+}
+TauriTabBar.render = compileRender(source, 'TauriTabBar.vue')
+WindowsWindowControls.render = compileRender(controlsSource, 'WindowsWindowControls.vue')
 
-type Node = { text: string; children: Node[]; parent?: Node; onClick?: () => void }
+type Node = { text: string; children: Node[]; parent?: Node; title?: string; onClick?: () => void }
 const node = (text = ''): Node => ({ text, children: [] })
 function remove(child: Node) {
   const siblings = child.parent?.children
@@ -63,7 +78,10 @@ const renderer = createRenderer<Node, Node>({
   setElementText: (target, text) => { target.text = text },
   parentNode: child => child.parent ?? null,
   nextSibling: child => child.parent?.children[child.parent.children.indexOf(child) + 1] ?? null,
-  patchProp: (target, key, _, value) => { if (key === 'onClick') target.onClick = value },
+  patchProp: (target, key, _, value) => {
+    if (key === 'onClick') target.onClick = value
+    if (key === 'title') target.title = value
+  },
 })
 
 function descendants(root: Node): Node[] {
@@ -128,4 +146,40 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
   } finally {
     app.unmount()
   }
+})
+
+it('uses the tab bar as the Windows caption only while mounted', async () => {
+  vi.stubGlobal('__IS_TAURI__', true)
+  vi.stubGlobal('navigator', { userAgent: 'Windows NT 10.0' })
+  vi.stubGlobal('window', Object.assign(new EventTarget(), { location: { pathname: '/' } }))
+  fixture.store = reactive({ app: { deviceName: 'PC' } })
+  const win = fixture.win
+  const unlisten = vi.fn()
+  win.onResized.mockResolvedValue(unlisten)
+  win.isMaximized.mockResolvedValue(false)
+  const app = renderer.createApp(TauriTabBar)
+  app.provide(ssrContextKey, { modules: new Set() })
+  app.config.globalProperties.$t = (key: string) => key
+  app.component('VDropdown', defineComponent(() => () => null))
+  const root = node()
+  app.mount(root)
+  try {
+    await new Promise<void>(resolve => setImmediate(resolve))
+    expect(win.setDecorations).toHaveBeenCalledWith(false)
+    const button = (title: string) => descendants(root).find(item => item.title === title)!
+    button('menu.minimize').onClick!()
+    button('menu.maximize_window').onClick!()
+    win.isMaximized.mockResolvedValue(true)
+    await win.onResized.mock.calls[0][0]()
+    await nextTick()
+    button('menu.restore_window').onClick!()
+    button('menu.close_window').onClick!()
+    expect(win.minimize).toHaveBeenCalledOnce()
+    expect(win.toggleMaximize).toHaveBeenCalledTimes(2)
+    expect(win.close).toHaveBeenCalledOnce()
+  } finally {
+    app.unmount()
+  }
+  expect(unlisten).toHaveBeenCalledOnce()
+  expect(win.setDecorations).toHaveBeenLastCalledWith(true)
 })

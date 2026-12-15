@@ -1,18 +1,18 @@
 <template>
-  <div class="tauri-tab-bar">
+  <div class="tauri-tab-bar" :class="{ windows }" :data-tauri-drag-region="windows ? '' : null">
     <div class="left-controls">
-      <button class="bar-btn" title="Back" @click="goBack">
+      <button class="bar-btn" :title="$t('back')" @click="goBack">
         <i-material-symbols:arrow-back-ios-new-rounded />
       </button>
-      <button class="bar-btn" title="Forward" @click="goForward">
+      <button class="bar-btn" :title="$t('menu.forward')" @click="goForward">
         <i-material-symbols:arrow-forward-ios-rounded />
       </button>
-      <button class="bar-btn" title="Refresh" @click="refreshPage">
+      <button class="bar-btn" :title="$t('refresh')" @click="refreshPage">
         <i-material-symbols:refresh-rounded />
       </button>
     </div>
 
-    <div class="tabs-row">
+    <div class="tabs-row" :data-tauri-drag-region="windows ? '' : null">
     <div
       v-for="tab in mainStore.tabs"
       :key="tab.id"
@@ -57,6 +57,7 @@
     </div>
 
     <div class="tab-spacer" data-tauri-drag-region />
+    <WindowsWindowControls v-if="windows" />
   </div>
 </template>
 
@@ -77,8 +78,11 @@ import NearbyView from '@/views/chat/NearbyView.vue'
 import i18n from '@/plugins/i18n'
 import { readNativeDeviceName } from '@/lib/device/native-device-name'
 import { isLocalMode } from '@/lib/device/local-mode'
+import WindowsWindowControls from './WindowsWindowControls.vue'
+import { isWindowsPlatform } from '@/lib/platform'
 import { contextmenu } from '@/components/contextmenu'
 
+const windows = isWindowsPlatform()
 const router = useRouter()
 const route = useRoute()
 const mainStore = useMainStore()
@@ -219,6 +223,19 @@ function refreshPage() {
   padding-right: 8px;
   background: var(--md-sys-color-surface-container);
   -webkit-app-region: drag;
+}
+
+.tauri-tab-bar.windows {
+  padding-inline: 8px 0;
+
+  .tabs-row {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tab-spacer {
+    min-width: 48px;
+  }
 }
 
 .left-controls {
