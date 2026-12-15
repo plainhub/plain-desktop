@@ -37,7 +37,8 @@ export default {
   hardware_system_version: "Requires macOS 14.2 or later.",
   hardware_microphone: "Microphone",
   hardware_camera: "Camera",
-  hardware_enable: "Enable {name} in Hardware sharing on that device.",
+  hardware_enable: "Enable {name} in Hardware sharing on that device, or {link}.",
+  hardware_request_access: "request access",
   hardware_no_devices: "No online devices support hardware sharing.",
   hardware_connect_failed: "Couldn’t connect.",
 }

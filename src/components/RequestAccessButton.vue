@@ -1,5 +1,5 @@
 <template>
-  <VTextButton :loading="mutating" @click="openSettings">{{ $t('open_access_settings') }}</VTextButton>
+  <VTextButton :loading="mutating" @click="openSettings"><slot>{{ $t('open_access_settings') }}</slot></VTextButton>
 </template>
 
 <script setup lang="ts">

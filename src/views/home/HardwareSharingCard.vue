@@ -67,10 +67,12 @@
         <p v-else-if="row.local === 'updating'" class="help-text" role="status">{{ $t(audioFailed ? 'hardware_audio_failed' : 'hardware_audio_updating') }}</p>
         <p v-else-if="row === camera && cameraGuide" class="help-text" role="status">{{ cameraGuide }}</p>
         <p v-else-if="row.target?.offline" class="help-text">{{ $t('offline') }}</p>
-        <p v-else-if="row.target && !row.allowed" class="help-text">
-          {{ $t('hardware_enable', { name: $t(row.label) }) }}
-          <RequestAccessButton :feature="row.feature" :peer-id="row.target.id" />
-        </p>
+        <I18nT v-else-if="row.target && !row.allowed" keypath="hardware_enable" scope="global" tag="p" class="help-text">
+          <template #name>{{ $t(row.label) }}</template>
+          <template #link>
+            <RequestAccessButton class="request-access" :feature="row.feature" :peer-id="row.target.id">{{ $t('hardware_request_access') }}</RequestAccessButton>
+          </template>
+        </I18nT>
         <p v-else-if="row === speaker && state === 'unsupported'" class="help-text" role="status">{{ $t('hardware_system_version') }}</p>
         <p v-if="inputs?.routing === 'sink' && row === speaker && state === 'select-output'" class="help-text">{{ $t('hardware_select_system_output') }}</p>
       </div>
@@ -91,7 +93,7 @@
 
 <script setup lang="ts">
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { Translation as I18nT, useI18n } from 'vue-i18n'
 import RequestAccessButton from '@/components/RequestAccessButton.vue'
 import { showActionError } from '@/hooks/show-action-error'
 import tapPhone from '@/plugins/tapphone'
@@ -615,6 +617,14 @@ onBeforeUnmount(leave)
 
 .hardware-row .help-text {
   margin-top: 8px;
+}
+
+.hardware-row .request-access {
+  display: inline;
+  height: auto;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
 }
 
 .session.pending::before {

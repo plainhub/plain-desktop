@@ -37,7 +37,8 @@ export default {
   hardware_system_version: "macOS 14.2 veya üzeri gerekir.",
   hardware_microphone: "Mikrofon",
   hardware_camera: "Kamera",
-  hardware_enable: "Cihazın donanım paylaşımında {name} seçeneğini açın.",
+  hardware_enable: "Cihazın donanım paylaşımında {name} seçeneğini açın veya {link}.",
+  hardware_request_access: "erişim isteyin",
   hardware_no_devices: "Donanım paylaşımını destekleyen çevrimiçi cihaz yok.",
   hardware_connect_failed: "Bağlanılamadı.",
 }

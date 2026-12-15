@@ -34,7 +34,11 @@ vi.mock('@/plugins/tapphone', () => ({ default: vi.fn() }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/hooks/show-action-error', () => ({ showActionError: vi.fn() }))
 vi.mock('@/lib/prefs/core', () => ({ hardwareDevicesKey: 'hardware_sharing_devices', get: fixture.saved, set: fixture.save }))
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: (key: string) => key }),
+  Translation: { props: ['keypath'], setup: (props: { keypath: string }, { slots }: import('vue').SetupContext) =>
+    () => h('p', [props.keypath, slots.name?.(), slots.link?.()]) },
+}))
 vi.mock('@/lib/api/subscription-connection', () => ({ openNative: vi.fn() }))
 vi.mock('@/lib/api/subscription-client', () => ({
   SubscriptionClient: class {
@@ -772,7 +776,7 @@ it('requests each missing permission from the selected peer and follows access u
   const active = ref(true)
   const Card = clientTemplate(View, 'src/views/home/HardwareSharingCard.vue')
   const page = renderView({ setup: () => () => h(KeepAlive, () => active.value ? h(Card) : null) })
-  const links = () => nodes(page.root).filter(n => n.tag === 'button' && content(n).trim() === 'open_access_settings')
+  const links = () => nodes(page.root).filter(n => n.tag === 'button' && content(n).trim() === 'hardware_request_access')
   try {
     await flush()
     expect(links()).toHaveLength(3)
