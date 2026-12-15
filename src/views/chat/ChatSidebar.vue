@@ -24,7 +24,7 @@
         </div>
       </template>
       <template v-else>
-        <ul v-if="channels.length > 0" class="nav">
+        <ul v-if="channels.length > 0" class="nav channel-nav">
           <SidebarChannelListItem
             v-for="channel in channels" :key="channel.id" :channel="channel"
             :active="isChannelActive(channel.id)" :subtitle="getLatestChatPreview(`channel:${channel.id}`)"
@@ -149,6 +149,11 @@ onDeactivated(() => { isActive.value = false })
 <style lang="scss" scoped>
 .local-chat-nav + .peer-nav {
   margin-block-start: 8px;
+}
+
+.local-chat-nav + .channel-nav,
+.channel-nav + .peer-nav {
+  margin-block-start: 4px;
 }
 
 .sidebar-loading {
