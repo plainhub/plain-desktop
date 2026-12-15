@@ -1,8 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { h, provide } from 'vue'
 import { DataType } from '@/lib/data'
+import AudioPlaylistRemoveButton from '@/views/audios/AudioPlaylistRemoveButton.vue'
 import AudioActionButtons from '@/views/audios/AudioActionButtons.vue'
-import { removePlaylistTrackKey } from '@/views/audios/hooks/audio-library'
+import { removePlaylistTracksKey } from '@/views/audios/hooks/audio-library'
 import DownloadButton from '@/components/DownloadButton.vue'
 import TransferDropdown from '@/components/TransferDropdown.vue'
 import VDropdown from '@/components/base/VDropdown.vue'
@@ -13,6 +14,7 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/lib/desktop-download-directories', () => ({
   desktopDirectories: { value: ['/fixture'] }, readDesktopDirectories: vi.fn(),
 }))
+clientTemplate(AudioPlaylistRemoveButton, 'src/views/audios/AudioPlaylistRemoveButton.vue')
 clientTemplate(AudioActionButtons, 'src/views/audios/AudioActionButtons.vue')
 clientTemplate(DownloadButton, 'src/components/DownloadButton.vue')
 clientTemplate(TransferDropdown, 'src/components/TransferDropdown.vue')
@@ -30,7 +32,7 @@ it('keeps playlist removal separate from queue, tags, trash and download destina
   const queue = vi.fn()
   const empty = () => null
   const view = renderView({ setup() {
-    provide(removePlaylistTrackKey, remove)
+    provide(removePlaylistTracksKey, remove)
     return () => h(AudioActionButtons, {
       item: { id: 'a', title: 'Song', path: '/test.ogg', tags: [] }, filter: {}, dataType: DataType.AUDIO, tags: [],
       trash, downloadFile, restore: vi.fn(), restoreLoading: () => false, trashLoading: () => false, deleteItem: vi.fn(),
@@ -48,7 +50,7 @@ it('keeps playlist removal separate from queue, tags, trash and download destina
     expect(buttons()).toHaveLength(3)
     click(action('audio_remove_track'))
     await flush()
-    expect(remove).toHaveBeenCalledExactlyOnceWith('a')
+    expect(remove).toHaveBeenCalledExactlyOnceWith(['a'])
     expect(queue).not.toHaveBeenCalled()
     expect(trash).not.toHaveBeenCalled()
     click(buttons()[0]!)

@@ -44,22 +44,34 @@ export function audioSelectionQuery(ids: string[]) {
   return buildQuery([{ name: 'ids', op: '=', value: ids.join(',') }])
 }
 
+function useSetAudioMode() {
+  const { mutate } = initMutation({ document: updateAudioPlayModeGQL }, showActionError)
+  return async (mode: typeof audioPlayMode.value, active: () => boolean) => {
+    const result = await mutate({ mode })
+    if (!active() || !result?.data?.updateAudioPlayMode) return false
+    audioPlayMode.value = mode
+    return true
+  }
+}
+
 export function usePlayAudioCollection() {
+  const setMode = useSetAudioMode()
   const { mutate, loading } = initMutation({ document: replaceAudioQueueGQL }, showActionError)
   const recent = initMutation({ document: playRecentAudioGQL }, showActionError)
-  function replace(request: () => Promise<IAudioItem | null | undefined>) {
+  function replace(request: () => Promise<IAudioItem | null | undefined>, shuffle = false) {
     const active = currentSelection()
     return queueSelection(async () => {
       if (!active()) return
       const track = await request()
       if (!active() || track === undefined) return
+      if (track && shuffle && !(await setMode('SHUFFLE', active))) return
       beginSelection()
       if (track) emitter.emit('do_play_audio', track)
       else emitter.emit('pause_audio')
     })
   }
   function play(query: string, sortBy: string, shuffle: boolean) {
-    return replace(async () => (await mutate({ query, sortBy, shuffle }))?.data?.replaceAudioQueue)
+    return replace(async () => (await mutate({ query, sortBy, shuffle }))?.data?.replaceAudioQueue, shuffle)
   }
   function playRecent(ids: string[]) {
     if (!ids.length) return
@@ -159,7 +171,7 @@ export function useAudioPlaylist(audioRef: Ref<HTMLAudioElement | undefined>, fi
   watch(audios, setCurrent)
   const { play } = usePlayAudio()
   const { mutate: clear, loading: clearLoading, onDone: onClearDone } = initMutation({ document: clearAudioQueueGQL }, showActionError)
-  const { mutate: updateMode } = initMutation({ document: updateAudioPlayModeGQL }, showActionError)
+  const setMode = useSetAudioMode()
   const history = useMediaPlayHistory()
   const { mutate: reorderAudioQueue } = initMutation({ document: reorderAudioQueueGQL }, showActionError)
   const { mutate: deleteAudio } = initMutation({ document: removeAudioFromQueueGQL }, showActionError)
@@ -262,10 +274,7 @@ export function useAudioPlaylist(audioRef: Ref<HTMLAudioElement | undefined>, fi
       if (disposed || context !== getGraphqlContextKey()) return
       const modes = ['REPEAT', 'REPEAT_ONE', 'SHUFFLE'] as const
       const mode = modes[(modes.findIndex((mode) => mode === audioPlayMode.value) + 1) % modes.length]
-      const result = await updateMode({ mode })
-      if (!disposed && context === getGraphqlContextKey() && result?.data?.updateAudioPlayMode) {
-        audioPlayMode.value = mode!
-      }
+      await setMode(mode!, () => !disposed && context === getGraphqlContextKey())
     })
     pendingCommand = command.catch((error) => emitter.emit('toast', error instanceof Error ? error.message : HttpErrorCode.NetworkError))
     return command

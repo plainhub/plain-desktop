@@ -1,7 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { h, inject, KeepAlive, ref } from 'vue'
-import { removePlaylistTrackKey } from '@/views/audios/hooks/audio-library'
+import { removePlaylistTracksKey } from '@/views/audios/hooks/audio-library'
 import emitter from '@/plugins/eventbus'
+import AudioPlaylistMenu from '@/views/audios/AudioPlaylistMenu.vue'
+import AudioPlaylistRemoveButton from '@/views/audios/AudioPlaylistRemoveButton.vue'
+import DeleteConfirmPopup from '@/components/base/DeleteConfirmPopup.vue'
 import AudioPlaylistModal from '@/views/audios/AudioPlaylistModal.vue'
 import AudioPage from '@/views/audios/AudioPage.vue'
 import AudioCollectionItem from '@/views/audios/AudioCollectionItem.vue'
@@ -19,9 +22,10 @@ const single = vi.fn()
 const failure = vi.fn()
 const overview = { audioArtists: [], mediaPlayHistory: [], audioPlaylists: [] }
 const push = vi.fn()
+const replace = vi.fn()
 const query: Record<string, string> = {}
 const listeners = new Map<string, (value: unknown) => void>()
-vi.mock('vue-router', () => ({ useRoute: () => ({ query }), useRouter: () => ({ push }) }))
+vi.mock('vue-router', () => ({ useRoute: () => ({ query }), useRouter: () => ({ push, replace }) }))
 vi.mock('@/lib/api/gql-client', () => ({ getGraphqlContextKey: () => 'local', gqlFetchOp: (...args: unknown[]) => request(...args) }))
 vi.mock('@/lib/api/subscription-client', () => ({
   graphqlSubscriptions: {
@@ -45,12 +49,16 @@ vi.mock('/ficons/default.svg', () => ({ default: '/ficons/default.svg' }))
 vi.mock('/ficons/folder.svg', () => ({ default: '/ficons/folder.svg' }))
 vi.mock('@/components/NoDataPlaceholder.vue', () => ({ default: (props: any) => h('div', props['placeholder-key'] || 'empty') }))
 vi.mock('@/views/audios/AudiosView.vue', () => ({ default: { props: ['collectionQuery'], setup: (props: any) => {
-  const remove = inject(removePlaylistTrackKey, undefined)
-  return () => h('div', [props.collectionQuery ?? 'library', remove ? h('button', { onClick: () => remove('song') }, 'remove') : null])
+  const remove = inject(removePlaylistTracksKey, undefined)
+  return () => h('div', [props.collectionQuery ?? 'library', remove ? h('button', { onClick: () => remove(['song']) }, 'remove') : null,
+    h(AudioPlaylistRemoveButton, { ids: ['first', 'second'], all: query.page === 'all' })])
 } } }))
 
 clientTemplate(AudioCover, 'src/components/audio/AudioCover.vue')
 clientTemplate(FileThumb, 'src/components/files/FileThumb.vue')
+clientTemplate(AudioPlaylistMenu, 'src/views/audios/AudioPlaylistMenu.vue')
+clientTemplate(AudioPlaylistRemoveButton, 'src/views/audios/AudioPlaylistRemoveButton.vue')
+clientTemplate(DeleteConfirmPopup, 'src/components/base/DeleteConfirmPopup.vue')
 clientTemplate(AudioPlaylistModal, 'src/views/audios/AudioPlaylistModal.vue')
 clientTemplate(AudioPage, 'src/views/audios/AudioPage.vue')
 clientTemplate(AudioCollectionItem, 'src/views/audios/AudioCollectionItem.vue')
@@ -63,16 +71,18 @@ function mount(library?: string, item?: string) {
   const active = ref(true)
   const Button = { render(this: any) { return h('button', this.$slots.default?.()) } }
   const view = renderView({ render: () => h(KeepAlive, {}, () => active.value ? h(AudioPage) : null) }, {}, {
+    DeleteConfirmPopup, VOutlinedButton: Button,
+    VDropdownMenu: { render(this: any) { return this.$attrs.modelValue ? h('section', this.$slots.default()) : null } },
     VModal: { render(this: any) { return h('div', [this.$slots.headline(), this.$slots.content(), this.$slots.actions()]) } },
     VFilterChip: { render(this: any) { return h('button', this.$attrs.label) } },
     VTextField: { methods: { focus() {} }, props: ['modelValue'], emits: ['update:modelValue'], render(this: any) {
-      return h('input', { onInput: (value: string) => this.$emit('update:modelValue', value) })
+      return h('input', { value: this.modelValue, onInput: (value: string) => this.$emit('update:modelValue', value) })
     } },
     VPagination: { render(this: any) { return h('button', { onClick: () => this.$attrs.go(2) }, 'page2') } },
     VCheckbox: Button,
     VListItem, VFilledButton: Button, VTextButton: Button, VIconButton: Button,
   })
-  const button = (name: string) => nodes(view.root).find(el => el.tag === 'button' && (el.props['aria-label'] === name || content(el) === name))!
+  const button = (name: string) => nodes(view.root).find(el => (el.tag === 'button' || el.props.role === 'button') && (el.props['aria-label'] === name || content(el) === name))!
   return { ...view, active, button, text: () => content(view.root) }
 }
 
@@ -80,6 +90,7 @@ afterEach(() => {
   delete query.library
   delete query.q
   delete query.item
+  delete query.page
   request.mockReset()
   vi.clearAllMocks()
   vi.useRealTimers()
@@ -110,6 +121,8 @@ it('opens an artist independently of playback and uses one escaped exact query f
     const exact = String.raw`artist:=Sky\ \"Blue\"`
     expect(view.text()).toContain(exact)
     expect(view.button('remove')).toBeUndefined()
+    expect(view.button('audio_remove_track')).toBeUndefined()
+    expect(view.button('show_more')).toBeUndefined()
     click(view.button('audio_shuffle'))
     expect(play).toHaveBeenCalledWith(exact, 'TITLE_DESC', true)
     expect(request).toHaveBeenCalledTimes(1)
@@ -329,6 +342,109 @@ it('removes only the chosen member of a saved playlist and preserves the queue o
     expect(request.mock.calls[2][2]).toEqual({ id: 'mix', query: 'ids:=song' })
     expect(view.text()).toContain('no_data')
     expect(view.button('play_all')).toBeUndefined()
+    expect(play).not.toHaveBeenCalled()
+  } finally { view.unmount() }
+})
+
+it('tries playlist artwork in order and falls back only after all candidates fail', async () => {
+  const entry = { id: 'mix', name: 'Mix', itemCount: 2, coverCandidatePaths: ['/empty', '/art'] }
+  request.mockResolvedValue({ data: { ...overview, audioPlaylists: [entry] } })
+  const view = mount('playlists')
+  const cover = () => nodes(view.root).find(el => el.tag === 'img')!
+  try {
+    await flush()
+    expect(cover().props.src).toBe('/empty&size=SM')
+    fire(cover(), 'onError', {})
+    await flush()
+    expect(cover().props.src).toBe('/art&size=SM')
+    fire(cover(), 'onError', {})
+    await flush()
+    expect(cover().props.src).toBe(defaultCover)
+    expect(request).toHaveBeenCalledOnce()
+  } finally { view.unmount() }
+})
+
+const emptyPlaylist = (name: string) => ({ data: { audioPlaylist: { name, itemCount: 0 }, items: [] } })
+
+it('renames an empty playlist with a trimmed name and keeps the form open for retry', async () => {
+  request.mockResolvedValueOnce(emptyPlaylist('Before'))
+    .mockResolvedValueOnce({ errors: [{ message: 'DENIED' }] })
+    .mockResolvedValueOnce({ data: { updateAudioPlaylist: { name: 'After' } } })
+    .mockResolvedValueOnce(emptyPlaylist('After'))
+  const view = mount('playlists', 'mix')
+  try {
+    await flush()
+    click(view.button('show_more'))
+    await flush()
+    const rows = nodes(view.root).filter(el => el.props.class === 'dropdown-item')
+    expect(rows.map(row => [row.tag, content(row)])).toEqual([['div', 'rename'], ['div', 'delete']])
+    expect(rows.every(row => row.props.tabindex === '0')).toBe(true)
+    fire(view.button('rename'), 'onKeydown', { key: 'Enter', preventDefault() {} })
+    await flush()
+    const input = () => nodes(view.root).find(el => el.tag === 'input')
+    expect(input()?.props.value).toBe('Before')
+    for (const name of ['  ', ' Before ']) {
+      fire(input()!, 'onInput', name)
+      click(view.button('rename'))
+      await flush()
+    }
+    expect(request).toHaveBeenCalledOnce()
+    fire(input()!, 'onInput', ' After ')
+    click(view.button('rename'))
+    await flush()
+    expect(failure).toHaveBeenCalledOnce()
+    expect(input()?.props.value).toBe(' After ')
+    click(view.button('rename'))
+    await flush()
+    expect(request.mock.calls[2][0]).toBe('updateAudioPlaylistGQL')
+    expect(request.mock.calls[2][2]).toEqual({ id: 'mix', name: 'After' })
+    expect(view.text()).toContain('After')
+    expect(input()).toBeUndefined()
+    expect(push).not.toHaveBeenCalled()
+  } finally { view.unmount() }
+})
+
+it('requires confirmation to delete only the playlist and only leaves after success', async () => {
+  request.mockResolvedValueOnce(emptyPlaylist('Mix'))
+    .mockResolvedValueOnce({ errors: [{ message: 'DENIED' }] })
+    .mockResolvedValueOnce({ data: { deleteAudioPlaylist: true } })
+  const view = mount('playlists', 'mix')
+  try {
+    await flush()
+    click(view.button('show_more'))
+    await flush()
+    click(view.button('delete'))
+    await flush()
+    expect(view.text()).toContain('confirm_to_delete_name')
+    click(view.button('cancel'))
+    await flush()
+    expect(request).toHaveBeenCalledOnce()
+    click(view.button('delete'))
+    await flush()
+    click(view.button('confirm'))
+    await flush()
+    expect(replace).not.toHaveBeenCalled()
+    expect(failure).toHaveBeenCalledOnce()
+    click(view.button('confirm'))
+    await flush()
+    expect(request.mock.calls.map(c => c[0])).toEqual(['audioPlaylistMembersGQL', 'deleteAudioPlaylistGQL', 'deleteAudioPlaylistGQL'])
+    expect(request.mock.calls[2][2]).toEqual({ id: 'mix' })
+    expect(replace).toHaveBeenCalledWith({ path: '/audios', query: { library: 'playlists' } })
+  } finally { view.unmount() }
+})
+
+it.each([['page', 'ids:=first,second'], ['all', 'all:true']])('removes the %s selection with one playlist-only mutation', async (page, expected) => {
+  query.page = page
+  request.mockResolvedValueOnce({ data: { audioPlaylist: { name: 'Mix', itemCount: 3 }, items: ['first', 'second', 'third'].map(mediaId => ({ mediaId })) } })
+    .mockResolvedValueOnce({ data: { removeAudioPlaylistItems: { affectedCount: 2 } } })
+    .mockResolvedValueOnce(emptyPlaylist('Mix'))
+  const view = mount('playlists', 'mix')
+  try {
+    await flush()
+    click(view.button('audio_remove_track'))
+    await flush()
+    expect(request.mock.calls.map(c => c[0])).toEqual(['audioPlaylistMembersGQL', 'removeAudioPlaylistItemsGQL', 'audioPlaylistMembersGQL'])
+    expect(request.mock.calls[1][2]).toEqual({ id: 'mix', query: expected })
     expect(play).not.toHaveBeenCalled()
   } finally { view.unmount() }
 })

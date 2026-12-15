@@ -303,6 +303,18 @@ export const createAudioPlaylistGQL = `
   }
 `
 
+export const updateAudioPlaylistGQL = `
+  mutation updateAudioPlaylist($id: ID!, $name: String!) {
+    updateAudioPlaylist(id: $id, name: $name) { name }
+  }
+`
+
+export const deleteAudioPlaylistGQL = `
+  mutation deleteAudioPlaylist($id: ID!) {
+    deleteAudioPlaylist(id: $id)
+  }
+`
+
 export const addAudioPlaylistItemsGQL = `
   mutation addAudioPlaylistItems($id: ID!, $query: String!) {
     addAudioPlaylistItems(id: $id, query: $query)

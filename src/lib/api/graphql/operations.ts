@@ -728,7 +728,9 @@ export interface GqlOperations {
   audioQueueGQL: {
     result: {
       items: Array<Fragment_AudioItemFragment>
-      total: number
+      queuedIds?: Array<{
+        mediaId?: string
+      }>
       playback: {
         mediaId?: string
         path?: string
@@ -738,6 +740,7 @@ export interface GqlOperations {
     variables: {
       offset: number
       limit: number
+      includeIds: boolean
     }
   }
   audiosGQL: {
@@ -1202,6 +1205,14 @@ export interface GqlOperations {
   DELETE_MUTATION: {
     result: {
       deleteImageEditorProject: boolean
+    }
+    variables: {
+      id: string
+    }
+  }
+  deleteAudioPlaylistGQL: {
+    result: {
+      deleteAudioPlaylist: boolean
     }
     variables: {
       id: string
@@ -3540,6 +3551,17 @@ export interface GqlOperations {
     }
     variables: {
       peerId: string
+    }
+  }
+  updateAudioPlaylistGQL: {
+    result: {
+      updateAudioPlaylist: {
+        name: string
+      }
+    }
+    variables: {
+      id: string
+      name: string
     }
   }
   updateAudioPlayModeGQL: {

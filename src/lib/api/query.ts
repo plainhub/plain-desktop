@@ -543,11 +543,11 @@ export const audioPlaylistMembersGQL = `
 `
 
 export const audioQueueGQL = `
-  query audioQueue($offset: Int!, $limit: Int!) {
+  query audioQueue($offset: Int!, $limit: Int!, $includeIds: Boolean!) {
     items: audioQueueItems(query: "", offset: $offset, limit: $limit) {
       ...AudioItemFragment
     }
-    total: audioQueueItemCount(query: "")
+    queuedIds: audioQueueItems(query: "", offset: 0, limit: 2147483647) @include(if: $includeIds) { mediaId }
     playback: audioPlayback {
       mediaId
       path

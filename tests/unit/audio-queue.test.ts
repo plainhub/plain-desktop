@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { gqlFetch } from '@/lib/api/gql-client'
 import { audioPlayMode, audioPlayback, resetAudioPlaylistForTests, useAudioPlaylistStore } from '@/hooks/audio-playlist-store'
 
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
+vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => true }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: vi.fn(), getGraphqlContextKey: () => connectionContext }))
 vi.mock('@/lib/api/query', () => ({ audioQueueGQL: 'audio queue', mediaPlayHistoryGQL: 'media history' }))
@@ -17,6 +19,8 @@ const tracks = (offset: number, count: number) =>
     durationMs: 123,
   }))
 
+const queuedIds = (offset: number, count: number) => tracks(offset, count).map(({ mediaId }) => ({ mediaId }))
+
 beforeEach(() => {
   connectionContext = 'device-a'
   resetAudioPlaylistForTests()
@@ -29,24 +33,24 @@ beforeEach(() => {
 describe('audio queue pages', () => {
   it('loads beyond a page and refetches the complete loaded prefix', async () => {
     const store = useAudioPlaylistStore()
-    fetch.mockResolvedValueOnce({ data: { total: 1205, items: tracks(0, 200) } })
+    fetch.mockResolvedValueOnce({ data: { queuedIds: queuedIds(0, 1205), items: tracks(0, 200) } })
     await store.ensureLoaded()
-    fetch.mockResolvedValueOnce({ data: { total: 1205, items: tracks(200, 200) } })
+    fetch.mockResolvedValueOnce({ data: { items: tracks(200, 200) } })
     await store.loadMore()
     expect(store.items.value).toHaveLength(400)
     expect(store.items.value[399]?.mediaId).toBe('399')
-    fetch.mockResolvedValueOnce({ data: { total: 1205, items: tracks(0, 400) } })
+    fetch.mockResolvedValueOnce({ data: { queuedIds: queuedIds(0, 1205), items: tracks(0, 400) } })
     await store.refetch()
-    expect(fetch).toHaveBeenLastCalledWith('audio queue', { offset: 0, limit: 400 })
+    expect(fetch).toHaveBeenLastCalledWith('audio queue', { offset: 0, limit: 400, includeIds: true })
     expect(store.items.value).toHaveLength(400)
     expect(store.total.value).toBe(1205)
   })
 
   it('merges pages by media ID even if the file path changed', async () => {
     const store = useAudioPlaylistStore()
-    fetch.mockResolvedValueOnce({ data: { total: 201, items: tracks(0, 200) } })
+    fetch.mockResolvedValueOnce({ data: { queuedIds: queuedIds(0, 201), items: tracks(0, 200) } })
     await store.ensureLoaded()
-    fetch.mockResolvedValueOnce({ data: { total: 201, items: [{ ...tracks(199, 1)[0]!, path: '/moved' }, ...tracks(200, 1)] } })
+    fetch.mockResolvedValueOnce({ data: { items: [{ ...tracks(199, 1)[0]!, path: '/moved' }, ...tracks(200, 1)] } })
     await store.loadMore()
     expect(store.items.value).toHaveLength(201)
     expect(store.items.value.map((item) => item.mediaId)).toEqual(tracks(0, 201).map((item) => item.mediaId))
@@ -54,7 +58,7 @@ describe('audio queue pages', () => {
 
   it('keeps the last successful view when fetching fails', async () => {
     const store = useAudioPlaylistStore()
-    fetch.mockResolvedValueOnce({ data: { total: 2, items: tracks(0, 2), playback: { mediaId: '1', path: '/audio/1' }, prefs: { audio_play_mode: 'SHUFFLE' } } })
+    fetch.mockResolvedValueOnce({ data: { queuedIds: queuedIds(0, 2), items: tracks(0, 2), playback: { mediaId: '1', path: '/audio/1' }, prefs: { audio_play_mode: 'SHUFFLE' } } })
     await store.ensureLoaded()
     fetch.mockRejectedValueOnce(new Error('offline'))
     await store.refetch()
@@ -74,9 +78,9 @@ describe('audio queue pages', () => {
         })
     )
     const old = store.fetchInitial()
-    fetch.mockResolvedValueOnce({ data: { total: 1, items: tracks(10, 1) } })
+    fetch.mockResolvedValueOnce({ data: { queuedIds: queuedIds(10, 1), items: tracks(10, 1) } })
     await store.refetch()
-    resolveOld({ data: { total: 2, items: tracks(0, 2) } })
+    resolveOld({ data: { queuedIds: queuedIds(0, 2), items: tracks(0, 2) } })
     await old
     expect(store.items.value).toEqual(tracks(10, 1))
     expect(store.total.value).toBe(1)
@@ -95,6 +99,7 @@ vi.mock('@/lib/api/file', () => ({
 vi.mock('@/lib/api/mutation', () => ({
   recordMediaPlayGQL: 'record-media-play',
   saveMediaPlayProgressGQL: 'save-media-progress',
+  addAudioToQueueGQL: 'add',
   replaceAudioQueueGQL: 'replace',
   playRecentAudioGQL: 'recent',
   selectAudioGQL: 'play',
@@ -155,7 +160,7 @@ async function mountPlayer(element?: HTMLAudioElement) {
 
 it('selects across queue pages and wraps backwards without a dedicated navigation API', async () => {
   fetch.mockImplementation(async (_document, variables: any) => ({
-    data: { total: 450, items: tracks(variables.offset, Math.min(variables.limit, 450 - variables.offset)) },
+    data: { queuedIds: queuedIds(0, 450), items: tracks(variables.offset, Math.min(variables.limit, 450 - variables.offset)) },
   }))
   await useAudioPlaylistStore().ensureLoaded()
   const { app, player } = await mountPlayer()
@@ -164,12 +169,12 @@ it('selects across queue pages and wraps backwards without a dedicated navigatio
     await player.playNext()
     expect(commands.at(-1)).toEqual({ document: 'play', variables: { mediaId: '200' } })
     expect(player.current.value?.mediaId).toBe('200')
-    expect(fetch).toHaveBeenCalledWith('audio queue', { offset: 200, limit: 200 })
+    expect(fetch).toHaveBeenCalledWith('audio queue', { offset: 200, limit: 200, includeIds: false })
     audioPlayback.value = { ...audioPlayback.value, mediaId: '0', path: '/audio/0' }
     await player.playPrev()
     expect(commands.at(-1)).toEqual({ document: 'play', variables: { mediaId: '449' } })
     expect(player.current.value?.mediaId).toBe('449')
-    expect(fetch).toHaveBeenCalledWith('audio queue', { offset: 400, limit: 200 })
+    expect(fetch).toHaveBeenCalledWith('audio queue', { offset: 400, limit: 200, includeIds: false })
     await player.changeMode()
     expect(commands.at(-1)).toEqual({ document: 'mode', variables: { mode: 'REPEAT_ONE' } })
     expect(audioPlayMode.value).toBe('REPEAT_ONE')
@@ -180,7 +185,7 @@ it('selects across queue pages and wraps backwards without a dedicated navigatio
 
 it('can shuffle into an unloaded page without choosing the current track', async () => {
   fetch.mockImplementation(async (_document, variables: any) => ({
-    data: { total: 300, items: tracks(variables.offset, Math.min(variables.limit, 300 - variables.offset)) },
+    data: { queuedIds: queuedIds(0, 300), items: tracks(variables.offset, Math.min(variables.limit, 300 - variables.offset)) },
   }))
   const random = vi.spyOn(Math, 'random').mockReturnValue(0.9)
   await useAudioPlaylistStore().ensureLoaded()
@@ -190,7 +195,7 @@ it('can shuffle into an unloaded page without choosing the current track', async
     audioPlayMode.value = 'SHUFFLE'
     await player.playNext()
     expect(commands).toEqual([{ document: 'play', variables: { mediaId: '270' } }])
-    expect(fetch).toHaveBeenCalledWith('audio queue', { offset: 200, limit: 200 })
+    expect(fetch).toHaveBeenCalledWith('audio queue', { offset: 200, limit: 200, includeIds: false })
   } finally {
     random.mockRestore()
     app.unmount()
@@ -215,7 +220,7 @@ function mediaElement() {
 }
 
 it('discards replaced callbacks and repeats the active track without a selection request', async () => {
-  fetch.mockResolvedValue({ data: { total: 2, items: tracks(1, 2) } })
+  fetch.mockResolvedValue({ data: { queuedIds: queuedIds(1, 2), items: tracks(1, 2) } })
   await useAudioPlaylistStore().ensureLoaded()
   const element = mediaElement()
   const { app, player } = await mountPlayer(element as unknown as HTMLAudioElement)
@@ -247,7 +252,7 @@ it('discards replaced callbacks and repeats the active track without a selection
 })
 
 it('keeps an ended listener for the active track when fetching the next page fails', async () => {
-  fetch.mockResolvedValue({ data: { total: 201, items: tracks(0, 200) } })
+  fetch.mockResolvedValue({ data: { queuedIds: queuedIds(0, 201), items: tracks(0, 200) } })
   await useAudioPlaylistStore().ensureLoaded()
   const element = mediaElement()
   const { app, player } = await mountPlayer(element as unknown as HTMLAudioElement)
@@ -268,7 +273,7 @@ it('keeps an ended listener for the active track when fetching the next page fai
 })
 
 it.each(['unmount', 'connection change'] as const)('does not restart playback when selection finishes after %s', async (scenario) => {
-  fetch.mockResolvedValue({ data: { total: 2, items: tracks(1, 2) } })
+  fetch.mockResolvedValue({ data: { queuedIds: queuedIds(1, 2), items: tracks(1, 2) } })
   await useAudioPlaylistStore().ensureLoaded()
   let finish!: (value: unknown) => void
   selectionResults.push(new Promise((resolve) => { finish = resolve }))
@@ -412,7 +417,7 @@ it('ignores an old-device ended callback after switching the connection', async 
 })
 
 async function startBrowserPlayer() {
-  fetch.mockResolvedValue({ data: { total: 3, items: tracks(1, 3) } })
+  fetch.mockResolvedValue({ data: { queuedIds: queuedIds(1, 3), items: tracks(1, 3) } })
   await useAudioPlaylistStore().ensureLoaded()
   const element = mediaElement()
   const mounted = await mountPlayer(element as unknown as HTMLAudioElement)
@@ -481,7 +486,7 @@ it.each(['restored', 'reselected', 'played', 'disposed'] as const)('restores the
   const playback = { mediaId: '1', path: '/audio/1' }
   fetch.mockImplementation(async document => document === 'media history'
     ? await new Promise(resolve => { finish = resolve })
-    : { data: { total: 1, items: tracks(1, 1), playback } })
+    : { data: { queuedIds: queuedIds(1, 1), items: tracks(1, 1), playback } })
   const element = mediaElement()
   const { app, player } = await mountPlayer(element as unknown as HTMLAudioElement)
   try {
@@ -507,7 +512,7 @@ it.each(['restored', 'reselected', 'played', 'disposed'] as const)('restores the
 
 it('starts an explicitly reselected audio at the authoritative selection position, not its restored browser history', async () => {
   const playback = { mediaId: '1', path: '/audio/1' }
-  fetch.mockResolvedValue({ data: { total: 1, items: tracks(1, 1), playback } })
+  fetch.mockResolvedValue({ data: { queuedIds: queuedIds(1, 1), items: tracks(1, 1), playback } })
   const element = mediaElement()
   const { app, player } = await mountPlayer(element as unknown as HTMLAudioElement)
   try {
@@ -527,7 +532,7 @@ it.each([
   const { useAudioPlayer } = await import('@/views/audios/hooks/useAudiosHooks')
   const items = tracks(1, 2)
   const store = useAudioPlaylistStore()
-  fetch.mockResolvedValue({ data: { total: 2, items, playback: { mediaId: '1', path: '/audio/1' } } })
+  fetch.mockResolvedValue({ data: { queuedIds: queuedIds(1, 2), items, playback: { mediaId: '1', path: '/audio/1' } } })
   await store.ensureLoaded()
   const element = mediaElement()
   const { app, player } = await mountPlayer(element as unknown as HTMLAudioElement)
@@ -554,7 +559,7 @@ it('uses the Windows file name for an untitled track in the system player', asyn
   vi.stubGlobal('navigator', { mediaSession })
   vi.stubGlobal('MediaMetadata', class { constructor(data: MediaMetadataInit) { Object.assign(this, data) } })
   const track = { ...tracks(0, 1)[0], title: '', path: 'C:\\Music\\Track.mp3' }
-  fetch.mockResolvedValueOnce({ data: { total: 1, items: [track] } })
+  fetch.mockResolvedValueOnce({ data: { queuedIds: queuedIds(0, 1), items: [track] } })
   await useAudioPlaylistStore().ensureLoaded()
   audioPlayback.value = { mediaId: track.mediaId, path: track.path }
   const { app } = await mountPlayer()
@@ -566,12 +571,17 @@ it('plays the first track returned by a collection replacement without selecting
   const { usePlayAudioCollection } = await import('@/hooks/audio-player')
   const { app, player, element } = await startBrowserPlayer()
   try {
+    audioPlayMode.value = 'REPEAT_ONE'
     selectionResults.push({ data: { replaceAudioQueue: tracks(3, 1)[0] } })
     commands.length = 0
     await usePlayAudioCollection().play('playlist_id:mix', 'TITLE_ASC', true)
     await vi.waitFor(() => expect(element.play).toHaveBeenCalledTimes(2))
     expect(player.src.value).toBe('/audio/3')
-    expect(commands).toEqual([{ document: 'replace', variables: { query: 'playlist_id:mix', sortBy: 'TITLE_ASC', shuffle: true } }])
+    expect(audioPlayMode.value).toBe('SHUFFLE')
+    expect(commands).toEqual([
+      { document: 'replace', variables: { query: 'playlist_id:mix', sortBy: 'TITLE_ASC', shuffle: true } },
+      { document: 'mode', variables: { mode: 'SHUFFLE' } },
+    ])
   } finally { app.unmount() }
 })
 
@@ -600,4 +610,31 @@ it('starts the recent queue in history order and skips empty selections', async 
     expect(player.src.value).toBe('/audio/3')
     expect(commands).toEqual([{ document: 'recent', variables: { query: 'ids:=3,1', mediaId: '3' } }])
   } finally { app.unmount() }
+})
+
+it('marks unloaded tracks as queued without loading their details and clears membership on removal and reset', async () => {
+  const { useAddToPlaylist } = await import('@/views/audios/hooks/useAudiosHooks')
+  const { isInPlaylist } = useAddToPlaylist(vi.fn())
+  const store = useAudioPlaylistStore()
+  fetch.mockResolvedValueOnce({ data: { queuedIds: queuedIds(0, 201), items: tracks(0, 200) } })
+  await store.ensureLoaded()
+  const track = (id: string) => ({ id })
+  expect(isInPlaylist(track('200'))).toBe(true)
+  expect(isInPlaylist(track('201'))).toBe(false)
+  expect(store.items.value).toHaveLength(200)
+  expect(fetch).toHaveBeenCalledOnce()
+  store.removeLocal('200')
+  expect(isInPlaylist(track('200'))).toBe(false)
+  expect(isInPlaylist(track('0'))).toBe(true)
+  store.reset()
+  expect(isInPlaylist(track('0'))).toBe(false)
+})
+
+it.each([false, true])('leaves the current mode alone when replacement is empty (shuffle=%s)', async shuffle => {
+  const { usePlayAudioCollection } = await import('@/hooks/audio-player')
+  audioPlayMode.value = 'REPEAT_ONE'
+  selectionResults.push({ data: { replaceAudioQueue: null } })
+  await usePlayAudioCollection().play('playlist_id:empty', 'TITLE_ASC', shuffle)
+  expect(commands.map(command => command.document)).toEqual(['replace'])
+  expect(audioPlayMode.value).toBe('REPEAT_ONE')
 })

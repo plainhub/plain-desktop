@@ -14,7 +14,7 @@ import { subscribeMediaLibraryUpdates } from '@/lib/media/library-updates'
 import emitter from '@/plugins/eventbus'
 import { buildQuery } from '@/lib/search'
 
-export const removePlaylistTrackKey: InjectionKey<(id: string) => Promise<void>> = Symbol()
+export const removePlaylistTracksKey: InjectionKey<(ids: string[] | 'all') => Promise<void>> = Symbol()
 
 export type AudioLibraryKind = 'artists' | 'playlists'
 
@@ -51,9 +51,9 @@ export function useAudioLibrary(kind: AudioLibraryKind, item: string) {
   }
   if (item) {
     const { result, ...state } = useAudioRequest(active => playlistTracks(item, active))
-    provide(removePlaylistTrackKey, async mediaId => {
+    provide(removePlaylistTracksKey, async ids => {
       try {
-        const variables = { id: item, query: audioSelectionQuery([mediaId]) }
+        const variables = { id: item, query: ids === 'all' ? 'all:true' : audioSelectionQuery(ids) }
         audioData(await gqlFetchOp('removeAudioPlaylistItemsGQL', removeAudioPlaylistItemsGQL, variables, { dedupe: false }))
         await state.refresh()
       } catch (error) {

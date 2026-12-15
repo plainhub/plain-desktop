@@ -1,12 +1,12 @@
 <template>
   <v-modal @close="close">
-    <template #headline>{{ $t(playlistId ? 'audio_add_tracks' : 'audio_new_playlist') }}</template>
+    <template #headline>{{ $t(members ? 'audio_add_tracks' : playlistId ? 'rename' : 'audio_new_playlist') }}</template>
     <template #content>
-      <v-text-field v-if="!playlistId" ref="input" v-model="name" :placeholder="$t('name')" @keyup.enter="submit" />
+      <v-text-field v-if="!members" ref="input" v-model="name" :placeholder="$t('name')" @keyup.enter="submit" />
       <template v-else>
         <ul v-if="tracks?.items.length" class="tracks">
           <v-list-item
-v-for="track in tracks.items" :key="track.id" :title="track.title" :subtitle="track.artist"
+            v-for="track in tracks.items" :key="track.id" :title="track.title" :subtitle="track.artist"
             :clickable="!existing.has(track.id)" :active="selected.has(track.id)" @click="toggle(track.id)">
             <template #start>
               <i-material-symbols:check-rounded v-if="existing.has(track.id)" />
@@ -20,7 +20,7 @@ v-for="track in tracks.items" :key="track.id" :title="track.title" :subtitle="tr
     </template>
     <template #actions>
       <v-text-button :disabled="saving" @click="close">{{ $t('cancel') }}</v-text-button>
-      <v-filled-button :disabled="!valid" :loading="saving" @click="submit">{{ $t(playlistId ? 'add' : 'create') }}</v-filled-button>
+      <v-filled-button :disabled="!valid" :loading="saving" @click="submit">{{ $t(members ? 'add' : playlistId ? 'rename' : 'create') }}</v-filled-button>
     </template>
   </v-modal>
 </template>
@@ -30,22 +30,22 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { audioSelectionQuery } from '@/hooks/audio-player'
 import { showActionError } from '@/hooks/show-action-error'
 import { getGraphqlContextKey, gqlFetchOp } from '@/lib/api/gql-client'
-import { addAudioPlaylistItemsGQL, createAudioPlaylistGQL } from '@/lib/api/mutation'
+import { addAudioPlaylistItemsGQL, createAudioPlaylistGQL, updateAudioPlaylistGQL } from '@/lib/api/mutation'
 import { audiosGQL } from '@/lib/api/query'
 import { audioData, useAudioRequest } from './hooks/audio-library'
 
-const props = defineProps<{ playlistId: string; members?: string[] }>()
-const emit = defineEmits<{ close: []; created: [id: string]; added: [] }>()
-const name = ref('')
+const props = defineProps<{ playlistId: string; members?: string[]; currentName?: string }>()
+const emit = defineEmits<{ close: []; created: [id: string]; changed: [] }>()
+const name = ref(props.currentName ?? '')
 const input = ref<{ focus: () => void }>()
 onMounted(() => input.value?.focus())
 const selected = ref(new Set<string>())
 const existing = computed(() => new Set(props.members))
 const saving = ref(false)
-const valid = computed(() => props.playlistId ? selected.value.size > 0 : !!name.value.trim())
+const valid = computed(() => props.members ? selected.value.size > 0 : !!name.value.trim() && name.value.trim() !== props.currentName)
 const limit = 50
 const page = ref(1)
-const { result: tracks, loading, error, refresh } = useAudioRequest(props.playlistId ? async () => {
+const { result: tracks, loading, error, refresh } = useAudioRequest(props.members ? async () => {
   return audioData(await gqlFetchOp('audiosGQL', audiosGQL, {
     query: '', offset: (page.value - 1) * limit, limit, sortBy: 'TITLE_ASC', skipCount: false,
   }, { fresh: true }))
@@ -73,10 +73,14 @@ async function submit() {
   if (saving.value || !valid.value || context !== getGraphqlContextKey()) return
   saving.value = true
   try {
-    if (props.playlistId) {
+    if (props.members) {
       const variables = { id: props.playlistId, query: audioSelectionQuery([...selected.value]) }
       audioData(await gqlFetchOp('addAudioPlaylistItemsGQL', addAudioPlaylistItemsGQL, variables, { dedupe: false }))
-      if (active()) emit('added')
+      if (active()) emit('changed')
+    } else if (props.playlistId) {
+      const variables = { id: props.playlistId, name: name.value.trim() }
+      audioData(await gqlFetchOp('updateAudioPlaylistGQL', updateAudioPlaylistGQL, variables, { dedupe: false }))
+      if (active()) emit('changed')
     } else {
       const variables = { name: name.value.trim() }
       const data = audioData(await gqlFetchOp('createAudioPlaylistGQL', createAudioPlaylistGQL, variables, { dedupe: false }))

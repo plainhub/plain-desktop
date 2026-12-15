@@ -8,6 +8,7 @@
       <BulkTagDropdown :type="dataType" :tags="tags" :items="items" :selected-ids="selection.selectedIds" :real-all-checked="selection.realAllChecked" :q="q" />
     </template>
     <template #extra-actions>
+      <AudioPlaylistRemoveButton :ids="selection.selectedIds" :all="selection.realAllChecked" />
       <v-icon-button v-if="!filter.trash" v-tooltip="$t('add_to_playlist')" @click.stop="addItemsToPlaylist($event, selection.selectedIds, selection.realAllChecked, q)">
         <i-material-symbols:playlist-add />
       </v-icon-button>
@@ -65,6 +66,7 @@ import LayoutPanel from '@/components/LayoutPanel.vue'
 import MediaPageActions from '@/components/media/MediaPageActions.vue'
 import MediaToolbar from '@/components/media/MediaToolbar.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
+import AudioPlaylistRemoveButton from './AudioPlaylistRemoveButton.vue'
 import AudioActionButtons from './AudioActionButtons.vue'
 import AudioListItem from './AudioListItem.vue'
 import AudioSkeletonItem from './AudioSkeletonItem.vue'
@@ -108,7 +110,7 @@ const showUpdatedAt = computed(() => audioSortBy.value === 'UPDATED_AT_ASC' || a
 const animatingIds = ref<string[]>([])
 const isAudioPlaying = (item: IAudioWithFileId) => audioPlaying.value && audioPlayback.value.mediaId === item.id
 const { play, playPath, loading: playLoading, pause } = useAudioPlayer(() => !!filter.trash)
-const { addItemsToPlaylist, addToPlaylist, removeFromPlaylist, isInPlaylist } = useAddToPlaylist(items, selection.clearSelection)
+const { addItemsToPlaylist, addToPlaylist, removeFromPlaylist, isInPlaylist } = useAddToPlaylist(selection.clearSelection)
 
 function toggleQueue(event: MouseEvent, item: IAudioWithFileId) {
   const update = isInPlaylist(item) ? removeFromPlaylist : addToPlaylist

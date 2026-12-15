@@ -11,7 +11,7 @@
 <script setup lang="ts">
 import AudioCover from '@/components/audio/AudioCover.vue'
 
-defineProps<{ name: string; path?: string; subtitle: string; value?: string }>()
+defineProps<{ name: string; path?: string | string[]; subtitle: string; value?: string }>()
 const emit = defineEmits<{ open: [] }>()
 </script>
 

@@ -12,6 +12,9 @@
         <v-filled-button :disabled="playing" @click="playGroup(library, item)"><i-material-symbols:play-arrow-rounded />{{ $t('play_all') }}</v-filled-button>
         <v-text-button :disabled="playing" @click="playGroup(library, item, true)"><i-material-symbols:shuffle-outline-rounded />{{ $t('audio_shuffle') }}</v-text-button>
       </template>
+      <AudioPlaylistMenu
+        v-if="detail.ids" :playlist-id="item" :name="detail.name" @changed="refresh"
+        @deleted="router.replace({ path: '/audios', query: { library: 'playlists' } })" />
     </div>
   </div>
   <AudiosView v-if="detail?.query" :key="detail.query" :collection-query="detail.query" />
@@ -38,7 +41,7 @@
       <template v-if="playlists">
         <AudioCollectionItem
           v-for="entry in overview.audioPlaylists" :key="entry.id"
-          :path="entry.coverCandidatePaths[0]" :name="entry.name" :subtitle="$t('audio_track_count', entry.itemCount)"
+          :path="entry.coverCandidatePaths" :name="entry.name" :subtitle="$t('audio_track_count', entry.itemCount)"
           @open="open('playlists', entry.id)">
           <template #end>
             <button class="btn-icon" :disabled="playing || !entry.itemCount" :aria-label="$t('play') + ' ' + entry.name" @click.stop="playGroup('playlists', entry.id)">
@@ -55,12 +58,13 @@
     </ul>
     <NoDataPlaceholder v-else :loading="loading" :placeholder-key="error || (detail || overview ? 'no_data' : '')" :access="temp.app.access" :device-type="temp.app.deviceType" feature="AUDIO" />
   </div>
-  <AudioPlaylistModal v-if="editing" :playlist-id="item" :members="detail?.ids" @close="editing = false" @created="open('playlists', $event)" @added="refresh" />
+  <AudioPlaylistModal v-if="editing" :playlist-id="item" :members="detail?.ids" @close="editing = false" @created="open('playlists', $event)" @changed="refresh" />
 </template>
 
 <script setup lang="ts">
 import { computed, onDeactivated, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import AudioPlaylistMenu from './AudioPlaylistMenu.vue'
 import AudioCover from '@/components/audio/AudioCover.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import { usePlayAudio, usePlayAudioCollection } from '@/hooks/audio-player'

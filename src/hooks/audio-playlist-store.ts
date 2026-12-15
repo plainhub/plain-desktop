@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { getGraphqlContextKey, gqlFetch } from '@/lib/api/gql-client'
 import { audioQueueGQL } from '@/lib/api/query'
 import type { IAudioItem } from '@/lib/interfaces'
@@ -6,7 +6,8 @@ import type { IAudioItem } from '@/lib/interfaces'
 const PAGE_SIZE = 200
 
 export const audioPlaylistItems = ref<IAudioItem[]>([])
-export const audioPlaylistTotal = ref(0)
+const queuedIds = ref(new Set<string>())
+const audioPlaylistTotal = computed(() => queuedIds.value.size)
 export const audioPlaylistLoading = ref(false)
 
 export interface IAudioPlayback {
@@ -27,7 +28,7 @@ let fetchSeq = 0
 let initialFetched = false
 
 interface IAudioQueuePage {
-  total: number
+  queuedIds?: { mediaId: string | null }[]
   items: IAudioItem[]
   playback?: IAudioPlayback
   prefs?: { audio_play_mode?: unknown }
@@ -40,7 +41,7 @@ async function fetchPage(offset: number, limit = PAGE_SIZE): Promise<boolean> {
   const seq = ++fetchSeq
   audioPlaylistLoading.value = true
   try {
-    const r = await gqlFetch<IAudioQueuePage>(audioQueueGQL, { offset, limit })
+    const r = await gqlFetch<IAudioQueuePage>(audioQueueGQL, { offset, limit, includeIds: offset === 0 })
     if (seq !== fetchSeq || context !== getGraphqlContextKey()) return false
     if (r.errors?.length || !r.data?.items) return false
     const page = r.data
@@ -51,7 +52,11 @@ async function fetchPage(offset: number, limit = PAGE_SIZE): Promise<boolean> {
     if (audioPlayMode.value === mode && page.prefs) {
       audioPlayMode.value = storedMode === 'SHUFFLE' || storedMode === 'REPEAT_ONE' ? storedMode : 'REPEAT'
     }
-    audioPlaylistTotal.value = page.total
+    if (page.queuedIds) {
+      const ids = new Set<string>()
+      for (const { mediaId } of page.queuedIds) if (mediaId) ids.add(mediaId)
+      queuedIds.value = ids
+    }
     if (offset === 0) {
       audioPlaylistItems.value = page.items
     } else {
@@ -87,18 +92,19 @@ export function useAudioPlaylistStore() {
 
   function removeLocal(mediaId: string) {
     audioPlaylistItems.value = audioPlaylistItems.value.filter((it) => it.mediaId !== mediaId)
-    audioPlaylistTotal.value = Math.max(0, audioPlaylistTotal.value - 1)
+    queuedIds.value.delete(mediaId)
   }
 
   function reset() {
     audioPlaylistItems.value = []
-    audioPlaylistTotal.value = 0
+    queuedIds.value.clear()
     audioPlayback.value = idleAudioPlayback()
     initialFetched = false
   }
 
   return {
     items: audioPlaylistItems,
+    queuedIds,
     total: audioPlaylistTotal,
     loading: audioPlaylistLoading,
     fetchInitial,
@@ -112,7 +118,7 @@ export function useAudioPlaylistStore() {
 
 export function resetAudioPlaylistForTests() {
   audioPlaylistItems.value = []
-  audioPlaylistTotal.value = 0
+  queuedIds.value.clear()
   audioPlaylistLoading.value = false
   audioPlayback.value = idleAudioPlayback()
   audioPlayMode.value = 'REPEAT'

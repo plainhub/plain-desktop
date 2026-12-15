@@ -1,15 +1,14 @@
 import { showActionError } from '@/hooks/show-action-error'
 import { initMutation, addAudioToQueueGQL, removeAudioFromQueueGQL } from '@/lib/api/mutation'
 import emitter from '@/plugins/eventbus'
-import { ref, type Ref, computed } from 'vue'
+import { ref } from 'vue'
 import toast from '@/components/toaster'
 import { useI18n } from 'vue-i18n'
 import type { IAudio } from '@/lib/interfaces'
-import { transferEffect } from '@/lib/effect'
 import { useAudioPlaylistStore } from '@/hooks/audio-playlist-store'
 import { usePlayAudio } from '@/hooks/audio-player'
 
-export const useAddToPlaylist = (items: Ref<IAudio[]>, clearSelection: () => void) => {
+export const useAddToPlaylist = (clearSelection: () => void) => {
   const { mutate, loading, onDone } = initMutation({
     document: addAudioToQueueGQL,
   }, showActionError)
@@ -34,18 +33,10 @@ export const useAddToPlaylist = (items: Ref<IAudio[]>, clearSelection: () => voi
     playlistStore.refetch()
   })
 
-  const playlistAudios = computed(() => {
-    return playlistStore.items.value
-  })
-
-  const isInPlaylist = (item: IAudio) => {
-    return playlistAudios.value.some((audio) => audio.mediaId === item.id)
-  }
-
   return {
     loading,
     removeLoading,
-    isInPlaylist,
+    isInPlaylist: (item: Pick<IAudio, 'id'>) => playlistStore.queuedIds.value.has(item.id),
     addItemsToPlaylist: (e: MouseEvent, selectedIds: string[], realAllChecked: boolean, query: string) => {
       let q = query || 'trash:false'
       if (!realAllChecked) {
@@ -56,26 +47,6 @@ export const useAddToPlaylist = (items: Ref<IAudio[]>, clearSelection: () => voi
         q = `ids:${selectedIds.join(',')}`
       }
       mutate({ query: q })
-    },
-    removeItemsFromPlaylist: (e: MouseEvent, selectedIds: string[], realAllChecked: boolean, query: string) => {
-      if (!realAllChecked) {
-        if (selectedIds.length === 0) {
-          toast(t('select_first'), 'error')
-          return
-        }
-        // Remove only selected items that are in playlist
-        const selectedItems = items.value.filter((item) => selectedIds.includes(item.id) && isInPlaylist(item))
-        selectedItems.forEach((item) => {
-          removeFromPlaylist({ mediaId: item.id })
-        })
-      } else {
-        // Remove all items from current query that are in playlist
-        items.value
-          .filter((item) => isInPlaylist(item))
-          .forEach((item) => {
-            removeFromPlaylist({ mediaId: item.id })
-          })
-      }
     },
     addToPlaylist: (e: MouseEvent, item: IAudio) => {
       mutate({ query: `ids:${item.id}` })

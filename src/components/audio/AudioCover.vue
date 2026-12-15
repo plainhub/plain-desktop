@@ -1,9 +1,9 @@
 <template>
-  <FileThumb :thumb-url="url" :fallback-src="defaultCover" alt="" />
+  <FileThumb :thumb-url="url" :fallback-src="defaultCover" alt="" @thumb-error="candidate++" />
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import defaultCover from '@/assets/audio-cover.svg'
 import FileThumb from '@/components/files/FileThumb.vue'
 import { getFileId, getFileUrl } from '@/lib/api/file'
@@ -11,12 +11,15 @@ import type { IAudioWithFileId } from '@/lib/interfaces'
 import { useTempStore } from '@/stores/temp'
 
 const props = defineProps<{
-  source: string | Pick<IAudioWithFileId, 'fileId' | 'updatedAt'> | undefined
+  source: string | string[] | Pick<IAudioWithFileId, 'fileId' | 'updatedAt'> | undefined
   mediaId?: string
 }>()
 const temp = useTempStore()
+const candidate = ref(0)
+watch([() => props.source, () => temp.urlTokenKey], () => { candidate.value = 0 })
 const url = computed(() => {
-  const { source, mediaId } = props
+  const { mediaId } = props
+  const source = Array.isArray(props.source) ? props.source[candidate.value] : props.source
   if (!source) return ''
   const isFile = typeof source !== 'string'
   const id = isFile ? source.fileId : getFileId(temp.urlTokenKey, source, mediaId)

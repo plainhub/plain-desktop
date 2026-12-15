@@ -28,9 +28,7 @@
         <i-material-symbols:playlist-remove v-if="queued" class="playlist-remove-icon" :class="{ rotating: animating }" />
         <i-material-symbols:playlist-add v-else class="playlist-add-icon" :class="{ rotating: animating }" />
       </v-icon-button>
-      <v-icon-button v-if="removeTrack" v-tooltip="$t('audio_remove_track')" :aria-label="$t('audio_remove_track')" class="sm" :loading="removing" @click.stop="remove">
-        <i-lucide:circle-minus />
-      </v-icon-button>
+      <AudioPlaylistRemoveButton v-if="removeTrack" class="sm" :ids="[item.id]" />
       <DownloadButton v-if="removeTrack" small @download="download" @close="showTags = false">
         <template #trigger>
           <v-icon-button class="sm" :aria-label="$t('actions')" :loading="trashLoading(`ids:${item.id}`)"><i-material-symbols:more-horiz /></v-icon-button>
@@ -53,7 +51,8 @@
 </template>
 
 <script setup lang="ts">
-import { removePlaylistTrackKey } from './hooks/audio-library'
+import AudioPlaylistRemoveButton from './AudioPlaylistRemoveButton.vue'
+import { removePlaylistTracksKey } from './hooks/audio-library'
 import { inject, ref, useId } from 'vue'
 import type { IAudio, IFilter, ITag } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
@@ -88,14 +87,8 @@ function download() {
   props.downloadFile(path, getFileName(path).replace(' ', '-'))
 }
 
-const removeTrack = inject(removePlaylistTrackKey, undefined)
-const removing = ref(false)
+const removeTrack = inject(removePlaylistTracksKey, undefined)
 const showTags = ref(false)
-async function remove() {
-  removing.value = true
-  try { await removeTrack?.(props.item.id) }
-  finally { removing.value = false }
-}
 
 const deleteAnchor = useId()
 const confirming = ref(false)
