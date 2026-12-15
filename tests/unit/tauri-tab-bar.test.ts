@@ -164,7 +164,7 @@ it('uses the tab bar as the Windows caption only while mounted', async () => {
   const root = node()
   app.mount(root)
   try {
-    await new Promise<void>(resolve => setImmediate(resolve))
+    await vi.waitFor(() => expect(win.isMaximized).toHaveBeenCalledOnce())
     expect(win.setDecorations).toHaveBeenCalledWith(false)
     const button = (title: string) => descendants(root).find(item => item.title === title)!
     button('menu.minimize').onClick!()

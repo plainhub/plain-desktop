@@ -10,9 +10,9 @@
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { getCurrentWindow } from '@tauri-apps/api/window'
+import type { Window } from '@tauri-apps/api/window'
 
-const win = getCurrentWindow()
+let win: Window
 const enabled = ref(false)
 const maximized = ref(false)
 let stopResize: (() => void) | undefined
@@ -23,6 +23,9 @@ async function syncMaximized() {
 }
 
 onMounted(async () => {
+  const { getCurrentWindow } = await import('@tauri-apps/api/window')
+  if (disposed) return
+  win = getCurrentWindow()
   // Only views with a tab bar can replace the native caption.
   await win.setDecorations(false)
   if (disposed) return
@@ -36,7 +39,7 @@ onMounted(async () => {
 onUnmounted(() => {
   disposed = true
   stopResize?.()
-  void win.setDecorations(true)
+  void win?.setDecorations(true)
 })
 </script>
 
