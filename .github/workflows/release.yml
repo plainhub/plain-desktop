@@ -8,7 +8,7 @@ on:
         type: boolean
         default: false
       draft_only:
-        description: Create a GitHub draft without uploading to R2
+        description: Create a GitHub draft and sync verified installers to R2
         type: boolean
         default: false
 
@@ -184,7 +184,7 @@ jobs:
 
   r2-upload:
     name: Upload verified installers to Cloudflare R2
-    if: ${{ !inputs.verify_only && !inputs.draft_only }}
+    if: ${{ !inputs.verify_only }}
     needs: build
     runs-on: ubuntu-latest
     permissions: {}
