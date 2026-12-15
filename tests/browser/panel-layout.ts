@@ -6,6 +6,8 @@ import { formatTimeAgo } from '@/lib/format'
 import { DataType } from '@/lib/data'
 import AudioListItem from '@/views/audios/AudioListItem.vue'
 import FileItemLayout, { fileRowEstimate } from '@/views/files/FileItemLayout.vue'
+import FileListItem from '@/views/files/FileListItem.vue'
+import { useTempStore } from '@/stores/temp'
 import FileActionButtons from '@/views/files/FileActionButtons.vue'
 import VirtualList from '@/components/virtualscroll'
 import { useCompactLayout } from '@/hooks/panel-layout'
@@ -49,6 +51,13 @@ const app = createApp({
   setup: () => () => h(LayoutPanel, { as: 'main', class: 'main-files', style: 'width:720px' }, {
     default: ({ compact }: { compact: boolean }) => [
       h('span', { id: 'parent-layout' }, compact ? 'compact' : 'wide'),
+      h('div', { class: 'main-list' }, [false, true].map(isPhone =>
+        h(FileListItem, {
+          item: { ...files[1]!, name: 'landscape.svg', extension: 'svg', path: new URL('./landscape.svg', location.href).href },
+          index: 0, isPhone, selectedIds: [], shiftEffectingIds: [], shouldSelect: false,
+          handleItemClick: noop, handleMouseOver: noop, toggleSelect: noop, viewItem: noop, clickItem: noop,
+        }),
+      )),
       h(LayoutPanel, { as: 'aside' }, { default: () => h(FileList) }),
       h(LayoutPanel, { as: 'div', compactWidth: 640, class: 'main-list audio-list' }, {
         default: ({ compact }: { compact: boolean }) => [audioRow(compact, 0), audioRow(compact, 1)],
@@ -57,7 +66,9 @@ const app = createApp({
   }),
 })
 app.use(createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false, messages: { en: { x_items: '{count} items' } } }))
-app.use(createPinia()).use(tooltip).mount('#app')
+app.use(createPinia()).use(tooltip)
+useTempStore().urlTokenKey = new Uint8Array(32)
+app.mount('#app')
 
 async function settleLayout() {
   for (let frame = 0; frame < 4; frame++) await new Promise(requestAnimationFrame)
@@ -71,6 +82,14 @@ function firstVisibleRow() {
 }
 
 await settleLayout()
+for (const [row, size] of [['.file-item', 50], ['.list-item-phone', 40]] as const) {
+  const thumbnail = document.querySelector<HTMLImageElement>(`main > .main-list ${row} .image-thumb`)!
+  await thumbnail.decode()
+  const style = getComputedStyle(thumbnail)
+  if (thumbnail.width !== size || thumbnail.height !== size || style.objectFit !== 'cover' || style.objectPosition !== '50% 50%') {
+    throw new Error(`Expected a centered ${size}px square, got ${thumbnail.width}×${thumbnail.height} with ${style.objectFit}`)
+  }
+}
 list.scrollTop = 1100
 await settleLayout()
 const selectedId = firstVisibleRow().dataset.id

@@ -10,7 +10,7 @@
     @checkbox-click="toggleSelect($event, item, index)"
   >
     <template #image>
-      <div class="image" @click="!deleting && !selectedIds.length && viewItem($event, item)">
+      <div class="image image-container" @click="!deleting && !selectedIds.length && viewItem($event, item)">
         <FileThumb draggable="false"
           :is-dir="item.isDir"
           :thumb-url="thumbUrl"
