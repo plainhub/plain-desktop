@@ -32,7 +32,7 @@
           @edit-image="onEditImage"
           @undo-last="onUndoLast"
         />
-        <section class="content" :data-edge="hoveredEdge" @mousemove.capture="updateHoveredEdge" @mouseleave="hoveredEdge = undefined" v-on="touchHandlers" @click.self="onBackdropClick">
+        <section class="content" v-on="touchHandlers" @click.self="onBackdropClick">
           <div v-if="!compactImage && !miniPlayer && tempStore.lightbox.sources.length > 1 && (loop || imgIndex > 0)" class="btn-prev" @click="onPrev">
             <i-material-symbols:chevron-left-rounded />
           </div>
@@ -250,12 +250,6 @@ async function onEditImage() {
 
 const { onMouseDown, onMouseMove, onMouseUp, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel } =
   useLightboxMouseTouch(imgWrapperState, imgState, status, compactImage, dx => dx < 0 ? onNext() : onPrev())
-const hoveredEdge = ref<'left' | 'right'>()
-function updateHoveredEdge(event: MouseEvent) {
-  const { left, right } = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  hoveredEdge.value = event.clientX < left + 80 ? 'left' : event.clientX > right - 80 ? 'right' : undefined
-}
-
 const touchHandlers = {
   touchstart(event: TouchEvent) {
     if (compactImage.value || event.target === imgRef.value) onTouchStart(event)
@@ -419,31 +413,30 @@ const touchHandlers = {
   cursor: pointer;
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
-  color: white;
-  svg {
-    width: 32px;
-    height: 32px;
-  }
-  filter: drop-shadow(0 0 4px rgb(0 0 0 / 60%));
-  transition: opacity 150ms;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-color: rgb(48 48 48 / 35%);
+  color: rgb(255 255 255 / 90%);
+  transition: background-color 150ms, color 150ms;
   z-index: 1;
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  &:hover {
+    background-color: rgb(48 48 48 / 60%);
+    color: white;
+  }
 }
 
 .btn-next {
-  right: 8px;
+  right: 16px;
 }
 
 .btn-prev {
-  left: 8px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .content:not([data-edge='left']) .btn-prev,
-  .content:not([data-edge='right']) .btn-next {
-    opacity: 0;
-    pointer-events: none;
-  }
+  left: 16px;
 }
 </style>
