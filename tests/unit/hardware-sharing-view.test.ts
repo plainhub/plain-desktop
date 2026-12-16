@@ -1,4 +1,6 @@
-import { DeviceType } from '@/lib/status'
+import { loginPeers, type LoginPeer } from '@/lib/device/login-peers'
+import { nativeGqlFetch } from '@/lib/api/gql-client'
+import { DeviceType, PeerStatus } from '@/lib/status'
 import RequestAccessButton from '@/components/RequestAccessButton.vue'
 import DeviceSelect from '@/components/DeviceSelect.vue'
 import { h, KeepAlive, ref } from 'vue'
@@ -29,7 +31,11 @@ const fixture = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/api/mutation', () => ({ requestAccessGQL: 'requestAccess', initMutation: () => ({ loading: false }) }))
 vi.mock('@/lib/api/peer-client', () => ({ gqlFetchPeer: fixture.request }))
-vi.mock('@/lib/device/login-peers', () => ({ findLoginPeer: (id: string) => ({ id }) }))
+vi.mock('@/lib/api/gql-client', () => ({ nativeGqlFetch: vi.fn() }))
+vi.mock('@/lib/device/login-peers', async () => {
+  const loginPeers = (await import('vue')).ref<import('@/lib/device/login-peers').LoginPeer[]>([])
+  return { loginPeers, findLoginPeer: (id: string) => loginPeers.value.find(peer => peer.id === id) ?? { id } }
+})
 vi.mock('@/plugins/tapphone', () => ({ default: vi.fn() }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/hooks/show-action-error', () => ({ showActionError: vi.fn() }))
@@ -84,14 +90,14 @@ vi.mock('@/components/base/VOutlinedButton.vue', () => ({
   default: { setup: (_: any, { slots }: any) => () => h('button', slots.default()) },
 }))
 vi.mock('@/views/home/hardware-sharing', () => ({
-  hardwareCandidates: () => [],
-  loadHardwareTargets: async () => fixture.empty ? [] : [
+  hardwareCandidates: () => [
     { id: 'shared', name: 'Shared', app: { capabilities: ['HARDWARE_SPEAKER', 'HARDWARE_MICROPHONE'], access: ['HARDWARE_SPEAKER', 'HARDWARE_MICROPHONE'] } },
     { id: 'input', name: 'Camera phone', app: { capabilities: ['HARDWARE_CAMERA'], access: ['HARDWARE_CAMERA'] } },
     { id: 'mic', name: 'Mic phone', app: { capabilities: ['HARDWARE_MICROPHONE'], access: ['HARDWARE_MICROPHONE'] } },
     { id: 'phone', name: 'Test phone', app: { capabilities: ['HARDWARE_SPEAKER'], access: ['HARDWARE_SPEAKER'] } },
     { id: 'tablet', name: 'Test tablet', app: { capabilities: ['HARDWARE_SPEAKER'], access: ['HARDWARE_SPEAKER'] } },
   ],
+  loadHardwareTarget: async (peer: unknown) => fixture.empty ? undefined : peer,
   retainOfflineTargets: (found: unknown[]) => found,
   readHardwareSessions: fixture.sessions,
   readHardwareAccess: fixture.access,
@@ -565,8 +571,9 @@ it('keeps sound settings beside the connected microphone after a focus refresh',
   fixture.soundSettings.mockClear()
   fixture.readOutput.mockResolvedValue('available')
   fixture.start.mockResolvedValue({ id: 'voice', type: 'MICROPHONE', status: 'READY' })
-  const candidates = vi.spyOn(hardware, 'hardwareCandidates').mockReturnValue([{ id: 'mic' }] as ReturnType<typeof hardware.hardwareCandidates>)
-  const load = vi.spyOn(hardware, 'loadHardwareTargets')
+  const mic = { ...phone('mic'), name: 'Mic phone', app: { capabilities: ['HARDWARE_MICROPHONE'], access: ['HARDWARE_MICROPHONE'] } }
+  const candidates = vi.spyOn(hardware, 'hardwareCandidates').mockReturnValue([mic])
+  const load = vi.spyOn(hardware, 'loadHardwareTarget')
   const status = { routing: 'settings', speaker: 'ready', microphone: 'inUse', camera: 'ready' }
   fixture.inputs.mockResolvedValue(status)
   const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
@@ -588,7 +595,7 @@ it('keeps sound settings beside the connected microphone after a focus refresh',
     await flush()
     expect(fixture.soundSettings).toHaveBeenCalledOnce()
     expect(buttons('hardware_disconnect')).toHaveLength(1)
-    load.mockResolvedValueOnce([])
+    load.mockRejectedValueOnce(new Error('unreachable'))
     window.dispatchEvent(new Event('focus'))
     await flush()
     expect(buttons('hardware_disconnect')).toHaveLength(1)
@@ -615,7 +622,7 @@ it('updates all three selectors after a late online event and ignores scans from
   const peers = ref<any[]>([])
   const phone = { id: 'phone', name: 'Phone', app: { capabilities: ['HARDWARE_CAMERA', 'HARDWARE_MICROPHONE', 'HARDWARE_SPEAKER'], access: [] } }
   const candidates = vi.spyOn(hardware, 'hardwareCandidates').mockImplementation(() => peers.value)
-  const load = vi.spyOn(hardware, 'loadHardwareTargets').mockImplementation(async rows => rows as any)
+  const load = vi.spyOn(hardware, 'loadHardwareTarget').mockImplementation(async peer => peer as any)
   const Card = clientTemplate(View, 'src/views/home/HardwareSharingCard.vue')
   const page = renderView({ setup: () => () => h(KeepAlive, () => active.value ? h(Card) : null) })
   try {
@@ -624,21 +631,21 @@ it('updates all three selectors after a late online event and ignores scans from
     peers.value = [phone]
     await flush()
     expect(content(page.root).match(/Phone/g)).toHaveLength(3)
-    let resolve!: (result: []) => void
+    let resolve!: (result: undefined) => void
     load.mockImplementationOnce(() => new Promise(done => { resolve = done }))
-    peers.value = []
+    peers.value = [{ ...phone, port: 9443 }]
     await flush()
     active.value = false
     await flush()
     peers.value = [phone]
     await flush()
-    expect(load).toHaveBeenCalledTimes(3)
+    expect(load).toHaveBeenCalledTimes(2)
     active.value = true
     await flush()
-    resolve([])
+    resolve(undefined)
     await flush()
     expect(content(page.root).match(/Phone/g)).toHaveLength(3)
-    expect(load).toHaveBeenCalledTimes(4)
+    expect(load).toHaveBeenCalledTimes(3)
   } finally {
     page.unmount()
     load.mockRestore()
@@ -850,8 +857,9 @@ it('requests each missing permission from the selected peer and follows access u
   fixture.request.mockResolvedValue({ data: { requestAccess: true } })
   fixture.access.mockReset().mockResolvedValue([])
   fixture.readOutput.mockResolvedValue('available')
-  const load = vi.spyOn(hardware, 'loadHardwareTargets').mockImplementation(async () =>
-    [{ id: 'one', name: 'Phone', deviceType: DeviceType.PHONE, app: { capabilities: [...features], access: [] } }])
+  const candidates = vi.spyOn(hardware, 'hardwareCandidates').mockReturnValue([phone('one')])
+  const load = vi.spyOn(hardware, 'loadHardwareTarget').mockImplementation(async () =>
+    ({ id: 'one', name: 'Phone', deviceType: DeviceType.PHONE, app: { capabilities: [...features], access: [] } }))
   const active = ref(true)
   const Card = clientTemplate(View, 'src/views/home/HardwareSharingCard.vue')
   const page = renderView({ setup: () => () => h(KeepAlive, () => active.value ? h(Card) : null) })
@@ -895,7 +903,127 @@ it('requests each missing permission from the selected peer and follows access u
     page.unmount()
     vi.useRealTimers()
     fixture.access.mockReset()
+    candidates.mockRestore()
     load.mockRestore()
     vi.unstubAllGlobals()
   }
+})
+
+const phone = (id: string, port = 8443) => ({ id, name: id, port, ip: 'example.test', status: PeerStatus.PAIRED, online: true, deviceType: DeviceType.PHONE }) as LoginPeer
+const speakerResult = { data: { app: { capabilities: ['HARDWARE_SPEAKER'], access: [] } } }
+
+async function mountTargets(peers: LoginPeer[]) {
+  vi.stubGlobal('window', new EventTarget())
+  fixture.readOutput.mockResolvedValue('available')
+  const real = await vi.importActual<typeof hardware>('@/views/home/hardware-sharing')
+  const spies = (['hardwareCandidates', 'loadHardwareTarget', 'retainOfflineTargets'] as const).map(key => vi.spyOn(hardware, key).mockImplementation(real[key]))
+  loginPeers.value = peers
+  const active = ref(true)
+  const Card = clientTemplate(View, 'src/views/home/HardwareSharingCard.vue')
+  const page = renderView({ setup: () => () => h(KeepAlive, () => active.value ? h(Card) : null) })
+  return { active, text: () => content(page.root), close() {
+    page.unmount()
+    spies.forEach(spy => spy.mockRestore())
+    loginPeers.value = []
+    vi.mocked(nativeGqlFetch).mockReset()
+    vi.unstubAllGlobals()
+  } }
+}
+
+it('shows a fast phone while another is pending and ignores a stale address response', async () => {
+  let finish!: (value: typeof speakerResult) => void
+  const fetch = vi.mocked(nativeGqlFetch).mockImplementationOnce(() => new Promise(resolve => { finish = resolve })).mockResolvedValue(speakerResult)
+  const page = await mountTargets([phone('Slow'), phone('Fast')])
+  try {
+    await flush()
+    expect(page.text()).toContain('Fast')
+    expect(page.text()).not.toContain('Slow')
+    loginPeers.value = [{ ...phone('Slow'), ip: 'new.example.test' }, phone('Fast')]
+    await flush()
+    expect(fetch).toHaveBeenCalledTimes(3)
+    expect(page.text()).toContain('Slow')
+    finish({ data: { app: { capabilities: [], access: [] } } })
+    await flush()
+    expect(page.text()).toContain('Slow')
+  } finally { page.close() }
+})
+
+it('rechecks a moved phone without querying unchanged peers', async () => {
+  const fetch = vi.mocked(nativeGqlFetch).mockResolvedValue(speakerResult)
+  const page = await mountTargets([phone('Moved'), phone('Stable')])
+  try {
+    await flush()
+    loginPeers.value = [phone('Moved', 9443), phone('Stable')]
+    await flush()
+    expect(fetch.mock.calls.map(call => call[3])).toEqual(['Moved', 'Stable', 'Moved'].map(peerId => ({ kind: 'PEER', peerId })))
+  } finally { page.close() }
+})
+
+it('retries only failed lookups on a fresh peer snapshot and stops work while inactive', async () => {
+  vi.useFakeTimers()
+  const fetch = vi.mocked(nativeGqlFetch).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ data: { app: { capabilities: [], access: [] } } }).mockResolvedValue(speakerResult)
+  const snapshot = () => [phone('Recovered'), phone('Unsupported')]
+  const page = await mountTargets(snapshot())
+  try {
+    await flush()
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(fetch).toHaveBeenCalledTimes(2)
+    loginPeers.value = snapshot()
+    await flush()
+    expect(page.text()).toContain('Recovered')
+    expect(fetch).toHaveBeenCalledTimes(3)
+    loginPeers.value = snapshot()
+    await flush()
+    expect(fetch).toHaveBeenCalledTimes(3)
+    page.active.value = false
+    await flush()
+    loginPeers.value = [phone('Added')]
+    await flush()
+    expect(fetch).toHaveBeenCalledTimes(3)
+    page.active.value = true
+    await flush()
+    expect(fetch).toHaveBeenCalledTimes(4)
+    expect(page.text()).toContain('Added')
+    expect(page.text()).not.toContain('Recovered')
+  } finally { page.close(); vi.useRealTimers() }
+})
+
+it('keeps four lookups in flight and drops queued devices when leaving the page', async () => {
+  const pending: Array<(value: typeof speakerResult) => void> = []
+  const fetch = vi.mocked(nativeGqlFetch).mockImplementation(() => new Promise(resolve => pending.push(resolve)))
+  const page = await mountTargets(['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Last'].map(id => phone(id)))
+  try {
+    await flush()
+    expect(fetch).toHaveBeenCalledTimes(4)
+    pending[1](speakerResult)
+    await flush()
+    expect(page.text()).toContain('Second')
+    expect(fetch).toHaveBeenCalledTimes(5)
+    loginPeers.value = loginPeers.value.map(peer => peer.id === 'First' ? { ...peer, port: 9443 } : peer)
+    await flush()
+    expect(fetch).toHaveBeenCalledTimes(5)
+    page.active.value = false
+    await flush()
+    pending.forEach(resolve => resolve(speakerResult))
+    await flush()
+    expect(fetch).toHaveBeenCalledTimes(5)
+  } finally { page.close() }
+})
+
+it('retains offline devices, rechecks them on return and drops revoked devices immediately', async () => {
+  const fetch = vi.mocked(nativeGqlFetch).mockResolvedValue(speakerResult)
+  const page = await mountTargets([phone('Returning'), phone('Revoked')])
+  try {
+    await flush()
+    expect(page.text()).toContain('Revoked')
+    loginPeers.value = [{ ...phone('Returning'), online: false }, { ...phone('Revoked'), status: PeerStatus.UNPAIRED }]
+    await flush()
+    expect(page.text()).toContain('Returning')
+    expect(page.text()).not.toContain('Revoked')
+    expect(fetch).toHaveBeenCalledTimes(2)
+    loginPeers.value = [phone('Returning')]
+    await flush()
+    expect(fetch).toHaveBeenCalledTimes(3)
+    expect(page.text()).toContain('Returning')
+  } finally { page.close() }
 })

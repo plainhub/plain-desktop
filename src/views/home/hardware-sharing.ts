@@ -32,16 +32,11 @@ export function hardwareCandidates() {
   return loginPeers.value.filter((peer) => peer.status === PeerStatus.PAIRED && peer.online === true)
 }
 
-export async function loadHardwareTargets(peers: ReturnType<typeof hardwareCandidates>): Promise<HardwareTarget[]> {
-  const result: HardwareTarget[] = []
-  for (let offset = 0; offset < peers.length; offset += 4) {
-    const responses = await Promise.allSettled(peers.slice(offset, offset + 4).map(async (peer) => {
-      const { app } = await call<'hardwareTargetGQL'>(peer.id, hardwareTargetGQL)
-      return app.capabilities.some(value => value.startsWith('HARDWARE_')) ? { id: peer.id, name: peer.name, deviceType: peer.deviceType, app } : null
-    }))
-    for (const entry of responses) if (entry.status === 'fulfilled' && entry.value) result.push(entry.value)
+export async function loadHardwareTarget(peer: ReturnType<typeof hardwareCandidates>[number]): Promise<HardwareTarget | undefined> {
+  const { app } = await call<'hardwareTargetGQL'>(peer.id, hardwareTargetGQL)
+  if (app.capabilities.some(value => value.startsWith('HARDWARE_'))) {
+    return { id: peer.id, name: peer.name, deviceType: peer.deviceType, app }
   }
-  return result
 }
 
 export function retainOfflineTargets(found: HardwareTarget[], known: HardwareTarget[]): HardwareTarget[] {
