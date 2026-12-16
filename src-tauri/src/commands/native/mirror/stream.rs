@@ -13,6 +13,10 @@ pub(super) struct Frame {
 }
 
 impl Frame {
+    pub fn turns(&self) -> u8 {
+        (self.bytes[2] >> 3) & 3
+    }
+
     pub fn data(&self) -> &[u8] {
         &self.bytes[1 + HEADER..]
     }
@@ -46,10 +50,10 @@ impl Stream {
 
     pub fn accept(&mut self, bytes: Vec<u8>, now: Instant) -> Action {
         // Byte 0 is the native socket event tag. The media packet follows it.
-        if bytes.len() <= 1 + HEADER || bytes[..2] != [1, 0x56] || bytes[2] & !1 != 0 {
+        if bytes.len() <= 1 + HEADER || bytes[..2] != [1, 0x56] || bytes[2] & !(1 | (3 << 3)) != 0 {
             return Action::Unsupported;
         }
-        let key = bytes[2] == 1;
+        let key = bytes[2] & 1 != 0;
         let id = u32::from_be_bytes(bytes[3..7].try_into().unwrap());
         #[cfg(any(test, target_os = "windows"))]
         let pts = i64::from_be_bytes(bytes[7..15].try_into().unwrap());

@@ -24,7 +24,7 @@
         <section class="end">
           <div id="header-end-slot"></div>
           <HeaderSearch
-            v-if="route.meta.group !== 'screen_mirror' && (showHeaderSearch || appReady)"
+            v-if="route.meta.group !== 'screen_mirror' && route.meta.group !== 'camera' && (showHeaderSearch || appReady)"
             :global-search="globalSearch" :global-keyword="globalKeyword" :global-only="globalSearchOnly" :enable-global-search="enableGlobalSearch"
             :placeholder="$route.meta.group === 'files' ? '' : $t('search')" @global-search="submitGlobalSearch">
             <template #start><SearchDeviceDropdown :search="search" /></template>
@@ -50,7 +50,7 @@
             </keep-alive>
           </router-view>
           <router-view v-slot="{ Component }">
-            <keep-alive exclude="NoteEditView,GlobalSearchView" :max="10">
+            <keep-alive exclude="NoteEditView,GlobalSearchView,CameraView" :max="10">
               <component :is="Component" :key="pageKey" />
             </keep-alive>
           </router-view>

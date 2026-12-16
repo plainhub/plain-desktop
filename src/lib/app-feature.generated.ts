@@ -21,4 +21,5 @@ export enum AppFeatureType {
   CALL_PHONE = 'CALL_PHONE',
   CMD = 'CMD',
   HARDWARE_SHARING = 'HARDWARE_SHARING',
+  CAMERA = 'CAMERA',
 }

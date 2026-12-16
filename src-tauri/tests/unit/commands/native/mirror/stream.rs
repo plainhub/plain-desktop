@@ -62,3 +62,16 @@ fn configuration_accepts_mixed_annex_b_prefixes_and_requires_both_sets() {
     assert!(parameters(&[0, 0, 1, 0, 0, 1]).is_none());
     assert!(parameters(&vec![0; MAX_CONFIG + 1]).is_none());
 }
+
+#[test]
+fn camera_rotation_preserves_the_key_flag() {
+    for turns in 0..4 {
+        let mut bytes = packet(1, true);
+        bytes[2] |= turns << 3;
+        let Action::Decode(frame) = Stream::default().accept(bytes, Instant::now()) else {
+            panic!("expected camera key frame")
+        };
+        assert_eq!(frame.turns(), turns);
+        assert!(frame.key);
+    }
+}

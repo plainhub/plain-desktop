@@ -1,7 +1,7 @@
 import { ref, type Ref } from 'vue'
 import { download } from '@/lib/api/file'
 
-export function useScreenMirrorMedia(canvasRef: Ref<HTMLCanvasElement | undefined>, audioRef: Ref<HTMLAudioElement | undefined>) {
+export function useScreenMirrorMedia(canvasRef: Ref<HTMLCanvasElement | undefined>, audioRef: Ref<HTMLAudioElement | undefined>, fullscreenTarget: () => Element | null | undefined = () => document.querySelector('.video-wrapper')) {
   const muted = ref(true)
   const isFullscreen = ref(false)
 
@@ -30,7 +30,7 @@ export function useScreenMirrorMedia(canvasRef: Ref<HTMLCanvasElement | undefine
       await win.setFullscreen(isFullscreen.value)
       return
     }
-    const wrapper = document.querySelector('.video-wrapper')
+    const wrapper = fullscreenTarget()
     if (!wrapper) return
     if (document.fullscreenElement) {
       document.exitFullscreen()

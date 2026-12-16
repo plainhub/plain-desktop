@@ -232,6 +232,11 @@ impl Player {
                         if width == 0 || height == 0 || width > 8192 || height > 8192 {
                             return None;
                         }
+                        let (width, height) = if frame.turns() % 2 == 1 {
+                            (height, width)
+                        } else {
+                            (width, height)
+                        };
                         if size != Some((width, height)) {
                             size = Some((width, height));
                             events.send(Signal::Ready { width, height }).ok()?;

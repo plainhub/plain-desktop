@@ -39,6 +39,10 @@ export class ScreenMirrorVideoPipeline {
   // Timestamp scheduler — drop frames older than the last rendered frame
   private lastRenderedPts = 0
 
+  setRotation(turns: number) {
+    this.renderer.turns = turns
+  }
+
   attach(canvas: HTMLCanvasElement) {
     this.renderer.attach(canvas)
   }
@@ -178,6 +182,7 @@ export class ScreenMirrorVideoPipeline {
     this.renderer.close()
     try { this.decoder?.close() } catch (_) { /* ignore */ }
     this.decoder = null
+    this.lastRenderedPts = 0
     this.lastFrameId = 0
     this.waitingForIdr = false
     this.firstFrameRendered = false
@@ -191,6 +196,20 @@ export class ScreenMirrorVideoPipeline {
       this.onFirstFrameRendered?.()
     }
   }
+}
+
+// Camera key frames include SPS/PPS in-band. Keep only the parameter sets for native setup.
+export function cameraConfig(data: Uint8Array): Uint8Array | undefined {
+  const sets = findAnnexBNals(data).filter(n => n.type === 7 || n.type === 8)
+  if (!sets.some(n => n.type === 7) || !sets.some(n => n.type === 8)) return
+  const config = new Uint8Array(sets.reduce((total, n) => total + 4 + n.end - n.start, 0))
+  let offset = 0
+  for (const n of sets) {
+    config[offset + 3] = 1
+    config.set(data.subarray(n.start, n.end), offset + 4)
+    offset += 4 + n.end - n.start
+  }
+  return config
 }
 
 /**

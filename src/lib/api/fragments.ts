@@ -1,3 +1,9 @@
+export const cameraControlsFragment = `
+  fragment CameraControlsFragment on CameraControls {
+    facing availableFacings minZoomPercent maxZoomPercent zoomPercent torchAvailable torch
+  }
+`
+
 export const volumeFragment = `
   fragment VolumeFragment on Volume {
     id

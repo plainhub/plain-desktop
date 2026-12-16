@@ -1,9 +1,10 @@
 <template>
-  <VTextButton :loading="mutating" @click="openSettings"><slot>{{ $t('open_access_settings') }}</slot></VTextButton>
+  <component :is="filled ? VFilledButton : VTextButton" :loading="mutating" @click="openSettings"><slot>{{ $t('open_access_settings') }}</slot></component>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import VFilledButton from '@/components/base/VFilledButton.vue'
 import VTextButton from '@/components/base/VTextButton.vue'
 import { AccessErrorCode } from '@/lib/api/access-error-code'
 import type { AccessFeature } from '@/lib/interfaces'
@@ -15,7 +16,7 @@ import { findLoginPeer } from '@/lib/device/login-peers'
 import tapPhone from '@/plugins/tapphone'
 import toast from '@/components/toaster'
 
-const props = defineProps<{ feature: AccessFeature, peerId?: string }>()
+const props = defineProps<{ feature: AccessFeature, peerId?: string, filled?: boolean }>()
 const { t } = useI18n()
 const { mutate, loading: mutating } = initMutation({ document: requestAccessGQL }, showActionError)
 

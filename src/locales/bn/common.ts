@@ -188,6 +188,7 @@ export default {
     json_viewer: 'JSON ভিউয়ার',
     qrcode_generator: 'কিউআরকোড জেনারেটর',
     trash: 'ট্র্যাশ',
+    camera: 'ক্যামেরা',
     screen_mirror: 'স্ক্রীন মিরর',
     device_info: 'ডিভাইস তথ্য',
     conversations: 'কথোপকথন',

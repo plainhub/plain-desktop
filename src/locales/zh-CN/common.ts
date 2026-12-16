@@ -227,6 +227,7 @@ export default {
     json_viewer: 'JSON查看器',
     qrcode_generator: '二维码生成器',
     trash: '回收站',
+    camera: '相机',
     screen_mirror: '屏幕镜像',
     device_info: '设备信息',
     docs: '文档',

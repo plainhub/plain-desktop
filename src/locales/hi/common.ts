@@ -186,6 +186,7 @@ export default {
     json_viewer: 'JSON व्यूअर',
     qrcode_generator: 'Qrकोड जनरेटर',
     trash: 'ट्रैश',
+    camera: 'कैमरा',
     screen_mirror: 'स्क्रीन मिरर',
     device_info: 'डिवाइस इन्फो',
     conversations: 'बातचीत',

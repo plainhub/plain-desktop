@@ -11,6 +11,7 @@
 @end
 
 @interface PlainMirror : NSObject
+@property(nonatomic) uint8_t turns;
 @property(nonatomic,strong) PlainMirrorView *view;
 @property(nonatomic,strong) AVSampleBufferDisplayLayer *display;
 - (BOOL)configure:(const uint8_t *)sps length:(size_t)n pps:(const uint8_t *)pps length:(size_t)m;
@@ -133,6 +134,25 @@ void *plain_mirror_create(void *web) {
     return (__bridge_retained void *)mirror;
 }
 
+static void layoutDisplay(PlainMirror *mirror) {
+    NSRect bounds = mirror.view.bounds;
+    CGFloat w = bounds.size.width, h = bounds.size.height;
+    mirror.display.position = CGPointMake(w / 2, h / 2);
+    mirror.display.bounds = mirror.turns & 1 ? CGRectMake(0, 0, h, w) : bounds;
+    mirror.display.affineTransform = CGAffineTransformMakeRotation(mirror.turns * M_PI_2);
+}
+
+void plain_mirror_rotate(void *p, uint8_t turns) {
+    PlainMirror *mirror = (__bridge PlainMirror *)p;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [CATransaction begin];
+        [CATransaction setDisableActions:YES];
+        mirror.turns = turns;
+        layoutDisplay(mirror);
+        [CATransaction commit];
+    });
+}
+
 void plain_mirror_layout(void *p, double x, double y, double w, double h) {
     PlainMirror *mirror = (__bridge PlainMirror *)p;
     NSView *host = mirror.view.superview;
@@ -142,7 +162,7 @@ void plain_mirror_layout(void *p, double x, double y, double w, double h) {
     [CATransaction setDisableActions:YES];
     mirror.view.frame = NSMakeRect(b.origin.x + x*b.size.width,
         b.origin.y + (host.isFlipped ? y : 1-y-h)*b.size.height, w*b.size.width, h*b.size.height);
-    mirror.display.frame = mirror.view.bounds;
+    layoutDisplay(mirror);
     mirror.view.hidden = NO;
     [CATransaction commit];
 }

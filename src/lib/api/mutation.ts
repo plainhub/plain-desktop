@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { GqlError } from './gql-error'
 import { gqlFetch, type bindGraphqlClient } from './gql-client'
 import {
+  cameraControlsFragment,
   audioItemFragment,
   chatItemFragment,
   chatChannelFragment,
@@ -1054,7 +1055,28 @@ export const startHardwareSessionGQL = `
 
 export const setCameraFacingGQL = `
   mutation setCameraFacing($id: ID!, $facing: CameraFacing!) {
-    setCameraFacing(id: $id, facing: $facing) { facing availableFacings }
+    setCameraFacing(id: $id, facing: $facing) { ...CameraControlsFragment }
+  }
+  ${cameraControlsFragment}
+`
+
+export const setCameraZoomGQL = `
+  mutation setCameraZoom($id: ID!, $zoomPercent: Int!) {
+    setCameraZoom(id: $id, zoomPercent: $zoomPercent) { ...CameraControlsFragment }
+  }
+  ${cameraControlsFragment}
+`
+
+export const setCameraTorchGQL = `
+  mutation setCameraTorch($id: ID!, $enabled: Boolean!) {
+    setCameraTorch(id: $id, enabled: $enabled) { ...CameraControlsFragment }
+  }
+  ${cameraControlsFragment}
+`
+
+export const requestCameraKeyFrameGQL = `
+  mutation requestCameraKeyFrame($id: ID!) {
+    requestCameraKeyFrame(id: $id)
   }
 `
 

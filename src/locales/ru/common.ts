@@ -186,6 +186,7 @@ export default {
     json_viewer: 'Просмотр JSON',
     qrcode_generator: 'Генератор QR-кода',
     trash: 'Корзина',
+    camera: 'Камера',
     screen_mirror: 'Зеркало экрана',
     device_info: 'Информация об устройстве',
     conversations: 'Беседы',

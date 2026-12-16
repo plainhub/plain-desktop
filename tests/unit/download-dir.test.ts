@@ -27,7 +27,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({ writeFile: fixture.write, exists: fixt
 
 vi.mock('@/lib/desktop-download-directories', () => ({ readDesktopDirectories: async () => [await fixture.directory()] }))
 
-import { downloadToDir, downloadAs } from '../../src/lib/download-dir'
+import { downloadToDir, downloadAs, saveBlobToDir } from '../../src/lib/download-dir'
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -144,4 +144,13 @@ it('never guesses a target for an HTTP resource from a cross-device search path'
   expect(await downloadToDir('https://device.invalid/fs?id=other-device', 'image.png', '/same/path/on/different/devices.png')).toBe('/downloads/image.png')
   expect(fixture.invoke).not.toHaveBeenCalled()
   expect(fixture.native.mock.calls[0][0].variables.source).toBe('http://localhost:3210/fs?id=other-device')
+})
+
+it('saves local camera media without looking up remote credentials or overwriting existing files', async () => {
+  const blob = new Blob(['abc'])
+  expect(await saveBlobToDir(blob, 'camera.jpg')).toBe('/downloads/camera.jpg')
+  expect(fixture.write).toHaveBeenCalledWith('/downloads/camera.jpg', new Uint8Array([97, 98, 99]), { createNew: true })
+  expect(fixture.proxy).not.toHaveBeenCalled()
+  expect(fixture.native).not.toHaveBeenCalled()
+  await expect(saveBlobToDir(blob, '../camera.jpg')).rejects.toThrow()
 })

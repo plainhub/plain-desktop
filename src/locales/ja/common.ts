@@ -186,6 +186,7 @@ export default {
     json_viewer: 'JSONビューアー',
     qrcode_generator: 'QRコードジェネレーター',
     trash: 'ゴミ箱',
+    camera: 'カメラ',
     screen_mirror: 'スクリーンミラー',
     device_info: 'デバイス情報',
     conversations: '会話',

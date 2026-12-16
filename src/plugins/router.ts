@@ -189,6 +189,11 @@ const router = createRouter({
           meta: { group: 'files', className: 'files' },
         },
         {
+          path: 'camera',
+          component: () => import('@/views/camera/CameraView.vue'),
+          meta: { group: 'camera' },
+        },
+        {
           path: 'screen-mirror',
           component: () => import('@/views/screen-mirror/ScreenMirrorView.vue'),
           meta: { group: 'screen_mirror' },

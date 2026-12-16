@@ -254,6 +254,11 @@ impl<'a> Decoder<'a> {
     }
 
     pub fn push(&mut self, frame: &Frame) -> Option<Option<(u32, u32)>> {
+        // A plain gtkglsink cannot rotate a decoded surface. Use the shared
+        // WebCodecs fallback rather than presenting a sideways picture.
+        if frame.turns() != 0 {
+            return None;
+        }
         let p = self.pipeline;
         let api = p.api;
         let prefix = if frame.key {

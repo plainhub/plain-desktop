@@ -18,6 +18,7 @@ unsafe extern "C" {
         height: *mut u32,
     ) -> bool;
     fn plain_mirror_push(surface: *mut c_void, data: *const u8, len: usize, key: bool) -> bool;
+    fn plain_mirror_rotate(surface: *mut c_void, turns: u8);
     fn plain_mirror_detach(surface: *mut c_void);
     fn plain_mirror_release(surface: *mut c_void);
 }
@@ -59,6 +60,7 @@ impl Drop for View {
 pub(super) struct Decoder<'a> {
     view: &'a View,
     size: (u32, u32),
+    turns: u8,
 }
 impl<'a> Decoder<'a> {
     pub fn open(view: &'a View, config: &[u8]) -> Option<Self> {
@@ -75,9 +77,17 @@ impl<'a> Decoder<'a> {
                 &mut size.1,
             )
         }
-        .then_some(Self { view, size })
+        .then_some(Self {
+            view,
+            size,
+            turns: 0,
+        })
     }
     pub fn push(&mut self, frame: &Frame) -> Option<Option<(u32, u32)>> {
+        if frame.turns() != self.turns {
+            self.turns = frame.turns();
+            unsafe { plain_mirror_rotate(self.view.0, self.turns) }
+        }
         let data = frame.data();
         unsafe { plain_mirror_push(self.view.0, data.as_ptr(), data.len(), frame.key) }
             .then_some(Some(self.size))

@@ -150,3 +150,28 @@ for (const path of ['/screen', '/image_editor'] as const) {
     client.disconnect()
   })
 }
+
+it('binds camera proof to the managed hardware path, then receives raw packets and stops heartbeats', () => {
+  const events = { onConnected: vi.fn(), onVideo: vi.fn(), onAudio: vi.fn(), onDisconnected: vi.fn() }
+  const id = '706c6169-77ab-818e-a0f0-a71b7c0f3f75'
+  const client = new ScreenMirrorSocket(events)
+  client.connect(id)
+  const url = new URL(vi.mocked(openSocket).mock.calls[0][0])
+  expect(url.pathname).toBe('/proxy/706c6169-89f1-81c6-8bc7-6b67c2ffa178/hardware')
+  expect(url.href).not.toContain(id)
+  const socket = mock.sockets[0]
+  socket.onopen()
+  const peer = server(new Uint8Array(32).fill(7), socket.send.mock.calls[0][0], '/hardware', url.searchParams.get('cid')!)
+  socket.onmessage({ data: peer.ack.buffer })
+  expect(peer.decode(socket.send.mock.calls[1][0])).toEqual(text(id))
+  expect(events.onConnected).not.toHaveBeenCalled()
+  socket.onmessage({ data: peer.frame(1n, text('h264-1280x720-30')).buffer })
+  expect(events.onConnected).toHaveBeenCalledOnce()
+  const data = new Uint8Array([0x56, 1, 0, 1])
+  socket.onmessage({ data: peer.frame(2n, data).buffer })
+  expect(events.onVideo).toHaveBeenCalledExactlyOnceWith(data)
+  vi.advanceTimersByTime(5000)
+  expect(peer.decode(socket.send.mock.calls[2][0])).toEqual(new Uint8Array())
+  client.disconnect()
+  expect(vi.getTimerCount()).toBe(0)
+})

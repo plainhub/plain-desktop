@@ -29,7 +29,7 @@ function crossOriginIsolation(): Plugin {
 function devApiProxy(apiHost: string): Record<string, ProxyOptions> {
   const target = new URL('http://' + apiHost).origin
   return {
-    '^/(?:auth|fs|graphql|guest_graphql|image_editor|init|screen|upload(?:_chunk)?|zip/(?:dir|files))(?:\\?|$)|^/proxy/': {
+    '^/(?:auth|fs|graphql|guest_graphql|hardware|image_editor|init|screen|upload(?:_chunk)?|zip/(?:dir|files))(?:\\?|$)|^/proxy/': {
       target,
       changeOrigin: true,
       ws: true,

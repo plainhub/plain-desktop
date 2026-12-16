@@ -2,17 +2,12 @@ import { resolveResource } from '@tauri-apps/api/path'
 import { openUrl } from '@/lib/tauri-plugins'
 import type { SpeakerOutput } from './speaker-state'
 import { Channel, invoke } from '@/lib/api/native-invoke'
-import { nativeGqlFetch } from '@/lib/api/gql-client'
-import { GqlError, type GraphqlFailure } from '@/lib/api/gql-error'
-import { setCameraFacingGQL, startHardwareSessionGQL, stopHardwareSessionGQL } from '@/lib/api/mutation'
-import { cameraControlsGQL, hardwareSessionsGQL, hardwareTargetGQL } from '@/lib/api/query'
+import { readHardwareTarget, type HardwareType } from '@/lib/api/hardware'
+export { readHardwareAccess, readHardwareSessions, startHardware, stopHardware, readCameraControls, setCameraFacing, type HardwareType, type CameraControls, type HardwareSession } from '@/lib/api/hardware'
 import { findLoginPeer, loginPeers } from '@/lib/device/login-peers'
 import { type DeviceType, PeerStatus } from '@/lib/status'
 import type { GqlResultType } from '@/lib/api/graphql/operations'
 
-export type HardwareSession = GqlResultType<'startHardwareSessionGQL'>['startHardwareSession']
-export type CameraControls = GqlResultType<'cameraControlsGQL'>['cameraControls']
-export type HardwareType = HardwareSession['type']
 export interface HardwareTarget {
   id: string
   name: string
@@ -21,20 +16,12 @@ export interface HardwareTarget {
   offline?: boolean
 }
 
-async function call<Name extends 'cameraControlsGQL' | 'hardwareSessionsGQL' | 'hardwareTargetGQL' | 'startHardwareSessionGQL' | 'stopHardwareSessionGQL' | 'setCameraFacingGQL'>(
-  id: string, document: string, variables?: Record<string, unknown>,
-): Promise<GqlResultType<Name>> {
-  const { data, errors } = await nativeGqlFetch<GqlResultType<Name>>(document, variables, 5000, { kind: 'PEER', peerId: id })
-  if (errors?.length) throw GqlError.fromGraphql(errors[0] as GraphqlFailure)
-  return data
-}
-
 export function hardwareCandidates() {
   return loginPeers.value.filter((peer) => peer.status === PeerStatus.PAIRED && peer.online === true)
 }
 
 export async function loadHardwareTarget(peer: ReturnType<typeof hardwareCandidates>[number]): Promise<HardwareTarget | undefined> {
-  const { app } = await call<'hardwareTargetGQL'>(peer.id, hardwareTargetGQL)
+  const app = await readHardwareTarget(peer.id)
   if (app.capabilities.some(value => value.startsWith('HARDWARE_'))) {
     return { id: peer.id, name: peer.name, deviceType: peer.deviceType, app }
   }
@@ -48,24 +35,6 @@ export function retainOfflineTargets(found: HardwareTarget[], known: HardwareTar
       ? [{ ...target, name: peer.name, offline: true }] : []
   })]
 }
-
-export const readHardwareAccess = async (peerId: string) =>
-  (await call<'hardwareTargetGQL'>(peerId, hardwareTargetGQL)).app.access
-
-export const readHardwareSessions = async (peerId: string) =>
-  (await call<'hardwareSessionsGQL'>(peerId, hardwareSessionsGQL)).hardwareSessions
-
-export const startHardware = async (peerId: string, type: HardwareType) =>
-  (await call<'startHardwareSessionGQL'>(peerId, startHardwareSessionGQL, { type })).startHardwareSession
-
-export const readCameraControls = async (peerId: string, id: string) =>
-  (await call<'cameraControlsGQL'>(peerId, cameraControlsGQL, { id })).cameraControls
-
-export const setCameraFacing = async (peerId: string, id: string, facing: CameraControls['facing']) =>
-  (await call<'setCameraFacingGQL'>(peerId, setCameraFacingGQL, { id, facing })).setCameraFacing
-
-export const stopHardware = async (peerId: string, id: string) =>
-  (await call<'stopHardwareSessionGQL'>(peerId, stopHardwareSessionGQL, { id })).stopHardwareSession
 
 export const startStream = (peerId: string, sessionId: string, kind: HardwareType) =>
   kind === 'SPEAKER'

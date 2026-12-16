@@ -233,6 +233,7 @@ export default {
     json_viewer: 'عارض JSON',
     qrcode_generator: 'مولّد رمز QR',
     trash: 'سلة المحذوفات',
+    camera: 'الكاميرا',
     screen_mirror: 'عرض الشاشة',
     device_info: 'معلومات الجهاز',
     docs: 'المستندات',

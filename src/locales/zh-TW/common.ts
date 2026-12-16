@@ -188,6 +188,7 @@ export default {
     json_viewer: 'JSON檢視器',
     qrcode_generator: 'QR碼產生器',
     trash: '資源回收筒',
+    camera: '相機',
     screen_mirror: '螢幕鏡像',
     device_info: '裝置資訊',
     conversations: '對話',

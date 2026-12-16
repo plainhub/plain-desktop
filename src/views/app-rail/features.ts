@@ -2,6 +2,7 @@ import { AppFeatureType } from '@/lib/app-feature.generated'
 import type { Component } from 'vue'
 import { Capability } from '@/lib/data'
 import { hasFeature } from '@/lib/feature'
+import CameraIcon from '~icons/lucide/camera'
 import ILucideFolder from '~icons/lucide/folder'
 import ILucideMusic from '~icons/lucide/music'
 import ILucideImage from '~icons/lucide/image'
@@ -43,11 +44,12 @@ export const ALL_FEATURES: Feature[] = [
   { id: AppFeatureType.CALLS, group: 'calls', defaultPath: '/calls', icon: IMaterialSymbolsCallLogOutlineRounded, titleKey: 'page_title.calls', capability: Capability.TELEPHONY },
   { id: AppFeatureType.CONTACTS, group: 'contacts', defaultPath: '/contacts', icon: ILucideContactRound, titleKey: 'page_title.contacts', capability: Capability.TELEPHONY },
   { id: AppFeatureType.SCREEN_MIRROR, group: 'screen_mirror', defaultPath: '/screen-mirror', icon: IMaterialSymbolsScreenRecordRounded, titleKey: 'page_title.screen_mirror', capability: Capability.SCREEN_MIRROR },
+  { id: AppFeatureType.CAMERA, group: 'camera', defaultPath: '/camera', icon: CameraIcon, titleKey: 'page_title.camera', capability: Capability.HARDWARE_CAMERA },
   { id: AppFeatureType.IMAGE_EDITOR, group: 'image_editor', defaultPath: '/image-editor', icon: ILucidePalette, titleKey: 'page_title.image_editor' },
   { id: AppFeatureType.CMD, group: 'terminal', defaultPath: '/terminal', icon: ILucideTerminal, titleKey: 'page_title.terminal', capability: Capability.ADB },
 ]
 
-export const DEFAULT_RAIL_FEATURES = [AppFeatureType.FILES, AppFeatureType.AUDIO, AppFeatureType.IMAGES, AppFeatureType.VIDEOS, AppFeatureType.CHAT]
+export const DEFAULT_RAIL_FEATURES = [AppFeatureType.FILES, AppFeatureType.AUDIO, AppFeatureType.IMAGES, AppFeatureType.VIDEOS, AppFeatureType.CHAT, AppFeatureType.CAMERA]
 
 export function getAvailableFeatures(features?: string[], native = typeof __IS_TAURI__ !== 'undefined' && __IS_TAURI__): Feature[] {
   return ALL_FEATURES.filter((f) => (!f.nativeOnly || native) && (!f.capability || hasFeature(f.capability, features)))

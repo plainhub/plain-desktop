@@ -185,6 +185,7 @@ export default {
     json_viewer: 'JSON görüntüleyici',
     qrcode_generator: 'Qr Kodu oluşturucu',
     trash: 'Çöp Kutusu',
+    camera: 'Kamera',
     screen_mirror: 'Ekran yansıması',
     device_info: 'Cihaz bilgisi',
     conversations: 'Konuşmalar',

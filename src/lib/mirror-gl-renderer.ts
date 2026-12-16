@@ -12,11 +12,16 @@
 
 const VERT_SRC = `#version 300 es
 in vec2 a_pos;
+uniform int u_turns;
 out vec2 v_uv;
 void main() {
   // Flip Y so the frame is upright (WebGL texture origin is bottom-left)
   v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
-  gl_Position = vec4(a_pos, 0.0, 1.0);
+  vec2 p = a_pos;
+  if (u_turns == 1) p = vec2(p.y, -p.x);
+  if (u_turns == 2) p = -p;
+  if (u_turns == 3) p = vec2(-p.y, p.x);
+  gl_Position = vec4(p, 0.0, 1.0);
 }`
 
 const FRAG_SRC = `#version 300 es
@@ -39,6 +44,8 @@ const QUAD_VERTS = new Float32Array([
 ])
 
 export class MirrorGLRenderer {
+  turns = 0
+  private rotation: WebGLUniformLocation | null = null
   private gl: WebGL2RenderingContext | null = null
   private ctx2d: CanvasRenderingContext2D | null = null
   private program: WebGLProgram | null = null
@@ -101,6 +108,7 @@ export class MirrorGLRenderer {
       return false
     }
     this.program = program
+    this.rotation = gl.getUniformLocation(program, "u_turns")
 
     // VAO with fullscreen quad
     const vao = gl.createVertexArray()
@@ -150,9 +158,11 @@ export class MirrorGLRenderer {
       return
     }
     // Resize canvas backing store when frame dimensions change
-    if (this.canvas.width !== frame.displayWidth || this.canvas.height !== frame.displayHeight) {
-      this.canvas.width = frame.displayWidth
-      this.canvas.height = frame.displayHeight
+    const width = this.turns % 2 ? frame.displayHeight : frame.displayWidth
+    const height = this.turns % 2 ? frame.displayWidth : frame.displayHeight
+    if (this.canvas.width !== width || this.canvas.height !== height) {
+      this.canvas.width = width
+      this.canvas.height = height
       this.fitCanvasToWrapper()
       if (this.useWebGL && this.gl) {
         this.gl.viewport(0, 0, this.canvas.width, this.canvas.height)
@@ -161,6 +171,7 @@ export class MirrorGLRenderer {
     if (this.useWebGL && this.gl && this.program && this.texture && this.vao) {
       const gl = this.gl
       gl.useProgram(this.program)
+      gl.uniform1i(this.rotation, this.turns)
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, this.texture)
       // VideoFrame → GPU texture: 0 CPU copy, browser handles YUV→RGB
@@ -172,7 +183,11 @@ export class MirrorGLRenderer {
       gl.drawArrays(gl.TRIANGLES, 0, 6)
       gl.bindVertexArray(null)
     } else if (this.ctx2d) {
-      this.ctx2d.drawImage(frame, 0, 0, this.canvas.width, this.canvas.height)
+      this.ctx2d.save()
+      this.ctx2d.translate(width / 2, height / 2)
+      this.ctx2d.rotate(this.turns * Math.PI / 2)
+      this.ctx2d.drawImage(frame, -frame.displayWidth / 2, -frame.displayHeight / 2)
+      this.ctx2d.restore()
     }
     frame.close()
   }
@@ -212,6 +227,7 @@ export class MirrorGLRenderer {
       if (this.vao) this.gl.deleteVertexArray(this.vao)
       if (this.program) this.gl.deleteProgram(this.program)
     }
+    this.useWebGL = false
     this.gl = null
     this.ctx2d = null
     this.program = null

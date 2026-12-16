@@ -22,7 +22,8 @@ export function useScreenMirrorPipeline(
   audioRef: Ref<HTMLAudioElement | undefined>,
   onFirstFrame: () => void,
   onDisconnected: () => void,
-  onScreenMirrorOff: () => void
+  onScreenMirrorOff: () => void,
+  requestVideoKey?: () => Promise<unknown>,
 ) {
   const video = new ScreenMirrorVideoPipeline()
   const audio = new ScreenMirrorAudioPipeline()
@@ -67,9 +68,9 @@ export function useScreenMirrorPipeline(
     video.requestIdr()
   }
 
-  async function useCanvas(capture?: () => void) {
+  async function useCanvas(capture?: () => void, cancel?: () => void) {
     if (!native || preparingCanvas) return
-    if (capture && !isVideoDecodeSupported()) return
+    if (capture && !isVideoDecodeSupported()) return onDisconnected()
     const old = native
     resumeOnPlay = false
     const current = generation
@@ -87,6 +88,7 @@ export function useScreenMirrorPipeline(
         pendingCapture = capture
         captureTimeout = setTimeout(() => {
           pendingCapture = null
+          cancel?.()
           resumeNative()
         }, 3000)
       }
@@ -98,10 +100,10 @@ export function useScreenMirrorPipeline(
     }
   }
 
-  function withCanvas(capture: () => void) {
-    if (preparingCanvas || pendingCapture) return
+  function withCanvas(capture: () => void, cancel?: () => void) {
+    if (preparingCanvas || pendingCapture) return cancel?.()
     if (!native) capture()
-    else void useCanvas(capture)
+    else void useCanvas(capture, cancel)
   }
 
   function resumeNative() {
@@ -128,7 +130,7 @@ export function useScreenMirrorPipeline(
     })
   }
 
-  async function connect(connection?: NativeSocketConnection | null) {
+  async function connect(connection?: NativeSocketConnection | null, initialConfig?: Uint8Array) {
     cleanup()
     const current = generation
     // Video-only gate: on WebKit < 26 (e.g. macOS 15 WKWebView) AudioDecoder
@@ -149,15 +151,14 @@ export function useScreenMirrorPipeline(
     // Pull the codec config proactively; if the phone isn't mirroring, the
     // GraphQL field returns null and we abort.
     try {
-      const r = await gqlFetch(screenMirrorVideoCodecGQL, {})
-      if (current !== generation) return
-      const annexB = r?.data?.screenMirrorVideoCodec?.annexB ?? null
-      if (!annexB) {
-        console.warn('[MirrorPipeline] no screenMirrorVideoCodec from server')
-        onScreenMirrorOff()
-        return
+      let config = initialConfig
+      if (!config) {
+        const r = await gqlFetch(screenMirrorVideoCodecGQL, {})
+        if (current !== generation) return
+        const annexB = r?.data?.screenMirrorVideoCodec?.annexB
+        if (!annexB) return onScreenMirrorOff()
+        config = b64ToBytes(annexB)
       }
-      const config = b64ToBytes(annexB)
       cachedConfig = config
       decoderNeedsReset = false
       if (connection && __IS_TAURI__) {
@@ -177,13 +178,13 @@ export function useScreenMirrorPipeline(
       // without Opus AudioDecoder support would otherwise leave `connected`
       // false and silently drop every video packet.
       try {
-        audio.prepare()
+        if (audioEl) audio.prepare()
       } catch (e) {
         console.error('[MirrorPipeline] audio prepare failed, continuing video-only', e)
       }
       connected = true
       if (native) startNative(native, config)
-      else await requestKeyFrame()
+      else if (!initialConfig) await requestKeyFrame()
     } catch (e) {
       if (current !== generation) return
       console.error('[MirrorPipeline] failed to fetch screenMirrorVideoCodec', e)
@@ -204,6 +205,7 @@ export function useScreenMirrorPipeline(
       video.configure(cachedConfig)
       console.log('[MirrorPipeline] decoder reset on IDR')
     }
+    video.setRotation((rawData[1] >> 3) & 3)
     video.decode(packet)
   }
 
@@ -270,7 +272,8 @@ export function useScreenMirrorPipeline(
 
   async function requestKeyFrame() {
     try {
-      await gqlFetch(requestScreenMirrorKeyFrameGQL, {})
+      if (requestVideoKey) await requestVideoKey()
+      else await gqlFetch(requestScreenMirrorKeyFrameGQL, {})
     } catch (e) {
       console.error('[MirrorPipeline] requestKeyFrame failed', e)
     }

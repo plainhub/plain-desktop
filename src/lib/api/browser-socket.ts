@@ -12,6 +12,11 @@ interface BrowserSocketCallbacks {
   events: Record<string, (data: Uint8Array) => void>
 }
 
+interface CameraCallbacks extends Omit<BrowserSocketCallbacks, 'events'> {
+  session: string
+  video(data: Uint8Array): void
+}
+
 function notify(callback: () => void) {
   try { callback() } catch (error) { console.error(error) }
 }
@@ -22,7 +27,10 @@ export class BrowserSocket {
   private state: 'handshaking' | 'ready' | 'closing' | 'closed' = 'handshaking'
   private deadline: ReturnType<typeof setTimeout>
 
-  constructor(path: '/screen' | '/image_editor', token: string, callbacks: BrowserSocketCallbacks) {
+  constructor(path: '/screen' | '/image_editor', token: string, callbacks: BrowserSocketCallbacks)
+  constructor(path: '/hardware', token: string, callbacks: CameraCallbacks)
+  constructor(path: string, token: string, callbacks: BrowserSocketCallbacks | CameraCallbacks) {
+    let accepted = false
     const key = tokenToKey(token)
     const clientId = getDesktopClientId()
     const url = new URL(getDeviceRequestPath(path), getWebSocketBaseUrl())
@@ -47,10 +55,20 @@ export class BrowserSocket {
         if (!this.crypto || !(message.data instanceof ArrayBuffer)) throw new Error('Invalid WebSocket frame')
         if (this.state === 'handshaking') {
           this.crypto.acknowledge(new Uint8Array(message.data))
-          socket.send(this.crypto.encode(new Uint8Array()))
+          socket.send(this.crypto.encode('session' in callbacks ? new TextEncoder().encode(callbacks.session) : new Uint8Array()))
           this.state = 'ready'
           clearTimeout(this.deadline)
+          if ('session' in callbacks) return
           deliver = () => callbacks.connected?.()
+        } else if ('session' in callbacks) {
+          const payload = this.crypto.decode(new Uint8Array(message.data))
+          if (!accepted) {
+            if (new TextDecoder().decode(payload) !== 'h264-1280x720-30') throw new Error('Invalid camera format')
+            accepted = true
+            deliver = () => callbacks.connected?.()
+          } else {
+            deliver = () => callbacks.video(payload)
+          }
         } else {
           const packet = parseWebSocketData(this.crypto.decode(new Uint8Array(message.data)))
           if (!Object.hasOwn(callbacks.events, packet.type)) throw new Error('Invalid WebSocket event')

@@ -185,6 +185,7 @@ export default {
     json_viewer: 'Trình xem JSON',
     qrcode_generator: 'Trình tạo mã QR',
     trash: 'Thùng rác',
+    camera: 'Máy ảnh',
     screen_mirror: 'Phản chiếu màn hình',
     device_info: 'Thông tin thiết bị',
     conversations: 'Cuộc trò chuyện',

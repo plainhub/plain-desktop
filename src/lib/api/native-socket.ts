@@ -4,7 +4,7 @@ import { isLocalMode } from '@/lib/device/local-mode'
 import { getRemoteClientId } from '@/lib/device/client-id'
 import { nativeViewScope, type NativeTarget } from './native-client'
 
-export type NativeSocketKind = 'SCREEN' | 'IMAGE_EDITOR'
+export type NativeSocketKind = 'SCREEN' | 'IMAGE_EDITOR' | 'CAMERA'
 type SocketEvent = 'video' | 'audio' | 'imageEditorReady' | 'imageEditorUpdate'
 const EVENTS: Record<number, SocketEvent> = { 1: 'video', 2: 'audio', 3: 'imageEditorReady', 4: 'imageEditorUpdate' }
 export interface NativeSocketConnection {
@@ -46,7 +46,7 @@ function canBatchMoves(a: Uint8Array, b: Uint8Array) {
   return true
 }
 
-export function openNativeSocket(kind: NativeSocketKind, callbacks: SocketCallbacks): NativeSocketConnection {
+export function openNativeSocket(kind: NativeSocketKind, callbacks: SocketCallbacks, cameraId?: string): NativeSocketConnection {
   const target: NativeTarget = isLocalMode() ? { kind: 'LOCAL' } : { kind: 'PEER', peerId: getRemoteClientId() }
   let active = true
   let ready = false
@@ -70,7 +70,7 @@ export function openNativeSocket(kind: NativeSocketKind, callbacks: SocketCallba
   }
   const connection: NativeSocketConnection = {
     async surface(version, command, events) {
-      if (!active || !ready || kind !== 'SCREEN') throw new Error('Inactive screen session')
+      if (!active || !ready || kind === 'IMAGE_EDITOR') throw new Error('Inactive screen session')
       await invoke<void>('native_mirror_surface', { scope, handle, version, command, events })
     },
     send(payload) {
@@ -111,7 +111,7 @@ export function openNativeSocket(kind: NativeSocketKind, callbacks: SocketCallba
     if (target.kind === 'PEER' && !target.peerId) throw new Error(NativeErrorCode.NativePeerIdMissing)
     scope = await nativeViewScope()
     if (!active) return
-    handle = await invoke<string>('native_socket_open', { scope, target, kind })
+    handle = await invoke<string>('native_socket_open', { scope, target, kind, ...(cameraId && { cameraId }) })
     if (!active) { await invoke('native_socket_close', { scope, handle }); return }
     while (active) {
       const buffer = await invoke<ArrayBuffer>('native_socket_read', { scope, handle })
@@ -122,14 +122,14 @@ export function openNativeSocket(kind: NativeSocketKind, callbacks: SocketCallba
         if (frame.length !== 1 || frame[0] !== 0) throw new Error('Invalid native socket readiness')
         ready = true
         callbacks.opened?.()
-      } else if (kind === 'SCREEN' && frame[0] === SCREEN_BATCH) {
+      } else if (kind !== 'IMAGE_EDITOR' && frame[0] === SCREEN_BATCH) {
         for (const event of readScreenBatch(frame)) {
           if (!active) return
           callbacks.message(EVENTS[event[0]!]!, event.subarray(1))
         }
       } else {
         if (frame.length > MAX_FRAME_BYTES) throw new Error('Oversized native socket frame')
-        if (!(kind === 'SCREEN' ? frame[0] === 1 || frame[0] === 2 : frame[0] === 3 && frame.length === 1 || frame[0] === 4)) throw new Error('Invalid native socket event')
+        if (!(kind !== 'IMAGE_EDITOR' ? frame[0] === 1 || frame[0] === 2 : frame[0] === 3 && frame.length === 1 || frame[0] === 4)) throw new Error('Invalid native socket event')
         callbacks.message(EVENTS[frame[0]!]!, frame.subarray(1))
       }
     }

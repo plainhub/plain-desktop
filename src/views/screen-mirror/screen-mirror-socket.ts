@@ -10,6 +10,7 @@ interface ScreenMirrorCallbacks {
 }
 
 export class ScreenMirrorSocket {
+  private heartbeat?: ReturnType<typeof setInterval>
   private socket: BrowserSocket | null = null
   private native: NativeSocketConnection | null = null
 
@@ -17,10 +18,10 @@ export class ScreenMirrorSocket {
 
   get connection() { return this.native }
 
-  connect() {
+  connect(cameraId?: string) {
     if (this.socket || this.native) return
     if (__IS_TAURI__) {
-      const native = openNativeSocket('SCREEN', {
+      const native = openNativeSocket(cameraId ? 'CAMERA' : 'SCREEN', {
         opened: () => { if (this.native === native) this.callbacks.onConnected() },
         message: (kind, payload) => {
           if (this.native !== native) return
@@ -35,7 +36,7 @@ export class ScreenMirrorSocket {
           this.native = null
           this.callbacks.onDisconnected()
         },
-      })
+      }, cameraId)
       this.native = native
       return
     }
@@ -45,12 +46,25 @@ export class ScreenMirrorSocket {
       return
     }
     try {
+      const disconnected = () => {
+        this.disconnect()
+        this.callbacks.onDisconnected()
+      }
+      if (cameraId) {
+        this.socket = new BrowserSocket('/hardware', token, {
+          session: cameraId,
+          connected: () => {
+            this.heartbeat = setInterval(() => this.socket?.send(new Uint8Array()), 5000)
+            this.callbacks.onConnected()
+          },
+          disconnected,
+          video: data => this.callbacks.onVideo(data),
+        })
+        return
+      }
       this.socket = new BrowserSocket('/screen', token, {
         connected: () => this.callbacks.onConnected(),
-        disconnected: () => {
-          this.socket = null
-          this.callbacks.onDisconnected()
-        },
+        disconnected,
         events: {
           SCREEN_MIRROR_VIDEO: data => this.callbacks.onVideo(data),
           SCREEN_MIRROR_AUDIO: data => this.callbacks.onAudio(data),
@@ -72,6 +86,7 @@ export class ScreenMirrorSocket {
   }
 
   disconnect() {
+    clearInterval(this.heartbeat)
     this.native?.close()
     this.native = null
     const socket = this.socket

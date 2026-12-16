@@ -96,3 +96,24 @@ it('keeps a paused native surface while the phone rotates and starts only the la
   scope.stop()
   expect(mock.stop).toHaveBeenCalledOnce()
 })
+
+it.each([true, false])('uses in-band camera parameters and camera key requests (desktop=%s)', async desktop => {
+  vi.stubGlobal('__IS_TAURI__', desktop)
+  mock.start.mockResolvedValue(undefined)
+  mock.stop.mockResolvedValue(undefined)
+  const scope = effectScope()
+  const request = vi.fn().mockResolvedValue(true)
+  const pipeline = scope.run(() => useScreenMirrorPipeline(ref({} as HTMLCanvasElement), ref(), vi.fn(), vi.fn(), vi.fn(), request))!
+  const config = new Uint8Array([1, 2, 3])
+  await pipeline.connect(desktop ? {} as never : null, config)
+  expect(mock.fetch).not.toHaveBeenCalled()
+  if (desktop) {
+    expect(mock.start).toHaveBeenCalledWith(config)
+    expect(request).toHaveBeenCalledOnce()
+    expect(mock.configure).not.toHaveBeenCalled()
+  } else {
+    expect(mock.configure).toHaveBeenCalledWith(config)
+    expect(request).not.toHaveBeenCalled()
+  }
+  scope.stop()
+})

@@ -188,6 +188,7 @@ export default {
     json_viewer: 'JSON-Anzeiger',
     qrcode_generator: 'QR-Code-Generator',
     trash: 'Papierkorb',
+    camera: 'Kamera',
     screen_mirror: 'Bildschirmspiegelung',
     device_info: 'Geräteinformationen',
     conversations: 'Unterhaltungen',

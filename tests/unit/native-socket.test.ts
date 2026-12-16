@@ -187,3 +187,17 @@ it('scopes native presentation to an open and ready screen socket', async () => 
   await expect(editor.surface(4, command)).rejects.toThrow('Inactive screen session')
   editor.close()
 })
+
+it('routes read-only camera video to the native mirror surface with the same scoped handle', async () => {
+  const cb = callbacks()
+  const socket = openNativeSocket('CAMERA', cb, 'grant')
+  await flush()
+  expect(mock.invoke).toHaveBeenCalledWith('native_socket_open', expect.objectContaining({ kind: 'CAMERA', cameraId: 'grant' }))
+  frame(0); await flush()
+  frame(1, 0x56, 9); await flush()
+  expect(cb.message).toHaveBeenCalledWith('video', new Uint8Array([0x56, 9]))
+  expect(socket.send(new Uint8Array([1]))).toBe(false)
+  await socket.surface(1, { type: 'stop' })
+  expect(mock.invoke).toHaveBeenCalledWith('native_mirror_surface', expect.objectContaining({ scope: 'view-generation', handle: 'scoped-handle' }))
+  socket.close()
+})

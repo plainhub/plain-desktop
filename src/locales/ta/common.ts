@@ -187,6 +187,7 @@ export default {
     json_viewer: 'JSON பார்வையாளர்',
     qrcode_generator: 'QR குறியீட்டம் உருவாக்குகின்றது',
     trash: 'குப்பை',
+    camera: 'கேமரா',
     screen_mirror: 'திரை பிரதிமை',
     device_info: 'சாதன தகவல்',
     conversations: 'அரட்டை',

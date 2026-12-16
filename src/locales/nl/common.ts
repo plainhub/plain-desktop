@@ -185,6 +185,7 @@ export default {
     json_viewer: 'JSON-viewer',
     qrcode_generator: 'QR-code generator',
     trash: 'Prullenbak',
+    camera: 'Camera',
     screen_mirror: 'Scherm spiegelen',
     device_info: 'Apparaatinfo',
     conversations: 'Gesprekken',

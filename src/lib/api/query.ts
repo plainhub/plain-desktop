@@ -15,6 +15,7 @@ import {
   audioFragment,
   fileFragment,
   appFragment,
+  cameraControlsFragment,
   audioItemFragment,
   tagFragment,
   noteFragment,
@@ -1077,8 +1078,9 @@ export const hardwareTargetGQL = `
 
 export const cameraControlsGQL = `
   query cameraControls($id: ID!) {
-    cameraControls(id: $id) { facing availableFacings }
+    cameraControls(id: $id) { ...CameraControlsFragment }
   }
+  ${cameraControlsFragment}
 `
 
 export const hardwareSessionsGQL = `

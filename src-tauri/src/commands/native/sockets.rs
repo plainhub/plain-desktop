@@ -34,14 +34,17 @@ pub async fn native_socket_open(
     scope: String,
     target: NativeTarget,
     kind: SocketKind,
+    camera_id: Option<String>,
 ) -> Result<String, String> {
     let scope = views.existing_scope(window.label(), &scope)?;
     let peer = match target {
         NativeTarget::Local {} => None,
         NativeTarget::Peer { peer_id } => Some(peer_id),
     };
-    let handle = core.native_sockets()?.open(kind, peer, scope.clone())?;
-    if kind == SocketKind::Screen {
+    let handle = core
+        .native_sockets()?
+        .open_session(kind, peer, scope.clone(), camera_id)?;
+    if matches!(kind, SocketKind::Screen | SocketKind::Camera) {
         views.screens.register(scope.id(), &handle);
         if scope.is_closed() {
             views.screens.close(scope.id(), &handle);

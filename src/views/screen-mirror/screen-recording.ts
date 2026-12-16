@@ -8,13 +8,12 @@ import { useI18n } from 'vue-i18n'
  * Captures the canvas + audio via canvas.captureStream() and downloads the
  * recording as a WebM/MP4 file on the PC.
  */
-export function useScreenRecording(canvasRef: Ref<HTMLCanvasElement | undefined>) {
+export function useScreenRecording(canvasRef: Ref<HTMLCanvasElement | undefined>, save?: (blob: Blob, ext: string) => void) {
   const { t } = useI18n()
   const recording = ref(false)
   const recordingTime = ref('00:00')
 
   let mediaRecorder: MediaRecorder | null = null
-  let recordedChunks: Blob[] = []
   let timerInterval: ReturnType<typeof setInterval> | null = null
   let startTime = 0
 
@@ -32,7 +31,10 @@ export function useScreenRecording(canvasRef: Ref<HTMLCanvasElement | undefined>
       return
     }
 
-    const stream = (canvas as HTMLCanvasElement).captureStream(30)
+    if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+      toast(t('recording_not_supported'), 'error')
+      return
+    }
 
     const mimeTypes = [
       'video/webm;codecs=vp9,opus',
@@ -56,14 +58,17 @@ export function useScreenRecording(canvasRef: Ref<HTMLCanvasElement | undefined>
       return
     }
 
-    recordedChunks = []
+    const recordedChunks: Blob[] = []
 
+    let stream: MediaStream | undefined
     try {
+      stream = canvas.captureStream(30)
       mediaRecorder = new MediaRecorder(stream, {
         mimeType: selectedMime,
         videoBitsPerSecond: 5_000_000,
       })
     } catch {
+      stream?.getTracks().forEach(track => track.stop())
       toast(t('recording_not_supported'), 'error')
       return
     }
@@ -75,12 +80,14 @@ export function useScreenRecording(canvasRef: Ref<HTMLCanvasElement | undefined>
     }
 
     mediaRecorder.onstop = () => {
+      stream?.getTracks().forEach(track => track.stop())
       if (recordedChunks.length === 0) return
 
       const blob = new Blob(recordedChunks, { type: selectedMime })
-      const url = URL.createObjectURL(blob)
 
       const ext = selectedMime.startsWith('video/mp4') ? 'mp4' : 'webm'
+      if (save) return save(blob, ext)
+      const url = URL.createObjectURL(blob)
       const d = new Date()
       const fileName =
         'screen-recording-' +
@@ -90,7 +97,6 @@ export function useScreenRecording(canvasRef: Ref<HTMLCanvasElement | undefined>
       download(url, fileName)
 
       setTimeout(() => URL.revokeObjectURL(url), 10_000)
-      recordedChunks = []
     }
 
     mediaRecorder.onerror = () => {
@@ -99,7 +105,13 @@ export function useScreenRecording(canvasRef: Ref<HTMLCanvasElement | undefined>
       toast(t('recording_failed'), 'error')
     }
 
-    mediaRecorder.start(1000)
+    try {
+      mediaRecorder.start(1000)
+    } catch {
+      stream.getTracks().forEach(track => track.stop())
+      toast(t('recording_failed'), 'error')
+      return
+    }
     recording.value = true
     startTime = Date.now()
     recordingTime.value = '00:00'

@@ -96,6 +96,7 @@ struct Output {
     processor: ID3D11VideoProcessor,
     target: ID3D11VideoProcessorOutputView,
     size: (u32, u32),
+    turns: u8,
 }
 
 impl Output {
@@ -104,8 +105,13 @@ impl Output {
         device: &ID3D11Device,
         video: &ID3D11VideoDevice,
         size: (u32, u32),
+        turns: u8,
     ) -> Result<Self> {
-        let (w, h) = size;
+        let (w, h) = if turns % 2 == 1 {
+            (size.1, size.0)
+        } else {
+            size
+        };
         if w == 0 || h == 0 || w > 8192 || h > 8192 {
             return Err(E_FAIL.into());
         }
@@ -140,8 +146,8 @@ impl Output {
             let modes =
                 video.CreateVideoProcessorEnumerator(&D3D11_VIDEO_PROCESSOR_CONTENT_DESC {
                     InputFrameFormat: D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE,
-                    InputWidth: w,
-                    InputHeight: h,
+                    InputWidth: size.0,
+                    InputHeight: size.1,
                     InputFrameRate: rate,
                     OutputWidth: w,
                     OutputHeight: h,
@@ -166,6 +172,7 @@ impl Output {
                 processor,
                 target: target.ok_or(E_FAIL)?,
                 size,
+                turns,
             })
         }
     }
@@ -194,6 +201,14 @@ impl Output {
                 ..Default::default()
             };
             context.VideoProcessorSetStreamSourceRect(&self.processor, 0, true, Some(&crop));
+            if self.turns != 0 {
+                context.VideoProcessorSetStreamRotation(
+                    &self.processor,
+                    0,
+                    true,
+                    D3D11_VIDEO_PROCESSOR_ROTATION(self.turns.into()),
+                );
+            }
             let mut stream = D3D11_VIDEO_PROCESSOR_STREAM {
                 Enable: true.into(),
                 pInputSurface: ManuallyDrop::new(input),
@@ -248,13 +263,14 @@ impl Decoder {
             return Ok(None);
         };
         let gpu = self.avc.gpu.as_ref().ok_or(E_FAIL)?;
-        if self.output.as_ref().map(|o| o.size) != Some(self.avc.size) {
+        if self.output.as_ref().map(|o| (o.size, o.turns)) != Some((self.avc.size, frame.turns())) {
             self.output = None;
             self.output = Some(Output::new(
                 self.hwnd,
                 &gpu.device,
                 &gpu.video,
                 self.avc.size,
+                frame.turns(),
             )?);
         }
         let output = self.output.as_ref().ok_or(E_FAIL)?;

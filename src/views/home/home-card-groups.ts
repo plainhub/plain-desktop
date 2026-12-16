@@ -12,6 +12,7 @@ const groupByCardId: Partial<Record<AppFeatureType | 'file_index' | 'remote_acce
   [AppFeatureType.CALL_PHONE]: 'tools',
   [AppFeatureType.SCREEN_MIRROR]: 'tools',
   [AppFeatureType.HARDWARE_SHARING]: 'tools',
+  [AppFeatureType.CAMERA]: 'tools',
   [AppFeatureType.CMD]: 'tools',
   [AppFeatureType.IMAGE_EDITOR]: 'tools',
   file_index: 'management',

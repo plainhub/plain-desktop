@@ -188,6 +188,7 @@ export default {
     json_viewer: 'Visionneuse JSON',
     qrcode_generator: 'Générateur de codes QR',
     trash: 'Corbeille',
+    camera: 'Caméra',
     screen_mirror: "Miroir d'écran",
     device_info: "Informations sur l'appareil",
     conversations: 'Conversations',

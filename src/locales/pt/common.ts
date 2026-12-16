@@ -186,6 +186,7 @@ export default {
     json_viewer: 'Visualizador JSON',
     qrcode_generator: 'Gerador de QR Code',
     trash: 'Lixeira',
+    camera: 'Câmera',
     screen_mirror: 'Espelhamento de Tela',
     device_info: 'Informações do Dispositivo',
     conversations: 'Conversas',

@@ -237,6 +237,7 @@ export default {
     json_viewer: 'JSON viewer',
     qrcode_generator: 'QrCode generator',
     trash: 'Trash',
+    camera: 'Camera',
     screen_mirror: 'Screen mirror',
     device_info: 'Device info',
     docs: 'Docs',

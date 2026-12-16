@@ -132,6 +132,16 @@ export interface Fragment_CallFragment {
   tags: Array<Fragment_TagSubFragment>
 }
 
+export interface Fragment_CameraControlsFragment {
+  facing: 'FRONT' | 'BACK'
+  availableFacings: Array<'FRONT' | 'BACK'>
+  minZoomPercent: number
+  maxZoomPercent: number
+  zoomPercent: number
+  torchAvailable: boolean
+  torch: boolean
+}
+
 export interface Fragment_ChatChannelFragment {
   actions: {
     isOwner: boolean
@@ -831,10 +841,7 @@ export interface GqlOperations {
   }
   cameraControlsGQL: {
     result: {
-      cameraControls: {
-        facing: 'FRONT' | 'BACK'
-        availableFacings: Array<'FRONT' | 'BACK'>
-      }
+      cameraControls: Fragment_CameraControlsFragment
     }
     variables: {
       id: string
@@ -2891,6 +2898,14 @@ export interface GqlOperations {
       feature: 'IMAGES' | 'VIDEOS' | 'AUDIO' | 'DOCS' | 'FILES' | 'CONTACTS' | 'SMS' | 'CALLS' | 'CALL_PHONE' | 'PHONE_NUMBER' | 'APPS' | 'NOTIFICATIONS' | 'CLIPBOARD' | 'ADB' | 'HARDWARE_SPEAKER' | 'HARDWARE_MICROPHONE' | 'HARDWARE_CAMERA'
     }
   }
+  requestCameraKeyFrameGQL: {
+    result: {
+      requestCameraKeyFrame: boolean
+    }
+    variables: {
+      id: string
+    }
+  }
   requestScreenMirrorAudioGQL: {
     result: {
       requestScreenMirrorAudio: boolean
@@ -3138,14 +3153,29 @@ export interface GqlOperations {
   }
   setCameraFacingGQL: {
     result: {
-      setCameraFacing: {
-        facing: 'FRONT' | 'BACK'
-        availableFacings: Array<'FRONT' | 'BACK'>
-      }
+      setCameraFacing: Fragment_CameraControlsFragment
     }
     variables: {
       id: string
       facing: 'FRONT' | 'BACK'
+    }
+  }
+  setCameraTorchGQL: {
+    result: {
+      setCameraTorch: Fragment_CameraControlsFragment
+    }
+    variables: {
+      id: string
+      enabled: boolean
+    }
+  }
+  setCameraZoomGQL: {
+    result: {
+      setCameraZoom: Fragment_CameraControlsFragment
+    }
+    variables: {
+      id: string
+      zoomPercent: number
     }
   }
   setClipboardGQL: {

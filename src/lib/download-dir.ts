@@ -52,6 +52,17 @@ async function writeDownload(url: string, path: string): Promise<string> {
   return path
 }
 
+// Local captures have no peer resource URL. Use the same destination as other
+// downloads and the write_file command allowed by the desktop capability.
+export async function saveBlobToDir(blob: Blob, name: string): Promise<string> {
+  if (!name || /[\\/]/.test(name)) throw new Error('Expected a filename')
+  const { writeFile } = await import('@tauri-apps/plugin-fs')
+  const [directory] = await readDesktopDirectories()
+  const path = joinPath(directory, name)
+  await writeFile(path, new Uint8Array(await blob.arrayBuffer()), { createNew: true })
+  return path
+}
+
 export async function downloadToDir(url: string, name: string, reference?: DownloadReference): Promise<string> {
   const resource = resourceSource(url, reference)
   const source = resource ? '' : downloadSource(url)
