@@ -26,6 +26,7 @@ export default {
   hardware_audio_failed: "Audio device update failed.",
   hardware_select_system_input: "Select PlainApp Microphone in {settings}",
   hardware_install_component_help: "Install it once, then return here to connect.",
+  hardware_audio_source: "Audio source",
   hardware_sound_settings: "Sound Settings",
   hardware_open_sound_settings: "Open Sound Settings",
   hardware_select_system_output: "Select PlainApp Speaker in {settings}",

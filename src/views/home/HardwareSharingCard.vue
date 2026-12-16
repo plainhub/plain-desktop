@@ -33,7 +33,7 @@
           <template v-if="!compact">
             <div v-if="row.session && row.target" class="session" :class="{ pending: row === speaker && state === 'select-output', active: !row.target.offline && (row === speaker ? state === 'playing' : row.session.status === 'ACTIVE') }">
               <span>{{ row.target.name }}</span>
-              <VIconButton v-if="row !== camera && hasSettings && row.session.status === 'ACTIVE'" v-tooltip="$t('hardware_open_sound_settings')" :aria-label="$t('hardware_open_sound_settings')" :disabled="row.busy" @click="openSettings(row)">
+              <VIconButton v-if="((row !== camera && hasSettings) || (row === speaker && inputs?.routing === 'loopback')) && row.session.status === 'ACTIVE'" v-tooltip="$t('hardware_open_sound_settings')" :aria-label="$t('hardware_open_sound_settings')" :disabled="row.busy" @click="openSettings(row)">
                 <i-material-symbols:settings-outline-rounded />
               </VIconButton>
               <VIconButton v-else-if="row === camera && nextFacing" v-tooltip="$t('hardware_flip_camera')" :aria-label="$t('hardware_flip_camera')" :disabled="row.busy" @click="flipCamera">
@@ -74,6 +74,7 @@
           </template>
         </I18nT>
         <p v-else-if="row === speaker && state === 'unsupported'" class="help-text" role="status">{{ $t('hardware_system_version') }}</p>
+        <p v-if="row === speaker && inputs?.routing === 'loopback' && row.session?.status === 'ACTIVE' && source" class="help-text">{{ $t('hardware_audio_source') }} · {{ source }}</p>
         <p v-if="inputs?.routing === 'sink' && row === speaker && state === 'select-output'" class="help-text">{{ $t('hardware_select_system_output', { settings: $t('hardware_sound_settings') }) }}</p>
       </div>
     </div>
@@ -120,6 +121,7 @@ const live = ref(false)
 const loading = ref(false)
 const targets = ref<HardwareTarget[]>([])
 const output = ref<SpeakerOutput>()
+const source = ref<string>()
 const inputs = ref<InputStatus>()
 const hasSettings = computed(() => inputs.value?.routing === 'settings')
 const menu = ref(false)
@@ -217,7 +219,9 @@ function canConnect(row: Row) {
 async function refreshOutput() {
   try {
     const result = await readSpeakerOutput()
-    if (live.value) output.value = result
+    if (!live.value) return
+    output.value = result.output
+    source.value = result.source
   } catch {
     if (live.value && !output.value) speaker.error = t('hardware_output_check_failed')
   }
@@ -298,14 +302,15 @@ async function openSettings(row: Row) {
   row.error = ''
   try {
     if (row === camera) await openCameraSettings()
-    else await openSoundSettings()
+    else await openSoundSettings(inputs.value?.routing)
   } catch {
     row.error = t(row === camera ? 'hardware_camera_approval' : 'hardware_open_sound_failed')
   }
 }
 
 watch([() => speaker.session, live], ([current, active], _, cleanup) => {
-  if (!active || !current || inputs.value?.routing === 'loopback') return
+  if (!active || !current) return
+  if (inputs.value?.routing === 'loopback' && current.status === 'ACTIVE') void refreshOutput()
   const timer = setInterval(() => void refreshOutput(), 1500)
   cleanup(() => clearInterval(timer))
 })

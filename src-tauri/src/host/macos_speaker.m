@@ -25,19 +25,29 @@ static AudioObjectPropertyAddress default_address = {
     kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain
 };
 
-static AudioObjectID default_output(void) {
+AudioObjectID plain_speaker_default_output(void) {
     AudioObjectID result = kAudioObjectUnknown;
     UInt32 size = sizeof(result);
     return AudioObjectGetPropertyData(kAudioObjectSystemObject, &default_address, 0, NULL,
         &size, &result) == noErr ? result : kAudioObjectUnknown;
 }
 
+AudioObjectID plain_speaker_output(void) {
+    return output_for_uid(CFSTR(PLAIN_SPEAKER_UID));
+}
+
+bool plain_speaker_set_output(AudioObjectID device) {
+    return device != kAudioObjectUnknown &&
+        AudioObjectSetPropertyData(kAudioObjectSystemObject, &default_address, 0, NULL,
+            sizeof(device), &device) == noErr;
+}
+
 // Bit 0: compatible macOS; bit 1: HAL device is registered; bit 2: it
 // is the current default playback device (not the alert-sound device).
 uint8_t plain_speaker_macos_state(void) {
     if (@available(macOS 14.2, *)) {
-        AudioObjectID id = output_for_uid(CFSTR(PLAIN_SPEAKER_UID));
-        return 1 | (id ? 2 : 0) | (id && id == default_output() ? 4 : 0);
+        AudioObjectID id = plain_speaker_output();
+        return 1 | (id ? 2 : 0) | (id && id == plain_speaker_default_output() ? 4 : 0);
     }
     return 0;
 }
@@ -79,7 +89,7 @@ static AudioObjectPropertyAddress levels[] = {
         level = 0;
     }
     atomic_store(&gain, muted ? 0 : level);
-    atomic_store(&selected, self.device == default_output());
+    atomic_store(&selected, self.device == plain_speaker_default_output());
 }
 
 - (void)stop {
@@ -147,7 +157,7 @@ static OSStatus audio_input(AudioObjectID device, const AudioTimeStamp *now,
 
 API_AVAILABLE(macos(14.2))
 static const char *start(PlainSpeakerCapture *capture) {
-    capture.device = output_for_uid(CFSTR(PLAIN_SPEAKER_UID));
+    capture.device = plain_speaker_output();
     if (!capture.device) return "PlainApp Speaker is not installed";
 
     // Never create a global tap: only audio routed to our one output stream

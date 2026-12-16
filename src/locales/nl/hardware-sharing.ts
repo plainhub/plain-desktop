@@ -26,6 +26,7 @@ export default {
   hardware_audio_failed: "Bijwerken van audioapparaten mislukt.",
   hardware_select_system_input: "Kies PlainApp Microphone in de {settings}",
   hardware_install_component_help: "Installeer het één keer en kom hier terug om verbinding te maken.",
+  hardware_audio_source: "Audiobron",
   hardware_sound_settings: "geluidsinstellingen",
   hardware_open_sound_settings: "Geluidsinstellingen openen",
   hardware_select_system_output: "Kies in de {settings} van de Mac bij Uitvoer PlainApp Speaker.",

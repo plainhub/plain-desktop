@@ -26,6 +26,7 @@ export default {
   hardware_audio_failed: "오디오 기기 업데이트에 실패했습니다.",
   hardware_select_system_input: "{settings}에서 PlainApp Microphone 선택",
   hardware_install_component_help: "처음 한 번만 설치합니다. 설치한 뒤 여기로 돌아와 연결하세요.",
+  hardware_audio_source: "오디오 소스",
   hardware_sound_settings: "사운드 설정",
   hardware_open_sound_settings: "사운드 설정 열기",
   hardware_select_system_output: "Mac {settings}의 출력에서 PlainApp Speaker를 선택하세요.",

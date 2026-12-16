@@ -41,6 +41,8 @@ fn capture_queue_retains_consecutive_full_periods_without_a_consumer() {
 fn playback_preserves_stereo_frames_across_network_packet_boundaries() {
     let (samples, mut packets) = mpsc::channel(3);
     let capture = CaptureContext {
+        #[cfg(target_os = "windows")]
+        source: Arc::default(),
         samples,
         ready: Mutex::new(None),
         closed: Mutex::new(None),
@@ -63,6 +65,8 @@ fn playback_preserves_stereo_frames_across_network_packet_boundaries() {
 fn system_gain_changes_both_channels_without_changing_the_source() {
     let (samples, mut packets) = mpsc::channel(1);
     let capture = CaptureContext {
+        #[cfg(target_os = "windows")]
+        source: Arc::default(),
         samples,
         ready: Mutex::new(None),
         closed: Mutex::new(None),

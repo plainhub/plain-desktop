@@ -75,18 +75,21 @@ export const startStream = (peerId: string, sessionId: string, kind: HardwareTyp
 
 export const stopStream = (kind: HardwareType) => kind === 'SPEAKER' ? invoke<void>('native_speaker_stop') : invoke<void>('native_input_stop', { kind })
 
-export async function readSpeakerOutput(): Promise<SpeakerOutput> {
+export async function readSpeakerOutput(): Promise<{ output: SpeakerOutput; source?: string }> {
   try {
-    const result = await invoke<{ available: boolean; selected: boolean }>('native_speaker_status')
-    return !result.available ? 'missing' : result.selected ? 'selected' : 'available'
+    const result = await invoke<{ available: boolean; selected: boolean; source?: string | null }>('native_speaker_status')
+    return {
+      output: !result.available ? 'missing' : result.selected ? 'selected' : 'available',
+      source: result.source ?? undefined,
+    }
   } catch (error) {
-    if (error === 'UNSUPPORTED') return 'unsupported'
+    if (error === 'UNSUPPORTED') return { output: 'unsupported' }
     throw error
   }
 }
 
 export const soundSettingsUrl = 'x-apple.systempreferences:com.apple.Sound-Settings.extension'
-export const openSoundSettings = () => openUrl(soundSettingsUrl)
+export const openSoundSettings = (routing?: InputStatus['routing']) => openUrl(routing === 'loopback' ? 'ms-settings:sound' : soundSettingsUrl)
 
 type DriverState = 'missing' | 'ready' | 'installed' | 'inUse' | 'updating' | 'unavailable'
 export interface InputStatus {

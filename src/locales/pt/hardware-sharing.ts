@@ -26,6 +26,7 @@ export default {
   hardware_audio_failed: "Falha ao atualizar os dispositivos de áudio.",
   hardware_select_system_input: "Selecione PlainApp Microphone nos {settings}",
   hardware_install_component_help: "Instale uma vez e volte aqui para ligar.",
+  hardware_audio_source: "Fonte de áudio",
   hardware_sound_settings: "ajustes de som",
   hardware_open_sound_settings: "Abrir ajustes de som",
   hardware_select_system_output: "Nos {settings} do Mac, escolha PlainApp Speaker em Saída.",

@@ -29,6 +29,7 @@
     {
       "identifier": "opener:allow-open-url",
       "allow": [
+        { "url": "ms-settings:sound" },
         { "url": "x-apple.systempreferences:com.apple.Sound-Settings.extension" },
         { "url": "x-apple.systempreferences:com.apple.ExtensionsPreferences[?]extensionPointIdentifier=com.apple.system_extension.cmio.extension-point" }
       ]

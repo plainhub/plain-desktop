@@ -26,6 +26,7 @@ export default {
   hardware_audio_failed: "Không thể cập nhật thiết bị âm thanh.",
   hardware_select_system_input: "Chọn PlainApp Microphone trong {settings}",
   hardware_install_component_help: "Chỉ cần cài một lần, sau đó quay lại đây để kết nối.",
+  hardware_audio_source: "Nguồn âm thanh",
   hardware_sound_settings: "cài đặt âm thanh",
   hardware_open_sound_settings: "Mở cài đặt âm thanh",
   hardware_select_system_output: "Trong {settings} của Mac, chọn PlainApp Speaker ở mục Đầu ra.",

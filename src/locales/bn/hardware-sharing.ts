@@ -26,6 +26,7 @@ export default {
   hardware_audio_failed: "অডিও ডিভাইস আপডেট করা যায়নি।",
   hardware_select_system_input: "{settings} PlainApp Microphone বেছে নিন",
   hardware_install_component_help: "একবার ইনস্টল করে সংযোগের জন্য এখানে ফিরে আসুন।",
+  hardware_audio_source: "অডিও উৎস",
   hardware_sound_settings: "সাউন্ড সেটিংসে",
   hardware_open_sound_settings: "সাউন্ড সেটিংস খুলুন",
   hardware_select_system_output: "Mac-এর {settings} আউটপুট থেকে PlainApp Speaker বেছে নিন।",

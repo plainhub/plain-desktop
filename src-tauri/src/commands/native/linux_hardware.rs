@@ -195,7 +195,7 @@ fn run(
         &core,
         name,
         properties! {
-            "media.class" => class, "media.type" => media, "node.name" => name,
+            "media.class" => class, "media.type" => media, "node.name" => if sink { super::speaker::SINK_NAME } else { name },
             "node.description" => name, "node.virtual" => "true",
         },
     )?;

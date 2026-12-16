@@ -8,6 +8,11 @@ use std::{
 };
 use tauri::{AppHandle, State, WebviewWindow};
 use tokio::sync::{mpsc, oneshot, watch};
+#[cfg(any(target_os = "macos", target_os = "linux", test))]
+mod routing;
+#[cfg(target_os = "linux")]
+pub(super) use routing::SINK_NAME;
+
 const CHANNELS: usize = 2;
 const PACKET_FRAMES: usize = 960;
 
@@ -24,11 +29,15 @@ impl SpeakerState {
 }
 
 struct Active {
+    #[cfg(target_os = "windows")]
+    source: Arc<Mutex<Option<String>>>,
     owner: String,
     cancel: watch::Sender<bool>,
 }
 
 pub(super) struct CaptureContext {
+    #[cfg(target_os = "windows")]
+    pub(super) source: Arc<Mutex<Option<String>>>,
     samples: mpsc::Sender<Vec<u8>>,
     ready: Mutex<Option<oneshot::Sender<()>>>,
     closed: Mutex<Option<oneshot::Sender<String>>>,
@@ -120,6 +129,8 @@ fn start_capture(
 pub struct SpeakerOutputStatus {
     available: bool,
     selected: bool,
+    #[cfg(target_os = "windows")]
+    source: Option<String>,
 }
 
 #[cfg(target_os = "macos")]
@@ -176,6 +187,13 @@ pub fn native_speaker_status(
     Ok(SpeakerOutputStatus {
         available: active || audio::available(),
         selected: active && audio::selected(),
+        #[cfg(target_os = "windows")]
+        source: state
+            .0
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|a| a.source.lock().unwrap().clone()),
     })
 }
 #[tauri::command]
@@ -193,6 +211,8 @@ pub async fn native_speaker_start(
     let speaker = core.native_hardware()?;
     let scope = views.scope(window.label());
     let state = state.inner().clone();
+    #[cfg(target_os = "windows")]
+    let source = Arc::default();
     let (cancel, mut canceled) = watch::channel(false);
     {
         let mut current = state.0.lock().unwrap();
@@ -200,6 +220,8 @@ pub async fn native_speaker_start(
             return Err("Another window is already sharing audio".into());
         }
         *current = Some(Active {
+            #[cfg(target_os = "windows")]
+            source: Arc::clone(&source),
             owner: scope.id().to_owned(),
             cancel,
         });
@@ -211,6 +233,8 @@ pub async fn native_speaker_start(
         let (ready, mut capture_ready) = oneshot::channel();
         let (closed, mut capture_closed) = oneshot::channel();
         let context = CaptureContext {
+            #[cfg(target_os = "windows")]
+            source,
             samples,
             ready: Mutex::new(Some(ready)),
             closed: Mutex::new(Some(closed)),
@@ -249,6 +273,9 @@ pub async fn native_speaker_start(
                         if let Some(reply) = reply.take() { let _ = reply.send(Ok(())); }
                     }
                 }
+                // Only change playback once the remote device has accepted the stream.
+                #[cfg(any(target_os = "macos", target_os = "linux"))]
+                let _route = routing::connect();
                 transfer.await.map_err(|error| error.to_string())
             };
             tokio::select! {

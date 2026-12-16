@@ -26,6 +26,7 @@ export default {
   hardware_audio_failed: "Ses aygıtları güncellenemedi.",
   hardware_select_system_input: "{settings} PlainApp Microphone’u seçin",
   hardware_install_component_help: "Bir kez yükleyin, sonra bağlanmak için buraya dönün.",
+  hardware_audio_source: "Ses kaynağı",
   hardware_sound_settings: "Ses ayarlarında",
   hardware_open_sound_settings: "Ses Ayarlarını Aç",
   hardware_select_system_output: "Mac {settings} Çıkış bölümünden PlainApp Speaker’ı seçin.",
