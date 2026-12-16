@@ -112,7 +112,7 @@ it.each(['Macintosh', 'Linux x86_64', 'Windows NT'])('renders hardware sharing i
     expect(html.indexOf('>hardware_sharing<')).toBeLessThan(html.indexOf('>page_title.terminal<'))
     const { homeFeatureCards } = useHomeFeatureCards(computed(() => '/files'))
     const tools = groupHomeCards(homeFeatureCards.value).find(group => group.id === 'tools')
-    expect(tools?.items.map(item => item.id)).toEqual(['SCREEN_MIRROR', 'HARDWARE_SHARING', 'CMD', 'IMAGE_EDITOR'])
+    expect(tools?.items.map(item => item.id)).toEqual(['HARDWARE_SHARING', 'SCREEN_MIRROR', 'CMD', 'IMAGE_EDITOR'])
   } finally {
     vi.unstubAllGlobals()
   }

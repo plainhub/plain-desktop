@@ -9,18 +9,24 @@ import { useHomeFeatureCards } from '@/views/home/useHomeFeatureCards'
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ capabilities: ['TELEPHONY', 'PACKAGES', 'SCREEN_MIRROR'] }), counter: ref({ audios: 3, messages: 2 }) }) }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => false }))
 import { DEFAULT_RAIL_FEATURES, ALL_FEATURES, getAvailableFeatures } from '@/views/app-rail/features'
-import { DEFAULT_HOME_FEATURES } from '@/views/home/feature-list'
+import { DEFAULT_HOME_FEATURES, normalizeHomeFeatures } from '@/views/home/feature-list'
+import { groupHomeCards } from '@/views/home/home-card-groups'
 
 it('uses common uppercase feature names independently of route groups', () => {
   expect(DEFAULT_RAIL_FEATURES).toEqual(['FILES', 'AUDIO', 'IMAGES', 'VIDEOS', 'CHAT', 'CAMERA'])
-  expect(DEFAULT_HOME_FEATURES).toEqual(['AUDIO', 'IMAGES', 'VIDEOS', 'DOCS', 'FILES', 'APPS', 'NOTES', 'FEEDS', 'SMS', 'CALLS', 'CONTACTS', 'SCREEN_MIRROR', 'HARDWARE_SHARING', 'CAMERA', 'CMD', 'IMAGE_EDITOR', 'CALL_PHONE'])
+  expect(DEFAULT_HOME_FEATURES).toEqual(['AUDIO', 'IMAGES', 'VIDEOS', 'DOCS', 'FILES', 'APPS', 'NOTES', 'FEEDS', 'SMS', 'CALLS', 'CONTACTS', 'HARDWARE_SHARING', 'SCREEN_MIRROR', 'CAMERA', 'CMD', 'IMAGE_EDITOR', 'CALL_PHONE'])
   expect(ALL_FEATURES.find(feature => feature.group === 'audios')?.id).toBe('AUDIO')
   expect(ALL_FEATURES.find(feature => feature.group === 'messages')?.id).toBe('SMS')
 })
 
-it('keeps the speaker after screen mirroring without adding a sidebar route', () => {
-  const index = DEFAULT_HOME_FEATURES.indexOf(AppFeatureType.SCREEN_MIRROR)
-  expect(DEFAULT_HOME_FEATURES[index + 1]).toBe(AppFeatureType.HARDWARE_SHARING)
+it('defaults Hardware Sharing to the first Tools card without changing saved order or the sidebar', () => {
+  const available = DEFAULT_HOME_FEATURES
+  const tools = (ids: AppFeatureType[]) => groupHomeCards(
+    normalizeHomeFeatures(ids, available).map(id => ({ id })),
+  ).find(group => group.id === 'tools')?.items.map(card => card.id)
+  expect(tools([])?.[0]).toBe(AppFeatureType.HARDWARE_SHARING)
+  const saved = [AppFeatureType.SCREEN_MIRROR, AppFeatureType.CAMERA, AppFeatureType.HARDWARE_SHARING]
+  expect(tools(saved)).toEqual(saved)
   expect(getAvailableFeatures([], false).some(feature => feature.id === AppFeatureType.HARDWARE_SHARING)).toBe(false)
   expect(getAvailableFeatures([], true).some(feature => feature.id === AppFeatureType.HARDWARE_SHARING)).toBe(false)
 })
