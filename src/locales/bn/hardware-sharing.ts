@@ -39,7 +39,7 @@ export default {
   hardware_system_version: "macOS 14.2 বা তার পরের সংস্করণ প্রয়োজন।",
   hardware_microphone: "মাইক্রোফোন",
   hardware_camera: "ক্যামেরা",
-  hardware_enable: "ওই ডিভাইসের হার্ডওয়্যার শেয়ারিংয়ে {name} চালু করুন অথবা {link}।",
+  hardware_enable: "অন্য ডিভাইসে অ্যাক্সেস সেটিংস → হার্ডওয়্যার শেয়ারিং থেকে {name} চালু করুন অথবা {link}।",
   hardware_request_access: "অ্যাক্সেসের অনুরোধ করুন",
   hardware_no_devices: "হার্ডওয়্যার শেয়ারিং সমর্থন করে এমন কোনো ডিভাইস অনলাইন নেই।",
   hardware_connect_failed: "সংযোগ করা যায়নি।",

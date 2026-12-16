@@ -39,7 +39,7 @@ export default {
   hardware_system_version: "Yêu cầu macOS 14.2 trở lên.",
   hardware_microphone: "Micrô",
   hardware_camera: "Máy ảnh",
-  hardware_enable: "Bật {name} trong phần chia sẻ phần cứng trên thiết bị đó hoặc {link}.",
+  hardware_enable: "Trên thiết bị kia, bật {name} trong Cài đặt truy cập → Chia sẻ phần cứng hoặc {link}.",
   hardware_request_access: "yêu cầu quyền truy cập",
   hardware_no_devices: "Không có thiết bị trực tuyến hỗ trợ chia sẻ phần cứng.",
   hardware_connect_failed: "Không thể kết nối.",

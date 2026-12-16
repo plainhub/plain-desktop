@@ -114,7 +114,7 @@ import { openNative } from '@/lib/api/subscription-connection'
 import { SubscriptionClient } from '@/lib/api/subscription-client'
 import { accessUpdated, hardwareSessionChanged } from '@/lib/api/subscription-operations'
 import { speakerCardState, type SpeakerOutput } from './speaker-state'
-import { soundSettingsUrl, openSoundSettings, openCameraSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTargets, readHardwareAccess, readHardwareSessions, setCameraFacing, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareType } from './hardware-sharing'
+import { soundSettingsUrl, openSoundSettings, openCameraSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTarget, readHardwareAccess, readHardwareSessions, setCameraFacing, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareType } from './hardware-sharing'
 
 const { t } = useI18n()
 const live = ref(false)
@@ -315,31 +315,71 @@ watch([() => speaker.session, live], ([current, active], _, cleanup) => {
   cleanup(() => clearInterval(timer))
 })
 
-let scan = 0
-async function refreshTargets() {
-  const current = ++scan
-  loading.value = true
-  try {
-    const found = await loadHardwareTargets(candidates.value)
-    if (!live.value || current !== scan) return
-    for (const row of rows) {
-      const target = row.target
-      if (row.session && target && candidates.value.some(peer => peer.id === target.id) && !found.some(peer => peer.id === target.id)) {
-        found.push({ ...target, offline: true })
-      }
-    }
-    for (const peer of found) {
-      const selected = rows.find(row => row.id === peer.id)?.target
-      if (selected && !selected.offline) peer.app.access = selected.app.access
-    }
-    targets.value = retainOfflineTargets(found, targets.value)
-  } finally {
-    if (current === scan) loading.value = false
+type TargetCheck = { peer: ReturnType<typeof hardwareCandidates>[number], state: 'queued' | 'loading' | 'done' }
+const checks = new Map<string, TargetCheck>()
+let running = 0
+
+function updateTargets(id?: string, target?: HardwareTarget) {
+  const known = new Map(targets.value.map(item => [item.id, item]))
+  if (target) known.set(target.id, target)
+  else if (id) {
+    const previous = known.get(id)
+    if (previous && rows.some(row => row.id === id && row.session)) previous.offline = true
+    else known.delete(id)
   }
+  const found = candidates.value.flatMap(peer => {
+    const item = known.get(peer.id)
+    return item ? [{ ...item, name: peer.name, deviceType: peer.deviceType }] : []
+  })
+  targets.value = retainOfflineTargets(found, targets.value)
 }
 
-watch(() => candidates.value.map(({ id, name, deviceType }) => [id, name, deviceType]).flat().join('\0'), () => {
-  if (live.value) void refreshTargets()
+function refreshTargets(force = true) {
+  const online = new Set(candidates.value.map(peer => peer.id))
+  for (const id of checks.keys()) if (!online.has(id)) checks.delete(id)
+  for (const peer of candidates.value) {
+    const check = checks.get(peer.id)
+    const previous = check?.peer
+    if (previous && (!force || check.state !== 'done') && peer.ip === previous.ip && peer.port === previous.port &&
+      peer.token === previous.token && peer.publicKey === previous.publicKey) continue
+    checks.set(peer.id, { peer, state: 'queued' })
+  }
+  updateTargets()
+  runChecks()
+}
+
+function runChecks() {
+  for (const check of checks.values()) {
+    if (running >= 4) break
+    if (check.state !== 'queued') continue
+    check.state = 'loading'
+    running++
+    void checkTarget(check).finally(() => {
+      running--
+      if (live.value) runChecks()
+    })
+  }
+  loading.value = Array.from(checks.values()).some(check => check.state !== 'done')
+}
+
+async function checkTarget(check: TargetCheck) {
+  const { id } = check.peer
+  let target: HardwareTarget | undefined
+  try {
+    target = await loadHardwareTarget(check.peer)
+    check.state = 'done'
+  } catch (error) {
+    if (checks.get(id) === check) console.warn('Could not load hardware target', error)
+  }
+  if (checks.get(id) !== check) return
+  if (check.state !== 'done') checks.delete(id)
+  const selected = rows.find(row => row.id === id)?.target
+  if (target && selected && !selected.offline) target.app.access = selected.app.access
+  updateTargets(id, target)
+}
+
+watch(candidates, () => {
+  if (live.value) refreshTargets(false)
 })
 
 function subscribe(peerId: string) {
@@ -463,7 +503,7 @@ async function connect(row: Row) {
     } else {
       row.error = typeof error === 'string' ? error : t('hardware_connect_failed')
     }
-    void refreshTargets()
+    refreshTargets()
   } finally {
     row.busy = false
   }
@@ -490,7 +530,7 @@ async function disconnect(row: Row) {
 function focus() {
   void refreshInputs()
   void refreshOutput()
-  void refreshTargets()
+  refreshTargets()
 }
 function activate() {
   if (live.value) return
@@ -498,7 +538,7 @@ function activate() {
   window.addEventListener('focus', focus)
   void refreshInputs()
   void refreshOutput()
-  void refreshTargets()
+  refreshTargets()
 }
 function leave() {
   if (!live.value) return
@@ -508,7 +548,7 @@ function leave() {
   if (camera.setup) camera.busy = false
   live.value = false
   window.removeEventListener('focus', focus)
-  scan++
+  checks.clear()
   loading.value = false
 }
 onMounted(activate)

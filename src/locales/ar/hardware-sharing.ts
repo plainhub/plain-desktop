@@ -39,7 +39,7 @@ export default {
   hardware_system_version: "يتطلب macOS 14.2 أو أحدث.",
   hardware_microphone: "الميكروفون",
   hardware_camera: "الكاميرا",
-  hardware_enable: "فعّل {name} في مشاركة الأجهزة على ذلك الجهاز أو {link}.",
+  hardware_enable: "فعّل {name} على الجهاز الآخر ضمن إعدادات الوصول ← مشاركة الأجهزة أو {link}.",
   hardware_request_access: "اطلب الإذن بالوصول",
   hardware_no_devices: "لا توجد أجهزة متصلة تدعم مشاركة العتاد.",
   hardware_connect_failed: "تعذر الاتصال.",

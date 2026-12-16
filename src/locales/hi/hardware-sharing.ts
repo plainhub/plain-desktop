@@ -39,7 +39,7 @@ export default {
   hardware_system_version: "macOS 14.2 या नया संस्करण चाहिए।",
   hardware_microphone: "माइक्रोफ़ोन",
   hardware_camera: "कैमरा",
-  hardware_enable: "उस डिवाइस की हार्डवेयर शेयरिंग में {name} चालू करें या {link}।",
+  hardware_enable: "दूसरे डिवाइस पर एक्सेस सेटिंग्स → हार्डवेयर शेयरिंग में {name} चालू करें या {link}।",
   hardware_request_access: "ऐक्सेस का अनुरोध करें",
   hardware_no_devices: "हार्डवेयर शेयरिंग वाला कोई डिवाइस ऑनलाइन नहीं है।",
   hardware_connect_failed: "कनेक्ट नहीं हो सका।",

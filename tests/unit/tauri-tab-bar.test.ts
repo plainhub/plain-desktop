@@ -1,3 +1,4 @@
+import { Capability } from '@/lib/data'
 import { afterEach, expect, it, vi } from 'vitest'
 import * as Vue from 'vue'
 import { createRenderer, defineComponent, h, nextTick, reactive, ssrContextKey } from 'vue'
@@ -8,7 +9,7 @@ import controlsSource from '@/components/WindowsWindowControls.vue?raw'
 import source from '@/components/TauriTabBar.vue?raw'
 
 const fixture = vi.hoisted(() => ({
-  store: { app: { deviceName: '' } },
+  store: { app: { deviceName: '', capabilities: [] as string[] } },
   win: {
     setDecorations: vi.fn(),
     onResized: vi.fn(),
@@ -23,6 +24,7 @@ const fixture = vi.hoisted(() => ({
 }))
 
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => fixture.win }))
+vi.mock('@/views/about/DesktopUpdateButton.vue', () => ({ default: { render: () => h('button', 'Update') } }))
 vi.mock('vue-router', () => ({ useRouter: () => ({}), useRoute: () => ({ meta: {} }) }))
 vi.mock('pinia', async () => ({ storeToRefs: (await import('vue')).toRefs }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => fixture.store }))
@@ -98,7 +100,7 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
   vi.stubGlobal('__IS_TAURI__', true)
   vi.stubGlobal('window', Object.assign(new EventTarget(), { location: { pathname: peerId ? `/${peerId}/` : '/' } }))
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  fixture.store = reactive({ app: { deviceName: peerId ? 'Remote device' : 'Local workstation' } })
+  fixture.store = reactive({ app: { deviceName: peerId ? 'Remote device' : 'Local workstation', capabilities: [Capability.APP_UPDATES] } })
   fixture.native.mockResolvedValue({ data: { app: { deviceName: 'Local workstation' } } })
   fixture.current.mockResolvedValue({ data: { app: { deviceName: 'Local workstation' } } })
   fixture.addresses.mockRejectedValue(new Error('Addresses unavailable'))
@@ -121,6 +123,9 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
   const root = node()
   app.mount(root)
   try {
+    const bar = root.children[0]
+    expect(bar.children.filter(child => child.text === 'Update')).toHaveLength(peerId ? 0 : 1)
+    if (!peerId) expect(bar.children.filter(child => child.text || child.children.length).at(-1)?.text).toBe('Update')
     const toggleMenu = () => descendants(root).find(item => item.text === 'Toggle device menu')!.onClick!()
     const localRow = () => descendants(root).find(item => item.children.some(child => child.text === 'device_discovery.local'))
     toggleMenu()
@@ -152,7 +157,7 @@ it('uses the tab bar as the Windows caption only while mounted', async () => {
   vi.stubGlobal('__IS_TAURI__', true)
   vi.stubGlobal('navigator', { userAgent: 'Windows NT 10.0' })
   vi.stubGlobal('window', Object.assign(new EventTarget(), { location: { pathname: '/' } }))
-  fixture.store = reactive({ app: { deviceName: 'PC' } })
+  fixture.store = reactive({ app: { deviceName: 'PC', capabilities: [] as string[] } })
   const win = fixture.win
   const unlisten = vi.fn()
   win.onResized.mockResolvedValue(unlisten)
@@ -167,6 +172,12 @@ it('uses the tab bar as the Windows caption only while mounted', async () => {
     await vi.waitFor(() => expect(win.isMaximized).toHaveBeenCalledOnce())
     expect(win.setDecorations).toHaveBeenCalledWith(false)
     const button = (title: string) => descendants(root).find(item => item.title === title)!
+    const bar = root.children[0]
+    expect(descendants(bar).some(child => child.text === 'Update')).toBe(false)
+    fixture.store.app.capabilities.push(Capability.APP_UPDATES)
+    await nextTick()
+    expect(bar.children.at(-2)?.text).toBe('Update')
+    expect(bar.children.at(-1)).toBe(button('menu.minimize').parent)
     button('menu.minimize').onClick!()
     button('menu.maximize_window').onClick!()
     win.isMaximized.mockResolvedValue(true)

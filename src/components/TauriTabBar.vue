@@ -57,6 +57,7 @@
     </div>
 
     <div class="tab-spacer" data-tauri-drag-region />
+    <DesktopUpdateButton v-if="localMode && hasFeature(Capability.APP_UPDATES, app?.capabilities)" class="update-button" />
     <WindowsWindowControls v-if="windows" />
   </div>
 </template>
@@ -78,6 +79,9 @@ import NearbyView from '@/views/chat/NearbyView.vue'
 import i18n from '@/plugins/i18n'
 import { readNativeDeviceName } from '@/lib/device/native-device-name'
 import { isLocalMode } from '@/lib/device/local-mode'
+import DesktopUpdateButton from '@/views/about/DesktopUpdateButton.vue'
+import { Capability } from '@/lib/data'
+import { hasFeature } from '@/lib/feature'
 import WindowsWindowControls from './WindowsWindowControls.vue'
 import { isWindowsPlatform } from '@/lib/platform'
 import { contextmenu } from '@/components/contextmenu'
@@ -398,5 +402,10 @@ function refreshPage() {
   height: 100%;
   -webkit-app-region: drag;
   min-width: 20px;
+}
+
+.update-button {
+  flex-shrink: 0;
+  -webkit-app-region: no-drag;
 }
 </style>

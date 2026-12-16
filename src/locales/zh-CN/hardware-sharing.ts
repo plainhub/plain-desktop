@@ -39,7 +39,7 @@ export default {
   hardware_system_version: "需要 macOS 14.2 或更新版本。",
   hardware_microphone: "麦克风",
   hardware_camera: "摄像头",
-  hardware_enable: "请在对方设备的「硬件共享」中打开{name}，或{link}。",
+  hardware_enable: "请在对方设备的「访问设置」→「硬件共享」中开启{name}，或{link}。",
   hardware_request_access: "申请访问权限",
   hardware_no_devices: "没有支持硬件共享的在线设备。",
   hardware_connect_failed: "无法连接。",

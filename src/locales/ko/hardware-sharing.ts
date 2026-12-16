@@ -39,7 +39,7 @@ export default {
   hardware_system_version: "macOS 14.2 이상이 필요합니다.",
   hardware_microphone: "마이크",
   hardware_camera: "카메라",
-  hardware_enable: "상대 기기의 하드웨어 공유에서 {name} 항목을 켜거나 {link}.",
+  hardware_enable: "상대 기기의 접근 설정 → 하드웨어 공유에서 {name} 항목을 켜거나 {link}.",
   hardware_request_access: "액세스 권한을 요청하세요",
   hardware_no_devices: "하드웨어 공유를 지원하는 온라인 기기가 없습니다.",
   hardware_connect_failed: "연결할 수 없습니다.",

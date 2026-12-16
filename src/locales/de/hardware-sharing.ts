@@ -39,7 +39,7 @@ export default {
   hardware_system_version: "Erfordert macOS 14.2 oder neuer.",
   hardware_microphone: "Mikrofon",
   hardware_camera: "Kamera",
-  hardware_enable: "Aktiviere {name} in der Hardwarefreigabe des Geräts oder {link}.",
+  hardware_enable: "Aktiviere {name} auf dem anderen Gerät unter Zugriffseinstellungen → Hardwarefreigabe oder {link}.",
   hardware_request_access: "fordere Zugriff an",
   hardware_no_devices: "Keine Online-Geräte mit Hardwarefreigabe.",
   hardware_connect_failed: "Verbindung fehlgeschlagen.",

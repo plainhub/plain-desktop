@@ -39,7 +39,7 @@ export default {
   hardware_system_version: "Требуется macOS 14.2 или новее.",
   hardware_microphone: "Микрофон",
   hardware_camera: "Камера",
-  hardware_enable: "Включите «{name}» в настройках общего доступа к оборудованию на устройстве или {link}.",
+  hardware_enable: "На другом устройстве включите «{name}» в разделе «Настройки доступа» → «Общий доступ к оборудованию» или {link}.",
   hardware_request_access: "запросите доступ",
   hardware_no_devices: "Нет доступных устройств с поддержкой общего доступа к оборудованию.",
   hardware_connect_failed: "Не удалось подключиться.",
