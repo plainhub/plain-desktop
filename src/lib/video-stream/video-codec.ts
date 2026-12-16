@@ -103,7 +103,6 @@ export class VideoPipeline {
       codec,
       avc: { format: 'annexb' },
       optimizeForLatency: true,
-      hardwareAcceleration: 'prefer-hardware',
     } as VideoDecoderConfig)
     debugLog(`[StreamCodec] configured, state=${this.decoder.state}`)
   }
