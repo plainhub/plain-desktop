@@ -19,15 +19,15 @@
     </Teleport>
 
     <div :class="active ? 'studio' : 'empty'">
-      <ScreenMirrorContent
-        v-model:canvas="canvas" :mirroring="active" :show-loading="active && !ready"
+      <VideoStreamContent
+        v-model:canvas="canvas" :active="active" :show-loading="active && !ready"
         :need-https="needHttps" https-message="camera_https" :supported="supported" :prompt="prompt">
         <template #icon><CameraIcon class="badge" /></template>
         <template #actions>
           <RequestAccessButton v-if="supported && !allowed" feature="HARDWARE_CAMERA" filled>{{ $t('hardware_request_access') }}</RequestAccessButton>
           <v-filled-button v-else-if="supported" @click="retry"><i-lucide:rotate-ccw />{{ $t('retry') }}</v-filled-button>
         </template>
-      </ScreenMirrorContent>
+      </VideoStreamContent>
       <div v-if="active" class="strip">
         <span v-if="video && (recording || pending)" class="timer">{{ recording ? recordingTime : '00:00' }}</span>
         <v-chip-set v-if="stops.length" class="zoom">
@@ -74,7 +74,7 @@
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
-import ScreenMirrorContent from '../screen-mirror/ScreenMirrorContent.vue'
+import VideoStreamContent from '@/components/VideoStreamContent.vue'
 import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
 import { useI18n } from 'vue-i18n'
 import { download } from '@/lib/api/file'
@@ -82,7 +82,7 @@ import RequestAccessButton from '@/components/RequestAccessButton.vue'
 import CameraIcon from '~icons/lucide/camera'
 import { useCameraCapture } from './use-camera-capture'
 import { zoomStops } from './use-camera'
-import { useScreenMirrorMedia } from '../screen-mirror/screen-mirror-media'
+import { useVideoStreamMedia } from '@/lib/video-stream/media'
 
 const desktop = __IS_TAURI__
 const { app } = storeToRefs(useTempStore())
@@ -105,7 +105,7 @@ const prompt = computed(() => {
   return { title: t('hardware_camera_failed'), hint: t('camera_retry', { device }) }
 })
 const fullscreenEnabled = desktop || document.fullscreenEnabled
-const { toggleFullscreen: fullscreen } = useScreenMirrorMedia(canvas, ref(), () => root.value?.closest('.main-view-root'))
+const { toggleFullscreen: fullscreen } = useVideoStreamMedia(canvas, ref(), () => root.value?.closest('.main-view-root'))
 </script>
 
 <style scoped lang="scss" src="./camera.scss"></style>

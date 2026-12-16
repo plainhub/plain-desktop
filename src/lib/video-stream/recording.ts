@@ -8,7 +8,7 @@ import { useI18n } from 'vue-i18n'
  * Captures the canvas + audio via canvas.captureStream() and downloads the
  * recording as a WebM/MP4 file on the PC.
  */
-export function useScreenRecording(canvasRef: Ref<HTMLCanvasElement | undefined>, save?: (blob: Blob, ext: string) => void) {
+export function useVideoRecording(canvasRef: Ref<HTMLCanvasElement | undefined>, save?: (blob: Blob, ext: string) => void) {
   const { t } = useI18n()
   const recording = ref(false)
   const recordingTime = ref('00:00')

@@ -1,5 +1,5 @@
 /**
- * WebCodecs video pipeline for screen mirroring.
+ * WebCodecs video pipeline for video streams.
  *
  * Data flow:
  *   VideoPacket (from WebSocket)
@@ -8,7 +8,7 @@
  *     → timestamp scheduler (drop stale frames)
  *     → WebCodecs VideoDecoder
  *     → VideoFrame
- *     → MirrorGLRenderer (WebGL2 desynchronized, GPU-direct texture upload)
+ *     → VideoGLRenderer (WebGL2 desynchronized, GPU-direct texture upload)
  *
  * Wire format:
  *   - Video config blob (SPS+PPS) is Annex-B (each NAL preceded by
@@ -19,12 +19,12 @@
  *   - Each frame is wrapped in a VideoPacket (frameId/timestamp/flags/data).
  */
 
-import { MirrorGLRenderer } from './mirror-gl-renderer'
-import type { VideoPacket as VideoFramePacket } from './video-packet'
+import { VideoGLRenderer } from './gl-renderer'
+import type { VideoPacket as VideoFramePacket } from '@/lib/video-packet'
 
-export class ScreenMirrorVideoPipeline {
+export class VideoPipeline {
   private decoder: VideoDecoder | null = null
-  private renderer = new MirrorGLRenderer()
+  private renderer = new VideoGLRenderer()
   private lastConfigKey = ''
   private lastConfig: Uint8Array | null = null
   private onError: ((e: unknown) => void) | null = null
@@ -73,7 +73,7 @@ export class ScreenMirrorVideoPipeline {
   configure(config: Uint8Array) {
     const codec = extractAvc1CodecString(config)
     if (!codec) {
-      console.error('[MirrorCodec] config is not a valid Annex-B H.264 stream (no SPS NAL found)')
+      console.error('[StreamCodec] config is not a valid Annex-B H.264 stream (no SPS NAL found)')
       return
     }
     const key = Array.from(config.slice(0, 16)).map(b => b.toString(16).padStart(2, '0')).join('')
@@ -88,11 +88,11 @@ export class ScreenMirrorVideoPipeline {
     this.lastConfig = config
     this.waitingForIdr = false
     this.firstFrameRendered = false
-    console.log(`[MirrorCodec] codec=${codec}, config=${config.byteLength}B`)
+    console.log(`[StreamCodec] codec=${codec}, config=${config.byteLength}B`)
     this.decoder = new VideoDecoder({
       output: (frame) => this.renderFrame(frame),
       error: (e) => {
-        console.error('[MirrorCodec] decoder error', e)
+        console.error('[StreamCodec] decoder error', e)
         this.waitingForIdr = true
         this.onRequestKeyFrame?.()
         this.onError?.(e)
@@ -104,7 +104,7 @@ export class ScreenMirrorVideoPipeline {
       optimizeForLatency: true,
       hardwareAcceleration: 'prefer-hardware',
     } as VideoDecoderConfig)
-    console.log(`[MirrorCodec] configured, state=${this.decoder.state}`)
+    console.log(`[StreamCodec] configured, state=${this.decoder.state}`)
   }
 
   decode(packet: VideoFramePacket) {
@@ -118,7 +118,7 @@ export class ScreenMirrorVideoPipeline {
     // the gap (lastFrameId stays frozen) and flood the server with requests.
     if (!this.waitingForIdr && this.lastFrameId > 0 && packet.frameId > this.lastFrameId + 1) {
       const gap = packet.frameId - this.lastFrameId - 1
-      console.warn(`[MirrorCodec] frame loss: ${gap} (frameId ${this.lastFrameId + 1}-${packet.frameId - 1})`)
+      console.warn(`[StreamCodec] frame loss: ${gap} (frameId ${this.lastFrameId + 1}-${packet.frameId - 1})`)
       if (!packet.isKeyFrame) {
         this.waitingForIdr = true
         this.onRequestKeyFrame?.()
@@ -133,7 +133,7 @@ export class ScreenMirrorVideoPipeline {
     if (this.waitingForIdr) {
       if (packet.isKeyFrame) {
         this.waitingForIdr = false
-        console.log('[MirrorCodec] recovered on IDR')
+        console.log('[StreamCodec] recovered on IDR')
       } else {
         return
       }
@@ -171,7 +171,7 @@ export class ScreenMirrorVideoPipeline {
         data,
       }))
     } catch (e) {
-      console.error('[MirrorCodec] decode failed', e)
+      console.error('[StreamCodec] decode failed', e)
       this.waitingForIdr = true
       this.onRequestKeyFrame?.()
       this.onError?.(e)

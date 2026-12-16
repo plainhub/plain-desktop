@@ -4,11 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { useTempStore } from '@/stores/temp'
 import { bindGraphqlClient } from '@/lib/api/gql-client'
 import { readCameraControls, requestCameraKeyFrame, setCameraFacing, setCameraTorch, setCameraZoom, startHardware, stopHardware, type CameraControls } from '@/lib/api/hardware'
-import { isVideoDecodeSupported } from '@/lib/mirror-codec-support'
-import { cameraConfig } from '@/lib/mirror-codec-video'
+import { isVideoDecodeSupported } from '@/lib/video-stream/codec-support'
+import { cameraConfig } from '@/lib/video-stream/video-codec'
 import { parseVideoPacket } from '@/lib/video-packet'
-import { useScreenMirrorPipeline } from '../screen-mirror/screen-mirror-pipeline'
-import { ScreenMirrorSocket } from '../screen-mirror/screen-mirror-socket'
+import { useVideoStreamPipeline } from '@/lib/video-stream/pipeline'
+import { VideoStreamSocket } from '@/lib/video-stream/socket'
 import toast from '@/components/toaster'
 
 export function zoomStops({ minZoomPercent: min, maxZoomPercent: max }: CameraControls) {
@@ -35,7 +35,7 @@ export function useCamera(canvas: Ref<HTMLCanvasElement | undefined>, onStop: ()
     close()
     failed.value = true
   }
-  const pipeline = useScreenMirrorPipeline(canvas, ref(), () => {
+  const pipeline = useVideoStreamPipeline(canvas, ref(), () => {
     ready.value = true
     clearTimeout(deadline)
   }, fail, fail, () => requestCameraKeyFrame(client, id))
@@ -45,7 +45,7 @@ export function useCamera(canvas: Ref<HTMLCanvasElement | undefined>, onStop: ()
     if (!live || !capable || !granted) return
     let disposed = false
     let initialized = false
-    const socket = new ScreenMirrorSocket({
+    const socket = new VideoStreamSocket({
       onConnected() {},
       onAudio() {},
       onDisconnected: fail,

@@ -14,14 +14,14 @@ vi.mock('@/lib/api/http', () => ({
   }),
 }))
 
-import { ScreenMirrorSocket } from '../../src/views/screen-mirror/screen-mirror-socket'
+import { VideoStreamSocket } from '@/lib/video-stream/socket'
 import { openSocket } from '../../src/lib/api/http'
 import { server, text } from '../helpers/websocket-server'
 
 const key = new Uint8Array(32).fill(7)
 function fixture() {
   const callbacks = { onConnected: vi.fn(), onDisconnected: vi.fn(), onVideo: vi.fn(), onAudio: vi.fn() }
-  const client = new ScreenMirrorSocket(callbacks)
+  const client = new VideoStreamSocket(callbacks)
   client.connect()
   const socket = mock.sockets.at(-1)!
   let peer: ReturnType<typeof server>
@@ -106,7 +106,7 @@ it('rejects wrong event kinds and data authenticated for a different connection'
 it('reports a missing session without creating a socket', () => {
   mock.token = ''
   const callbacks = { onConnected: vi.fn(), onDisconnected: vi.fn(), onVideo: vi.fn(), onAudio: vi.fn() }
-  new ScreenMirrorSocket(callbacks).connect()
+  new VideoStreamSocket(callbacks).connect()
   expect(openSocket).not.toHaveBeenCalled()
   expect(callbacks.onDisconnected).toHaveBeenCalledOnce()
 })

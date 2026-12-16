@@ -40,13 +40,13 @@
       />
     </Teleport>
 
-    <ScreenMirrorContent
+    <VideoStreamContent
       v-model:canvas="canvasRef"
       :show-loading="showLoading"
       :idle="idle"
       :seconds="seconds"
       :failed="failed"
-      :mirroring="mirroring"
+      :active="mirroring"
       :control-enabled="controlEnabled"
       :supported="supported"
       :need-https="needHttps"
@@ -59,7 +59,7 @@
 
 <script setup lang="ts">
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
-import ScreenMirrorContent from './ScreenMirrorContent.vue'
+import VideoStreamContent from '@/components/VideoStreamContent.vue'
 import ScreenMirrorHeaderActions from './ScreenMirrorHeaderActions.vue'
 import ScreenMirrorHeaderStart from './ScreenMirrorHeaderStart.vue'
 import emitter from '@/plugins/eventbus'
@@ -68,11 +68,11 @@ import { storeToRefs } from 'pinia'
 import type { ComponentPublicInstance } from 'vue'
 import { computed, onActivated, onDeactivated, onUnmounted, ref, watch } from 'vue'
 import { useScreenMirrorControl, type ScreenMirrorControlAction } from './screen-mirror-control'
-import { useScreenMirrorMedia } from './screen-mirror-media'
+import { useVideoStreamMedia } from '@/lib/video-stream/media'
 import { useScreenMirrorService } from './screen-mirror-service'
-import { useScreenMirrorPipeline } from './screen-mirror-pipeline'
-import { useScreenRecording } from './screen-recording'
-import { ScreenMirrorSocket } from './screen-mirror-socket'
+import { useVideoStreamPipeline } from '@/lib/video-stream/pipeline'
+import { useVideoRecording } from '@/lib/video-stream/recording'
+import { VideoStreamSocket } from '@/lib/video-stream/socket'
 
 const { app } = storeToRefs(useTempStore())
 const isActive = ref(false)
@@ -80,9 +80,9 @@ const canvasRef = ref<HTMLCanvasElement>()
 const audioRef = ref<HTMLAudioElement>()
 const controlOverlayRef = ref<HTMLDivElement>()
 
-const { recording, recordingTime, toggleRecording: toggleCanvasRecording } = useScreenRecording(canvasRef)
+const { recording, recordingTime, toggleRecording: toggleCanvasRecording } = useVideoRecording(canvasRef)
 
-const media = useScreenMirrorMedia(canvasRef, audioRef)
+const media = useVideoStreamMedia(canvasRef, audioRef)
 const muted = media.muted
 const isFullscreen = media.isFullscreen
 const takeScreenshot = () => pipeline.withCanvas(() => {
@@ -102,7 +102,7 @@ const toggleControl = service.toggleControl
 const relaunchApp = service.relaunchApp
 const start = service.start
 
-const pipeline = useScreenMirrorPipeline(
+const pipeline = useVideoStreamPipeline(
   canvasRef,
   audioRef,
   service.onStreamReady,
@@ -110,7 +110,7 @@ const pipeline = useScreenMirrorPipeline(
     cleanup()
     service.onDisconnected()
   },
-  service.onScreenMirrorOff
+  service.onStreamEnded
 )
 const paused = pipeline.paused
 const supported = pipeline.supported
@@ -119,7 +119,7 @@ const togglePlay = pipeline.togglePlay
 
 const needHttps = computed(() => !supported.value && !window.isSecureContext)
 
-const socket = new ScreenMirrorSocket({
+const socket = new VideoStreamSocket({
   onConnected: () => {
     emitter.emit('screen_socket_connection_changed', true)
     void pipeline.connect(socket.connection)

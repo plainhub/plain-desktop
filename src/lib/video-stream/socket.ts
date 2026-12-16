@@ -2,19 +2,19 @@ import { BrowserSocket } from '@/lib/api/browser-socket'
 import { openNativeSocket, type NativeSocketConnection } from '@/lib/api/native-socket'
 import { getCurrentAuthToken } from '@/lib/device/current'
 
-interface ScreenMirrorCallbacks {
+interface VideoStreamCallbacks {
   onConnected(): void
   onDisconnected(): void
   onVideo(data: Uint8Array): void
   onAudio(data: Uint8Array): void
 }
 
-export class ScreenMirrorSocket {
+export class VideoStreamSocket {
   private heartbeat?: ReturnType<typeof setInterval>
   private socket: BrowserSocket | null = null
   private native: NativeSocketConnection | null = null
 
-  constructor(private callbacks: ScreenMirrorCallbacks) {}
+  constructor(private callbacks: VideoStreamCallbacks) {}
 
   get connection() { return this.native }
 

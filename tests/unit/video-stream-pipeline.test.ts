@@ -2,7 +2,7 @@ import { effectScope, ref } from 'vue'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const mock = vi.hoisted(() => ({ configure: vi.fn(), close: vi.fn(), fetch: vi.fn(), rendered: vi.fn(), start: vi.fn(), stop: vi.fn(), playback: vi.fn() }))
-vi.mock('@/lib/mirror-codec-video', () => ({ ScreenMirrorVideoPipeline: class {
+vi.mock('@/lib/video-stream/video-codec', () => ({ VideoPipeline: class {
   attach() {}
   configure = mock.configure
   close = mock.close
@@ -11,11 +11,11 @@ vi.mock('@/lib/mirror-codec-video', () => ({ ScreenMirrorVideoPipeline: class {
   setOnFirstFrameRendered = mock.rendered
   requestIdr() {}
 } }))
-vi.mock('@/lib/mirror-codec-audio', () => ({ ScreenMirrorAudioPipeline: class { attach() {} close() {} prepare() {} isEnabled() { return false } } }))
-vi.mock('@/lib/mirror-codec-support', () => ({ isVideoDecodeSupported: () => true, isAudioDecodeSupported: () => true, webCodecsMissing: () => '' }))
+vi.mock('@/lib/video-stream/audio-codec', () => ({ AudioPipeline: class { attach() {} close() {} prepare() {} isEnabled() { return false } } }))
+vi.mock('@/lib/video-stream/codec-support', () => ({ isVideoDecodeSupported: () => true, isAudioDecodeSupported: () => true, webCodecsMissing: () => '' }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: mock.fetch }))
 vi.mock('@/lib/api/query', () => ({ screenMirrorVideoCodecGQL: 'codec', requestScreenMirrorKeyFrameGQL: 'keyframe' }))
-import { useScreenMirrorPipeline } from '../../src/views/screen-mirror/screen-mirror-pipeline'
+import { useVideoStreamPipeline } from '@/lib/video-stream/pipeline'
 
 beforeEach(() => vi.clearAllMocks())
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
@@ -27,7 +27,7 @@ it.each([false, true])('ignores a pending codec request after cleanup (reject=%s
   const disconnected = vi.fn()
   const off = vi.fn()
   const scope = effectScope()
-  const pipeline = scope.run(() => useScreenMirrorPipeline(ref({} as HTMLCanvasElement), ref(), vi.fn(), disconnected, off))!
+  const pipeline = scope.run(() => useVideoStreamPipeline(ref({} as HTMLCanvasElement), ref(), vi.fn(), disconnected, off))!
   const pending = pipeline.connect()
   pipeline.cleanup()
   if (reject) fail(new Error('closed session'))
@@ -42,7 +42,7 @@ it.each([false, true])('ignores a pending codec request after cleanup (reject=%s
   scope.stop()
 })
 
-vi.mock('@/views/screen-mirror/native-mirror-surface', () => ({ NativeMirrorSurface: class {
+vi.mock('@/lib/video-stream/native-surface', () => ({ NativeVideoSurface: class {
   start = mock.start
   close = mock.stop
   playback = mock.playback
@@ -56,7 +56,7 @@ it.each([true, false])('switches to a single canvas decoder for capture or nativ
   mock.stop.mockResolvedValue(undefined)
   const scope = effectScope()
   const disconnected = vi.fn()
-  const pipeline = scope.run(() => useScreenMirrorPipeline(ref({} as HTMLCanvasElement), ref(), vi.fn(), disconnected, vi.fn()))!
+  const pipeline = scope.run(() => useVideoStreamPipeline(ref({} as HTMLCanvasElement), ref(), vi.fn(), disconnected, vi.fn()))!
   await pipeline.connect({ surface: vi.fn(), send: vi.fn(), close: vi.fn() })
   expect(mock.start).toHaveBeenCalledOnce()
   const screenshot = vi.fn()
@@ -83,7 +83,7 @@ it('keeps a paused native surface while the phone rotates and starts only the la
   mock.start.mockResolvedValue(undefined)
   mock.stop.mockResolvedValue(undefined)
   const scope = effectScope()
-  const pipeline = scope.run(() => useScreenMirrorPipeline(ref({} as HTMLCanvasElement), ref(), vi.fn(), vi.fn(), vi.fn()))!
+  const pipeline = scope.run(() => useVideoStreamPipeline(ref({} as HTMLCanvasElement), ref(), vi.fn(), vi.fn(), vi.fn()))!
   await pipeline.connect({ surface: vi.fn(), send: vi.fn(), close: vi.fn() })
   pipeline.togglePlay()
   pipeline.handleConfig({ annexB: 'BAUG' })
@@ -103,7 +103,7 @@ it.each([true, false])('uses in-band camera parameters and camera key requests (
   mock.stop.mockResolvedValue(undefined)
   const scope = effectScope()
   const request = vi.fn().mockResolvedValue(true)
-  const pipeline = scope.run(() => useScreenMirrorPipeline(ref({} as HTMLCanvasElement), ref(), vi.fn(), vi.fn(), vi.fn(), request))!
+  const pipeline = scope.run(() => useVideoStreamPipeline(ref({} as HTMLCanvasElement), ref(), vi.fn(), vi.fn(), vi.fn(), request))!
   const config = new Uint8Array([1, 2, 3])
   await pipeline.connect(desktop ? {} as never : null, config)
   expect(mock.fetch).not.toHaveBeenCalled()

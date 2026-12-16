@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { cameraConfig, extractAvc1CodecString } from '@/lib/mirror-codec-video'
+import { cameraConfig, extractAvc1CodecString } from '@/lib/video-stream/video-codec'
 
 it('extracts the camera SPS and PPS without the large picture payload', () => {
   const picture = new Uint8Array([0, 0, 1, 0x67, 66, 0, 31, 0, 0, 0, 1, 0x68, 1, 0, 0, 1, 0x65, 42])

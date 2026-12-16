@@ -1,5 +1,5 @@
 /**
- * WebCodecs wrappers for screen mirroring — audio.
+ * WebCodecs wrappers for video streams — audio.
  * AudioDecoder: Opus packets → AudioData → AudioBufferSourceNode → AudioContext
  *
  * Wire format:
@@ -7,9 +7,9 @@
  *     MediaCodecAudioEncoder's drainLoop.
  */
 
-import { isAudioDecodeSupported } from './mirror-codec-support'
+import { isAudioDecodeSupported } from './codec-support'
 
-export class ScreenMirrorAudioPipeline {
+export class AudioPipeline {
   private decoder: AudioDecoder | null = null
   private audio: HTMLAudioElement | null = null
   private audioCtx: AudioContext | null = null
@@ -28,9 +28,9 @@ export class ScreenMirrorAudioPipeline {
   prepare(sampleRate: number = 48_000, channels: number = 2) {
     // WebKit < 26 (macOS 15 / iOS 18 WKWebView) ships no AudioDecoder —
     // degrade to video-only instead of throwing a ReferenceError that would
-    // abort the whole mirror pipeline.
+    // abort the whole stream pipeline.
     if (!isAudioDecodeSupported()) {
-      console.warn('[MirrorCodec] AudioDecoder unavailable — mirroring continues without sound')
+      console.warn('[StreamCodec] AudioDecoder unavailable — playback continues without sound')
       this.ready = false
       return
     }
@@ -45,7 +45,7 @@ export class ScreenMirrorAudioPipeline {
     const d = new AudioDecoder({
       output: (data) => this.renderAudio(data),
       error: (e) => {
-        console.error('[MirrorCodec] audio decoder error, recreating', e)
+        console.error('[StreamCodec] audio decoder error, recreating', e)
         this.recreateDecoder()
       },
     })
@@ -62,7 +62,7 @@ export class ScreenMirrorAudioPipeline {
     // async configure error re-enters this method in a tight loop. Give up
     // after a few tries and disable audio — video keeps running.
     if (this.recreateAttempts++ >= 3) {
-      console.error('[MirrorCodec] audio decoder failed repeatedly, disabling audio path')
+      console.error('[StreamCodec] audio decoder failed repeatedly, disabling audio path')
       this.ready = false
       this.decoder = null
       return
@@ -73,7 +73,7 @@ export class ScreenMirrorAudioPipeline {
     try {
       this.decoder = this.buildDecoder()
     } catch (e) {
-      console.error('[MirrorCodec] decoder recreate failed', e)
+      console.error('[StreamCodec] decoder recreate failed', e)
     }
   }
 
@@ -110,7 +110,7 @@ export class ScreenMirrorAudioPipeline {
         data: packet,
       }))
     } catch (e) {
-      console.error('[MirrorCodec] audio decode failed, recreating decoder', e)
+      console.error('[StreamCodec] audio decode failed, recreating decoder', e)
       this.recreateDecoder()
       try {
         this.decoder!.decode(new EncodedAudioChunk({
@@ -119,7 +119,7 @@ export class ScreenMirrorAudioPipeline {
           data: packet,
         }))
       } catch (e2) {
-        console.error('[MirrorCodec] decode retry failed', e2)
+        console.error('[StreamCodec] decode retry failed', e2)
       }
     }
   }

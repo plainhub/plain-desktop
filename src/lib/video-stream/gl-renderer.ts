@@ -1,5 +1,5 @@
 /**
- * WebGL2 renderer for screen mirroring — replaces Canvas 2D drawImage.
+ * WebGL2 renderer for video streams — replaces Canvas 2D drawImage.
  *
  * Key optimizations:
  * - desynchronized: true — bypasses the browser compositor, writing directly
@@ -43,7 +43,7 @@ const QUAD_VERTS = new Float32Array([
    1,  1,
 ])
 
-export class MirrorGLRenderer {
+export class VideoGLRenderer {
   turns = 0
   private rotation: WebGLUniformLocation | null = null
   private gl: WebGL2RenderingContext | null = null
@@ -78,18 +78,18 @@ export class MirrorGLRenderer {
         if (this.initGL()) {
           this.useWebGL = true
           this.setupResizeObserver(canvas)
-          console.log('[MirrorGL] WebGL2 renderer active (desynchronized=true)')
+          console.log('[VideoGL] WebGL2 renderer active (desynchronized=true)')
           return true
         }
         this.gl = null
       }
     } catch (e) {
-      console.warn('[MirrorGL] WebGL2 init failed, falling back to Canvas 2D', e)
+      console.warn('[VideoGL] WebGL2 init failed, falling back to Canvas 2D', e)
     }
     // Fallback to Canvas 2D
     this.ctx2d = canvas.getContext('2d', { alpha: false })
     this.setupResizeObserver(canvas)
-    console.log('[MirrorGL] Canvas 2D fallback active')
+    console.log('[VideoGL] Canvas 2D fallback active')
     return this.ctx2d !== null
   }
 
@@ -104,7 +104,7 @@ export class MirrorGLRenderer {
     gl.attachShader(program, fs)
     gl.linkProgram(program)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      console.error('[MirrorGL] link failed:', gl.getProgramInfoLog(program))
+      console.error('[VideoGL] link failed:', gl.getProgramInfoLog(program))
       return false
     }
     this.program = program
@@ -139,7 +139,7 @@ export class MirrorGLRenderer {
     gl.shaderSource(shader, src)
     gl.compileShader(shader)
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      console.error('[MirrorGL] shader compile failed:', gl.getShaderInfoLog(shader))
+      console.error('[VideoGL] shader compile failed:', gl.getShaderInfoLog(shader))
       gl.deleteShader(shader)
       return null
     }

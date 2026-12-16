@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { NativeMirrorSurface, visibleRect } from '@/views/screen-mirror/native-mirror-surface'
+import { NativeVideoSurface, visibleRect } from '@/lib/video-stream/native-surface'
 
 vi.mock('@tauri-apps/api/core', () => ({ Channel: class {} }))
 
@@ -12,7 +12,7 @@ const socket = { surface: vi.fn().mockResolvedValue(undefined), close: vi.fn(), 
 const ready = vi.fn(), fallback = vi.fn(), requestKey = vi.fn()
 const covers = vi.fn()
 const listeners = new EventTarget()
-let surface: NativeMirrorSurface
+let surface: NativeVideoSurface
 beforeEach(() => {
   vi.useFakeTimers()
   vi.clearAllMocks()
@@ -27,7 +27,7 @@ beforeEach(() => {
   vi.stubGlobal('MutationObserver', Observer)
   vi.stubGlobal('requestAnimationFrame', (fn: () => void) => setTimeout(fn, 16))
   vi.stubGlobal('cancelAnimationFrame', clearTimeout)
-  surface = new NativeMirrorSurface(socket, canvas, ready, requestKey, fallback)
+  surface = new NativeVideoSurface(socket, canvas, ready, requestKey, fallback)
 })
 afterEach(async () => {
   await surface.close()

@@ -12,7 +12,7 @@ vi.mock('@/lib/api/http', () => ({ openSocket: vi.fn(() => {
   return socket
 }) }))
 
-import { ScreenMirrorSocket } from '@/views/screen-mirror/screen-mirror-socket'
+import { VideoStreamSocket } from '@/lib/video-stream/socket'
 import { ImageEditorSocket } from '@/views/image-editor/sync/image-editor-socket'
 import { openSocket } from '@/lib/api/http'
 import { server, text } from '../helpers/websocket-server'
@@ -31,7 +31,7 @@ for (const path of ['/screen', '/image_editor'] as const) {
   function fixture() {
     const ready = vi.fn(), update = vi.fn(), disconnected = vi.fn()
     const client = path === '/screen'
-      ? new ScreenMirrorSocket({ onConnected: ready, onVideo: update, onAudio: update, onDisconnected: disconnected })
+      ? new VideoStreamSocket({ onConnected: ready, onVideo: update, onAudio: update, onDisconnected: disconnected })
       : new ImageEditorSocket(ready, update)
     client.connect()
     const socket = mock.sockets.at(-1)!
@@ -154,7 +154,7 @@ for (const path of ['/screen', '/image_editor'] as const) {
 it('binds camera proof to the managed hardware path, then receives raw packets and stops heartbeats', () => {
   const events = { onConnected: vi.fn(), onVideo: vi.fn(), onAudio: vi.fn(), onDisconnected: vi.fn() }
   const id = '706c6169-77ab-818e-a0f0-a71b7c0f3f75'
-  const client = new ScreenMirrorSocket(events)
+  const client = new VideoStreamSocket(events)
   client.connect(id)
   const url = new URL(vi.mocked(openSocket).mock.calls[0][0])
   expect(url.pathname).toBe('/proxy/706c6169-89f1-81c6-8bc7-6b67c2ffa178/hardware')

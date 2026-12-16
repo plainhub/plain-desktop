@@ -27,7 +27,7 @@ export function visibleRect(canvas: HTMLCanvasElement): Rect | null {
   return { x, y, width: Math.min(1 - x, r.width / w), height: Math.min(1 - y, r.height / h) }
 }
 
-export class NativeMirrorSurface {
+export class NativeVideoSurface {
   private version = 0
   private active = false
   private timer?: ReturnType<typeof setTimeout>

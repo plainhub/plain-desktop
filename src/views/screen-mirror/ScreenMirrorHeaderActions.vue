@@ -79,7 +79,7 @@ import { computed, ref } from 'vue'
 import { openModal } from '@/components/modal'
 import KeyboardShortcutsModal from '@/components/KeyboardShortcutsModal.vue'
 import { Capability } from '@/lib/data'
-import { isVideoDecodeSupported } from '@/lib/mirror-codec-support'
+import { isVideoDecodeSupported } from '@/lib/video-stream/codec-support'
 import { hasFeature } from '@/lib/feature'
 
 const props = defineProps<{

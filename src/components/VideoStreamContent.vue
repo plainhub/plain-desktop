@@ -1,5 +1,5 @@
 <template>
-  <div class="content" :class="{ 'content-centered': !mirroring || showLoading }">
+  <div class="content" :class="{ 'content-centered': !active || showLoading }">
     <div v-if="showLoading"><v-circular-progress indeterminate /></div>
     <template v-else>
       <div v-if="needHttps" class="prompt-screen">
@@ -10,7 +10,7 @@
         <v-filled-button @click="openHttps">{{ $t('use_https_link') }}</v-filled-button>
       </div>
       <template v-else>
-        <div v-if="idle && !mirroring && !failed" class="idle-screen">
+        <div v-if="idle && !active && !failed" class="idle-screen">
           <button class="start-button" @click="$emit('start')">
             <i-material-symbols:cast-rounded class="start-icon" />
           </button>
@@ -25,7 +25,7 @@
           <p class="prompt-hint">{{ $t('screen_mirror_permission_waiting_hint') }}</p>
           <p class="prompt-countdown">{{ seconds }}s</p>
         </div>
-        <div v-else-if="(prompt || failed) && !mirroring" class="prompt-screen">
+        <div v-else-if="(prompt || failed) && !active" class="prompt-screen">
           <slot name="icon"><div class="prompt-icon prompt-icon--warning"><MobileWarning /></div></slot>
           <p class="prompt-title">{{ prompt?.title || $t('screen_mirror_permission_denied_title') }}</p>
           <p class="prompt-hint">{{ prompt?.hint || $t('screen_mirror_permission_denied_hint') }}</p>
@@ -34,7 +34,7 @@
       </template>
     </template>
 
-    <div v-show="mirroring && !showLoading" class="video-wrapper">
+    <div v-show="active && !showLoading" class="video-wrapper">
       <canvas :ref="setCanvasRef" class="video"></canvas>
       <audio v-if="setAudioRef" :ref="setAudioRef" autoplay></audio>
       <div v-if="!supported" class="unsupported-overlay">
@@ -65,7 +65,7 @@ defineProps<{
   idle?: boolean
   seconds?: number
   failed?: boolean
-  mirroring: boolean
+  active: boolean
   controlEnabled?: boolean
   supported: boolean
   needHttps: boolean

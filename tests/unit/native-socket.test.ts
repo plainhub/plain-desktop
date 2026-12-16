@@ -10,7 +10,7 @@ vi.mock('@/lib/api/api', () => ({ getWebSocketBaseUrl: vi.fn(() => { throw new E
 vi.mock('@/lib/api/http', () => ({ openSocket: vi.fn(() => { throw new Error('No WebView socket') }) }))
 
 import { openNativeSocket } from '@/lib/api/native-socket'
-import { ScreenMirrorSocket } from '@/views/screen-mirror/screen-mirror-socket'
+import { VideoStreamSocket } from '@/lib/video-stream/socket'
 import { ImageEditorSocket } from '@/views/image-editor/sync/image-editor-socket'
 
 function deferred<T>() { let resolve!: (value: T) => void; let reject!: (error: unknown) => void; const promise = new Promise<T>((a, b) => { resolve = a; reject = b }); return { promise, resolve, reject } }
@@ -35,7 +35,7 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(
 
 it('uses only paired identity and scoped binary IPC for ordered native screen and controls', async () => {
   const events = { onConnected: vi.fn(), onDisconnected: vi.fn(), onVideo: vi.fn(), onAudio: vi.fn() }
-  const socket = new ScreenMirrorSocket(events)
+  const socket = new VideoStreamSocket(events)
   socket.connect(); socket.connect()
   await flush()
   expect(mock.invoke).toHaveBeenCalledWith('native_socket_open', { kind: 'SCREEN', scope: 'view-generation', target: { kind: 'PEER', peerId: '706c6169-8600-8f3f-b1f9-4778da12b25e' } })

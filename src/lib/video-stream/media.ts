@@ -1,7 +1,7 @@
 import { ref, type Ref } from 'vue'
 import { download } from '@/lib/api/file'
 
-export function useScreenMirrorMedia(canvasRef: Ref<HTMLCanvasElement | undefined>, audioRef: Ref<HTMLAudioElement | undefined>, fullscreenTarget: () => Element | null | undefined = () => document.querySelector('.video-wrapper')) {
+export function useVideoStreamMedia(canvasRef: Ref<HTMLCanvasElement | undefined>, audioRef: Ref<HTMLAudioElement | undefined>, fullscreenTarget: () => Element | null | undefined = () => document.querySelector('.video-wrapper')) {
   const muted = ref(true)
   const isFullscreen = ref(false)
 

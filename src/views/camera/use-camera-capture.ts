@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { download } from '@/lib/api/file'
 import { saveBlobToDir, revealInFolder } from '@/lib/download-dir'
 import toast from '@/components/toaster'
-import { useScreenRecording } from '../screen-mirror/screen-recording'
+import { useVideoRecording } from '@/lib/video-stream/recording'
 import { useCamera } from './use-camera'
 
 type Shot = { url: string, name: string, path?: string, preview: string }
@@ -17,7 +17,7 @@ export function useCameraCapture(canvas: Ref<HTMLCanvasElement | undefined>) {
   const lastPath = ref<string>()
   let disposed = false
   let poster = ''
-  const { recording, recordingTime, toggleRecording, stopRecording } = useScreenRecording(canvas, (blob, ext) => {
+  const { recording, recordingTime, toggleRecording, stopRecording } = useVideoRecording(canvas, (blob, ext) => {
     void save(blob, ext, poster)
   })
   const camera = useCamera(canvas, () => {
