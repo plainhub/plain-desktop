@@ -15,6 +15,8 @@ export class ScreenMirrorSocket {
 
   constructor(private callbacks: ScreenMirrorCallbacks) {}
 
+  get connection() { return this.native }
+
   connect() {
     if (this.socket || this.native) return
     if (__IS_TAURI__) {

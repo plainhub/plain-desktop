@@ -3,6 +3,7 @@ pub mod graphql;
 pub mod management;
 pub mod resources;
 pub mod sockets;
+pub mod mirror;
 pub mod input;
 pub mod speaker;
 pub mod uploads;

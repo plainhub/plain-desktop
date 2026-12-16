@@ -9,6 +9,7 @@ use tauri::Manager;
 
 #[derive(Default)]
 pub struct NativeViews {
+    pub(super) screens: super::mirror::Screens,
     pub(super) downloads: Mutex<HashMap<(String, u32), DownloadControl>>,
     scopes: Mutex<HashMap<String, NativeRequestScope>>,
     reload_ready: Mutex<HashSet<String>>,
@@ -62,6 +63,7 @@ impl NativeViews {
         let previous = scopes.remove(label);
         if let Some(scope) = &previous {
             scope.close();
+            self.screens.close_owner(scope.id());
             self.cancel_downloads(scope);
         }
         if reset {

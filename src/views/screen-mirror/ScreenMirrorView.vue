@@ -82,12 +82,14 @@ const canvasRef = ref<HTMLCanvasElement>()
 const audioRef = ref<HTMLAudioElement>()
 const controlOverlayRef = ref<HTMLDivElement>()
 
-const { recording, recordingTime, toggleRecording } = useScreenRecording(canvasRef)
+const { recording, recordingTime, toggleRecording: toggleCanvasRecording } = useScreenRecording(canvasRef)
 
 const media = useScreenMirrorMedia(canvasRef, audioRef)
 const muted = media.muted
 const isFullscreen = media.isFullscreen
-const takeScreenshot = media.takeScreenshot
+const takeScreenshot = () => pipeline.withCanvas(() => {
+  try { media.takeScreenshot() } finally { if (!recording.value) pipeline.resumeNative() }
+})
 const toggleFullscreen = media.toggleFullscreen
 
 const service = useScreenMirrorService()
@@ -125,7 +127,7 @@ const useHttpsLink = () => {
 const socket = new ScreenMirrorSocket({
   onConnected: () => {
     emitter.emit('screen_socket_connection_changed', true)
-    void pipeline.connect()
+    void pipeline.connect(socket.connection)
   },
   onDisconnected: () => {
     emitter.emit('screen_socket_connection_changed', false)
@@ -169,6 +171,17 @@ const setControlOverlayRef = (el: Element | ComponentPublicInstance | null) => {
 
 const sendNavAction = (action: Extract<ScreenMirrorControlAction, 'BACK' | 'HOME' | 'RECENTS' | 'LOCK_SCREEN'>) => {
   control.sendControl({ action })
+}
+
+watch(recording, active => {
+  if (!active) pipeline.resumeNative()
+})
+
+const toggleRecording = () => {
+  if (recording.value) toggleCanvasRecording()
+  else pipeline.withCanvas(() => {
+    try { toggleCanvasRecording() } finally { if (!recording.value) pipeline.resumeNative() }
+  })
 }
 
 const stopService = () => {

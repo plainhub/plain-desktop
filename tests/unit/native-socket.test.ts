@@ -167,3 +167,23 @@ it('packs pending touch moves without delaying the first send or crossing touch 
   expect(events.dropped).not.toHaveBeenCalled()
   socket.close()
 })
+
+it('scopes native presentation to an open and ready screen socket', async () => {
+  const socket = openNativeSocket('SCREEN', callbacks())
+  const command = { type: 'stop' }
+  await expect(socket.surface(1, command)).rejects.toThrow('Inactive screen session')
+  await flush()
+  frame(0)
+  await flush()
+  await socket.surface(2, command)
+  expect(mock.invoke).toHaveBeenCalledWith('native_mirror_surface', { scope: 'view-generation', handle: 'scoped-handle', version: 2, command, events: undefined })
+  socket.close()
+  await expect(socket.surface(3, command)).rejects.toThrow('Inactive screen session')
+  const editor = openNativeSocket('IMAGE_EDITOR', callbacks())
+  await flush()
+  frame(0)
+  frame(0)
+  await flush()
+  await expect(editor.surface(4, command)).rejects.toThrow('Inactive screen session')
+  editor.close()
+})

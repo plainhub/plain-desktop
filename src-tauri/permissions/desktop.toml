@@ -30,6 +30,7 @@ commands.allow = [
   "native_subscription_send",
   "native_subscription_read",
   "native_subscription_close",
+  "native_mirror_surface",
   "native_socket_open",
   "native_socket_read",
   "native_socket_send",

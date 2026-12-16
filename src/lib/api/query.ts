@@ -821,7 +821,6 @@ export const screenMirrorVideoCodecGQL = `
   query {
     screenMirrorVideoCodec {
       annexB
-      keyFrame
     }
   }
 `

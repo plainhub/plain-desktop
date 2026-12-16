@@ -7,7 +7,11 @@ import { nativeViewScope, type NativeTarget } from './native-client'
 export type NativeSocketKind = 'SCREEN' | 'IMAGE_EDITOR'
 type SocketEvent = 'video' | 'audio' | 'imageEditorReady' | 'imageEditorUpdate'
 const EVENTS: Record<number, SocketEvent> = { 1: 'video', 2: 'audio', 3: 'imageEditorReady', 4: 'imageEditorUpdate' }
-export interface NativeSocketConnection { send(payload: Uint8Array): boolean; close(): void }
+export interface NativeSocketConnection {
+  send(payload: Uint8Array): boolean
+  surface(version: number, command: object, events?: unknown): Promise<void>
+  close(): void
+}
 interface SocketCallbacks { opened?(): void; message(kind: SocketEvent, payload: Uint8Array): void; dropped(error: unknown): void }
 const MAX_FRAME_BYTES = 16 * 1024 * 1024
 const SCREEN_BATCH = 5
@@ -65,6 +69,10 @@ export function openNativeSocket(kind: NativeSocketKind, callbacks: SocketCallba
     }
   }
   const connection: NativeSocketConnection = {
+    async surface(version, command, events) {
+      if (!active || !ready || kind !== 'SCREEN') throw new Error('Inactive screen session')
+      await invoke<void>('native_mirror_surface', { scope, handle, version, command, events })
+    },
     send(payload) {
       if (!active || !ready || kind !== 'SCREEN') return false
       const last = writes.at(-1)

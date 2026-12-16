@@ -5,6 +5,8 @@ import { isVideoDecodeSupported, isAudioDecodeSupported, webCodecsMissing } from
 import { gqlFetch } from '@/lib/api/gql-client'
 import { screenMirrorVideoCodecGQL, requestScreenMirrorKeyFrameGQL } from '@/lib/api/query'
 import { base64ToArrayBuffer } from '@/lib/strutil'
+import type { NativeSocketConnection } from '@/lib/api/native-socket'
+import type { NativeMirrorSurface } from './native-mirror-surface'
 import { parseVideoPacket, type VideoPacket } from '@/lib/video-packet'
 
 export interface ScreenMirrorVideoCodec {
@@ -12,16 +14,9 @@ export interface ScreenMirrorVideoCodec {
   keyFrame?: string
 }
 
-/**
- * Binary mirror pipeline: CONFIG (Annex-B SPS+PPS) pulled via GraphQL
- * `screenMirrorVideoCodec`; video NAL units decoded by WebCodecs VideoDecoder
- * and drawn to canvas; audio Opus packets decoded into <audio>.
- *
- * All video/audio frames arrive as VideoPacket-wrapped binary WebSocket events
- * (see lib/video-packet.ts). The packet carries frameId (loss detection),
- * timestamp (A/V sync), and flags (keyframe/audio) — the web side no longer
- * generates its own PTS clock.
- */
+// Both paths use the same codec configuration and transport. Native desktop
+// playback consumes video inside the scoped socket reader. Browser playback,
+// capture and fallback use the existing WebCodecs renderer.
 export function useScreenMirrorPipeline(
   canvasRef: Ref<HTMLCanvasElement | undefined>,
   audioRef: Ref<HTMLAudioElement | undefined>,
@@ -43,22 +38,102 @@ export function useScreenMirrorPipeline(
   // the same SPS/PPS.
   let cachedConfig: Uint8Array | null = null
   let decoderNeedsReset = false
+  let native: NativeMirrorSurface | null = null
+  let preparingCanvas = false
+  let pendingCapture: (() => void) | null = null
+  let captureTimeout: ReturnType<typeof setTimeout>
+  let returnSurface: NativeMirrorSurface | null = null
+  let muted = true
+  let resumeOnPlay = false
 
-  onScopeDispose(() => {
-    video.close()
-    audio.close()
-  })
+  onScopeDispose(cleanup)
 
   function b64ToBytes(b64: string): Uint8Array {
     return new Uint8Array(base64ToArrayBuffer(b64))
   }
 
-  async function connect() {
+  function prepareCanvas(canvas: HTMLCanvasElement, config: Uint8Array) {
+    video.attach(canvas)
+    video.configure(config)
+    video.setOnError(() => { decoderNeedsReset = true })
+    video.setOnRequestKeyFrame(requestKeyFrame)
+    video.setOnFirstFrameRendered(() => {
+      onFirstFrame()
+      const capture = pendingCapture
+      pendingCapture = null
+      clearTimeout(captureTimeout)
+      capture?.()
+    })
+    video.requestIdr()
+  }
+
+  async function useCanvas(capture?: () => void) {
+    if (!native || preparingCanvas) return
+    if (capture && !isVideoDecodeSupported()) return
+    const old = native
+    resumeOnPlay = false
+    const current = generation
+    preparingCanvas = true
+    native = null
+    try {
+      await old.close()
+      if (generation !== current || !connected) return
+      if (!isVideoDecodeSupported() || !canvasRef.value || !cachedConfig) {
+        onDisconnected()
+        return
+      }
+      if (capture) {
+        returnSurface = old
+        pendingCapture = capture
+        captureTimeout = setTimeout(() => {
+          pendingCapture = null
+          resumeNative()
+        }, 3000)
+      }
+      prepareCanvas(canvasRef.value, cachedConfig)
+      preparingCanvas = false
+      await requestKeyFrame()
+    } catch (e) {
+      if (generation === current) onDisconnected()
+    }
+  }
+
+  function withCanvas(capture: () => void) {
+    if (preparingCanvas || pendingCapture) return
+    if (!native) capture()
+    else void useCanvas(capture)
+  }
+
+  function resumeNative() {
+    if (!connected || !returnSurface || !cachedConfig) return
+    if (paused.value) {
+      resumeOnPlay = true
+      return
+    }
+    resumeOnPlay = false
+    const target = returnSurface
+    returnSurface = null
+    video.close()
+    native = target
+    startNative(target, cachedConfig)
+  }
+
+  function startNative(target: NativeMirrorSurface, config: Uint8Array) {
+    void target.start(config).then(() => {
+      if (native !== target || config !== cachedConfig) return
+      target.playback(paused.value, audio.isEnabled() && !muted)
+      void requestKeyFrame()
+    }).catch(() => {
+      if (native === target && config === cachedConfig) void useCanvas()
+    })
+  }
+
+  async function connect(connection?: NativeSocketConnection | null) {
     cleanup()
     const current = generation
     // Video-only gate: on WebKit < 26 (e.g. macOS 15 WKWebView) AudioDecoder
     // doesn't exist, but VideoDecoder does — audio absence must not block video.
-    if (!isVideoDecodeSupported()) {
+    if (!connection && !isVideoDecodeSupported()) {
       console.error(`[MirrorPipeline] WebCodecs video not supported, missing: ${webCodecsMissing().join(', ')}`)
       onDisconnected()
       return
@@ -70,12 +145,11 @@ export function useScreenMirrorPipeline(
       onDisconnected()
       return
     }
-    video.attach(canvas)
     if (audioEl) audio.attach(audioEl)
     // Pull the codec config proactively; if the phone isn't mirroring, the
     // GraphQL field returns null and we abort.
     try {
-      const r: any = await gqlFetch(screenMirrorVideoCodecGQL, {})
+      const r = await gqlFetch(screenMirrorVideoCodecGQL, {})
       if (current !== generation) return
       const annexB = r?.data?.screenMirrorVideoCodec?.annexB ?? null
       if (!annexB) {
@@ -84,21 +158,21 @@ export function useScreenMirrorPipeline(
         return
       }
       const config = b64ToBytes(annexB)
-      console.log(`[MirrorPipeline] pulled config ${config.byteLength}B, requesting fresh IDR`)
       cachedConfig = config
       decoderNeedsReset = false
-      video.configure(config)
-      video.setOnError(() => {
-        decoderNeedsReset = true
-      })
-      video.setOnRequestKeyFrame(requestKeyFrame)
-      video.setOnFirstFrameRendered(onFirstFrame)
-      // Don't decode the stale GraphQL keyframe. The encoder's first IDR is
-      // produced before VirtualDisplay renders real screen content, so it's
-      // a blank (green) frame. Instead, set waitingForIdr so P-frames are
-      // dropped, then request a fresh IDR — by the time it arrives the
-      // VirtualDisplay has real content.
-      video.requestIdr()
+      if (connection && __IS_TAURI__) {
+        try {
+          const { NativeMirrorSurface } = await import('./native-mirror-surface')
+          if (current !== generation) return
+          native = new NativeMirrorSurface(connection, canvas, () => {
+            supported.value = true
+            onFirstFrame()
+          }, requestKeyFrame, () => { void useCanvas() })
+        } catch {
+          if (current !== generation) return
+        }
+      }
+      if (!native) prepareCanvas(canvas, config)
       // Audio must never block video: a decoder recreate loop or an engine
       // without Opus AudioDecoder support would otherwise leave `connected`
       // false and silently drop every video packet.
@@ -108,7 +182,8 @@ export function useScreenMirrorPipeline(
         console.error('[MirrorPipeline] audio prepare failed, continuing video-only', e)
       }
       connected = true
-      await requestKeyFrame()
+      if (native) startNative(native, config)
+      else await requestKeyFrame()
     } catch (e) {
       if (current !== generation) return
       console.error('[MirrorPipeline] failed to fetch screenMirrorVideoCodec', e)
@@ -117,7 +192,7 @@ export function useScreenMirrorPipeline(
   }
 
   function handleVideo(rawData: Uint8Array) {
-    if (!connected || paused.value) return
+    if (!connected || native || preparingCanvas || (paused.value && !pendingCapture)) return
     const packet = parseVideoPacket(rawData)
     if (!packet || packet.isAudio) return
     // If the decoder errored, drop everything until the next IDR, then
@@ -141,18 +216,29 @@ export function useScreenMirrorPipeline(
 
   const togglePlay = () => {
     paused.value = !paused.value
+    if (!paused.value && resumeOnPlay) {
+      resumeOnPlay = false
+      if (native && cachedConfig) startNative(native, cachedConfig)
+      else resumeNative()
+      return
+    }
+    native?.playback(paused.value, audio.isEnabled() && !muted)
   }
 
   const enableAudio = () => audio.enable()
   const isAudioEnabled = () => audio.isEnabled()
-  const setAudioMuted = (m: boolean) => audio.setMuted(m)
+  const setAudioMuted = (m: boolean) => {
+    muted = m
+    audio.setMuted(m)
+    native?.playback(paused.value, audio.isEnabled() && !muted)
+  }
 
   function handleConfig(codec: ScreenMirrorVideoCodec | null) {
     // Android embeds the new Annex-B SPS+PPS in the event payload, so we
     // can reconfigure the decoder directly without a GraphQL round-trip.
     // Canvas sizing is implicit in renderFrame (frame.displayWidth/Height),
     // so the web side doesn't need to know width/height/rotation.
-    if (!supported.value || !connected) return
+    if ((!supported.value && !native) || !connected) return
     if (!codec?.annexB) return
     const newConfig = b64ToBytes(codec.annexB)
     // Skip if the config is byte-identical to what the decoder already has —
@@ -162,6 +248,13 @@ export function useScreenMirrorPipeline(
     if (sameAsCached) return
     cachedConfig = newConfig
     decoderNeedsReset = false
+    if (native) {
+      // Leave the paused frame on screen until the new decoder is needed.
+      if (paused.value) resumeOnPlay = true
+      else startNative(native, newConfig)
+      return
+    }
+    if (preparingCanvas || resumeOnPlay) return
     video.configure(newConfig)
     if (codec.keyFrame) {
       video.decode(makeSyntheticKeyFrame(b64ToBytes(codec.keyFrame)))
@@ -185,6 +278,15 @@ export function useScreenMirrorPipeline(
 
   function cleanup() {
     generation++
+    if (native) void native.close().catch(() => {})
+    native = null
+    returnSurface = null
+    resumeOnPlay = false
+    paused.value = false
+    pendingCapture = null
+    preparingCanvas = false
+    cachedConfig = null
+    clearTimeout(captureTimeout)
     video.close()
     audio.close()
     connected = false
@@ -198,6 +300,8 @@ export function useScreenMirrorPipeline(
     handleVideo,
     handleAudio,
     handleConfig,
+    withCanvas,
+    resumeNative,
     cleanup,
     togglePlay,
     enableAudio,

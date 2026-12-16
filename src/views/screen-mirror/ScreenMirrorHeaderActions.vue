@@ -47,11 +47,11 @@
         <div class="dropdown-item" :class="{ active: qualityMode === 'SMOOTH' }" @click="setQuality('SMOOTH')">
           {{ $t('mirror_smooth') }}<i-material-symbols:check-rounded v-if="qualityMode === 'SMOOTH'" />
         </div>
-        <div class="dropdown-divider" />
-        <div class="dropdown-item" @click="$emit('takeScreenshot'); moreMenuVisible = false">
+        <div v-if="captureAvailable" class="dropdown-divider" />
+        <div v-if="captureAvailable" class="dropdown-item" @click="$emit('takeScreenshot'); moreMenuVisible = false">
           <i-material-symbols:screenshot-rounded />{{ $t('screenshot') }}
         </div>
-        <div class="dropdown-item" @click="$emit('toggleRecording'); moreMenuVisible = false">
+        <div v-if="captureAvailable" class="dropdown-item" @click="$emit('toggleRecording'); moreMenuVisible = false">
           <i-material-symbols:fiber-manual-record v-if="!recording" /><i-material-symbols:stop-rounded v-else />
           {{ recording ? $t('stop_recording') : $t('start_recording') }}
         </div>
@@ -79,6 +79,7 @@ import { computed, ref } from 'vue'
 import { openModal } from '@/components/modal'
 import KeyboardShortcutsModal from '@/components/KeyboardShortcutsModal.vue'
 import { Capability } from '@/lib/data'
+import { isVideoDecodeSupported } from '@/lib/mirror-codec-support'
 import { hasFeature } from '@/lib/feature'
 
 const props = defineProps<{
@@ -98,6 +99,8 @@ const props = defineProps<{
   features: string[]
 }>()
 
+// Desktop hardware playback can be available without WebCodecs capture.
+const captureAvailable = isVideoDecodeSupported()
 const audioAvailable = computed(() => props.audioSupported && hasFeature(Capability.MIRROR_AUDIO, props.features))
 const audioMenuVisible = ref(false)
 

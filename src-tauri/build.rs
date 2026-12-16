@@ -26,7 +26,7 @@ fn main() {
             .parse()
             .unwrap();
         println!("cargo:rustc-env=PLAINAPP_HAL_BUILD={version}");
-        for name in ["macos_ble", "macos_speaker", "macos_input"] {
+        for name in ["macos_ble", "macos_speaker", "macos_input", "macos_mirror"] {
             let source = format!("src/host/{name}.m");
             let object = out.join(format!("{name}.o"));
             let archive = out.join(format!("libplain_{name}.a"));
@@ -85,7 +85,10 @@ fn main() {
         println!("cargo:rerun-if-changed=src/host/macos_camera.h");
         println!("cargo:rerun-if-changed=macos-speaker/device.h");
         println!("cargo:rerun-if-changed=macos-speaker/pcm.h");
+        println!("cargo:rerun-if-changed=src/host/macos_video.h");
         for framework in [
+            "AVFoundation",
+            "QuartzCore",
             "Accelerate",
             "VideoToolbox",
             "CoreBluetooth",

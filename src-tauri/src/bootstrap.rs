@@ -251,6 +251,7 @@ pub fn run() {
             crate::commands::native::graphql::native_subscription_send,
             crate::commands::native::graphql::native_subscription_read,
             crate::commands::native::graphql::native_subscription_close,
+            crate::commands::native::mirror::native_mirror_surface,
             crate::commands::native::sockets::native_socket_open,
             crate::commands::native::sockets::native_socket_read,
             crate::commands::native::sockets::native_socket_send,

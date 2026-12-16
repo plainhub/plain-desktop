@@ -6,7 +6,7 @@ use plain_server::{
 use std::sync::Arc;
 use tauri::{State, WebviewWindow};
 
-fn session(
+pub(super) fn session(
     window: &WebviewWindow,
     views: &NativeViews,
     core: &ContentServer,
@@ -14,7 +14,10 @@ fn session(
     handle: &str,
 ) -> Result<Arc<SocketSession>, String> {
     views.existing_scope(window.label(), scope)?;
-    let session = core.native_sockets()?.session(handle)?;
+    let session = core
+        .native_sockets()
+        .and_then(|s| s.session(handle))
+        .inspect_err(|_| views.screens.close(scope, handle))?;
     if session.scope_id() != scope {
         return Err("Socket view mismatch".into());
     }
@@ -37,7 +40,14 @@ pub async fn native_socket_open(
         NativeTarget::Local {} => None,
         NativeTarget::Peer { peer_id } => Some(peer_id),
     };
-    core.native_sockets()?.open(kind, peer, scope)
+    let handle = core.native_sockets()?.open(kind, peer, scope.clone())?;
+    if kind == SocketKind::Screen {
+        views.screens.register(scope.id(), &handle);
+        if scope.is_closed() {
+            views.screens.close(scope.id(), &handle);
+        }
+    }
+    Ok(handle)
 }
 
 #[tauri::command]
@@ -49,7 +59,20 @@ pub async fn native_socket_read(
     handle: String,
 ) -> Result<tauri::ipc::Response, String> {
     let socket = session(&window, &views, &core, &scope, &handle)?;
-    let first = socket.read().await?;
+    let screen = views.screens.slot(&handle);
+    let first = loop {
+        let frame = socket
+            .read()
+            .await
+            .inspect_err(|_| views.screens.close(&scope, &handle))?;
+        let Some(slot) = &screen else { break frame };
+        if let Some(frame) = slot.route(frame) {
+            break frame;
+        }
+    };
+    if screen.as_ref().is_some_and(|slot| slot.active()) {
+        return Ok(tauri::ipc::Response::new(first));
+    }
     let bytes = batch_screen_frames(first, || {
         // Poll only data already available. Waiting here adds a frame of latency.
         let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
@@ -57,7 +80,8 @@ pub async fn native_socket_read(
             std::task::Poll::Ready(value) => Some(value),
             std::task::Poll::Pending => None,
         }
-    })?;
+    })
+    .inspect_err(|_| views.screens.close(&scope, &handle))?;
     Ok(tauri::ipc::Response::new(bytes))
 }
 
@@ -137,6 +161,8 @@ pub fn native_socket_close(
     scope: String,
     handle: String,
 ) -> Result<(), String> {
-    session(&window, &views, &core, &scope, &handle)?.close();
+    let socket = session(&window, &views, &core, &scope, &handle)?;
+    views.screens.close(&scope, &handle);
+    socket.close();
     Ok(())
 }
