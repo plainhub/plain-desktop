@@ -8,9 +8,9 @@
     </Teleport>
     <Teleport to="#header-end-slot" defer>
       <div class="camera-actions">
-        <button v-if="controls?.torchAvailable" class="light" :aria-pressed="controls.torch" :disabled="switching" @click="torch">
+        <v-text-button v-if="controls?.torchAvailable" class="light" :aria-pressed="controls.torch" :disabled="switching" @click="torch">
           <i-lucide:zap />{{ $t(controls.torch ? 'camera_light_on' : 'camera_light_off') }}
-        </button>
+        </v-text-button>
         <v-icon-button v-if="ready && fullscreenEnabled" :aria-label="$t('fullscreen')" @click="fullscreen">
           <i-material-symbols:fullscreen-rounded />
         </v-icon-button>
@@ -18,51 +18,40 @@
       </div>
     </Teleport>
 
-    <div v-if="!supported || !allowed || failed" class="empty">
-      <CameraIcon />
-      <template v-if="!supported">
-        <h2>{{ $t('hardware_unavailable') }}</h2>
-        <p>{{ $t(needHttps ? 'camera_https' : 'camera_unsupported') }}</p>
-        <v-filled-button v-if="needHttps" @click="https">{{ $t('use_https_link') }}</v-filled-button>
-      </template>
-      <template v-else-if="!allowed">
-        <h2>{{ $t('camera_permission') }}</h2>
-        <p>{{ $t('camera_allow', { device: app.deviceName }) }}</p>
-        <RequestAccessButton feature="HARDWARE_CAMERA" filled>{{ $t('camera_request') }}</RequestAccessButton>
-      </template>
-      <template v-else>
-        <h2>{{ $t('hardware_camera_failed') }}</h2>
-        <p>{{ $t('camera_retry', { device: app.deviceName }) }}</p>
-        <v-filled-button @click="retry"><i-lucide:rotate-ccw />{{ $t('retry') }}</v-filled-button>
-      </template>
-    </div>
-
-    <div v-else class="studio">
-      <div class="finder"><canvas ref="canvas" /><v-circular-progress v-if="!ready" indeterminate /></div>
-      <div class="strip">
+    <div :class="active ? 'studio' : 'empty'">
+      <ScreenMirrorContent
+        v-model:canvas="canvas" :mirroring="active" :show-loading="active && !ready"
+        :need-https="needHttps" https-message="camera_https" :supported="supported" :prompt="prompt">
+        <template #icon><CameraIcon class="badge" /></template>
+        <template #actions>
+          <RequestAccessButton v-if="supported && !allowed" feature="HARDWARE_CAMERA" filled>{{ $t('hardware_request_access') }}</RequestAccessButton>
+          <v-filled-button v-else-if="supported" @click="retry"><i-lucide:rotate-ccw />{{ $t('retry') }}</v-filled-button>
+        </template>
+      </ScreenMirrorContent>
+      <div v-if="active" class="strip">
         <span v-if="video && (recording || pending)" class="timer">{{ recording ? recordingTime : '00:00' }}</span>
-        <div v-if="stops.length" class="zoom">
-          <button v-for="step in stops" :key="step" :disabled="switching" :aria-pressed="step === controls?.zoomPercent" @click="zoom(step)">{{ step / 100 }}×</button>
-        </div>
+        <v-chip-set v-if="stops.length" class="zoom">
+          <v-filter-chip v-for="step in stops" :key="step" :disabled="switching" :selected="step === controls?.zoomPercent" :label="step / 100 + '×'" @click="zoom(step)" />
+        </v-chip-set>
       </div>
-      <footer>
-        <div class="modes">
-          <button :aria-pressed="!video" :disabled="busy" @click="video = false"><CameraIcon />{{ $t('camera_photo') }}</button>
-          <button :aria-pressed="video" :disabled="busy || !canRecord" :title="canRecord ? '' : $t('recording_not_supported')" @click="video = true"><i-lucide:video />{{ $t('camera_video') }}</button>
-        </div>
+      <footer v-if="active">
+        <v-chip-set class="modes">
+          <v-filter-chip :selected="!video" :disabled="busy" :label="$t('camera_photo')" @click="video = false"><CameraIcon /></v-filter-chip>
+          <v-filter-chip :selected="video" :disabled="busy || !canRecord" :label="$t('camera_video')" @click="video = true"><i-lucide:video /></v-filter-chip>
+        </v-chip-set>
         <div class="capture">
-          <button class="thumb" :disabled="!shot || busy" :aria-label="$t('open')" @click="preview = true">
-            <img v-if="shot" :src="shot.preview" alt="" />
+          <v-icon-button class="thumb" :disabled="!shot || busy" :aria-label="$t('open')" @click="preview = true">
+            <MediaThumbnail v-if="shot" :src="shot.preview" />
             <i-lucide:video v-else-if="video" /><i-lucide:image v-else />
-          </button>
-          <button
+          </v-icon-button>
+          <v-icon-button
             class="shutter" :class="{ video, stop: video && (pending || recording) }" :disabled="!ready || !canCapture || pending || saving || (switching && !recording)"
-            :aria-label="$t(video ? recording ? 'stop_recording' : 'start_recording' : 'camera_photo')" @click="shoot"></button>
-          <button class="flip" :aria-label="$t('hardware_flip_camera')" :disabled="!nextFacing || switching || busy" @click="flip"><i-lucide:rotate-ccw /></button>
+            :aria-label="$t(video ? recording ? 'stop_recording' : 'start_recording' : 'camera_photo')" @click="shoot"></v-icon-button>
+          <v-icon-button class="flip" :aria-label="$t('hardware_flip_camera')" :disabled="!nextFacing || switching || busy" @click="flip"><i-lucide:rotate-ccw /></v-icon-button>
         </div>
-        <button v-if="desktop" class="folder" :disabled="!lastPath" :aria-label="$t('show_in_folder')" @click="lastPath && revealInFolder(lastPath)">
+        <v-text-button v-if="desktop" class="folder" :disabled="!lastPath" :aria-label="$t('show_in_folder')" @click="lastPath && revealInFolder(lastPath)">
           <i-lucide:folder-open /><span>{{ $t('show_in_folder') }}</span>
-        </button>
+        </v-text-button>
         <span v-if="!canCapture" class="notice">{{ $t('camera_unsupported') }}</span>
       </footer>
     </div>
@@ -85,7 +74,9 @@
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
-import { buildUrl } from '@/lib/url'
+import ScreenMirrorContent from '../screen-mirror/ScreenMirrorContent.vue'
+import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
+import { useI18n } from 'vue-i18n'
 import { download } from '@/lib/api/file'
 import RequestAccessButton from '@/components/RequestAccessButton.vue'
 import CameraIcon from '~icons/lucide/camera'
@@ -104,8 +95,15 @@ const stops = computed(() => controls.value ? zoomStops(controls.value) : [])
 const busy = computed(() => pending.value || saving.value || recording.value)
 const shot = computed(() => video.value ? recent.video : recent.photo)
 const canRecord = typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream
-const needHttps = !desktop && !window.isSecureContext
-const https = () => window.open(buildUrl('https', window.location.hostname, app.value.httpsPort), '_blank', 'noopener')
+const { t } = useI18n()
+const active = computed(() => supported.value && allowed.value && !failed.value)
+const needHttps = computed(() => !supported.value && !desktop && !window.isSecureContext)
+const prompt = computed(() => {
+  const device = app.value.deviceName
+  if (!supported.value) return { title: t('hardware_unavailable'), hint: t('camera_unsupported') }
+  if (!allowed.value) return { title: t('camera_permission'), hint: t('camera_allow', { device }) }
+  return { title: t('hardware_camera_failed'), hint: t('camera_retry', { device }) }
+})
 const fullscreenEnabled = desktop || document.fullscreenEnabled
 const { toggleFullscreen: fullscreen } = useScreenMirrorMedia(canvas, ref(), () => root.value?.closest('.main-view-root'))
 </script>

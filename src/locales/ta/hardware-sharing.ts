@@ -7,7 +7,6 @@ export default {
   camera_video: "காணொளி",
   camera_permission: "கேமரா அனுமதி தேவை",
   camera_allow: "{device} சாதனத்தில் கேமராவைப் பகிர PlainApp ஐ அனுமதிக்கவும்.",
-  camera_request: "அனுமதி கோரு",
   camera_retry: "{device} சாதனத்தில் PlainApp ஐத் திறந்து வைத்து கேமரா அனுமதியையும் இணைய இணைப்பையும் சரிபார்க்கவும்.",
   camera_https: "கேமராவைப் பயன்படுத்த பாதுகாப்பான இணைப்பை (HTTPS) திறக்கவும்.",
   camera_unsupported: "இந்த உலாவியில் கேமரா முன்னோட்டம் அல்லது பதிவு கிடைக்கவில்லை.",

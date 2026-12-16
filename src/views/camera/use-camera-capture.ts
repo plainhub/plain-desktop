@@ -25,7 +25,10 @@ export function useCameraCapture(canvas: Ref<HTMLCanvasElement | undefined>) {
     stopRecording()
   })
   watch(recording, active => { if (!active) camera.resume() })
-  watch(camera.ready, ready => { if (!ready) pending.value = false })
+  function captureError() {
+    saving.value = pending.value = false
+    toast(t('camera_save_error'), 'error')
+  }
 
   async function save(blob: Blob, ext: string, preview?: string) {
     const name = 'Camera-' + Date.now() + '.' + ext
@@ -47,7 +50,7 @@ export function useCameraCapture(canvas: Ref<HTMLCanvasElement | undefined>) {
       if (previous) URL.revokeObjectURL(previous.url)
     } catch {
       URL.revokeObjectURL(url)
-      toast(t('camera_save_error'), 'error')
+      captureError()
     } finally {
       saving.value = false
     }
@@ -67,24 +70,14 @@ export function useCameraCapture(canvas: Ref<HTMLCanvasElement | undefined>) {
           toggleRecording()
         } else {
           saving.value = true
-          element.toBlob(blob => {
-            if (blob) void save(blob, 'jpg')
-            else {
-              saving.value = false
-              toast(t('camera_save_error'), 'error')
-            }
-          }, 'image/jpeg', 0.96)
+          element.toBlob(blob => blob ? save(blob, 'jpg') : captureError(), 'image/jpeg', 0.96)
         }
       } catch {
-        saving.value = false
-        toast(t('camera_save_error'), 'error')
+        captureError()
       } finally {
         if (!recording.value) camera.resume()
       }
-    }, () => {
-      pending.value = false
-      toast(t('camera_save_error'), 'error')
-    })
+    }, captureError)
   }
 
   onBeforeUnmount(() => {

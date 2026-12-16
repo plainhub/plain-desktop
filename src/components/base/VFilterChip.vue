@@ -4,6 +4,7 @@
     :class="{ selected }"
     @click="$emit('click', $event)"
   >
+    <slot />
     <span class="chip-label">{{ label }}</span>
   </button>
 </template>

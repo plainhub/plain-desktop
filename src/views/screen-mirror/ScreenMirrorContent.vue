@@ -6,8 +6,8 @@
         <div class="prompt-icon prompt-icon--warning">
           <WebHttpsWarning />
         </div>
-        <p class="prompt-title">{{ $t('screen_mirror_need_https') }}</p>
-        <v-filled-button @click="$emit('use-https')">{{ $t('use_https_link') }}</v-filled-button>
+        <p class="prompt-title">{{ $t(httpsMessage || 'screen_mirror_need_https') }}</p>
+        <v-filled-button @click="openHttps">{{ $t('use_https_link') }}</v-filled-button>
       </div>
       <template v-else>
         <div v-if="idle && !mirroring && !failed" class="idle-screen">
@@ -17,7 +17,7 @@
           <p class="idle-title">{{ $t('screen_mirror') }}</p>
           <p class="idle-hint">{{ $t('screen_mirror_idle_hint') }}</p>
         </div>
-        <div v-else-if="seconds > 0" class="prompt-screen">
+        <div v-else-if="seconds && seconds > 0" class="prompt-screen">
           <div class="prompt-icon">
             <TouchPhone />
           </div>
@@ -25,20 +25,18 @@
           <p class="prompt-hint">{{ $t('screen_mirror_permission_waiting_hint') }}</p>
           <p class="prompt-countdown">{{ seconds }}s</p>
         </div>
-        <div v-else-if="failed && !mirroring" class="prompt-screen">
-          <div class="prompt-icon prompt-icon--warning">
-            <MobileWarning />
-          </div>
-          <p class="prompt-title">{{ $t('screen_mirror_permission_denied_title') }}</p>
-          <p class="prompt-hint">{{ $t('screen_mirror_permission_denied_hint') }}</p>
-          <v-filled-button @click="$emit('start')">{{ $t('try_again') }}</v-filled-button>
+        <div v-else-if="(prompt || failed) && !mirroring" class="prompt-screen">
+          <slot name="icon"><div class="prompt-icon prompt-icon--warning"><MobileWarning /></div></slot>
+          <p class="prompt-title">{{ prompt?.title || $t('screen_mirror_permission_denied_title') }}</p>
+          <p class="prompt-hint">{{ prompt?.hint || $t('screen_mirror_permission_denied_hint') }}</p>
+          <slot name="actions"><v-filled-button @click="$emit('start')">{{ $t('try_again') }}</v-filled-button></slot>
         </div>
       </template>
     </template>
 
     <div v-show="mirroring && !showLoading" class="video-wrapper">
       <canvas :ref="setCanvasRef" class="video"></canvas>
-      <audio :ref="setAudioRef" autoplay></audio>
+      <audio v-if="setAudioRef" :ref="setAudioRef" autoplay></audio>
       <div v-if="!supported" class="unsupported-overlay">
         <p class="unsupported-title">{{ $t('screen_mirror_unsupported_title') }}</p>
         <p class="unsupported-hint">{{ $t('screen_mirror_unsupported_hint') }}</p>
@@ -50,23 +48,32 @@
 
 <script setup lang="ts">
 import type { ComponentPublicInstance } from 'vue'
+import { buildUrl } from '@/lib/url'
+import { useTempStore } from '@/stores/temp'
+
+const canvas = defineModel<HTMLCanvasElement>('canvas')
+const setCanvasRef = (el: Element | ComponentPublicInstance | null) => {
+  canvas.value = el instanceof HTMLCanvasElement ? el : undefined
+}
+const store = useTempStore()
+const openHttps = () => window.open(buildUrl('https', window.location.hostname, store.app.httpsPort), '_blank', 'noopener')
 
 defineProps<{
+  prompt?: { title: string, hint: string }
+  httpsMessage?: string
   showLoading: boolean
-  idle: boolean
-  seconds: number
-  failed: boolean
+  idle?: boolean
+  seconds?: number
+  failed?: boolean
   mirroring: boolean
-  controlEnabled: boolean
+  controlEnabled?: boolean
   supported: boolean
   needHttps: boolean
-  setCanvasRef: (el: Element | ComponentPublicInstance | null) => void
-  setAudioRef: (el: Element | ComponentPublicInstance | null) => void
-  setControlOverlayRef: (el: Element | ComponentPublicInstance | null) => void
+  setAudioRef?: (el: Element | ComponentPublicInstance | null) => void
+  setControlOverlayRef?: (el: Element | ComponentPublicInstance | null) => void
 }>()
 
-
-defineEmits<{ (e: 'start'): void; (e: 'use-https'): void }>()
+defineEmits<{ (e: 'start'): void }>()
 </script>
 
 <style scoped lang="scss">

@@ -7,7 +7,6 @@ export default {
   camera_video: "ভিডিও",
   camera_permission: "ক্যামেরার অনুমতি প্রয়োজন",
   camera_allow: "{device} এ PlainApp-কে ক্যামেরা শেয়ার করার অনুমতি দিন।",
-  camera_request: "অনুমতি চান",
   camera_retry: "{device} এ PlainApp খোলা রাখুন এবং ক্যামেরার অনুমতি ও নেটওয়ার্ক সংযোগ পরীক্ষা করুন।",
   camera_https: "ক্যামেরা ব্যবহার করতে নিরাপদ লিংক (HTTPS) খুলুন।",
   camera_unsupported: "এই ব্রাউজারে ক্যামেরা দেখা বা রেকর্ড করা যায় না।",

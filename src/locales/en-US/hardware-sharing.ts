@@ -7,7 +7,6 @@ export default {
   camera_video: "Video",
   camera_permission: "Camera access required",
   camera_allow: "Allow PlainApp to share the camera on {device}.",
-  camera_request: "Request access",
   camera_retry: "Keep PlainApp open on {device} and check its camera permission and connection.",
   camera_https: "Open a secure link (HTTPS) to use the camera.",
   camera_unsupported: "Camera playback or capture is unavailable in this browser.",

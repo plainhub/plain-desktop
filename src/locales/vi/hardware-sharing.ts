@@ -7,7 +7,6 @@ export default {
   camera_video: "Quay video",
   camera_permission: "Cần quyền truy cập máy ảnh",
   camera_allow: "Cho phép PlainApp chia sẻ máy ảnh trên {device}.",
-  camera_request: "Yêu cầu quyền",
   camera_retry: "Giữ PlainApp mở trên {device} và kiểm tra quyền máy ảnh cùng kết nối mạng.",
   camera_https: "Mở liên kết bảo mật (HTTPS) để dùng máy ảnh.",
   camera_unsupported: "Trình duyệt này không hỗ trợ xem trước hoặc ghi hình.",

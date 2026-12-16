@@ -7,7 +7,6 @@ export default {
   camera_video: "Video",
   camera_permission: "Cameratoegang vereist",
   camera_allow: "Sta PlainApp toe de camera op {device} te delen.",
-  camera_request: "Toegang vragen",
   camera_retry: "Houd PlainApp open op {device} en controleer de cameratoegang en de verbinding.",
   camera_https: "Open een beveiligde link (HTTPS) om de camera te gebruiken.",
   camera_unsupported: "Deze browser ondersteunt geen cameravoorbeeld of opname.",

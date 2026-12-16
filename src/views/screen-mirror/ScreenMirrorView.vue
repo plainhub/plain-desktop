@@ -41,6 +41,7 @@
     </Teleport>
 
     <ScreenMirrorContent
+      v-model:canvas="canvasRef"
       :show-loading="showLoading"
       :idle="idle"
       :seconds="seconds"
@@ -49,11 +50,9 @@
       :control-enabled="controlEnabled"
       :supported="supported"
       :need-https="needHttps"
-      :set-canvas-ref="setCanvasRef"
       :set-audio-ref="setAudioRef"
       :set-control-overlay-ref="setControlOverlayRef"
       @start="start"
-      @use-https="useHttpsLink"
     />
   </div>
 </template>
@@ -65,7 +64,6 @@ import ScreenMirrorHeaderActions from './ScreenMirrorHeaderActions.vue'
 import ScreenMirrorHeaderStart from './ScreenMirrorHeaderStart.vue'
 import emitter from '@/plugins/eventbus'
 import { useTempStore } from '@/stores/temp'
-import { buildUrl } from '@/lib/url'
 import { storeToRefs } from 'pinia'
 import type { ComponentPublicInstance } from 'vue'
 import { computed, onActivated, onDeactivated, onUnmounted, ref, watch } from 'vue'
@@ -120,9 +118,6 @@ const audioSupported = pipeline.audioSupported
 const togglePlay = pipeline.togglePlay
 
 const needHttps = computed(() => !supported.value && !window.isSecureContext)
-const useHttpsLink = () => {
-  window.open(buildUrl('https', window.location.hostname, app.value.httpsPort), '_blank')
-}
 
 const socket = new ScreenMirrorSocket({
   onConnected: () => {
@@ -159,9 +154,6 @@ const failed = computed(() => service.state.value === 'FAILED')
 const idle = computed(() => service.state.value === 'idle')
 const qualityMode = computed<'HD' | 'SMOOTH'>(() => service.qualityMode.value as 'HD' | 'SMOOTH')
 
-const setCanvasRef = (el: Element | ComponentPublicInstance | null) => {
-  canvasRef.value = el instanceof HTMLCanvasElement ? el : undefined
-}
 const setAudioRef = (el: Element | ComponentPublicInstance | null) => {
   audioRef.value = el instanceof HTMLAudioElement ? el : undefined
 }

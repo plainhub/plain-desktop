@@ -7,7 +7,6 @@ export default {
   camera_video: "录像",
   camera_permission: "需要摄像头访问权限",
   camera_allow: "请在 {device} 上允许 PlainApp 共享摄像头。",
-  camera_request: "请求权限",
   camera_retry: "请在 {device} 上保持 PlainApp 在前台运行，并检查相机权限和网络连接。",
   camera_https: "请使用安全连接（HTTPS）打开相机。",
   camera_unsupported: "当前浏览器不支持相机预览或拍摄。",
