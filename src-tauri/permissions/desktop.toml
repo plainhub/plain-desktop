@@ -18,6 +18,7 @@ commands.allow = [
   "send_macos_notification",
   "set_menu_locale",
   "open_window",
+  "open_device_window",
   "open_about_window",
   "set_window_device_name",
   "media_preview_init",

@@ -30,7 +30,7 @@
               <i-material-symbols:keyboard-arrow-down-rounded />
             </button>
           </template>
-          <div class="dropdown-item" @click="switchToLocal">
+          <div class="dropdown-item" @click="switchToSession('')">
             <span>{{ localDeviceName }}</span>
             <span class="status-badge on">{{ $t('device_discovery.local') }}</span>
           </div>
@@ -71,6 +71,7 @@ import type { AppTab } from '@/stores/main'
 import { loginPeers, findLoginPeer, peerHost } from '@/lib/device/login-peers'
 import { sortByName } from '@/lib/array'
 import { getRemoteClientId } from '@/lib/device/client-id'
+import { showActionError } from '@/hooks/show-action-error'
 import { switchDevice } from '@/lib/device/switch-device'
 import { useTempStore } from '@/stores/temp'
 import { storeToRefs } from 'pinia'
@@ -164,12 +165,7 @@ function onTabContextMenu(e: MouseEvent, tab: AppTab) {
 
 function switchToSession(clientId: string) {
   homeDeviceMenuOpen.value = false
-  switchDevice(clientId)
-}
-
-function switchToLocal() {
-  homeDeviceMenuOpen.value = false
-  switchDevice('')
+  switchDevice(clientId)?.catch(showActionError)
 }
 
 watch(homeDeviceMenuOpen, async (open, _, onCleanup) => {

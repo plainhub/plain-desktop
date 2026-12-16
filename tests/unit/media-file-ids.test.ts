@@ -97,6 +97,24 @@ it.each(['client', 'token'])('invalidates only media entries when the %s changes
   expect(next(0)).toMatch(new RegExp('^c[.]' + clientId + '[.]'))
 })
 
+it('keeps pending media writes in the source desktop window when switching devices', async () => {
+  vi.stubGlobal('__IS_TAURI__', true)
+  const media = await openMedia()
+  const native = await import('@/lib/api/native-invoke')
+  const open = vi.spyOn(native, 'invoke').mockResolvedValue(undefined)
+  try {
+    const { switchDevice } = await import('@/lib/device/switch-device')
+    media(0)
+    await switchDevice(mediaId(1))
+    await vi.runAllTimersAsync()
+    expect(open).toHaveBeenCalledWith('open_device_window', { deviceId: mediaId(1) })
+    expect(storage.clear).not.toHaveBeenCalled()
+    expect(values.has(mediaId(0))).toBe(true)
+  } finally {
+    open.mockRestore()
+  }
+})
+
 it('clears storage before navigating away and cancels pending writes only for a different device', async () => {
   const media = await openMedia()
   const location = { pathname: '/' + mediaId(1) + '/images', search: '', hash: '', href: '' }

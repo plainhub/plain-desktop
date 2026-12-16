@@ -1,7 +1,10 @@
+use plain_libs::utils::uuid::Uuid;
 use std::sync::atomic::{AtomicU32, Ordering};
 #[cfg(target_os = "macos")]
 use std::sync::{Mutex, OnceLock};
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewWindow, WebviewWindowBuilder, Wry};
+use tauri::{
+    AppHandle, Emitter, Manager, PhysicalPosition, WebviewWindow, WebviewWindowBuilder, Wry,
+};
 
 use crate::commands::webview_creation;
 
@@ -140,6 +143,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn device_identity_survives_page_navigation() {
+        let id = "706c6169-0001-8000-8000-000000000003";
+        assert_eq!(window_device("/"), "");
+        assert_eq!(window_device("/files"), "");
+        assert_eq!(window_device(&format!("/{id}")), id);
+        assert_eq!(window_device(&format!("/{id}/audios")), id);
+        assert_eq!(window_device(&format!("/images/{id}")), "");
+    }
+
+    #[test]
     fn first_open_offsets_diagonally_from_origin() {
         let origin = PhysicalPosition::new(100, 200);
         assert_eq!(
@@ -208,9 +221,9 @@ pub(crate) fn request_file_access(app: &AppHandle) -> tauri::Result<()> {
     candidates.sort_by_key(|win| win.label() != "main");
     for win in candidates {
         if callbacks.request_file_access(win.label())
-            || win.url().is_ok_and(|url| {
-                url.path() == "/" && url.query() == Some("requestFileAccess")
-            })
+            || win
+                .url()
+                .is_ok_and(|url| url.path() == "/" && url.query() == Some("requestFileAccess"))
         {
             win.show()?;
             win.unminimize()?;
@@ -290,6 +303,50 @@ pub fn new_window(app: &AppHandle) {
     if let Err(error) = build_app_window(app, "/".into(), focused_position(app)) {
         log::error!("new_window failed: {error}");
     }
+}
+
+// Vue routes keep the device UUID as their first segment, even off the home page.
+fn window_device(path: &str) -> &str {
+    path.split('/')
+        .nth(1)
+        .filter(|id| id.len() == 36 && Uuid::parse_str(id).is_ok())
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+pub async fn open_device_window(window: WebviewWindow, device_id: String) -> Result<(), String> {
+    let path = format!("/{device_id}");
+    if window_device(&path) != device_id {
+        return Err("Invalid device ID".into());
+    }
+    // Keep lookup and creation together for simultaneous switches from different windows.
+    // WebView2 creation must stay off the main thread.
+    tauri::async_runtime::spawn_blocking(move || -> tauri::Result<()> {
+        static SWITCH: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _guard = SWITCH.lock().unwrap_or_else(|err| err.into_inner());
+        let app = window.app_handle();
+        let mut windows: Vec<_> = app
+            .webview_windows()
+            .into_values()
+            .filter(|win| super::screen_capture::runtime::is_regular_window_label(win.label()))
+            .collect();
+        // Prefer the original window over secondary windows opened for search results.
+        windows.sort_by(|a, b| a.label().cmp(b.label()));
+        for win in windows {
+            if win
+                .url()
+                .is_ok_and(|url| window_device(url.path()).eq_ignore_ascii_case(&device_id))
+            {
+                win.show()?;
+                win.unminimize()?;
+                return win.set_focus();
+            }
+        }
+        build_app_window(app, path, window.outer_position().ok())
+    })
+    .await
+    .map_err(|err| err.to_string())?
+    .map_err(|err| err.to_string())
 }
 
 /// Open a new app window at the given path (e.g. "/messages").

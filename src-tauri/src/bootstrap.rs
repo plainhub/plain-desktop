@@ -209,6 +209,7 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             crate::commands::macos_menu::set_menu_locale,
             crate::commands::window::open_window,
+            crate::commands::window::open_device_window,
             crate::commands::window::open_about_window,
             crate::commands::desktop_update::check_desktop_update,
             crate::commands::desktop_update::install_desktop_update,

@@ -31,7 +31,7 @@
                 <span v-else class="status-badge on">{{ $t('device_discovery.local') }}</span>
               </template>
               <template v-if="!localMode" #end
-                ><v-icon-button :aria-label="$t('switch')" :title="$t('switch')" @click="switchDevice('')"><i-lucide:arrow-left-right /></v-icon-button></template
+                ><v-icon-button :aria-label="$t('switch')" :title="$t('switch')" @click="openDevice('')"><i-lucide:arrow-left-right /></v-icon-button></template
               >
             </VListItem>
             <NearbyDeviceItem
@@ -317,6 +317,14 @@ async function onLoginSuccess(id: string) {
   finishPairing(id)
   await loadPeers().catch(reportFailure)
 }
+async function openDevice(id: string) {
+  try {
+    await switchDevice(id)
+    if (__IS_TAURI__ && active) await handleClose()
+  } catch (reason) {
+    reportFailure(reason)
+  }
+}
 async function switchTo(peer: IPeer) {
   const accessOff = deviceById.value.get(peer.id)?.remoteAccess === false
   if (accessOff || !peer.online) {
@@ -325,7 +333,7 @@ async function switchTo(peer: IPeer) {
   }
   if (__IS_TAURI__) {
     await preloadLoginPeers()
-    if (canSwitchTo(peer)) switchDevice(peer.id)
+    if (canSwitchTo(peer)) await openDevice(peer.id)
     return
   }
   if (!canSwitchTo(peer) || switchingPeer.value || removeTarget.value) return
@@ -384,8 +392,10 @@ async function removeDevice(peer: IPeer) {
     if (result.errors?.length) throw GqlError.fromGraphql(result.errors[0])
     if (!result.data.unpairPeer) throw new Error('Device removal failed')
     prefsRemove(`main_state:${peer.id}`)
-    if (peer.id === getRemoteClientId()) switchDevice('')
-    else {
+    if (peer.id === getRemoteClientId()) {
+      await switchDevice('')
+      if (__IS_TAURI__) window.close()
+    } else {
       removeTarget.value = null
       peers.value = peers.value.filter(item => item.id !== peer.id)
       await loadPeers()

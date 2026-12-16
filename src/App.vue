@@ -69,8 +69,7 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 // Keep the dock right-click menu label up to date for this window.
-// Device switches always go through a page reload, so reading the bound
-// clientId once per login-peers change is enough.
+// Each desktop window stays bound to its device.
 watch(
   [loginPeers, () => app.value?.deviceName],
   ([peers]) => {

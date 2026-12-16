@@ -35,7 +35,7 @@ import RequestApprovalSource from '@/components/RequestApproval.vue?raw'
 import RequestVerificationCode from '@/components/RequestVerificationCode.vue'
 import requestVerificationSource from '@/components/RequestVerificationCode.vue?raw'
 
-const io = vi.hoisted(() => ({ request: vi.fn(), probe: vi.fn(), pushModal: vi.fn(), removePref: vi.fn(), start: vi.fn(), current: '', status: 0, devices: [] as DiscoveredDevice[], self: null as SelfDevice | null }))
+const io = vi.hoisted(() => ({ request: vi.fn(), probe: vi.fn(), pushModal: vi.fn(), removePref: vi.fn(), start: vi.fn(), current: '', managed: '', status: 0, devices: [] as DiscoveredDevice[], self: null as SelfDevice | null }))
 const bluetooth = vi.hoisted(() => ({ invoke: vi.fn(), supported: false }))
 const notify = vi.hoisted(() => vi.fn())
 vi.mock('@/components/toaster', () => ({ default: notify }))
@@ -69,7 +69,7 @@ vi.mock('@/lib/device/client-id', () => ({
 }))
 vi.mock('@/lib/device/login-peers', async () => ({
   loginPeers: (await import('vue')).ref([]),
-  findLoginPeer: (id: string) => id === io.current ? { id } : undefined,
+  findLoginPeer: (id: string) => id === io.current || id === io.managed ? { id } : undefined,
   preloadLoginPeers: async () => {},
 }))
 vi.mock('@/lib/device/self-device', () => ({ loadSelfDevice: async () => io.self }))
@@ -183,14 +183,15 @@ afterEach(async () => {
   bluetooth.supported = false
 })
 
-async function mount(current = '', fail = false, fixtures: { paired?: boolean; devices?: DiscoveredDevice[]; self?: SelfDevice; web?: boolean; online?: boolean; status?: DiscoveryStatus; protocol?: 'http:' | 'https:' } = {}) {
+async function mount(current = '', fail = false, fixtures: { managed?: string; paired?: boolean; devices?: DiscoveredDevice[]; self?: SelfDevice; web?: boolean; online?: boolean; status?: DiscoveryStatus; protocol?: 'http:' | 'https:' } = {}) {
   io.current = current
+  io.managed = fixtures.managed ?? ''
   io.devices = fixtures.devices ?? []
   io.status = fixtures.status ?? DiscoveryStatus.SEARCHING
   io.self = fixtures.self ?? null
   const pathname = (current ? `/${current}` : '') + '/nearby'
   const location = { pathname, search: '?q=keep', hash: '#hash', href: '/nearby?q=keep#hash', protocol: fixtures.protocol ?? 'https:', reload: vi.fn() }
-  vi.stubGlobal('window', { location })
+  vi.stubGlobal('window', { location, close: vi.fn() })
   vi.stubGlobal('__IS_TAURI__', !fixtures.web)
   let paired = fixtures.paired ?? true
   io.request.mockImplementation(async (document: string) => {
@@ -478,7 +479,11 @@ it.each(['', peer.id])('removes the device only after confirmation (current devi
   await new Promise<void>((resolve) => setImmediate(resolve))
   expect(io.request.mock.calls.filter(([document]) => document === unpairPeerGQL)).toEqual([[unpairPeerGQL, { peerId: peer.id }]])
   expect(io.removePref).toHaveBeenCalledWith(`main_state:${peer.id}`)
-  expect(view.location.href).toBe(current ? '/' : '/nearby?q=keep#hash')
+  expect(view.location.href).toBe('/nearby?q=keep#hash')
+  if (current) {
+    expect(bluetooth.invoke).toHaveBeenCalledWith('open_device_window', { deviceId: '' })
+    expect(window.close).toHaveBeenCalledOnce()
+  }
   if (!current) {
     expect(view.text()).not.toContain('Test device')
     expect(view.text()).not.toContain('Paired devices')
@@ -496,6 +501,16 @@ it('toasts a removal error without closing the confirmation or changing sessions
   expect(io.removePref).not.toHaveBeenCalled()
 })
 
+
+it.each(['', peer.id])('switches desktop devices without navigating the source window (current: %s)', async current => {
+  const view = await mount(current, false, { self, online: true, managed: peer.id })
+  await view.clickText('Switch')
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  expect(bluetooth.invoke).toHaveBeenCalledWith('open_device_window', { deviceId: current ? '' : peer.id })
+  expect(view.location.href).toBe('/nearby?q=keep#hash')
+  expect(view.location.reload).not.toHaveBeenCalled()
+  expect(window.close).not.toHaveBeenCalled()
+})
 
 it.each([
   ['', 'https:'], ['706c6169-8ed4-8fb1-b534-79c532096b42', 'https:'], ['', 'http:'], ['706c6169-8ed4-8fb1-b534-79c532096b42', 'http:'],

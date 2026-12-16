@@ -124,6 +124,62 @@ clientTemplate(DeviceSelect, 'src/components/DeviceSelect.vue')
 const soundIcons = (root: Parameters<typeof nodes>[0]) =>
   nodes(root).filter(n => n.tag === 'button' && n.props['aria-label'] === 'hardware_open_sound_settings')
 
+it.each([
+  { cached: true, ready: false },
+  { cached: false, ready: false },
+  { cached: true, ready: true },
+  { cached: false, ready: true },
+])('keeps speaker sharing across Home navigation (KeepAlive: $cached, READY: $ready)', async ({ cached, ready }) => {
+  vi.stubGlobal('window', new EventTarget())
+  fixture.saved.mockReturnValueOnce({ speaker: 'phone' })
+  fixture.readOutput.mockResolvedValue({ output: 'available' })
+  fixture.sessions.mockClear()
+  fixture.stop.mockClear()
+  fixture.stopAudio.mockClear().mockResolvedValueOnce(undefined)
+  fixture.startAudio.mockClear().mockResolvedValueOnce(undefined)
+  const session = { id: 'sound', type: 'SPEAKER', status: 'READY' }
+  let resolve!: (result: typeof session) => void
+  fixture.start.mockImplementationOnce(() => new Promise(done => { resolve = done }))
+  const home = ref(true)
+  const Card = clientTemplate(View, 'src/views/home/HardwareSharingCard.vue')
+  const render = () => home.value ? h(Card) : null
+  const page = renderView({ setup: () => cached ? () => h(KeepAlive, render) : render })
+  try {
+    await flush()
+    click(nodes(page.root).find(node => node.tag === 'button' && content(node).trim() === 'connect')!)
+    if (ready) {
+      resolve(session)
+      await flush()
+    }
+    home.value = false
+    await flush()
+    if (!ready) resolve(session)
+    await flush()
+    expect(fixture.startAudio).toHaveBeenCalledWith('phone', 'sound', 'SPEAKER')
+    fixture.events!({ ...session, status: 'ACTIVE' })
+    home.value = true
+    await flush()
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(content(page.root)).toContain('hardware_disconnect')
+    expect(fixture.sessions).toHaveBeenCalledOnce()
+    expect(fixture.startAudio).toHaveBeenCalledOnce()
+    expect(fixture.stop).not.toHaveBeenCalled()
+    expect(fixture.stopAudio).not.toHaveBeenCalled()
+    home.value = false
+    await flush()
+    fixture.events!({ ...session, status: 'CLOSED' })
+    await flush()
+    expect(fixture.stopAudio).toHaveBeenCalledExactlyOnceWith('SPEAKER')
+    home.value = true
+    await flush()
+    expect(content(page.root)).not.toContain('hardware_disconnect')
+  } finally {
+    page.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
 it('remembers each selection across mounts without starting any hardware', async () => {
   vi.stubGlobal('window', new EventTarget())
   fixture.readOutput.mockResolvedValue({ output: 'available' })
