@@ -45,6 +45,10 @@
       "infoPlist": "./Info.plist"
     },
     "windows": {
+      "wix": {
+        "fragmentPaths": ["windows-input/input.wxs"],
+        "componentRefs": ["PlainAppInput"]
+      },
       "nsis": {
         "installerHooks": "./installer-hooks.nsh"
       }

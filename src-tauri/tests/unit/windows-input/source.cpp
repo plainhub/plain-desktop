@@ -4,10 +4,22 @@
 
 static BYTE sample[VideoBytes], received[VideoBytes];
 
-int main() {
+int main(int argc, char **argv) {
+    const bool installed = argc == 2 && !strcmp(argv[1], "--installed");
     assert(SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)));
     for (auto &d : devices) {
         IClassFactory *factory = nullptr;
+        if (installed) {
+            assert(CoGetClassObject(d.id, CLSCTX_INPROC_SERVER, nullptr, IID_PPV_ARGS(&factory)) == S_OK);
+            ISequentialStream *writer = nullptr;
+            assert(factory->CreateInstance(nullptr, IID_PPV_ARGS(&writer)) == S_OK);
+            writer->Release();
+            IBaseFilter *capture = nullptr;
+            assert(factory->CreateInstance(nullptr, IID_PPV_ARGS(&capture)) == S_OK);
+            capture->Release();
+            factory->Release();
+            continue;
+        }
         assert(DllGetClassObject(d.id, __uuidof(IClassFactory), reinterpret_cast<void **>(&factory)) == S_OK);
         IBaseFilter *filter = nullptr;
         assert(factory->CreateInstance(nullptr, __uuidof(IBaseFilter), reinterpret_cast<void **>(&filter)) == S_OK);

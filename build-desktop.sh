@@ -55,5 +55,11 @@ if [ "$(uname)" = "Darwin" ]; then
     build --target "$target" --config "$config"
   done
 else
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+      # build.sh resolves its output relative to src-tauri/windows-input.
+      bash src-tauri/windows-input/build.sh ../target/windows-input
+      ;;
+  esac
   build
 fi

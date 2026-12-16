@@ -211,6 +211,11 @@ jobs:
             echo "PLAINAPP_CAMERA_APP_PROFILE=$hardware/host.provisionprofile"
           } >> "$GITHUB_ENV"
 
+      - name: Install Windows DirectShow build tools
+        if: matrix.platform == 'windows'
+        run: |
+          python -m pip install --only-binary=:all: --no-deps ziglang==0.14.1
+
       - name: Build desktop app
         shell: bash
         env:
@@ -324,14 +329,7 @@ jobs:
       - name: Verify Windows installers
         if: matrix.platform == 'windows'
         shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $setup = (Get-ChildItem release-artifacts/PlainApp-*.exe).FullName
-          & 7z l -ba $setup | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw 'Unable to read the NSIS installer' }
-          $msi = (Get-ChildItem release-artifacts/PlainApp-*.msi).FullName
-          $installer = New-Object -ComObject WindowsInstaller.Installer
-          $installer.OpenDatabase($msi, 0) | Out-Null
+        run: ./src-tauri/windows-input/verify-installers.ps1
 
       - name: Verify macOS notarization
         if: matrix.platform == 'macos'

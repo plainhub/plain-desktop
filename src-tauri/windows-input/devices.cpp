@@ -588,21 +588,61 @@ static HRESULT registerDevice(IFilterMapper2 *mapper, const Device &d, bool inst
     filter.rgPins2 = &pin;
     return mapper->RegisterFilter(d.id, d.name, nullptr, &d.category, nullptr, &filter);
 }
-static HRESULT registration(bool install) {
+// Only used in the isolated regsvr32 /n /i:user process. Keep the existing
+// per-user NSIS install scope for both the COM class and DirectShow category.
+// Create the mapper before redirecting registry access so COM can load it.
+struct UserClasses {
+    HKEY current = nullptr;
+    HKEY classes = nullptr;
+    bool redirected = false;
+
+    HRESULT redirect() {
+        LONG status = RegOpenCurrentUser(KEY_READ | KEY_WRITE, &current);
+        if (status) return HRESULT_FROM_WIN32(status);
+        status = RegCreateKeyExW(current, L"Software\\Classes", 0, nullptr, 0,
+                                 KEY_READ | KEY_WRITE, nullptr, &classes, nullptr);
+        if (status) return HRESULT_FROM_WIN32(status);
+        status = RegOverridePredefKey(HKEY_CLASSES_ROOT, classes);
+        if (status) return HRESULT_FROM_WIN32(status);
+        redirected = true;
+        return HRESULT_FROM_WIN32(RegOverridePredefKey(HKEY_LOCAL_MACHINE, current));
+    }
+
+    ~UserClasses() {
+        if (redirected) {
+            RegOverridePredefKey(HKEY_LOCAL_MACHINE, nullptr);
+            RegOverridePredefKey(HKEY_CLASSES_ROOT, nullptr);
+        }
+        if (classes) RegCloseKey(classes);
+        if (current) RegCloseKey(current);
+    }
+};
+
+static HRESULT registration(bool install, bool user = false) {
     HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    if (FAILED(hr)) return hr;
+    // Windows Installer can call self-registration on an existing MTA thread.
+    const bool initialized = SUCCEEDED(hr);
+    if (!initialized && hr != RPC_E_CHANGED_MODE) return hr;
     IFilterMapper2 *mapper = nullptr;
     hr = CoCreateInstance(CLSID_FilterMapper2, nullptr, CLSCTX_INPROC_SERVER, __uuidof(IFilterMapper2),
                           reinterpret_cast<void **>(&mapper));
     if (SUCCEEDED(hr)) {
-        for (const auto &d : devices) {
-            hr = registerDevice(mapper, d, install);
-            if (FAILED(hr)) break;
+        {
+            UserClasses scope;
+            if (user) hr = scope.redirect();
+            for (const auto &d : devices) {
+                if (FAILED(hr)) break;
+                hr = registerDevice(mapper, d, install);
+            }
         }
         mapper->Release();
     }
-    CoUninitialize();
+    if (initialized) CoUninitialize();
     return hr;
 }
 EXPORT DllRegisterServer() { return registration(true); }
 EXPORT DllUnregisterServer() { return registration(false); }
+EXPORT DllInstall(BOOL install, LPCWSTR mode) {
+    if (!mode || lstrcmpiW(mode, L"user")) return E_INVALIDARG;
+    return registration(install != FALSE, true);
+}

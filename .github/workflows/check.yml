@@ -106,6 +106,13 @@ jobs:
         shell: bash
         run: '! grep -rn "tauri" src-tauri/src/capture/'
 
+      - name: Build and test Windows DirectShow inputs
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: |
+          python -m pip install --only-binary=:all: --no-deps ziglang==0.14.1
+          bash src-tauri/windows-input/build.sh ../target/windows-input
+
       - name: Verify the macOS speaker driver contract
         if: runner.os == 'macOS'
         run: src-tauri/macos-speaker/test-driver.sh target/macos-speaker-check

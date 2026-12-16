@@ -76,6 +76,17 @@ For an independent native instance, set both `PLAINAPP_DATA_DIR` and `PLAINAPP_C
 yarn build
 ```
 
+### Windows x64 installers
+
+Run the following in Git Bash to compile and test the DirectShow microphone and camera before building both installers.
+
+```sh
+python -m pip install --only-binary=:all: --no-deps ziglang==0.14.1
+bash build-desktop.sh
+```
+
+NSIS registers the filters for the current user. MSI registers them for all users. Release CI installs each package on a clean runner and checks the DLL hash, both COM classes, DirectShow registration and uninstall cleanup.
+
 ### Lint
 
 ```sh

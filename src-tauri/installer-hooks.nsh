@@ -1,16 +1,37 @@
-; Windows Firewall rule for LAN/mDNS discovery — mirrors the runtime fix in
-; src/commands/discover/firewall.rs (program-scoped inbound allow, any port:
-; the local server binds a dynamic TCP port).
-;
-; Best effort: with the default per-user install the installer runs
-; unelevated and netsh silently fails — the in-app "fix now" card covers
-; that case via UAC.
+; NSIS is 32-bit. Use the native registrar for the x64 DirectShow filters.
+!define INPUT_DLL "${__FILEDIR__}\target\windows-input\PlainAppInput.dll"
+
+!macro RegisterInputs FLAGS
+  Push $0
+  StrCpy $0 -1
+  ClearErrors
+  ExecWait '"$WINDIR\Sysnative\regsvr32.exe" /s /n /i:user ${FLAGS} "$INSTDIR\PlainAppInput.dll"' $0
+  ${If} ${Errors}
+  ${OrIf} $0 != 0
+    DetailPrint "PlainAppInput.dll registration failed (${FLAGS}, $0)"
+    SetErrorLevel 1
+    Abort "PlainAppInput.dll registration failed ($0)"
+  ${EndIf}
+  Pop $0
+!macroend
 
 !macro NSIS_HOOK_POSTINSTALL
+  SetOutPath "$INSTDIR"
+  File "${INPUT_DLL}"
+  !insertmacro RegisterInputs ""
+  ; Firewall rules remain best effort for unelevated installs.
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\PlainApp.exe"'
+  Pop $0
   nsExec::ExecToLog 'netsh advfirewall firewall add rule name="PlainApp" dir=in action=allow program="$INSTDIR\PlainApp.exe" enable=yes profile=any'
+  Pop $0
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
+  ${If} ${FileExists} "$INSTDIR\PlainAppInput.dll"
+    !insertmacro RegisterInputs "/u"
+    Delete /REBOOTOK "$INSTDIR\PlainAppInput.dll"
+    RMDir "$INSTDIR"
+  ${EndIf}
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\PlainApp.exe"'
+  Pop $0
 !macroend
