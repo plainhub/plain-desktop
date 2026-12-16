@@ -109,6 +109,23 @@ it.each(['', 'bucket_id:1', 'tag_id:2', 'trash:true'])('keeps the standard audio
   } finally { view.unmount() }
 })
 
+it.each(['', '/unavailable'])('shows a person when artist artwork is missing or fails (%s)', async samplePath => {
+  request.mockResolvedValue({ data: { ...overview, audioArtists: [{ name: 'Fixture', samplePath }] } })
+  const view = mount('artists')
+  try {
+    await flush()
+    const avatar = () => nodes(view.button('Fixture')).find(el => el.props.class?.split(' ').includes('avatar'))!
+    if (samplePath) {
+      const cover = nodes(avatar()).find(el => el.tag === 'img')!
+      expect(cover.props.src).toBe('/unavailable&size=SM')
+      fire(cover, 'onError', {})
+      await flush()
+    }
+    expect(nodes(avatar()).some(el => el.tag === 'svg')).toBe(true)
+    expect(nodes(avatar()).some(el => el.tag === 'img')).toBe(false)
+  } finally { view.unmount() }
+})
+
 it('opens an artist independently of playback and uses one escaped exact query for tracks and shuffle', async () => {
   const name = 'Sky "Blue"'
   request.mockResolvedValue({ data: { ...overview, audioArtists: [{ name, itemCount: 2, samplePath: '' }] } })

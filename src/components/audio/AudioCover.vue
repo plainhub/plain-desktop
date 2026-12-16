@@ -1,5 +1,7 @@
 <template>
-  <FileThumb :thumb-url="url" :fallback-src="defaultCover" alt="" @thumb-error="candidate++" />
+  <FileThumb :thumb-url="url" @thumb-error="candidate++">
+    <slot><img class="image-thumb" :src="defaultCover" alt="" /></slot>
+  </FileThumb>
 </template>
 
 <script setup lang="ts">

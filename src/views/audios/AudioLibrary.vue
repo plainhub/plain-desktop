@@ -24,7 +24,14 @@
         <button
           v-for="artist in overview.audioArtists" :key="artist.name" class="artist audio-collection-name"
           :aria-label="artist.name" @click="open('artists', artist.name)">
-          <span class="avatar"><AudioCover :source="artist.samplePath" /></span>
+          <span class="avatar image-container">
+            <AudioCover :source="artist.samplePath">
+              <!-- Material Icons (round), material-design-icons 4.0.0 android/social/person -->
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12,12c2.21,0 4,-1.79 4,-4s-1.79,-4 -4,-4 -4,1.79 -4,4 1.79,4 4,4zM12,14c-2.67,0 -8,1.34 -8,4v1c0,0.55 0.45,1 1,1h14c0.55,0 1,-0.45 1,-1v-1c0,-2.66 -5.33,-4 -8,-4z" />
+              </svg>
+            </AudioCover>
+          </span>
           {{ artist.name }}
         </button>
       </div>
@@ -108,9 +115,20 @@ function playGroup(kind: AudioLibraryKind, key: string, shuffle = false) {
 <style scoped>
 .strip, .library-tabs { display: flex; align-items: center; }
 .strip { margin: 8px 16px; gap: 16px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
-button.artist.audio-collection-name { flex: 0 0 80px; scroll-snap-align: start; padding: 8px 0; }
-.avatar { display: block; margin: 0 auto 8px; width: 64px; height: 64px; }
-.avatar img { border-radius: 50%; object-fit: cover; }
+button.artist.audio-collection-name { flex: 0 0 72px; scroll-snap-align: start; padding: 4px; }
+.avatar {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  margin: 0 auto 4px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.avatar svg { width: 55%; height: 55%; }
 .library-tabs { gap: 8px; flex-wrap: wrap; padding: 8px 16px; }
 .library-tabs :deep(.v-filter-chip) { border: 0; }
 .library-tabs > :last-child { margin-inline-start: auto; }
