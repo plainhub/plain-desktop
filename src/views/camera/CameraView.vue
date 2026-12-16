@@ -1,5 +1,5 @@
 <template>
-  <section ref="root" class="camera" :class="{ desktop }">
+  <section class="camera" :class="{ desktop }">
     <Teleport to="#header-start-slot" defer>
       <div class="camera-title">
         <h1>{{ $t('page_title.camera') }}</h1>
@@ -86,7 +86,6 @@ import { useVideoStreamMedia } from '@/lib/video-stream/media'
 
 const desktop = __IS_TAURI__
 const { app } = storeToRefs(useTempStore())
-const root = ref<HTMLElement>()
 const canvas = ref<HTMLCanvasElement>()
 const preview = ref(false)
 const { allowed, supported, ready, failed, controls, switching, nextFacing, retry, flip, zoom, torch,
@@ -106,7 +105,7 @@ const prompt = computed(() => {
 })
 const fullscreenEnabled = desktop || document.fullscreenEnabled
 const lightLabel = computed(() => t(controls.value?.torch ? 'camera_light_on' : 'camera_light_off'))
-const media = useVideoStreamMedia(canvas, ref(), () => root.value?.closest('.main-view-root'))
+const media = useVideoStreamMedia(canvas, ref())
 onMounted(media.attachFullscreenListener)
 onUnmounted(media.detachFullscreenListener)
 </script>
