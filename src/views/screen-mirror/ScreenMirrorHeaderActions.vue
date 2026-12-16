@@ -18,10 +18,7 @@
           <i-material-symbols:volume-off-rounded v-if="muted" />
           <i-material-symbols:volume-up-rounded v-else />
         </v-icon-button>
-        <v-icon-button v-tooltip="isFullscreen ? $t('exit_fullscreen') : $t('fullscreen')" @click="$emit('toggleFullscreen')">
-          <i-material-symbols:fullscreen-exit-rounded v-if="isFullscreen" />
-          <i-material-symbols:fullscreen-rounded v-else />
-        </v-icon-button>
+        <FullscreenButton :is-fullscreen="isFullscreen" @click="$emit('toggleFullscreen')" />
       </div>
 
       <!-- Navigation (when remote control enabled) -->

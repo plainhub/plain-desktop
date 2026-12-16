@@ -4,7 +4,7 @@
   flex: 1;
   min-height: 0;
 }
-.camera-title, .camera-actions, .studio, .empty, .strip, footer, .capture, .timer {
+.camera-title, .studio, .empty, .strip, footer, .capture, .timer {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -22,12 +22,6 @@
     margin-inline-end: 8px;
     background: #279469;
   }
-}
-.camera-actions { gap: 4px; }
-.light {
-  gap: 8px;
-  svg { font-size: 21px; }
-  &[aria-pressed=true] { color: var(--md-sys-color-primary); background: var(--md-sys-color-primary-container); }
 }
 .empty {
   flex: 1;
@@ -119,7 +113,6 @@ footer {
 .preview { display: block; width: 100%; max-height: 70vh; object-fit: contain; }
 @media (max-width: 640px) {
   .camera-title span { display: none; }
-  .light { font-size: 0; gap: 0; }
 }
 @container (max-width: 830px) {
   footer { flex-direction: column; gap: 12px; padding: 10px 0 14px; }

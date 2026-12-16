@@ -157,6 +157,7 @@ declare module 'vue' {
     FileTrashActions: typeof import('./src/views/files/FileTrashActions.vue')['default']
     FormatDiskConfirm: typeof import('./src/components/storage/FormatDiskConfirm.vue')['default']
     ForwardMessageModal: typeof import('./src/views/chat/ForwardMessageModal.vue')['default']
+    FullscreenButton: typeof import('./src/components/FullscreenButton.vue')['default']
     GlobalSearchSidebar: typeof import('./src/views/search/GlobalSearchSidebar.vue')['default']
     GlobalSearchView: typeof import('./src/views/search/GlobalSearchView.vue')['default']
     HardwareSharingCard: typeof import('./src/views/home/HardwareSharingCard.vue')['default']

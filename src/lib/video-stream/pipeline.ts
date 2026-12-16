@@ -136,14 +136,14 @@ export function useVideoStreamPipeline(
     // Video-only gate: on WebKit < 26 (e.g. macOS 15 WKWebView) AudioDecoder
     // doesn't exist, but VideoDecoder does — audio absence must not block video.
     if (!connection && !isVideoDecodeSupported()) {
-      console.error(`[MirrorPipeline] WebCodecs video not supported, missing: ${webCodecsMissing().join(', ')}`)
+      console.error(`[VideoStream] WebCodecs video not supported, missing: ${webCodecsMissing().join(', ')}`)
       onDisconnected()
       return
     }
     const canvas = canvasRef.value
     const audioEl = audioRef.value
     if (!canvas) {
-      console.error('[MirrorPipeline] canvas not ready')
+      console.error('[VideoStream] canvas not ready')
       onDisconnected()
       return
     }
@@ -180,14 +180,14 @@ export function useVideoStreamPipeline(
       try {
         if (audioEl) audio.prepare()
       } catch (e) {
-        console.error('[MirrorPipeline] audio prepare failed, continuing video-only', e)
+        console.error('[VideoStream] audio prepare failed, continuing video-only', e)
       }
       connected = true
       if (native) startNative(native, config)
       else if (!initialConfig) await requestKeyFrame()
     } catch (e) {
       if (current !== generation) return
-      console.error('[MirrorPipeline] failed to fetch screenMirrorVideoCodec', e)
+      console.error('[VideoStream] failed to fetch screenMirrorVideoCodec', e)
       onDisconnected()
     }
   }
@@ -203,7 +203,7 @@ export function useVideoStreamPipeline(
       if (!packet.isKeyFrame || !cachedConfig) return
       decoderNeedsReset = false
       video.configure(cachedConfig)
-      console.log('[MirrorPipeline] decoder reset on IDR')
+      console.log('[VideoStream] decoder reset on IDR')
     }
     video.setRotation((rawData[1] >> 3) & 3)
     video.decode(packet)
@@ -267,7 +267,7 @@ export function useVideoStreamPipeline(
     // have the post-resize dimensions.
     video.requestIdr()
     requestKeyFrame()
-    console.log(`[MirrorPipeline] reconfigured decoder on config event ${newConfig.byteLength}B${codec.keyFrame ? ` + keyFrame ${codec.keyFrame.length}B` : ''}`)
+    console.log(`[VideoStream] reconfigured decoder on config event ${newConfig.byteLength}B${codec.keyFrame ? ` + keyFrame ${codec.keyFrame.length}B` : ''}`)
   }
 
   async function requestKeyFrame() {
@@ -275,7 +275,7 @@ export function useVideoStreamPipeline(
       if (requestVideoKey) await requestVideoKey()
       else await gqlFetch(requestScreenMirrorKeyFrameGQL, {})
     } catch (e) {
-      console.error('[MirrorPipeline] requestKeyFrame failed', e)
+      console.error('[VideoStream] requestKeyFrame failed', e)
     }
   }
 

@@ -39,23 +39,19 @@ export function useVideoStreamMedia(canvasRef: Ref<HTMLCanvasElement | undefined
     }
   }
 
-  let unlistenResize: (() => void) | null = null
-
-  const attachFullscreenListener = async () => {
-    if (!__IS_TAURI__) return
-    const { getCurrentWindow } = await import('@tauri-apps/api/window')
-    unlistenResize = await getCurrentWindow().onResized(() => {
-      void syncFullscreen()
-    })
+  let unlistenResize: Promise<() => void> | undefined
+  const attachFullscreenListener = () => {
+    document.addEventListener('fullscreenchange', syncFullscreen)
+    if (__IS_TAURI__) {
+      unlistenResize = import('@tauri-apps/api/window').then(({ getCurrentWindow }) => getCurrentWindow().onResized(syncFullscreen))
+    }
+    void syncFullscreen()
   }
 
   const detachFullscreenListener = () => {
-    unlistenResize?.()
-    unlistenResize = null
-  }
-
-  const onFullscreenChange = () => {
-    void syncFullscreen()
+    document.removeEventListener('fullscreenchange', syncFullscreen)
+    void unlistenResize?.then(unlisten => unlisten())
+    unlistenResize = undefined
   }
 
   const takeScreenshot = () => {
@@ -66,5 +62,5 @@ export function useVideoStreamMedia(canvasRef: Ref<HTMLCanvasElement | undefined
     download(canvas.toDataURL(), fileName)
   }
 
-  return { muted, isFullscreen, toggleMute, toggleFullscreen, onFullscreenChange, attachFullscreenListener, detachFullscreenListener, takeScreenshot }
+  return { muted, isFullscreen, toggleMute, toggleFullscreen, attachFullscreenListener, detachFullscreenListener, takeScreenshot }
 }

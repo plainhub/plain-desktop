@@ -7,15 +7,15 @@
       </div>
     </Teleport>
     <Teleport to="#header-end-slot" defer>
-      <div class="camera-actions">
-        <v-text-button v-if="controls?.torchAvailable" class="light" :aria-pressed="controls.torch" :disabled="switching" @click="torch">
-          <i-lucide:zap />{{ $t(controls.torch ? 'camera_light_on' : 'camera_light_off') }}
-        </v-text-button>
-        <v-icon-button v-if="ready && fullscreenEnabled" :aria-label="$t('fullscreen')" @click="fullscreen">
-          <i-material-symbols:fullscreen-rounded />
-        </v-icon-button>
-        <v-icon-button :aria-label="$t('close')" @click="$router.push('/')"><i-lucide:x /></v-icon-button>
-      </div>
+      <v-icon-button
+v-if="controls?.torchAvailable" v-tooltip="lightLabel" :aria-label="lightLabel"
+        :variant="controls.torch ? 'filled' : 'standard'" :aria-pressed="controls.torch" :disabled="switching" @click="torch">
+        <i-lucide:zap />
+      </v-icon-button>
+      <FullscreenButton v-if="ready && fullscreenEnabled" :is-fullscreen="media.isFullscreen.value" @click="media.toggleFullscreen" />
+      <v-icon-button v-tooltip="$t('close')" :aria-label="$t('close')" @click="$router.push('/')">
+        <i-material-symbols:close-rounded />
+      </v-icon-button>
     </Teleport>
 
     <div :class="active ? 'studio' : 'empty'">
@@ -71,7 +71,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
 import VideoStreamContent from '@/components/VideoStreamContent.vue'
@@ -105,7 +105,10 @@ const prompt = computed(() => {
   return { title: t('hardware_camera_failed'), hint: t('camera_retry', { device }) }
 })
 const fullscreenEnabled = desktop || document.fullscreenEnabled
-const { toggleFullscreen: fullscreen } = useVideoStreamMedia(canvas, ref(), () => root.value?.closest('.main-view-root'))
+const lightLabel = computed(() => t(controls.value?.torch ? 'camera_light_on' : 'camera_light_off'))
+const media = useVideoStreamMedia(canvas, ref(), () => root.value?.closest('.main-view-root'))
+onMounted(media.attachFullscreenListener)
+onUnmounted(media.detachFullscreenListener)
 </script>
 
 <style scoped lang="scss" src="./camera.scss"></style>
