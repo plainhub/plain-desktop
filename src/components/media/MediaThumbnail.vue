@@ -1,5 +1,5 @@
 <template>
-  <span class="media-thumbnail" :class="{ loaded, 'scale-down': scaleDown }">
+  <span class="media-thumbnail" :class="{ loaded }">
     <canvas v-if="thumbHash && !loaded" :key="thumbHash" v-thumb-hash="thumbHash" aria-hidden="true" />
     <img :key="src" :src="src" alt="" @load="loadedSrc = src" @error="onError" />
   </span>
@@ -19,7 +19,7 @@ const vThumbHash: ObjectDirective<HTMLCanvasElement, string> = {
   },
 }
 
-const props = defineProps<{ src: string; thumbHash?: string | null; scaleDown?: boolean }>()
+const props = defineProps<{ src: string; thumbHash?: string | null }>()
 const emit = defineEmits<{ error: [] }>()
 const loadedSrc = ref<string | null>(null)
 const loaded = computed(() => loadedSrc.value === props.src)
@@ -57,9 +57,5 @@ img {
 
 .loaded img {
   opacity: 1;
-}
-
-.scale-down img {
-  object-fit: scale-down;
 }
 </style>

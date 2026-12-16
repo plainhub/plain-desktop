@@ -147,12 +147,8 @@
       max-height: 40px;
     }
 
-    &.media-thumbnail,
     .image-thumb {
       border-radius: 4px;
-    }
-
-    .image-thumb {
       width: 40px;
       height: 40px;
       object-fit: cover;

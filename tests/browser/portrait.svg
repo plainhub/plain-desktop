@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="50" height="100">
+  <path fill="tomato" d="M0 0h50v100H0z"/>
+  <path fill="teal" d="M0 25h50v50H0z"/>
+</svg>

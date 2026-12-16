@@ -59,6 +59,7 @@ it.each([
     item.fileId = getFileId(key, item.path, item.id)
     for (const isPhone of [false, true]) {
       const html = await renderListItem(dataType, item, isPhone)
+      expect(html).not.toContain('scale-down')
       const url = new URL(html.match(/<img[^>]*\ssrc="([^"]+)"/)![1]!.replaceAll('&amp;', '&'))
       expect(url.pathname).toBe('/fs')
       expect(url.searchParams.get('size')).toBe('SM')

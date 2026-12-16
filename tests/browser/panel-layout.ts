@@ -1,7 +1,8 @@
-import { createApp, defineComponent, h, ref } from 'vue'
+import { createApp, defineComponent, h, provide, ref } from 'vue'
 import { mediaCatalogKey, mediaSelectionKey, mediaActionsKey } from '@/hooks/media-item'
 import { createI18n } from 'vue-i18n'
 import { createPinia } from 'pinia'
+import MediaListItem from '@/components/media/MediaListItem.vue'
 import LayoutPanel from '@/components/LayoutPanel.vue'
 import VTextField from '@/components/base/VTextField.vue'
 import { formatTimeAgo } from '@/lib/format'
@@ -49,6 +50,16 @@ const audioRow = (compact: boolean, index: number) => {
     item, animating: false, queued: false, playLoading: false, playing: index === 1, pause: noop,
   }) })
 }
+const MediaRow = defineComponent({
+  props: { video: Boolean, compact: Boolean },
+  setup(props) {
+    provide('compactLayout', ref(props.compact))
+    provide(mediaCatalogKey, { dataType: props.video ? DataType.VIDEO : DataType.IMAGE, bucketsMap: ref({}), tags: ref([]), viewBucket: noop })
+    const fileId = new URL(props.video ? './portrait.svg' : './landscape.svg', location.href).href
+    const item = { id: 'fixture', title: 'Sample', size: 1024, fileId, path: fileId, bucketId: '', tags: [], createdAt: start, updatedAt: start, ...(props.video ? { durationMs: 1200 } : {}) }
+    return () => h(MediaListItem, { item, index: 0 })
+  },
+})
 const app = createApp({
   setup: () => () => h(LayoutPanel, { as: 'main', class: 'main-files', style: 'width:720px' }, {
     default: ({ compact }: { compact: boolean }) => [
@@ -60,6 +71,9 @@ const app = createApp({
           index: 0, isPhone, selectedIds: [], shiftEffectingIds: [], shouldSelect: false,
           handleItemClick: noop, handleMouseOver: noop, toggleSelect: noop, viewItem: noop, clickItem: noop,
         }),
+      )),
+      h('div', { class: 'main-list media-list' }, [false, true].flatMap(compact =>
+        [false, true].map(video => h(MediaRow, { compact, video })),
       )),
       h(LayoutPanel, { as: 'aside' }, { default: () => h(FileList) }),
       h(LayoutPanel, { as: 'div', compactWidth: 640, class: 'main-list audio-list' }, {
@@ -100,12 +114,15 @@ const iconCenter = icon.left + icon.width / 2 - field.getBoundingClientRect().le
 if (Math.abs(iconCenter - parseFloat(getComputedStyle(field).paddingLeft) / 2) > 0.5) {
   throw new Error(`Search icon is off center at ${iconCenter}px`)
 }
-for (const [row, size] of [['.file-item', 50], ['.list-item-phone', 40]] as const) {
-  const thumbnail = document.querySelector<HTMLImageElement>(`main > .main-list ${row} .image-thumb`)!
-  await thumbnail.decode()
-  const style = getComputedStyle(thumbnail)
-  if (thumbnail.width !== size || thumbnail.height !== size || style.objectFit !== 'cover' || style.objectPosition !== '50% 50%') {
-    throw new Error(`Expected a centered ${size}px square, got ${thumbnail.width}×${thumbnail.height} with ${style.objectFit}`)
+for (const [row, size, expected] of [['.file-item', 50, 1], ['.media-item', 50, 2], ['.list-item-phone', 40, 3]] as const) {
+  const thumbnails = document.querySelectorAll<HTMLImageElement>(`main > .main-list:not(.audio-list) ${row} .image img`)
+  if (thumbnails.length !== expected) throw new Error(`Missing thumbnails for ${row}`)
+  for (const thumbnail of thumbnails) {
+    await thumbnail.decode()
+    const style = getComputedStyle(thumbnail)
+    if (thumbnail.width !== size || thumbnail.height !== size || style.objectFit !== 'cover' || style.objectPosition !== '50% 50%') {
+      throw new Error(`Expected a centered ${size}px square, got ${thumbnail.width}×${thumbnail.height} with ${style.objectFit}`)
+    }
   }
 }
 list.scrollTop = 1100

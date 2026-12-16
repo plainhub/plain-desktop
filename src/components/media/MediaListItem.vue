@@ -4,10 +4,9 @@
     :selected="selected" :selecting="selecting" :checked="checked"
     @click="click" @mouseenter="mouseEnter" @checkbox-click="toggle">
     <template #image>
-      <div v-if="video && !compact" class="image">
-        <MediaThumbnail class="image-thumb" :src="thumbnail" :thumb-hash="item.thumbHash" scale-down />
+      <div class="image image-container">
+        <MediaThumbnail class="image-thumb" :src="thumbnail" :thumb-hash="item.thumbHash" />
       </div>
-      <MediaThumbnail v-else class="image" :src="thumbnail" :thumb-hash="item.thumbHash" :scale-down="!compact" />
     </template>
     <template #metadata>
       <span v-if="video || item.size > 0">{{ formatFileSize(item.size) }}</span>
