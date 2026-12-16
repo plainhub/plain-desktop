@@ -113,6 +113,10 @@ jobs:
           python -m pip install --only-binary=:all: --no-deps ziglang==0.14.1
           bash src-tauri/windows-input/build.sh ../target/windows-input
 
+      - name: Test desktop packaging scripts
+        if: matrix.platform == 'macos'
+        run: node --test tests/scripts/test_desktop_build.mjs tests/scripts/test_linux_release.mjs tests/scripts/test_macos_release.mjs
+
       - name: Verify the macOS speaker driver contract
         if: runner.os == 'macOS'
         run: src-tauri/macos-speaker/test-driver.sh target/macos-speaker-check

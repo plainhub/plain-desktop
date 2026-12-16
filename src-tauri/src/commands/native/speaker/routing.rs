@@ -34,22 +34,22 @@ fn switch<T: PartialEq>(
 
 #[cfg(target_os = "macos")]
 pub(super) fn connect() -> Option<impl Drop> {
+    use objc2::rc::Retained;
+    use objc2_foundation::NSString;
+
     unsafe extern "C" {
-        fn plain_speaker_output() -> u32;
-        fn plain_speaker_default_output() -> u32;
-        fn plain_speaker_set_output(device: u32) -> bool;
+        fn plain_speaker_copy_uid(target: bool) -> *mut NSString;
+        fn plain_speaker_set_output(uid: *const NSString) -> bool;
     }
-    let target = unsafe { plain_speaker_output() };
-    if target == 0 {
-        return None;
-    }
+    // Store stable UIDs so a restarted audio service cannot redirect a restore
+    // to an unrelated device that inherited the old numeric ID.
+    let uid = |target| unsafe {
+        Retained::from_raw(plain_speaker_copy_uid(target)).map(|value| value.to_string())
+    };
     switch(
-        target,
-        || {
-            let id = unsafe { plain_speaker_default_output() };
-            (id != 0).then_some(id)
-        },
-        |id| unsafe { plain_speaker_set_output(*id) },
+        uid(true)?,
+        move || uid(false),
+        |id| unsafe { plain_speaker_set_output(Retained::as_ptr(&NSString::from_str(id))) },
     )
 }
 

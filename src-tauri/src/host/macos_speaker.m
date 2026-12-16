@@ -25,18 +25,31 @@ static AudioObjectPropertyAddress default_address = {
     kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain
 };
 
-AudioObjectID plain_speaker_default_output(void) {
+static AudioObjectID plain_speaker_default_output(void) {
     AudioObjectID result = kAudioObjectUnknown;
     UInt32 size = sizeof(result);
     return AudioObjectGetPropertyData(kAudioObjectSystemObject, &default_address, 0, NULL,
         &size, &result) == noErr ? result : kAudioObjectUnknown;
 }
 
-AudioObjectID plain_speaker_output(void) {
+static AudioObjectID plain_speaker_output(void) {
     return output_for_uid(CFSTR(PLAIN_SPEAKER_UID));
 }
 
-bool plain_speaker_set_output(AudioObjectID device) {
+// CoreAudio may assign different numeric IDs after a service restart.
+// Each Copy result transfers one retain to the Rust route guard.
+CFStringRef plain_speaker_copy_uid(bool target) {
+    AudioObjectID device = target ? plain_speaker_output() : plain_speaker_default_output();
+    AudioObjectPropertyAddress addr = {
+        kAudioDevicePropertyDeviceUID, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain
+    };
+    CFStringRef uid = NULL;
+    UInt32 size = sizeof(uid);
+    return device && AudioObjectGetPropertyData(device, &addr, 0, NULL, &size, &uid) == noErr ? uid : NULL;
+}
+
+bool plain_speaker_set_output(CFStringRef uid) {
+    AudioObjectID device = output_for_uid(uid);
     return device != kAudioObjectUnknown &&
         AudioObjectSetPropertyData(kAudioObjectSystemObject, &default_address, 0, NULL,
             sizeof(device), &device) == noErr;
@@ -52,6 +65,13 @@ uint8_t plain_speaker_macos_state(void) {
     return 0;
 }
 
+static const AudioObjectPropertyAddress serviceRestarted = {
+    kAudioHardwarePropertyServiceRestarted, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain
+};
+static const AudioObjectPropertyAddress ioStopped = {
+    kAudioDevicePropertyIOStoppedAbnormally, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain
+};
+
 static AudioObjectPropertyAddress levels[] = {
     { kAudioDevicePropertyVolumeScalar, kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMain },
     { kAudioDevicePropertyMute, kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMain },
@@ -65,6 +85,9 @@ static AudioObjectPropertyAddress levels[] = {
 @property(nonatomic) void *context;
 @property(nonatomic) SpeakerSamples samples;
 @property(nonatomic) SpeakerRelease releaseContext;
+@property(nonatomic) SpeakerClose closed;
+@property(nonatomic, copy) AudioObjectPropertyListenerBlock faultListener;
+@property(nonatomic) NSUInteger generation;
 @property(nonatomic) AudioObjectID device;
 @property(nonatomic) AudioObjectID tap;
 @property(nonatomic) AudioObjectID aggregate;
@@ -94,6 +117,12 @@ static AudioObjectPropertyAddress levels[] = {
 
 - (void)stop {
     atomic_store_explicit(&selected, false, memory_order_release);
+    self.generation++;
+    if (self.faultListener) {
+        AudioObjectRemovePropertyListenerBlock(kAudioObjectSystemObject, &serviceRestarted, dispatch_get_main_queue(), self.faultListener);
+        AudioObjectRemovePropertyListenerBlock(self.aggregate, &ioStopped, dispatch_get_main_queue(), self.faultListener);
+        self.faultListener = nil;
+    }
     if (self.outputListener) {
         AudioObjectRemovePropertyListenerBlock(kAudioObjectSystemObject, &default_address, self.changes, self.outputListener);
         for (size_t i = 0; i < sizeof(levels) / sizeof(*levels); i++) {
@@ -191,7 +220,6 @@ static const char *start(PlainSpeakerCapture *capture) {
         return "Could not prepare the speaker audio stream";
     capture.aggregate = aggregate;
 
-    capture.changes = dispatch_queue_create("app.plain.speaker.output", DISPATCH_QUEUE_SERIAL);
     __weak PlainSpeakerCapture *weakCapture = capture;
     AudioObjectPropertyListenerBlock listener = ^(UInt32 count, const AudioObjectPropertyAddress *addresses) {
         PlainSpeakerCapture *current = weakCapture;
@@ -207,6 +235,27 @@ static const char *start(PlainSpeakerCapture *capture) {
     }
     [capture refreshOutput];
 
+    // Faults, start and stop are serialized on the main queue. Keep the phone
+    // stream and its context alive while replacing only the local capture.
+    NSUInteger generation = capture.generation;
+    capture.faultListener = ^(UInt32 count, const AudioObjectPropertyAddress *addresses) {
+        PlainSpeakerCapture *current = weakCapture;
+        if (!current || current.generation != generation) return;
+        [current stop];
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+            PlainSpeakerCapture *session = weakCapture;
+            if (!session || session.generation != generation + 1) return;
+            const char *error = start(session);
+            if (error) {
+                [session stop];
+                session.closed(session.context, error);
+            }
+        });
+    };
+    if (AudioObjectAddPropertyListenerBlock(kAudioObjectSystemObject, &serviceRestarted, dispatch_get_main_queue(), capture.faultListener) != noErr ||
+        AudioObjectAddPropertyListenerBlock(aggregate, &ioStopped, dispatch_get_main_queue(), capture.faultListener) != noErr)
+        return "Could not observe speaker audio service";
+
     AudioDeviceIOProcID proc = NULL;
     if (AudioDeviceCreateIOProcID(aggregate, audio_input, (__bridge void *)capture, &proc) != noErr)
         return "Could not open the speaker audio stream";
@@ -220,6 +269,8 @@ void *plain_speaker_capture_start(void *context, SpeakerSamples samples, Speaker
     PlainSpeakerCapture *capture = [PlainSpeakerCapture new];
     capture.context = context;
     capture.samples = samples;
+    capture.closed = closed;
+    capture.changes = dispatch_queue_create("app.plain.speaker.output", DISPATCH_QUEUE_SERIAL);
     capture.releaseContext = release;
     const char *error = "Sharing system audio requires macOS 14.2 or later";
     if (@available(macOS 14.2, *)) error = start(capture);

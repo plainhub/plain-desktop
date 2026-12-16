@@ -15,3 +15,9 @@ xcrun clang "${flags[@]}" -DPLAIN_MICROPHONE driver-test.c -o "$out/plainapp-mic
 "$out/plainapp-mic-driver-test" "$out/PlainAppMic-test.bundle"
 xcrun clang "${flags[@]}" -O2 ../tests/unit/host/macos_microphone.c -o "$out/plainapp-mic-buffer-test"
 "$out/plainapp-mic-buffer-test"
+
+if [[ "${PLAINAPP_TEST_LIVE_SPEAKER:-0}" == 1 ]]; then
+    xcrun clang -fobjc-arc -Wall -Werror -framework CoreAudio -framework Foundation \
+        ../tests/unit/host/macos_speaker.m -o "$out/speaker-recovery-test"
+    "$out/speaker-recovery-test"
+fi
