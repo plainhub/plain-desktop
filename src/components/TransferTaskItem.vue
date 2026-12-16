@@ -92,7 +92,7 @@ const title = computed(() => {
   const status = running.value?.paused ? t('paused')
     : failed.value ? t(upload.value ? 'upload' : 'download')
     : stats.value ? t(`upload_status.${stats.value.status}`)
-    : finished.value ? t('download') + ' · ' + t('completed') : t('downloading')
+    : finished.value ? t('downloaded') : t('downloading')
   if (download.value?.name) return `${status} · ${download.value.name}`
   return `${status} · ${t('page_title.' + label)} (${batch.totalFiles})`
 })

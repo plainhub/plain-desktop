@@ -27,6 +27,7 @@ export default {
   download: 'تنزيل',
   download_individually: 'تنزيل الملفات كلٌ على حدة',
   download_as_zip: 'تنزيل بتنسيق ZIP',
+  downloaded: 'تم التنزيل',
   downloaded_to: 'تم التنزيل إلى {dir}',
   show_in_folder: 'إظهار في المجلد',
   download_failed: 'تعذر التنزيل',

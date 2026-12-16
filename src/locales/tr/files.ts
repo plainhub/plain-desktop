@@ -26,6 +26,7 @@ export default {
   download: 'İndir',
   download_individually: 'Tek tek indir',
   download_as_zip: 'ZIP olarak indir',
+  downloaded: 'İndirildi',
   downloaded_to: '{dir} klasörüne indirildi',
   show_in_folder: 'Klasörde göster',
   download_failed: 'İndirme başarısız',

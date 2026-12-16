@@ -115,7 +115,9 @@ watch(menuRef, (menu, _, onCleanup) => {
     border-radius: 3px;
   }
 
-  scrollbar-width: thin;
-  scrollbar-color: var(--md-sys-color-outline) transparent;
+  :where(html:not(.tauri)) & {
+    scrollbar-width: thin;
+    scrollbar-color: var(--md-sys-color-outline) transparent;
+  }
 }
 </style>

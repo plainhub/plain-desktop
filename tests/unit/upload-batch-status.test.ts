@@ -8,6 +8,7 @@ import type { DownloadBatch, TransferBatch } from '@/lib/transfer-progress'
 import TransferTaskItem from '@/components/TransferTaskItem.vue'
 import { registerUploadItems, removeUploadBatch, uploadBatches } from '@/lib/upload/batch-progress'
 import { addUploadTaskAndWait, pauseUploadsByBatch, removeUploadsByBatch, resumeUploadsByBatch } from '@/lib/upload/upload-queue'
+import enUS from '@/locales/en-US'
 import zhCN from '@/locales/zh-CN'
 import type { IUploadItem } from '@/stores/temp'
 
@@ -31,9 +32,9 @@ function makeItem(id: string): IUploadItem {
   return { id, batchId, file, fileName: file.name, dir: '/fixtures', status: 'created', uploadedSize: 0, error: '' }
 }
 
-function renderBatch(batch: TransferBatch = uploadBatches.get(batchId)!) {
+function renderBatch(batch: TransferBatch = uploadBatches.get(batchId)!, locale = 'zh-CN') {
   const app = createSSRApp(TransferTaskItem, { batchId, batch })
-  app.use(createI18n({ legacy: false, locale: 'zh-CN', messages: { 'zh-CN': zhCN } }))
+  app.use(createI18n({ legacy: false, locale, messages: { 'en-US': enUS, 'zh-CN': zhCN } }))
   app.component('VIconButton', { template: '<button><slot /></button>' })
   app.directive('tooltip', {})
   return renderToString(app)
@@ -116,6 +117,8 @@ it.each([
   batch.done = totalFiles
   batch.lastSavedPath = '/downloads/' + (name ?? 'last.mp4')
   const completed = await renderBatch(batch)
+  expect(completed).toContain(`已下载 · ${name ?? '视频 (200)'}`)
+  expect(await renderBatch(batch, 'en-US')).toContain(`Downloaded · ${name ?? 'Videos (200)'}`)
   expect(completed).toContain('aria-label="移除"')
   expect(completed).not.toContain('aria-label="取消"')
   expect(completed).toMatch(/<button[^>]*class="destination"[^>]*>.*folder-outline-rounded.*\/downloads.*?<\/button>/)

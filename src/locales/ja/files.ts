@@ -26,6 +26,7 @@ export default {
   download: 'ダウンロード',
   download_individually: '個別にダウンロード',
   download_as_zip: 'ZIPとしてダウンロード',
+  downloaded: 'ダウンロード済み',
   downloaded_to: '{dir} にダウンロードしました',
   show_in_folder: 'フォルダーで表示',
   download_failed: 'ダウンロードに失敗しました',

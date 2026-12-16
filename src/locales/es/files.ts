@@ -26,6 +26,7 @@ export default {
   download: 'Descargar',
   download_individually: 'Descargar individualmente',
   download_as_zip: 'Descargar como ZIP',
+  downloaded: 'Descargado',
   downloaded_to: 'Descargado en {dir}',
   show_in_folder: 'Mostrar en carpeta',
   download_failed: 'Error al descargar',

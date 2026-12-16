@@ -57,11 +57,11 @@
   --pl-spacing-xl: 28px;
   --pl-top-app-bar-height: 56px;
   --pl-tauri-tab-bar-height: 0px;
-  --_scrollbar-width: 4px;
   --border-radius-sm: 4px;
-  /* firefox */
-  scrollbar-color: var(--md-sys-color-primary) transparent;
-  scrollbar-width: thin;
+  &:not(.tauri) {
+    scrollbar-color: var(--md-sys-color-primary) transparent;
+    scrollbar-width: thin;
+  }
   scroll-padding-block-start: calc(var(--pl-top-app-bar-height) + var(--pl-top-app-bar-padding-block) * 2);
   &.dark {
     --md-sys-color-background: #12121d;
@@ -104,6 +104,29 @@
     --md-sys-color-warning: #FBC02D;
     --pl-attention-glow: color-mix(in srgb, var(--pl-attention-border) 26%, transparent);
     --border-color: #938f99;
+  }
+}
+
+@media (forced-colors: none) {
+  :where(html.tauri, html.tauri *) {
+    &::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: var(--md-sys-color-primary);
+      border-radius: 999px;
+    }
+
+    &::-webkit-scrollbar-track,
+    &::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-button {
+      display: none;
+    }
   }
 }
 
