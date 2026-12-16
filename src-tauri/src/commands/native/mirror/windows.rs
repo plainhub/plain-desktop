@@ -1,21 +1,17 @@
 //! Window operations run on Wry's UI thread. The D3D device, decoder and
 //! swap chain stay on one MTA worker, including their final Release calls.
+use super::super::windows_avc::Avc;
 use super::{Rect, stream::Frame};
 use std::{mem::ManuallyDrop, ptr::null_mut};
 use tauri::webview::PlatformWebview;
 use windows::{
     Win32::{
-        Foundation::{E_FAIL, HMODULE, HWND, RECT},
+        Foundation::{E_FAIL, HWND, RECT},
         Graphics::{
-            Direct3D::D3D_DRIVER_TYPE_HARDWARE,
             Direct3D11::*,
             Dxgi::{Common::*, *},
         },
         Media::MediaFoundation::*,
-        System::Com::{
-            CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
-            CoUninitialize,
-        },
         UI::WindowsAndMessaging::*,
     },
     core::{Interface, Result, w},
@@ -90,25 +86,6 @@ impl Drop for View {
                 Default::default(),
                 Default::default(),
             );
-        }
-    }
-}
-
-struct Runtime;
-impl Runtime {
-    fn start() -> Result<Self> {
-        unsafe {
-            CoInitializeEx(None, COINIT_MULTITHREADED).ok()?;
-            MFStartup(MF_VERSION, MFSTARTUP_LITE).inspect_err(|_| CoUninitialize())?;
-        }
-        Ok(Self)
-    }
-}
-impl Drop for Runtime {
-    fn drop(&mut self) {
-        unsafe {
-            let _ = MFShutdown();
-            CoUninitialize();
         }
     }
 }
@@ -238,83 +215,18 @@ impl Output {
 pub(super) struct Decoder {
     hwnd: HWND,
     output: Option<Output>,
-    transform: IMFTransform,
-    _manager: IMFDXGIDeviceManager,
-    device: ID3D11Device,
-    video: ID3D11VideoDevice,
-    context: ID3D11VideoContext,
+    avc: Avc,
     config: Vec<u8>,
-    _runtime: Runtime,
-}
-
-fn select_nv12(transform: &IMFTransform) -> Result<()> {
-    unsafe {
-        for i in 0..64 {
-            let ty = transform.GetOutputAvailableType(0, i)?;
-            if ty.GetGUID(&MF_MT_SUBTYPE)? == MFVideoFormat_NV12 {
-                return transform.SetOutputType(0, &ty, 0);
-            }
-        }
-    }
-    Err(E_FAIL.into())
 }
 
 impl Decoder {
     pub fn open(view: &View, config: &[u8]) -> Option<Self> {
-        Self::create(view.hwnd(), config).ok()
-    }
-    fn create(hwnd: HWND, config: &[u8]) -> Result<Self> {
-        let runtime = Runtime::start()?;
-        unsafe {
-            let (mut d, mut c) = (None, None);
-            D3D11CreateDevice(
-                None,
-                D3D_DRIVER_TYPE_HARDWARE,
-                HMODULE::default(),
-                D3D11_CREATE_DEVICE_VIDEO_SUPPORT | D3D11_CREATE_DEVICE_BGRA_SUPPORT,
-                None,
-                D3D11_SDK_VERSION,
-                Some(&mut d),
-                None,
-                Some(&mut c),
-            )?;
-            let device = d.ok_or(E_FAIL)?;
-            let context = c.ok_or(E_FAIL)?;
-            let _ = context
-                .cast::<ID3D11Multithread>()?
-                .SetMultithreadProtected(true);
-            let (mut token, mut manager) = (0, None);
-            MFCreateDXGIDeviceManager(&mut token, &mut manager)?;
-            let manager = manager.ok_or(E_FAIL)?;
-            manager.ResetDevice(&device, token)?;
-            let transform: IMFTransform =
-                CoCreateInstance(&CLSID_MSH264DecoderMFT, None, CLSCTX_INPROC_SERVER)?;
-            let attrs = transform.GetAttributes()?;
-            if attrs.GetUINT32(&MF_SA_D3D11_AWARE)? == 0 {
-                return Err(E_FAIL.into());
-            }
-            let _ = attrs.SetUINT32(&MF_LOW_LATENCY, 1);
-            transform.ProcessMessage(MFT_MESSAGE_SET_D3D_MANAGER, manager.as_raw() as usize)?;
-            let ty = MFCreateMediaType()?;
-            ty.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
-            ty.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_H264)?;
-            ty.SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32)?;
-            transform.SetInputType(0, &ty, 0)?;
-            select_nv12(&transform)?;
-            transform.ProcessMessage(MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, 0)?;
-            transform.ProcessMessage(MFT_MESSAGE_NOTIFY_START_OF_STREAM, 0)?;
-            Ok(Self {
-                hwnd,
-                output: None,
-                transform,
-                _manager: manager,
-                video: device.cast()?,
-                device,
-                context: context.cast()?,
-                config: config.to_vec(),
-                _runtime: runtime,
-            })
-        }
+        Some(Self {
+            hwnd: view.hwnd(),
+            output: None,
+            avc: Avc::open(true, None).ok()?,
+            config: config.to_vec(),
+        })
     }
     pub fn push(&mut self, frame: &Frame) -> Option<Option<(u32, u32)>> {
         self.decode(frame).ok()
@@ -325,66 +237,30 @@ impl Decoder {
         } else {
             &[]
         };
-        let size = prefix.len() + frame.data().len();
-        unsafe {
-            let buffer = MFCreateMemoryBuffer(size as u32)?;
-            let mut dest = null_mut();
-            buffer.Lock(&mut dest, None, None)?;
-            std::ptr::copy_nonoverlapping(prefix.as_ptr(), dest, prefix.len());
-            std::ptr::copy_nonoverlapping(
-                frame.data().as_ptr(),
-                dest.add(prefix.len()),
-                frame.data().len(),
-            );
-            buffer.Unlock()?;
-            buffer.SetCurrentLength(size as u32)?;
-            let sample = MFCreateSample()?;
-            sample.AddBuffer(&buffer)?;
-            sample.SetSampleTime(frame.pts.saturating_mul(10))?;
-            sample.SetSampleDuration(10_000_000 / 60)?;
-            if frame.key {
-                sample.SetUINT32(&MFSampleExtension_CleanPoint, 1)?;
-            }
-            self.transform.ProcessInput(0, &sample, 0)?;
-            let mut latest = None;
-            loop {
-                let mut out = MFT_OUTPUT_DATA_BUFFER::default();
-                let status =
-                    self.transform
-                        .ProcessOutput(0, std::slice::from_mut(&mut out), &mut 0);
-                ManuallyDrop::drop(&mut out.pEvents);
-                let decoded = ManuallyDrop::take(&mut out.pSample);
-                match status {
-                    Ok(()) => latest = Some(decoded.ok_or(E_FAIL)?),
-                    Err(e) if e.code() == MF_E_TRANSFORM_NEED_MORE_INPUT => break,
-                    Err(e) if e.code() == MF_E_TRANSFORM_STREAM_CHANGE => {
-                        select_nv12(&self.transform)?;
-                        latest = None;
-                        self.output = None;
-                    }
-                    Err(e) => return Err(e),
-                }
-            }
-            let Some(latest) = latest else {
-                return Ok(None);
-            };
-            if self.output.is_none() {
-                let packed = self
-                    .transform
-                    .GetOutputCurrentType(0)?
-                    .GetUINT64(&MF_MT_FRAME_SIZE)?;
-                self.output = Some(Output::new(
-                    self.hwnd,
-                    &self.device,
-                    &self.video,
-                    ((packed >> 32) as u32, packed as u32),
-                )?);
-            }
-            let output = self.output.as_ref().unwrap();
-            match output.present(&self.video, &self.context, &latest) {
-                Err(e) if e.code() == DXGI_ERROR_WAS_STILL_DRAWING => Ok(None),
-                result => result.map(|()| Some(output.size)),
-            }
+        let Some(sample) = self.avc.push(
+            prefix,
+            frame.data(),
+            frame.key,
+            frame.pts.saturating_mul(10),
+            10_000_000 / 60,
+        )?
+        else {
+            return Ok(None);
+        };
+        let gpu = self.avc.gpu.as_ref().ok_or(E_FAIL)?;
+        if self.output.as_ref().map(|o| o.size) != Some(self.avc.size) {
+            self.output = None;
+            self.output = Some(Output::new(
+                self.hwnd,
+                &gpu.device,
+                &gpu.video,
+                self.avc.size,
+            )?);
+        }
+        let output = self.output.as_ref().ok_or(E_FAIL)?;
+        match output.present(&gpu.video, &gpu.context, &sample) {
+            Err(e) if e.code() == DXGI_ERROR_WAS_STILL_DRAWING => Ok(None),
+            result => result.map(|()| Some(output.size)),
         }
     }
 }

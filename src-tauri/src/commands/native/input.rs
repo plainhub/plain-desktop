@@ -324,15 +324,19 @@ mod desktop {
             let mut reply = Some(reply);
             let transfer = async {
                 #[cfg(target_os = "macos")]
+                let hevc = kind == HardwareType::Camera && unsafe { plain_camera_hevc() };
+                #[cfg(target_os = "windows")]
+                let hevc = false;
+                #[cfg(any(target_os = "macos", target_os = "windows"))]
                 let stream = client.receive_encoded(
                     &peer_id,
                     &session_id,
                     kind,
-                    kind == HardwareType::Camera && unsafe { plain_camera_hevc() },
+                    hevc,
                     |frame| device.write(frame),
                     connected,
                 );
-                #[cfg(not(target_os = "macos"))]
+                #[cfg(target_os = "linux")]
                 let stream = client.receive(
                     &peer_id,
                     &session_id,

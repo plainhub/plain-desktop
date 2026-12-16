@@ -1,5 +1,6 @@
-use super::speaker::CaptureContext;
+use super::{speaker::CaptureContext, windows_camera::Camera};
 use plain_rs::features::services::hardware_sharing::HardwareType;
+use plain_server::native::hardware::CaptureFrame;
 use std::sync::mpsc;
 use std::{
     ptr::null_mut,
@@ -77,8 +78,14 @@ pub(super) fn available() -> bool {
         .unwrap_or(false)
 }
 
+struct Packet {
+    data: Vec<u8>,
+    key: bool,
+    turns: u8,
+}
+
 pub(super) struct Device {
-    tx: mpsc::SyncSender<Vec<u8>>,
+    tx: Option<mpsc::SyncSender<Packet>>,
     written: std::sync::Mutex<mpsc::Receiver<()>>,
     worker: Option<std::thread::JoinHandle<Result<(), String>>>,
 }
@@ -89,21 +96,25 @@ impl Device {
             HardwareType::Camera => CAMERA,
             HardwareType::Speaker => return Err("Expected a phone input".into()),
         };
-        let (tx, rx) = mpsc::sync_channel::<Vec<u8>>(1);
+        let (tx, rx) = mpsc::sync_channel::<Packet>(1);
         let (done, written) = mpsc::sync_channel(1);
         let worker = super::input::start_worker(move |ready| {
             with_com(|| unsafe {
                 let stream: ISequentialStream = CoCreateInstance(&id, None, CLSCTX_INPROC_SERVER)?;
+                let mut camera = (kind == HardwareType::Camera).then(Camera::open);
                 if ready.send(()).is_err() {
                     return Ok(());
                 }
-                for bytes in rx {
-                    if bytes.is_empty() {
-                        break;
+                for packet in rx {
+                    let bytes = match &mut camera {
+                        Some(camera) => camera.decode(&packet.data, packet.key, packet.turns)?,
+                        None => Some(packet.data.as_slice()),
+                    };
+                    if let Some(bytes) = bytes {
+                        stream
+                            .Write(bytes.as_ptr().cast(), bytes.len() as u32, None)
+                            .ok()?;
                     }
-                    stream
-                        .Write(bytes.as_ptr().cast(), bytes.len() as u32, None)
-                        .ok()?;
                     if done.send(()).is_err() {
                         break;
                     }
@@ -113,15 +124,37 @@ impl Device {
             .map_err(|e| e.to_string())
         })?;
         Ok(Self {
-            tx,
+            tx: Some(tx),
             written: std::sync::Mutex::new(written),
             worker: Some(worker),
         })
     }
 
-    pub(super) fn write(&self, frame: Vec<u8>) -> Result<(), String> {
+    pub(super) fn write(&self, frame: CaptureFrame<'_>) -> Result<(), String> {
+        let packet = match frame {
+            CaptureFrame::Pcm(data) => Packet {
+                data,
+                key: false,
+                turns: 0,
+            },
+            CaptureFrame::Video {
+                data,
+                key,
+                turns,
+                hevc: false,
+            } => Packet {
+                data: data.to_vec(),
+                key,
+                turns,
+            },
+            CaptureFrame::Video { hevc: true, .. } => {
+                return Err("Expected H.264 camera input".into());
+            }
+        };
         self.tx
-            .send(frame)
+            .as_ref()
+            .ok_or("System input disconnected")?
+            .send(packet)
             .map_err(|_| "System input disconnected".to_string())?;
         self.written
             .lock()
@@ -132,7 +165,7 @@ impl Device {
 }
 impl Drop for Device {
     fn drop(&mut self) {
-        let _ = self.tx.send(Vec::new());
+        self.tx.take();
         if let Some(worker) = self.worker.take() {
             if let Ok(Err(error)) = worker.join() {
                 eprintln!("Windows input stopped: {error}");

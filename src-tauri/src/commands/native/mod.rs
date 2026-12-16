@@ -25,3 +25,8 @@ pub enum NativeTarget {
 mod linux_hardware;
 #[cfg(target_os = "windows")]
 mod windows_hardware;
+
+#[cfg(target_os = "windows")]
+mod windows_avc;
+#[cfg(target_os = "windows")]
+mod windows_camera;
