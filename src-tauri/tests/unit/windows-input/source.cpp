@@ -1,4 +1,5 @@
 #undef NDEBUG
+#define PLAIN_INPUT_UNIT_TEST
 #include "../../../windows-input/devices.cpp"
 #include <assert.h>
 

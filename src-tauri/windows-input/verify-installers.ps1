@@ -24,6 +24,16 @@ $devices = @{
 }
 
 function Assert-Inputs([bool] $Installed) {
+    $source = "$classes\{38A99BD1-FD77-49B2-B52C-9A45B4727B29}\InprocServer32"
+    if ($Installed -and $classes -like '*HKEY_LOCAL_MACHINE*') {
+        $camera = (Get-Item $source).GetValue('')
+        if ($camera -ne "$env:ProgramFiles\PlainApp Camera\PlainAppCamera.dll") { throw "Unexpected source path $camera" }
+        $binary = "$PSScriptRoot/../target/windows-input/PlainAppCamera.dll"
+        if ((Get-FileHash $camera).Hash -ne (Get-FileHash $binary).Hash) { throw 'Wrong camera source DLL' }
+        & "$PSScriptRoot/../target/windows-input/test-camera.exe" --installed
+        if ($LASTEXITCODE -ne 0) { throw 'Failed to activate Media Foundation camera source' }
+    } elseif (Test-Path $source) { throw 'Unexpected camera source registration' }
+
     foreach ($id in $devices.Keys) {
         $filter = "$classes\$($devices[$id])\Instance\$id"
         if (!$Installed) {

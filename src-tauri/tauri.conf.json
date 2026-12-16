@@ -47,7 +47,7 @@
     "windows": {
       "wix": {
         "fragmentPaths": ["windows-input/input.wxs"],
-        "componentRefs": ["PlainAppInput"]
+        "componentRefs": ["PlainAppInput", "PlainAppCamera"]
       },
       "nsis": {
         "installerHooks": "./installer-hooks.nsh"

@@ -1,0 +1,4 @@
+LIBRARY PlainAppCamera
+EXPORTS
+    DllCanUnloadNow
+    DllGetClassObject

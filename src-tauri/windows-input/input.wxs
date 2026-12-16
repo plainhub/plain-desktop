@@ -8,5 +8,18 @@
               KeyPath="yes" SelfRegCost="1" />
       </Component>
     </DirectoryRef>
+    <!-- Frame Server runs in session 0. Never register a user-writable DLL
+         as its machine-wide COM server, even with a custom INSTALLDIR. -->
+    <DirectoryRef Id="ProgramFiles64Folder">
+      <Directory Id="PlainCameraDir" Name="PlainApp Camera">
+        <Component Id="PlainAppCamera" Guid="DA84BE2F-4831-4B95-9DF8-64FF697B4367" Win64="yes">
+          <File Id="PlainCameraDll" Source="$(sys.SOURCEFILEDIR)..\target\windows-input\PlainAppCamera.dll" KeyPath="yes" />
+          <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\CLSID\{38A99BD1-FD77-49B2-B52C-9A45B4727B29}\InprocServer32">
+            <RegistryValue Type="string" Value="[#PlainCameraDll]" />
+            <RegistryValue Name="ThreadingModel" Type="string" Value="Both" />
+          </RegistryKey>
+        </Component>
+      </Directory>
+    </DirectoryRef>
   </Fragment>
 </Wix>

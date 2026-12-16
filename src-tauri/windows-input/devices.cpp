@@ -3,6 +3,7 @@
 #include <initguid.h>
 #include <dshow.h>
 #include "frames.h"
+#include "camera-session.h"
 
 static const CLSID micId = {0x30c5408b, 0x0462, 0x4aef, {0x94, 0, 0x0e, 0xb7, 0xdb, 0x91, 0xb0, 0x92}};
 static const CLSID cameraId = {0x6cb2914c, 0x41c7, 0x415e, {0x92, 0x1c, 0x52, 0x2f, 0x5f, 0x27, 0xc4, 0x3f}};
@@ -13,11 +14,16 @@ struct Device {
     DWORD bytes;
     bool video;
 };
+#ifdef PLAIN_INPUT_UNIT_TEST
+#define INPUT_PREFIX L"Local\\PlainApp.Tests."
+#else
+#define INPUT_PREFIX L"Local\\PlainApp."
+#endif
 static const Device devices[] = {
     {micId, CLSID_AudioInputDeviceCategory, MEDIATYPE_Audio, MEDIASUBTYPE_PCM, FORMAT_WaveFormatEx,
-     L"PlainApp Microphone", L"Local\\PlainApp.Mic.1", AudioBytes, false},
+     L"PlainApp Microphone", INPUT_PREFIX L"Mic.1", AudioBytes, false},
     {cameraId, CLSID_VideoInputDeviceCategory, MEDIATYPE_Video, MEDIASUBTYPE_RGB24, FORMAT_VideoInfo,
-     L"PlainApp Camera", L"Local\\PlainApp.Camera.1", VideoBytes, true}};
+     L"PlainApp Camera", INPUT_PREFIX L"Camera.1", VideoBytes, true}};
 static HMODULE module;
 static LONG objects;
 struct Object {
@@ -45,6 +51,7 @@ struct Object {
 #define HR HRESULT STDMETHODCALLTYPE
 
 struct Writer {
+    CameraSession session;
     HANDLE mapping = nullptr;
     Frames *frames = nullptr;
     HRESULT open(const Device &device) {
@@ -57,7 +64,13 @@ struct Writer {
             return HRESULT_FROM_WIN32(ERROR_BUSY);
         }
         frames = static_cast<Frames *>(MapViewOfFile(mapping, FILE_MAP_WRITE, 0, 0, sizeof(Frames)));
-        if (frames) return S_OK;
+        if (frames) {
+#ifndef PLAIN_INPUT_UNIT_TEST
+            if (device.video && FAILED(session.start()))
+                OutputDebugStringW(L"PlainApp: using DirectShow camera only");
+#endif
+            return S_OK;
+        }
         HRESULT hr = HRESULT_FROM_WIN32(GetLastError());
         CloseHandle(mapping);
         mapping = nullptr;
@@ -177,6 +190,7 @@ struct Source final : Object, IBaseFilter, IPin, IAMStreamConfig, IKsPropertySet
         InterlockedIncrement(&writer.frames->sequence);
         writer.frames->write(device.video, static_cast<const BYTE *>(data), size);
         InterlockedIncrement(&writer.frames->sequence);
+        if (device.video) writer.session.pipe.send(data);
         if (used) *used = size;
         return S_OK;
     }
