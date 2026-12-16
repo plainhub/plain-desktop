@@ -131,7 +131,13 @@ export function useScreenMirrorService() {
   // --- Pipeline callbacks ---
   const onStreamReady = () => { state.value = 'streaming'; clearCountdown(); clearTimeout(retryTimer); retryCount = 0 }
   const onDisconnected = () => {
-    if ((state.value === 'streaming' || state.value === 'connecting') && retryCount < 3) {
+    clearTimeout(retryTimer)
+    if (state.value === 'streaming' && !retryCount) {
+      // Keep the last frame visible while the first reconnect gets a fresh IDR.
+      retryCount++
+      retryTimer = setTimeout(() => { state.value = 'connecting' }, 1500)
+      connectFn()
+    } else if ((state.value === 'streaming' || state.value === 'connecting') && retryCount < 3) {
       retryCount++; state.value = 'connecting'
       retryTimer = setTimeout(() => connectFn(), retryCount * 1500)
     } else if (state.value !== 'idle') { state.value = 'FAILED'; retryCount = 0 }

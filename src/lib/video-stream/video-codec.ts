@@ -1,3 +1,4 @@
+import { debugLog } from '@/lib/log'
 /**
  * WebCodecs video pipeline for video streams.
  *
@@ -88,7 +89,7 @@ export class VideoPipeline {
     this.lastConfig = config
     this.waitingForIdr = false
     this.firstFrameRendered = false
-    console.log(`[StreamCodec] codec=${codec}, config=${config.byteLength}B`)
+    debugLog(`[StreamCodec] codec=${codec}, config=${config.byteLength}B`)
     this.decoder = new VideoDecoder({
       output: (frame) => this.renderFrame(frame),
       error: (e) => {
@@ -104,7 +105,7 @@ export class VideoPipeline {
       optimizeForLatency: true,
       hardwareAcceleration: 'prefer-hardware',
     } as VideoDecoderConfig)
-    console.log(`[StreamCodec] configured, state=${this.decoder.state}`)
+    debugLog(`[StreamCodec] configured, state=${this.decoder.state}`)
   }
 
   decode(packet: VideoFramePacket) {
@@ -118,7 +119,7 @@ export class VideoPipeline {
     // the gap (lastFrameId stays frozen) and flood the server with requests.
     if (!this.waitingForIdr && this.lastFrameId > 0 && packet.frameId > this.lastFrameId + 1) {
       const gap = packet.frameId - this.lastFrameId - 1
-      console.warn(`[StreamCodec] frame loss: ${gap} (frameId ${this.lastFrameId + 1}-${packet.frameId - 1})`)
+      debugLog(`[StreamCodec] frame loss: ${gap} (frameId ${this.lastFrameId + 1}-${packet.frameId - 1})`)
       if (!packet.isKeyFrame) {
         this.waitingForIdr = true
         this.onRequestKeyFrame?.()
@@ -133,7 +134,7 @@ export class VideoPipeline {
     if (this.waitingForIdr) {
       if (packet.isKeyFrame) {
         this.waitingForIdr = false
-        console.log('[StreamCodec] recovered on IDR')
+        debugLog('[StreamCodec] recovered on IDR')
       } else {
         return
       }

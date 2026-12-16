@@ -1,3 +1,4 @@
+import { debugLog } from '@/lib/log'
 import { WebSocketCrypto } from './websocket-crypto'
 import { parseWebSocketData } from './sjcl-arraybuffer'
 import { getWebSocketBaseUrl } from './api'
@@ -81,8 +82,9 @@ export class BrowserSocket {
       }
       notify(deliver)
     }
-    socket.onclose = () => {
+    socket.onclose = event => {
       if (this.state === 'closed') return
+      if (path === '/screen') debugLog('[VideoStream] screen socket closed', event?.code)
       this.state = 'closed'
       this.crypto = null
       clearTimeout(this.deadline)

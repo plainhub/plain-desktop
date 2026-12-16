@@ -1,3 +1,4 @@
+import { isLogEnabled } from '@/lib/log'
 import { AccessErrorCode } from '@/lib/api/access-error-code'
 import { PeerConnectionErrorCode } from '@/lib/api/peer-connection-error-code'
 import { FileAction, fileQuery } from './file-action'
@@ -94,7 +95,7 @@ export async function guestFetch<T = any>(
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT)
   try {
-    if (window.__PLAIN_LOG__) {
+    if (isLogEnabled()) {
       console.info(`[gql] → sharedInfo @${new URL(url).host}${variables ? ` ${JSON.stringify(variables)}` : ''}`)
     }
     const startTime = performance.now()
@@ -114,12 +115,12 @@ export async function guestFetch<T = any>(
     const arrayBuffer = await response.arrayBuffer()
     const apiEndTime = performance.now()
     const text = decryptGraphqlResponse(key, body, new Uint8Array(arrayBuffer))
-    if (window.__PLAIN_LOG__) {
+    if (isLogEnabled()) {
       console.info(`[gql] ← sharedInfo (${Math.round(apiEndTime - startTime)}ms) ${text}`)
     }
     return JSON.parse(text)
   } catch (e: any) {
-    if (window.__PLAIN_LOG__) {
+    if (isLogEnabled()) {
       console.warn(`[gql] ✗ sharedInfo ${e.message || e.name}`)
     }
     if (e.name === 'AbortError') throw new Error(PeerConnectionErrorCode.ConnectionTimeout, { cause: e })

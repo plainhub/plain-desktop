@@ -1,3 +1,4 @@
+import { debugLog } from '@/lib/log'
 import { getFileName, joinPath } from '@/lib/file-path'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 import { wrapWithReplayProtection } from '../api/time-sync'
@@ -224,7 +225,7 @@ export async function upload(upload: IUploadItem, replace: boolean) {
     }
   } catch (error: any) {
     if (error.name === 'AbortError' || upload.status === 'paused') {
-      console.log('Upload was paused/aborted')
+      debugLog('Upload was paused/aborted')
       return { error: 'Upload paused' }
     }
     throw error
@@ -311,7 +312,7 @@ async function uploadDirect(upload: IUploadItem, replace: boolean, context: WebU
 
       xhr.onabort = () => {
         if (stale()) return
-        console.log('Upload aborted')
+        debugLog('Upload aborted')
         resolve({ error: 'Upload aborted' })
         emitter.emit('upload_progress', upload)
       }
@@ -699,7 +700,7 @@ async function uploadChunkHttp(upload: IUploadItem, chunkData: IUploadChunk & { 
             }
             resolve(true)
           } else if (xhr.status === 0) {
-            console.log(`Chunk ${chunkData.index} upload was aborted`)
+            debugLog(`Chunk ${chunkData.index} upload was aborted`)
             resolve(false)
           } else {
             console.warn(`Chunk ${chunkData.index} upload failed with status ${xhr.status}: ${xhr.responseText}`)
@@ -716,7 +717,7 @@ async function uploadChunkHttp(upload: IUploadItem, chunkData: IUploadChunk & { 
 
     xhr.onabort = () => {
       upload.xhrs?.delete(xhr)
-      console.log(`Chunk ${chunkData.index} upload was aborted`)
+      debugLog(`Chunk ${chunkData.index} upload was aborted`)
       resolve(false)
     }
 

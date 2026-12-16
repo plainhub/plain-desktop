@@ -34,6 +34,7 @@
   </v-modal>
 </template>
 <script setup lang="ts">
+import { debugLog } from '@/lib/log'
 import { showActionError } from '@/hooks/show-action-error'
 import { initMutation, updateFeedGQL } from '@/lib/api/mutation'
 import type { IFeed } from '@/lib/interfaces'
@@ -72,7 +73,7 @@ fetchContent.value = props.data?.fetchContent ?? false
         }
         inputRef.value?.focus()
       } catch (error) {
-        console.debug('Focus blocked:', error)
+        debugLog('Focus blocked:', error)
       }
     }, 100)
   })

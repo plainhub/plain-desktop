@@ -15,6 +15,7 @@
   </v-modal>
 </template>
 <script setup lang="ts">
+import { debugLog } from '@/lib/log'
 import { nextTick, ref, type PropType, onMounted } from 'vue'
 import { popModal } from './modal'
 
@@ -50,7 +51,7 @@ onMounted(async () => {
         }
         inputRef.value?.focus()
       } catch (error) {
-        console.debug('Focus blocked:', error)
+        debugLog('Focus blocked:', error)
       }
     }, 100)
   })

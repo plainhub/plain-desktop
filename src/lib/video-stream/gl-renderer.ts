@@ -1,3 +1,4 @@
+import { debugLog } from '@/lib/log'
 /**
  * WebGL2 renderer for video streams — replaces Canvas 2D drawImage.
  *
@@ -78,18 +79,18 @@ export class VideoGLRenderer {
         if (this.initGL()) {
           this.useWebGL = true
           this.setupResizeObserver(canvas)
-          console.log('[VideoGL] WebGL2 renderer active (desynchronized=true)')
+          debugLog('[VideoGL] WebGL2 renderer active (desynchronized=true)')
           return true
         }
         this.gl = null
       }
     } catch (e) {
-      console.warn('[VideoGL] WebGL2 init failed, falling back to Canvas 2D', e)
+      debugLog('[VideoGL] WebGL2 init failed, falling back to Canvas 2D', e)
     }
     // Fallback to Canvas 2D
     this.ctx2d = canvas.getContext('2d', { alpha: false })
     this.setupResizeObserver(canvas)
-    console.log('[VideoGL] Canvas 2D fallback active')
+    debugLog('[VideoGL] Canvas 2D fallback active')
     return this.ctx2d !== null
   }
 

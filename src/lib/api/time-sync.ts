@@ -1,3 +1,4 @@
+import { debugLog } from '@/lib/log'
 /**
  * Server time synchronization for anti-replay protection.
  *
@@ -11,7 +12,7 @@ const serverTimeOffset = (window as any).__SERVER_TIME__
   : 0
 
 export function getSyncedTimestamp(): number {
-  if (window.__PLAIN_LOG__) console.log(`Server time offset: ${serverTimeOffset} ms`)
+  debugLog(`Server time offset: ${serverTimeOffset} ms`)
   return Date.now() + serverTimeOffset
 }
 

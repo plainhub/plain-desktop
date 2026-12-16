@@ -1,3 +1,4 @@
+import { isLogEnabled } from '@/lib/log'
 import { AccessErrorCode, parseAccessErrorCode } from '@/lib/api/access-error-code'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 import { NativeErrorCode } from '@/lib/api/native-error-code'
@@ -33,7 +34,7 @@ function operationName(query: string): string {
 }
 
 function shouldLogOperation(name: string): boolean {
-  return !!window.__PLAIN_LOG__ && name !== 'terminalInput' && name !== 'terminalResize'
+  return isLogEnabled() && name !== 'terminalInput' && name !== 'terminalResize'
 }
 
 export interface GqlResult<T = any> {

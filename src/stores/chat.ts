@@ -1,3 +1,4 @@
+import { debugLog } from '@/lib/log'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { chatFileDurationMs } from '@/views/chat/chat-file-duration'
 import { defineStore } from 'pinia'
@@ -116,7 +117,7 @@ export const useChatStore = defineStore('chat', () => {
       fromId: data.fromId ?? '',
       fromName: data.fromName ?? '',
     }
-    console.debug('[chat] channel_invite_received', invite)
+    debugLog('[chat] channel_invite_received', invite)
     try {
       openModal(ChannelInviteModal, {
         invite,

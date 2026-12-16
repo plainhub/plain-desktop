@@ -1,3 +1,4 @@
+import { debugLog } from '@/lib/log'
 import { showActionError } from '@/hooks/show-action-error'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 import type { SmsSendResult } from '@/lib/api/subscription-results'
@@ -168,7 +169,7 @@ export function useSendSms(initialNumber: string, initialBody: string) {
         try {
           if (document.activeElement && document.activeElement !== document.body) (document.activeElement as HTMLElement).blur()
           numberRef.value?.focus()
-        } catch (error) { console.debug('Focus blocked:', error) }
+        } catch (error) { debugLog('Focus blocked:', error) }
       }, 100)
     })
   })

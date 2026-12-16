@@ -2,8 +2,6 @@ import { bootstrapErrorDetail } from './bootstrap/bootstrap-error-detail'
 import { installNativeReload } from './lib/api/native-invoke'
 import { nativeViewScope } from './lib/api/native-client'
 
-if (import.meta.env.DEV) window.__PLAIN_LOG__ = true
-
 const pathname = window.location.pathname
 void (async () => {
   if (__IS_TAURI__) {

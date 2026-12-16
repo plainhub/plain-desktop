@@ -1,3 +1,4 @@
+import { debugLog } from '@/lib/log'
 /**
  * WebCodecs wrappers for video streams — audio.
  * AudioDecoder: Opus packets → AudioData → AudioBufferSourceNode → AudioContext
@@ -30,7 +31,7 @@ export class AudioPipeline {
     // degrade to video-only instead of throwing a ReferenceError that would
     // abort the whole stream pipeline.
     if (!isAudioDecodeSupported()) {
-      console.warn('[StreamCodec] AudioDecoder unavailable — playback continues without sound')
+      debugLog('[StreamCodec] AudioDecoder unavailable — playback continues without sound')
       this.ready = false
       return
     }

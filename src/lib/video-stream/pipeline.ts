@@ -1,3 +1,4 @@
+import { debugLog } from '@/lib/log'
 import { ref, type Ref, onScopeDispose } from 'vue'
 import { VideoPipeline } from './video-codec'
 import { AudioPipeline } from './audio-codec'
@@ -203,7 +204,7 @@ export function useVideoStreamPipeline(
       if (!packet.isKeyFrame || !cachedConfig) return
       decoderNeedsReset = false
       video.configure(cachedConfig)
-      console.log('[VideoStream] decoder reset on IDR')
+      debugLog('[VideoStream] decoder reset on IDR')
     }
     video.setRotation((rawData[1] >> 3) & 3)
     video.decode(packet)
@@ -267,7 +268,7 @@ export function useVideoStreamPipeline(
     // have the post-resize dimensions.
     video.requestIdr()
     requestKeyFrame()
-    console.log(`[VideoStream] reconfigured decoder on config event ${newConfig.byteLength}B${codec.keyFrame ? ` + keyFrame ${codec.keyFrame.length}B` : ''}`)
+    debugLog(`[VideoStream] reconfigured decoder on config event ${newConfig.byteLength}B${codec.keyFrame ? ` + keyFrame ${codec.keyFrame.length}B` : ''}`)
   }
 
   async function requestKeyFrame() {
