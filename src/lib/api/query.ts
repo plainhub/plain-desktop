@@ -1075,8 +1075,14 @@ export const hardwareTargetGQL = `
   }
 `
 
+export const cameraControlsGQL = `
+  query cameraControls($id: ID!) {
+    cameraControls(id: $id) { facing availableFacings }
+  }
+`
+
 export const hardwareSessionsGQL = `
   query hardwareSessions {
-    hardwareSessions { id peerId type status closeReason cameraFacing availableCameraFacings }
+    hardwareSessions { id peerId type status closeReason }
   }
 `

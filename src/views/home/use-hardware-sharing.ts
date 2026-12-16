@@ -7,7 +7,7 @@ import { openNative } from '@/lib/api/subscription-connection'
 import { SubscriptionClient } from '@/lib/api/subscription-client'
 import { accessUpdated, hardwareSessionChanged } from '@/lib/api/subscription-operations'
 import { speakerCardState, type SpeakerOutput } from './speaker-state'
-import { openSoundSettings, openCameraSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTarget, readHardwareAccess, readHardwareSessions, setCameraFacing, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareType } from './hardware-sharing'
+import { openSoundSettings, openCameraSettings, activateCamera, openDriverPackage, readInputStatus, type InputStatus, readSpeakerOutput, retainOfflineTargets, hardwareCandidates, loadHardwareTarget, readHardwareAccess, readHardwareSessions, readCameraControls, setCameraFacing, type CameraControls, startHardware, startStream, stopHardware, stopStream, type HardwareSession, type HardwareTarget, type HardwareType } from './hardware-sharing'
 
 // One Vue app per WebView. A route can evict Home from KeepAlive while sharing.
 const controllers = new WeakMap<App, ReturnType<typeof createHardwareSharing>>()
@@ -80,11 +80,28 @@ function createHardwareSharing() {
     })
   }
 
+  const controls = ref<CameraControls>()
+  watch([
+    () => camera.id,
+    () => camera.session?.status === 'ACTIVE' ? camera.session.id : undefined,
+    () => camera.target?.offline,
+  ], async ([peerId, id, offline], _, onCleanup) => {
+    controls.value = undefined
+    if (!peerId || !id || offline) return
+    let stale = false
+    onCleanup(() => { stale = true })
+    try {
+      const state = await readCameraControls(peerId, id)
+      if (!stale) controls.value = state
+    } catch (error) {
+      if (!stale && live.value) camera.error = error instanceof Error ? error.message : t('hardware_camera_failed')
+    }
+  }, { immediate: true })
+
   const nextFacing = computed(() => {
-    const session = camera.session
-    if (session?.status !== 'ACTIVE' || !session.cameraFacing || camera.target?.offline) return
-    const next = session.cameraFacing === 'BACK' ? 'FRONT' : 'BACK'
-    return session.availableCameraFacings.includes(next) ? next : undefined
+    const lens = controls.value
+    if (camera.session?.status !== 'ACTIVE' || !lens || camera.target?.offline) return
+    return lens.availableFacings.find(facing => facing !== lens.facing)
   })
 
   async function flipCamera() {
@@ -94,7 +111,9 @@ function createHardwareSharing() {
     camera.busy = true
     camera.error = ''
     try {
-      await setCameraFacing(camera.id, session.id, facing)
+      const peerId = camera.id
+      const state = await setCameraFacing(peerId, session.id, facing)
+      if (camera.id === peerId && camera.session?.id === session.id) controls.value = state
     } catch (error) {
       if (live.value && camera.session?.id === session.id) camera.error = error instanceof Error ? error.message : t('hardware_camera_failed')
     } finally {

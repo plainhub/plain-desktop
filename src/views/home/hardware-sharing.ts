@@ -5,12 +5,13 @@ import { Channel, invoke } from '@/lib/api/native-invoke'
 import { nativeGqlFetch } from '@/lib/api/gql-client'
 import { GqlError, type GraphqlFailure } from '@/lib/api/gql-error'
 import { setCameraFacingGQL, startHardwareSessionGQL, stopHardwareSessionGQL } from '@/lib/api/mutation'
-import { hardwareSessionsGQL, hardwareTargetGQL } from '@/lib/api/query'
+import { cameraControlsGQL, hardwareSessionsGQL, hardwareTargetGQL } from '@/lib/api/query'
 import { findLoginPeer, loginPeers } from '@/lib/device/login-peers'
 import { type DeviceType, PeerStatus } from '@/lib/status'
 import type { GqlResultType } from '@/lib/api/graphql/operations'
 
 export type HardwareSession = GqlResultType<'startHardwareSessionGQL'>['startHardwareSession']
+export type CameraControls = GqlResultType<'cameraControlsGQL'>['cameraControls']
 export type HardwareType = HardwareSession['type']
 export interface HardwareTarget {
   id: string
@@ -20,7 +21,7 @@ export interface HardwareTarget {
   offline?: boolean
 }
 
-async function call<Name extends 'hardwareSessionsGQL' | 'hardwareTargetGQL' | 'startHardwareSessionGQL' | 'stopHardwareSessionGQL' | 'setCameraFacingGQL'>(
+async function call<Name extends 'cameraControlsGQL' | 'hardwareSessionsGQL' | 'hardwareTargetGQL' | 'startHardwareSessionGQL' | 'stopHardwareSessionGQL' | 'setCameraFacingGQL'>(
   id: string, document: string, variables?: Record<string, unknown>,
 ): Promise<GqlResultType<Name>> {
   const { data, errors } = await nativeGqlFetch<GqlResultType<Name>>(document, variables, 5000, { kind: 'PEER', peerId: id })
@@ -57,7 +58,10 @@ export const readHardwareSessions = async (peerId: string) =>
 export const startHardware = async (peerId: string, type: HardwareType) =>
   (await call<'startHardwareSessionGQL'>(peerId, startHardwareSessionGQL, { type })).startHardwareSession
 
-export const setCameraFacing = async (peerId: string, id: string, facing: NonNullable<HardwareSession['cameraFacing']>) =>
+export const readCameraControls = async (peerId: string, id: string) =>
+  (await call<'cameraControlsGQL'>(peerId, cameraControlsGQL, { id })).cameraControls
+
+export const setCameraFacing = async (peerId: string, id: string, facing: CameraControls['facing']) =>
   (await call<'setCameraFacingGQL'>(peerId, setCameraFacingGQL, { id, facing })).setCameraFacing
 
 export const stopHardware = async (peerId: string, id: string) =>

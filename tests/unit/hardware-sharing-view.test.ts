@@ -19,6 +19,7 @@ const fixture = vi.hoisted(() => ({
   inputs: vi.fn(async () => ({ routing: 'settings', speaker: 'ready', microphone: 'ready', camera: 'ready' })),
   activate: vi.fn(),
   events: undefined as ((session: any) => void) | undefined,
+  controls: vi.fn(),
   flip: vi.fn(),
   start: vi.fn(),
   stop: vi.fn(),
@@ -101,6 +102,7 @@ vi.mock('@/views/home/hardware-sharing', () => ({
   retainOfflineTargets: (found: unknown[]) => found,
   readHardwareSessions: fixture.sessions,
   readHardwareAccess: fixture.access,
+  readCameraControls: fixture.controls,
   setCameraFacing: fixture.flip,
   startHardware: fixture.start,
   stopHardware: fixture.stop,
@@ -391,26 +393,31 @@ it.each(['settings', 'sink', 'loopback'])('connects phone inputs independently a
       expect(buttons('hardware_unavailable')).toHaveLength(0)
     }
     const flip = () => nodes(page.root).filter(n => n.tag === 'button' && n.props['aria-label'] === 'hardware_flip_camera')
-    const active = { id: 'input', type: 'CAMERA', status: 'ACTIVE', cameraFacing: 'BACK' }
-    fixture.events?.({ ...active, availableCameraFacings: ['BACK'] })
+    const active = { id: 'input', type: 'CAMERA', status: 'ACTIVE' }
+    fixture.controls.mockClear()
+    fixture.controls.mockResolvedValueOnce({ facing: 'BACK', availableFacings: ['BACK'] })
+    fixture.events?.({ ...active, id: 'single' })
     await flush()
     expect(flip()).toHaveLength(0)
-    const dual = { ...active, availableCameraFacings: ['FRONT', 'BACK'] }
-    fixture.events?.(dual)
+    const dual = { facing: 'BACK', availableFacings: ['FRONT', 'BACK'] }
+    fixture.controls.mockResolvedValueOnce(dual)
+    fixture.events?.(active)
     await flush()
+    expect(fixture.controls).toHaveBeenLastCalledWith('input', 'input')
     expect(flip()).toHaveLength(1)
     expect(flip()[0].parent?.props.class).toContain('session')
     expect(content(flip()[0])).toBe('')
     let finishFlip!: () => void
-    fixture.flip.mockReturnValueOnce(new Promise<void>(resolve => { finishFlip = resolve }))
+    fixture.flip.mockReturnValueOnce(new Promise(resolve => {
+      finishFlip = () => resolve({ ...dual, facing: 'FRONT' })
+    })).mockResolvedValueOnce(dual)
     click(flip()[0])
     click(flip()[0])
     expect(fixture.flip).toHaveBeenCalledTimes(1)
     finishFlip()
     await flush()
     expect(fixture.flip).toHaveBeenCalledWith('input', 'input', 'FRONT')
-    fixture.events?.({ ...dual, cameraFacing: 'FRONT' })
-    await flush()
+    expect(fixture.controls).toHaveBeenCalledTimes(2)
     click(flip()[0])
     await flush()
     expect(fixture.flip).toHaveBeenLastCalledWith('input', 'input', 'BACK')

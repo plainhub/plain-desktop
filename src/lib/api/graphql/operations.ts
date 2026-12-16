@@ -829,6 +829,17 @@ export interface GqlOperations {
       query: string
     }
   }
+  cameraControlsGQL: {
+    result: {
+      cameraControls: {
+        facing: 'FRONT' | 'BACK'
+        availableFacings: Array<'FRONT' | 'BACK'>
+      }
+    }
+    variables: {
+      id: string
+    }
+  }
   cancelDownloadGQL: {
     result: {
       cancelDownload: boolean
@@ -1894,8 +1905,6 @@ export interface GqlOperations {
         type: 'SPEAKER' | 'MICROPHONE' | 'CAMERA'
         status: 'READY' | 'ACTIVE' | 'CLOSED'
         closeReason?: 'TIMEOUT' | 'STOPPED' | 'DISCONNECTED' | 'REVOKED'
-        cameraFacing?: 'FRONT' | 'BACK'
-        availableCameraFacings: Array<'FRONT' | 'BACK'>
       }>
     }
     variables: undefined
@@ -3130,9 +3139,8 @@ export interface GqlOperations {
   setCameraFacingGQL: {
     result: {
       setCameraFacing: {
-        id: string
-        cameraFacing?: 'FRONT' | 'BACK'
-        availableCameraFacings: Array<'FRONT' | 'BACK'>
+        facing: 'FRONT' | 'BACK'
+        availableFacings: Array<'FRONT' | 'BACK'>
       }
     }
     variables: {
@@ -3297,8 +3305,6 @@ export interface GqlOperations {
         type: 'SPEAKER' | 'MICROPHONE' | 'CAMERA'
         status: 'READY' | 'ACTIVE' | 'CLOSED'
         closeReason?: 'TIMEOUT' | 'STOPPED' | 'DISCONNECTED' | 'REVOKED'
-        cameraFacing?: 'FRONT' | 'BACK'
-        availableCameraFacings: Array<'FRONT' | 'BACK'>
       }
     }
     variables: {
