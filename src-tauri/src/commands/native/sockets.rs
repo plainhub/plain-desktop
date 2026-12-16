@@ -80,13 +80,17 @@ fn batch_screen_frames(
     };
     append(&mut batch, &first);
     append(&mut batch, &second);
+    // Leave room in the WebCodecs queue for frames already being decoded.
+    // Audio does not use video decoder slots.
+    let mut video_count = usize::from(first[0] == 1) + usize::from(second.first() == Some(&1));
     for _ in 2..8 {
-        if batch.len() >= 256 * 1024 {
+        if video_count >= 4 || batch.len() >= 256 * 1024 {
             break;
         }
         let Some(frame) = next().transpose()? else {
             break;
         };
+        video_count += usize::from(frame.first() == Some(&1));
         append(&mut batch, &frame);
     }
     Ok(batch)

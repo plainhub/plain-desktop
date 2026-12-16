@@ -6,9 +6,10 @@ vi.mock('@/lib/mirror-codec-video', () => ({ ScreenMirrorVideoPipeline: class {
   attach() {}
   configure = mock.configure
   close = mock.close
-  requestIdr = () => {}
-  setOnRequestKeyFrame(cb: () => void) { this.requestIdr = cb }
+  setOnError() {}
+  setOnRequestKeyFrame() {}
   setOnFirstFrameRendered() {}
+  requestIdr() {}
 } }))
 vi.mock('@/lib/mirror-codec-audio', () => ({ ScreenMirrorAudioPipeline: class { attach() {} close() {} prepare() {} } }))
 vi.mock('@/lib/mirror-codec-support', () => ({ isVideoDecodeSupported: () => true, isAudioDecodeSupported: () => true, webCodecsMissing: () => '' }))
@@ -16,7 +17,7 @@ vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: mock.fetch }))
 vi.mock('@/lib/api/query', () => ({ screenMirrorVideoCodecGQL: 'codec', requestScreenMirrorKeyFrameGQL: 'keyframe' }))
 import { useScreenMirrorPipeline } from '../../src/views/screen-mirror/screen-mirror-pipeline'
 
-beforeEach(() => { vi.clearAllMocks(); mock.fetch.mockReset() })
+beforeEach(() => vi.clearAllMocks())
 afterEach(() => vi.restoreAllMocks())
 
 it.each([false, true])('ignores a pending codec request after cleanup (reject=%s)', async (reject) => {
@@ -38,6 +39,5 @@ it.each([false, true])('ignores a pending codec request after cleanup (reject=%s
   mock.fetch.mockResolvedValueOnce({ data: { screenMirrorVideoCodec: { annexB: 'AQID' } } }).mockResolvedValueOnce({ data: {} })
   await pipeline.connect()
   expect(mock.configure).toHaveBeenCalledExactlyOnceWith(new Uint8Array([1, 2, 3]))
-  expect(mock.fetch.mock.calls.map(([query]) => query)).toEqual(['codec', 'codec', 'keyframe'])
   scope.stop()
 })

@@ -31,3 +31,11 @@ fn ipc_batches_only_available_screen_frames_in_order_with_bounded_work() {
     assert_eq!(bytes.len(), 41);
     assert!(batch_screen_frames(vec![1], || Some(Err("closed".into()))).is_err());
 }
+
+#[test]
+fn video_burst_leaves_room_for_in_flight_decoder_work() {
+    let mut frames = [2, 1, 1, 2, 1, 1].into_iter();
+    let batch = batch_screen_frames(vec![1], || frames.next().map(|tag| Ok(vec![tag]))).unwrap();
+    assert_eq!(batch.len(), 1 + 6 * 5);
+    assert_eq!(frames.next(), Some(1));
+}

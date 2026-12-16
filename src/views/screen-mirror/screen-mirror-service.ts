@@ -133,7 +133,7 @@ export function useScreenMirrorService() {
   const onDisconnected = () => {
     if ((state.value === 'streaming' || state.value === 'connecting') && retryCount < 3) {
       retryCount++; state.value = 'connecting'
-      retryTimer = setTimeout(() => connectFn(), [120, 500, 1500][retryCount - 1])
+      retryTimer = setTimeout(() => connectFn(), retryCount * 1500)
     } else if (state.value !== 'idle') { state.value = 'FAILED'; retryCount = 0 }
   }
   const onScreenMirrorOff = () => { cleanupFn(); fullReset() }
