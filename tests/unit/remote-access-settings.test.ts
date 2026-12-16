@@ -156,9 +156,9 @@ const Switch: FunctionalComponent<{ checked: boolean; disabled: boolean; label: 
 Switch.props = { checked: Boolean, disabled: Boolean, label: String }
 
 
-function dialog(modal: object = ModalShell) {
+function dialog(modal: object = ModalShell, props = {}) {
   return renderView(
-    clientTemplate({ ...AccessSettingsDialog }, 'src/views/home/remote-access/AccessSettingsDialog.vue'), {},
+    clientTemplate({ ...AccessSettingsDialog }, 'src/views/home/remote-access/AccessSettingsDialog.vue'), props,
     { VModal: modal, VListItem: clientTemplate({ ...VListItem }, 'src/components/base/VListItem.vue'), VTextButton: Button, VFilledButton: Button, VTextField: Field, VSwitch: Switch, VIconButton: Button },
   )
 }
@@ -330,6 +330,28 @@ it.each([
     }])
     expect(toggle().props.checked).toBe(accepted ? !enabled : enabled)
     expect(content(view.root).includes('file_access_save_failed')).toBe(!accepted)
+  } finally {
+    view.unmount()
+  }
+})
+
+it.each([0, 1])('highlights only requested file access until granted (request %i)', async fileRequest => {
+  mock.local = true
+  mock.invoke.mockReset().mockResolvedValue(false)
+  mock.native.mockReset().mockResolvedValueOnce({
+    data: { prefs: { password_type: 'NONE', login_require_approval: true, api_permissions: [] } },
+  }).mockResolvedValue({ data: { setPref: true } })
+  const view = dialog(ModalShell, { fileRequest })
+  const highlighted = () => nodes(view.root).filter(node => String(node.props.class).includes('attention-pulse'))
+  try {
+    await flush()
+    expect(highlighted()).toHaveLength(fileRequest)
+    if (fileRequest) expect(content(highlighted()[0])).toContain('file_access_hint')
+    for (const enabled of [true, false]) {
+      fire(nodes(view.root).find(node => node.props.label === 'files')!, 'onChange', enabled)
+      await flush()
+      expect(highlighted()).toHaveLength(0)
+    }
   } finally {
     view.unmount()
   }

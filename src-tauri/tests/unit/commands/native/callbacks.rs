@@ -149,3 +149,31 @@ fn online_clients_replay_the_latest_snapshot_and_stop_delivery_to_closed_views()
         vec!["706c6169-91e1-8871-93a5-0b60cb96e6b8"]
     );
 }
+
+#[test]
+fn file_access_requires_a_live_local_settings_channel() {
+    let callbacks = HostCallbacks::default();
+    let calls = Arc::new(AtomicU64::new(0));
+    let sink = calls.clone();
+    let channel = Channel::new(move |_| {
+        sink.fetch_add(1, Ordering::Relaxed);
+        Ok(())
+    });
+    for (label, file_access) in [("remote", None), ("local", Some(channel))] {
+        callbacks.login.lock().unwrap().insert(
+            label.into(),
+            LoginCallbacks {
+                id: callbacks.id(),
+                requested: Channel::new(|_| panic!()),
+                closed: Channel::new(|_| panic!()),
+                snapshot: Channel::new(|_| panic!()),
+                file_access,
+            },
+        );
+    }
+    assert!(!callbacks.request_file_access("remote"));
+    assert!(callbacks.request_file_access("local"));
+    callbacks.remove_view("local");
+    assert!(!callbacks.request_file_access("local"));
+    assert_eq!(calls.load(Ordering::Relaxed), 1);
+}

@@ -193,10 +193,39 @@ fn create_window_from(app: &AppHandle, path: String, origin: Option<PhysicalPosi
         }
     }
 
-    build_app_window(app, path, origin);
+    if let Err(error) = build_app_window(app, path, origin) {
+        log::error!("open_window failed: {error}");
+    }
 }
 
-fn build_app_window(app: &AppHandle, path: String, origin: Option<PhysicalPosition<i32>>) {
+pub(crate) fn request_file_access(app: &AppHandle) -> tauri::Result<()> {
+    let callbacks = app.state::<super::native::callbacks::HostCallbacks>();
+    let windows = app.webview_windows();
+    let mut candidates: Vec<_> = windows
+        .values()
+        .filter(|win| super::screen_capture::runtime::is_regular_window_label(win.label()))
+        .collect();
+    candidates.sort_by_key(|win| win.label() != "main");
+    for win in candidates {
+        if callbacks.request_file_access(win.label())
+            || win.url().is_ok_and(|url| {
+                url.path() == "/" && url.query() == Some("requestFileAccess")
+            })
+        {
+            win.show()?;
+            win.unminimize()?;
+            return win.set_focus();
+        }
+    }
+    // All remaining views may be controlling remote devices.
+    build_app_window(app, "/?requestFileAccess".into(), focused_position(app))
+}
+
+fn build_app_window(
+    app: &AppHandle,
+    path: String,
+    origin: Option<PhysicalPosition<i32>>,
+) -> tauri::Result<()> {
     let label = format!(
         "window-{}",
         std::time::SystemTime::now()
@@ -215,9 +244,7 @@ fn build_app_window(app: &AppHandle, path: String, origin: Option<PhysicalPositi
         .disable_drag_drop_handler();
     #[cfg(target_os = "macos")]
     let win = win.title_bar_style(tauri::TitleBarStyle::Overlay);
-    if let Err(e) = build_cascaded(win, origin) {
-        log::error!("open_window failed: {e}");
-    }
+    build_cascaded(win, origin).map(|_| ())
 }
 
 pub fn open_about(app: &AppHandle, update: bool) -> tauri::Result<()> {
@@ -260,7 +287,9 @@ pub async fn open_about_window(app: AppHandle, update: bool) -> Result<(), Strin
 /// Always creates a new window at "/" without checking for an existing one.
 /// Used by the macOS dock "New Window" action.
 pub fn new_window(app: &AppHandle) {
-    build_app_window(app, "/".into(), focused_position(app));
+    if let Err(error) = build_app_window(app, "/".into(), focused_position(app)) {
+        log::error!("new_window failed: {error}");
+    }
 }
 
 /// Open a new app window at the given path (e.g. "/messages").

@@ -13,6 +13,7 @@ struct LoginCallbacks {
     requested: Channel<Value>,
     closed: Channel<Value>,
     snapshot: Channel<Value>,
+    file_access: Option<Channel<()>>,
 }
 
 fn send<T: serde::Serialize + Clone>(channel: &Channel<T>, params: &T) -> bool {
@@ -68,6 +69,13 @@ pub struct HostCallbacks {
 impl HostCallbacks {
     fn id(&self) -> u64 {
         self.next_id.fetch_add(1, Ordering::Relaxed) + 1
+    }
+
+    pub fn request_file_access(&self, label: &str) -> bool {
+        let views = self.login.lock().unwrap();
+        views.get(label)
+            .and_then(|view| view.file_access.as_ref())
+            .is_some_and(|channel| send(channel, &()))
     }
 
     pub fn remove_view(&self, label: &str) {
@@ -140,6 +148,7 @@ pub fn native_register_login_callbacks(
     requested: Channel<Value>,
     closed: Channel<Value>,
     snapshot: Channel<Value>,
+    file_access: Option<tauri::ipc::JavaScriptChannelId>,
 ) -> u64 {
     let id = callbacks.id();
     callbacks.login.lock().unwrap().insert(
@@ -149,6 +158,7 @@ pub fn native_register_login_callbacks(
             requested,
             closed,
             snapshot,
+            file_access: file_access.map(|id| id.channel_on(window.as_ref().clone())),
         },
     );
     id

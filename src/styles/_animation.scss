@@ -28,4 +28,27 @@
   height: 0 !important;
 }
 
+.attention-pulse {
+  position: relative;
+  background-color: var(--pl-attention-surface);
 
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    border: 2px solid var(--pl-attention-border);
+    box-shadow: 0 0 12px 2px var(--pl-attention-glow);
+    animation: attention-pulse 1.8s ease-in-out infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes attention-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}

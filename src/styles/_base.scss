@@ -41,6 +41,9 @@
   --md-ref-typeface-brand: system-ui, Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --md-ref-typeface-plain: system-ui, Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --md-sys-color-warning: #F57F17;
+  --pl-attention-border: var(--md-sys-color-warning);
+  --pl-attention-glow: color-mix(in srgb, var(--pl-attention-border) 40%, transparent);
+  --pl-attention-surface: color-mix(in srgb, var(--pl-attention-border) 9%, var(--md-sys-color-surface-container-low));
   --outlined-field-bg: var(--md-sys-color-surface-container);
   --pl-selecting-container-color: rgba(79, 95, 158, 0.3);
   background-color: var(--md-sys-color-surface-container);
@@ -99,6 +102,7 @@
     --md-sys-color-error-container: #93000a;
     --md-sys-color-on-error-container: #ffdad6;
     --md-sys-color-warning: #FBC02D;
+    --pl-attention-glow: color-mix(in srgb, var(--pl-attention-border) 26%, transparent);
     --border-color: #938f99;
   }
 }

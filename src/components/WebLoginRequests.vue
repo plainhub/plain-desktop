@@ -18,6 +18,8 @@
 </template>
 
 <script setup lang="ts">
+import { isLocalMode } from '@/lib/device/local-mode'
+import { showFileAccessSettings } from '@/lib/device/file-access-requests'
 import { loginErrorMessage } from '@/lib/api/login-error'
 import RequestVerificationCode from '@/components/RequestVerificationCode.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -31,12 +33,17 @@ const error = ref('')
 const { t } = useI18n()
 let stream: ReturnType<typeof subscribeWebLoginRequests> | undefined
 onMounted(() => {
+  const local = isLocalMode()
+  if (local && new URLSearchParams(window.location.search).has('requestFileAccess')) {
+    window.history.replaceState(window.history.state, '', window.location.pathname)
+    void showFileAccessSettings()
+  }
   stream = subscribeWebLoginRequests((request) => {
     requests.value = requests.value.filter((pending) => pending.clientId !== request.clientId)
     requests.value.push(request)
   }, () => { requests.value = [] }, (id) => {
     requests.value = requests.value.filter((request) => request.requestId !== id)
-  })
+  }, local ? showFileAccessSettings : undefined)
 })
 onBeforeUnmount(() => stream?.close())
 

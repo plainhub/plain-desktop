@@ -84,7 +84,10 @@ impl Runtime {
                     .map_err(|error| error.to_string())??;
                 Ok(Value::Bool(true))
             }
-            "systemRequestAccess" => Ok(plain_libs::serde_json::json!(false)),
+            "systemRequestAccess" => request_access(&params, || {
+                crate::commands::window::request_file_access(&self.app)
+                    .map_err(|error| error.to_string())
+            }),
             "systemAccessFacts" => {
                 let mut granted = AccessFeature::FILE_FEATURES.to_vec();
                 granted.push(AccessFeature::Clipboard);
@@ -208,3 +211,23 @@ struct ClipboardText {
     #[serde(default)]
     sensitive: bool,
 }
+
+fn request_access(
+    params: &Value,
+    open_settings: impl FnOnce() -> Result<(), String>,
+) -> Result<Value, String> {
+    let feature = params
+        .get("feature")
+        .and_then(Value::as_str)
+        .and_then(AccessFeature::parse);
+    if !feature.is_some_and(|feature| AccessFeature::FILE_FEATURES.contains(&feature)) {
+        return Ok(Value::Bool(false));
+    }
+    // Acceptance only opens the local settings. The owner must enable sharing.
+    open_settings()?;
+    Ok(Value::Bool(true))
+}
+
+#[cfg(test)]
+#[path = "../../tests/unit/host/runtime.rs"]
+mod tests;

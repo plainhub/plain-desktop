@@ -71,3 +71,18 @@ it('replaces stale prompts when the host reconnects', async () => {
   expect(receive.mock.calls[0][0].requestId).toBe('restored')
   stream.close()
 })
+
+it('delivers file access requests only to a registered local handler until disposal', async () => {
+  const { subscribeWebLoginRequests } = await import('../../src/lib/device/web-login-requests')
+  const open = vi.fn()
+  const stream = subscribeWebLoginRequests(vi.fn(), vi.fn(), vi.fn(), open)
+  const channel = invoke.mock.calls[0][1].fileAccess
+  channel.onmessage()
+  expect(open).toHaveBeenCalledOnce()
+  stream.close()
+  channel.onmessage()
+  expect(open).toHaveBeenCalledOnce()
+  const remote = subscribeWebLoginRequests(vi.fn(), vi.fn(), vi.fn())
+  expect(invoke.mock.calls.filter(([name]) => name === 'native_register_login_callbacks').at(-1)![1].fileAccess).toBeNull()
+  remote.close()
+})

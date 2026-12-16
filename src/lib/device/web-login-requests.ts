@@ -27,7 +27,7 @@ type LoginSnapshot = {
   nextAfter: string | null
 }
 
-export function subscribeWebLoginRequests(receive: (request: WebLoginRequest) => void, closed: () => void, dismiss: (requestId: string) => void) {
+export function subscribeWebLoginRequests(receive: (request: WebLoginRequest) => void, closed: () => void, dismiss: (requestId: string) => void, openFileAccess?: () => void) {
   if (!__IS_TAURI__) throw new Error('native_only')
   let disposed = false
   let ready = false
@@ -48,7 +48,11 @@ export function subscribeWebLoginRequests(receive: (request: WebLoginRequest) =>
       closed()
       payload.requests.forEach(receive)
     })
-    const id = await invoke<number>('native_register_login_callbacks', { requested, closed: closedChannel, snapshot: snapshotChannel })
+    const fileAccess = openFileAccess ? new Channel<void>() : null
+    if (fileAccess && openFileAccess) fileAccess.onmessage = () => {
+      if (!disposed) openFileAccess()
+    }
+    const id = await invoke<number>('native_register_login_callbacks', { requested, closed: closedChannel, snapshot: snapshotChannel, fileAccess })
     if (disposed) {
       await invoke('native_unregister_login_callbacks', { id })
       return

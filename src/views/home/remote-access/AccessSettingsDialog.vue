@@ -30,7 +30,7 @@
             </template>
           </v-list-item>
         </ul>
-        <ul class="surface-card access-settings-card">
+        <ul :key="fileRequest" class="surface-card access-settings-card" :class="{ 'attention-pulse': !settings.fileAccess && fileRequest > handledRequest }">
           <v-list-item :title="$t('files')" :subtitle="$t('file_access_hint')">
             <template #start><FolderIcon aria-hidden="true" /></template>
             <template #end>
@@ -56,6 +56,8 @@ import ShieldIcon from '~icons/material-symbols/verified-user-outline-rounded'
 import { popModal } from '@/components/modal'
 import { readLocalAccessSettings, writeLocalAccessSetting } from '@/lib/api/local-server'
 
+const props = withDefaults(defineProps<{ fileRequest?: number }>(), { fileRequest: 0 })
+const handledRequest = ref(0)
 const settings = ref<Awaited<ReturnType<typeof readLocalAccessSettings>>>()
 const editing = ref(false)
 const editTitle = computed(() => settings.value?.passwordConfigured ? 'change_login_password' : 'set_login_password')
@@ -148,6 +150,7 @@ async function saveSwitch(field: 'requireApproval' | 'fileAccess', enabled: bool
     if (field === 'fileAccess') await writeLocalAccessSetting('api_permissions', enabled)
     else await writeLocalAccessSetting('login_require_approval', enabled)
     settings.value[field] = enabled
+    if (field === 'fileAccess' && enabled) handledRequest.value = props.fileRequest
   } catch {
     error.value = field === 'fileAccess' ? 'file_access_save_failed' : 'login_confirmation_save_failed'
   } finally {
