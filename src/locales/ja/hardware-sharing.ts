@@ -38,7 +38,7 @@ export default {
   hardware_system_version: "macOS 14.2 以降が必要です。",
   hardware_microphone: "マイク",
   hardware_camera: "カメラ",
-  hardware_enable: "相手の端末のハードウェア共有で「{name}」をオンにするか、{link}。",
+  hardware_enable: "相手の端末の「アクセス設定」→「ハードウェア共有」で「{name}」をオンにするか、{link}。",
   hardware_request_access: "アクセスをリクエストしてください",
   hardware_no_devices: "ハードウェア共有に対応するオンライン端末がありません。",
   hardware_connect_failed: "接続できませんでした。",

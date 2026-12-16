@@ -38,7 +38,7 @@ export default {
   hardware_system_version: "Vereist macOS 14.2 of nieuwer.",
   hardware_microphone: "Microfoon",
   hardware_camera: "Camera",
-  hardware_enable: "Schakel {name} in bij hardware delen op dat apparaat of {link}.",
+  hardware_enable: "Schakel {name} op het andere apparaat in via Toegangsinstellingen → Hardware delen of {link}.",
   hardware_request_access: "vraag toegang aan",
   hardware_no_devices: "Geen online apparaten ondersteunen hardware delen.",
   hardware_connect_failed: "Verbinding mislukt.",

@@ -38,7 +38,7 @@ export default {
   hardware_system_version: "macOS 14.2 அல்லது அதற்குப் பிந்தைய பதிப்பு தேவை.",
   hardware_microphone: "மைக்ரோஃபோன்",
   hardware_camera: "கேமரா",
-  hardware_enable: "அந்தச் சாதனத்தின் வன்பொருள் பகிர்வில் {name} என்பதை இயக்கவும் அல்லது {link}.",
+  hardware_enable: "மற்ற சாதனத்தில் அணுகல் அமைப்புகள் → வன்பொருள் பகிர்வு என்பதில் {name} என்பதை இயக்கவும் அல்லது {link}.",
   hardware_request_access: "அணுகலைக் கோரவும்",
   hardware_no_devices: "வன்பொருள் பகிர்வை ஆதரிக்கும் சாதனங்கள் இணையத்தில் இல்லை.",
   hardware_connect_failed: "இணைக்க முடியவில்லை.",

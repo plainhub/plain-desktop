@@ -38,7 +38,7 @@ export default {
   hardware_system_version: "Richiede macOS 14.2 o successivo.",
   hardware_microphone: "Microfono",
   hardware_camera: "Fotocamera",
-  hardware_enable: "Attiva {name} nella condivisione hardware del dispositivo oppure {link}.",
+  hardware_enable: "Sull’altro dispositivo, attiva {name} in Impostazioni di accesso → Condivisione hardware oppure {link}.",
   hardware_request_access: "richiedi l’accesso",
   hardware_no_devices: "Nessun dispositivo online supporta la condivisione hardware.",
   hardware_connect_failed: "Connessione non riuscita.",
