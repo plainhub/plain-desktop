@@ -110,7 +110,7 @@ const pipeline = useVideoStreamPipeline(
     cleanup()
     service.onDisconnected()
   },
-  service.onStreamEnded
+  service.onScreenMirrorOff
 )
 const paused = pipeline.paused
 const supported = pipeline.supported

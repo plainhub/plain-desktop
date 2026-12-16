@@ -8,7 +8,7 @@
     </Teleport>
     <Teleport to="#header-end-slot" defer>
       <v-icon-button
-v-if="controls?.torchAvailable" v-tooltip="lightLabel" :aria-label="lightLabel"
+        v-if="controls?.torchAvailable" v-tooltip="lightLabel" :aria-label="lightLabel"
         :variant="controls.torch ? 'filled' : 'standard'" :aria-pressed="controls.torch" :disabled="switching" @click="torch">
         <i-lucide:zap />
       </v-icon-button>
