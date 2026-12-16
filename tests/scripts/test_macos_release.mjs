@@ -15,7 +15,7 @@ test('a macOS release without hardware components stops before either Tauri buil
     writeFileSync(join(dir, name), '#!/bin/bash\n' + command + '\n', { mode: 0o755 })
   }
   const env = { PATH: dir + ':/usr/bin:/bin', GITHUB_ACTIONS: 'true' }
-  for (const name of ['PLAINAPP_HAL_PACKAGE', 'PLAINAPP_CAMERA_PROFILE']) {
+  for (const name of ['PLAINAPP_HAL_PACKAGE', 'PLAINAPP_CAMERA_PROFILE', 'PLAINAPP_CAMERA_APP_PROFILE', 'APPLE_SIGNING_IDENTITY']) {
     const run = spawnSync('bash', ['build-desktop.sh'], { cwd: root, encoding: 'utf8', env })
     assert.doesNotMatch(run.stdout, /built tauri build/)
     assert.notEqual(run.status, 0)
@@ -80,4 +80,16 @@ test('the release check rejects missing or replaced components and unexpected en
   assert.match(run().stderr, /Unexpected host entitlements/)
   writeFileSync(join(resources, names[0]), 'changed')
   assert.match(run().stderr, /Missing or changed hardware component: .*PlainApp-Speaker.pkg/)
+})
+
+test('camera build requires a signed extension even outside release CI', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'camera-build-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const env = { PATH: '/usr/bin:/bin' }
+  for (const name of ['PLAINAPP_CAMERA_PROFILE', 'APPLE_SIGNING_IDENTITY']) {
+    const run = spawnSync('bash', ['src-tauri/macos-camera/build.sh', dir], { cwd: root, encoding: 'utf8', env })
+    assert.notEqual(run.status, 0)
+    assert.ok(run.stderr.includes(name), run.stderr)
+    env[name] = join(dir, 'dummy')
+  }
 })

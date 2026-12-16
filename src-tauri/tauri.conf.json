@@ -44,6 +44,16 @@
       "entitlements": "./entitlements.plist",
       "infoPlist": "./Info.plist"
     },
+    "linux": {
+      "deb": {
+        "depends": ["libpipewire-0.3-0"],
+        "recommends": ["pipewire", "pipewire-pulse", "pulseaudio-utils"]
+      },
+      "rpm": {
+        "depends": ["pipewire-libs"],
+        "recommends": ["pipewire", "pipewire-pulseaudio", "pulseaudio-utils"]
+      }
+    },
     "windows": {
       "wix": {
         "fragmentPaths": ["windows-input/input.wxs"],
