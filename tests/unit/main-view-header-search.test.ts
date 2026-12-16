@@ -39,7 +39,7 @@ it.each([
   try {
     expect(nodes(root).some(node => node.tag === 'input' && node.props.type === 'search')).toBe(visible)
     const header = nodes(root).find(node => node.tag === 'header')!
-    expect(nodes(header).some(node => node.props.id === 'update')).toBe(ready)
+    expect(nodes(header).some(node => node.props.id === 'update')).toBe(false)
     const title = nodes(header).find(node => node.tag === 'h1')
     if (group === 'terminal') {
       expect(content(title!)).toBe('page_title.terminal')
