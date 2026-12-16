@@ -3063,7 +3063,6 @@ export interface GqlOperations {
     result: {
       screenMirrorVideoCodec?: {
         annexB: string
-        keyFrame?: string
       }
     }
     variables: undefined

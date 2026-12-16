@@ -1,50 +1,26 @@
-/**
- * WebCodecs video pipeline for screen mirroring.
- *
- * Data flow:
- *   VideoPacket (from WebSocket)
- *     → loss detection (frameId gap → request IDR)
- *     → backpressure (decodeQueueSize > 5 → drop P-frame)
- *     → timestamp scheduler (drop stale frames)
- *     → WebCodecs VideoDecoder
- *     → VideoFrame
- *     → MirrorGLRenderer (WebGL2 desynchronized, GPU-direct texture upload)
- *
- * Wire format:
- *   - Video config blob (SPS+PPS) is Annex-B (each NAL preceded by
- *     `00 00 00 01`). The pipeline prepends this to the first IDR chunk
- *     before handing it to VideoDecoder — canonical in-band parameter-set
- *     delivery for Annex-B mode.
- *   - Video chunks are Annex-B (start-code delimited) single-NAL frames.
- *   - Each frame is wrapped in a VideoPacket (frameId/timestamp/flags/data).
- */
-
 import { MirrorGLRenderer } from './mirror-gl-renderer'
 import type { VideoPacket as VideoFramePacket } from './video-packet'
+
+const IDR_RETRY_MS = 400
+const MAX_DECODE_QUEUE = 6
 
 export class ScreenMirrorVideoPipeline {
   private decoder: VideoDecoder | null = null
   private renderer = new MirrorGLRenderer()
-  private lastConfigKey = ''
-  private lastConfig: Uint8Array | null = null
-  private onError: ((e: unknown) => void) | null = null
+  private config: Uint8Array | null = null
   private onRequestKeyFrame: (() => void) | null = null
   private onFirstFrameRendered: (() => void) | null = null
-
-  // Loss detection + error recovery
-  private lastFrameId = 0
+  private lastFrameId: number | null = null
   private waitingForIdr = false
+  private nextIdrRequest = 0
   private firstFrameRendered = false
-
-  // Timestamp scheduler — drop frames older than the last rendered frame
-  private lastRenderedPts = 0
+  private lastRenderedPts = -1
+  private latestSubmittedPts = -1
+  private pending: VideoFrame | null = null
+  private drawRequest: number | null = null
 
   attach(canvas: HTMLCanvasElement) {
     this.renderer.attach(canvas)
-  }
-
-  setOnError(cb: (e: unknown) => void) {
-    this.onError = cb
   }
 
   setOnRequestKeyFrame(cb: () => void) {
@@ -55,135 +31,127 @@ export class ScreenMirrorVideoPipeline {
     this.onFirstFrameRendered = cb
   }
 
-  /**
-   * Mark the pipeline as waiting for an IDR. All P-frames will be dropped
-   * until the next keyframe arrives. Used at startup to skip the stale
-   * GraphQL keyframe (which may be a blank frame produced before
-   * VirtualDisplay rendered real screen content) and wait for a fresh IDR
-   * from the encoder.
-   */
   requestIdr() {
+    const now = performance.now()
+    if (this.waitingForIdr && now < this.nextIdrRequest) return
     this.waitingForIdr = true
+    this.nextIdrRequest = now + IDR_RETRY_MS
+    this.onRequestKeyFrame?.()
   }
 
   configure(config: Uint8Array) {
     const codec = extractAvc1CodecString(config)
-    if (!codec) {
-      console.error('[MirrorCodec] config is not a valid Annex-B H.264 stream (no SPS NAL found)')
-      return
-    }
-    const key = Array.from(config.slice(0, 16)).map(b => b.toString(16).padStart(2, '0')).join('')
-    if (key === this.lastConfigKey && this.decoder && this.decoder.state === 'configured') {
-      return
-    }
-    if (this.decoder) {
-      try { this.decoder.close() } catch (_) { /* ignore */ }
-      this.decoder = null
-    }
-    this.lastConfigKey = key
-    this.lastConfig = config
+    if (!codec) throw new Error('Invalid screen mirror H.264 configuration')
+    this.closeDecoder()
     this.waitingForIdr = false
-    this.firstFrameRendered = false
-    console.log(`[MirrorCodec] codec=${codec}, config=${config.byteLength}B`)
-    this.decoder = new VideoDecoder({
-      output: (frame) => this.renderFrame(frame),
+    this.config = config
+    const decoder = new VideoDecoder({
+      output: (frame) => {
+        if (decoder !== this.decoder) {
+          frame.close()
+          return
+        }
+        this.renderFrame(frame)
+      },
       error: (e) => {
-        console.error('[MirrorCodec] decoder error', e)
-        this.waitingForIdr = true
-        this.onRequestKeyFrame?.()
-        this.onError?.(e)
+        if (decoder === this.decoder) this.decoderFailed(e)
       },
     })
-    this.decoder.configure({
+    this.decoder = decoder
+    decoder.configure({
       codec,
-      avc: { format: 'annexb' },
       optimizeForLatency: true,
       hardwareAcceleration: 'prefer-hardware',
-    } as VideoDecoderConfig)
-    console.log(`[MirrorCodec] configured, state=${this.decoder.state}`)
+    })
+  }
+
+  private decoderFailed(error: unknown) {
+    console.error('[MirrorCodec] decoder failed', error)
+    this.closeDecoder()
+    this.requestIdr()
   }
 
   decode(packet: VideoFramePacket) {
-    if (!this.decoder || this.decoder.state !== 'configured') return
-
-    // Loss detection: frameId gap means frames were lost. If the current
-    // frame is a P-frame, it can't decode correctly without the missing
-    // reference — enter waitingForIdr and request a keyframe from the server.
-    // The !waitingForIdr guard ensures we only request once per loss event;
-    // without it, every stale P-frame arriving during recovery would re-trigger
-    // the gap (lastFrameId stays frozen) and flood the server with requests.
-    if (!this.waitingForIdr && this.lastFrameId > 0 && packet.frameId > this.lastFrameId + 1) {
-      const gap = packet.frameId - this.lastFrameId - 1
-      console.warn(`[MirrorCodec] frame loss: ${gap} (frameId ${this.lastFrameId + 1}-${packet.frameId - 1})`)
-      if (!packet.isKeyFrame) {
-        this.waitingForIdr = true
-        this.onRequestKeyFrame?.()
-        this.lastFrameId = packet.frameId
+    if (!this.config) return
+    if (!packet.isKeyFrame) {
+      // A skipped delta can be a reference for every subsequent frame.
+      const gap = this.lastFrameId !== null && packet.frameId !== ((this.lastFrameId + 1) >>> 0)
+      if (this.waitingForIdr || gap || !this.decoder || this.decoder.decodeQueueSize >= MAX_DECODE_QUEUE) {
+        this.requestIdr()
         return
       }
     }
-    this.lastFrameId = packet.frameId
-
-    // Error recovery: after a loss or decoder error, discard P-frames until
-    // the next IDR arrives. This prevents mosaic/garbage from accumulating.
-    if (this.waitingForIdr) {
-      if (packet.isKeyFrame) {
-        this.waitingForIdr = false
-        console.log('[MirrorCodec] recovered on IDR')
-      } else {
-        return
-      }
-    }
-
-    // Backpressure: drop stale P-frames when the decoder queue grows.
-    // Threshold of 5 tolerates HW decoder startup latency without
-    // unnecessary P-frame drops that cause visual stutter.
-    if (this.decoder.decodeQueueSize > 5 && !packet.isKeyFrame) {
-      return
-    }
-
-    // Timestamp scheduler: drop frames that are older than the last
-    // rendered frame (out-of-order arrival). Real-time priority —
-    // always render the newest frame, never wait for a stale one.
-    if (packet.timestamp < this.lastRenderedPts && !packet.isKeyFrame) {
-      return
-    }
-
-    let data: Uint8Array = packet.data
-    // First IDR after configure: prepend SPS+PPS in-band to seed the decoder.
-    if (packet.isKeyFrame && this.lastConfig) {
-      const cfg = new Uint8Array(this.lastConfig)
-      const merged = new Uint8Array(cfg.byteLength + packet.data.byteLength)
-      merged.set(cfg, 0)
-      merged.set(packet.data, cfg.byteLength)
-      data = merged
-      this.lastConfig = null
-    }
-
     try {
-      this.decoder.decode(new EncodedVideoChunk({
+      if (!this.decoder || this.decoder.state !== 'configured') this.configure(this.config)
+      let data = packet.data
+      if (packet.isKeyFrame) {
+        if (this.lastFrameId === null) {
+          data = new Uint8Array(this.config.length + packet.data.length)
+          data.set(this.config)
+          data.set(packet.data, this.config.length)
+        }
+        this.waitingForIdr = false
+        this.lastRenderedPts = -1
+      }
+      this.decoder!.decode(new EncodedVideoChunk({
         type: packet.isKeyFrame ? 'key' : 'delta',
         timestamp: packet.timestamp,
         data,
       }))
+      this.latestSubmittedPts = packet.timestamp
+      this.lastFrameId = packet.frameId
     } catch (e) {
-      console.error('[MirrorCodec] decode failed', e)
-      this.waitingForIdr = true
-      this.onRequestKeyFrame?.()
-      this.onError?.(e)
+      this.decoderFailed(e)
     }
   }
 
-  close() {
-    this.renderer.close()
-    try { this.decoder?.close() } catch (_) { /* ignore */ }
+  private closeDecoder() {
+    this.cancelDraw()
+    const decoder = this.decoder
     this.decoder = null
-    this.lastFrameId = 0
+    if (decoder && decoder.state !== 'closed') decoder.close()
+    this.lastFrameId = null
+    this.latestSubmittedPts = -1
+    this.lastRenderedPts = -1
+  }
+
+  close() {
+    this.closeDecoder()
+    this.renderer.close()
+    this.config = null
     this.waitingForIdr = false
     this.firstFrameRendered = false
   }
 
+  private cancelDraw() {
+    if (this.drawRequest !== null) cancelAnimationFrame(this.drawRequest)
+    this.drawRequest = null
+    this.pending?.close()
+    this.pending = null
+  }
+
   private renderFrame(frame: VideoFrame) {
+    if (frame.timestamp < this.lastRenderedPts) {
+      frame.close()
+      return
+    }
+    // Draw the newest frame immediately. Only a superseded frame waits for a paint deadline.
+    if (frame.timestamp < this.latestSubmittedPts) {
+      this.pending?.close()
+      this.pending = frame
+      this.drawRequest ??= requestAnimationFrame(() => {
+        this.drawRequest = null
+        const next = this.pending
+        this.pending = null
+        if (next) this.draw(next)
+      })
+      return
+    }
+    this.cancelDraw()
+    this.draw(frame)
+  }
+
+  private draw(frame: VideoFrame) {
     this.lastRenderedPts = frame.timestamp
     this.renderer.renderFrame(frame)
     if (!this.firstFrameRendered) {
@@ -196,9 +164,7 @@ export class ScreenMirrorVideoPipeline {
 /**
  * Locate every NAL unit in an Annex-B H.264 buffer. Returns the slice
  * `[start, end)` of the NAL bytes (excluding the start code) and the NAL
- * type (lower 5 bits of the header byte). Used by the keyframe detector,
- * codec-string extractor, and avcC builder so all three walk NALs the same
- * way.
+ * type (lower 5 bits of the header byte).
  */
 function findAnnexBNals(u: Uint8Array): Array<{ start: number, end: number, type: number }> {
   const out: Array<{ start: number, end: number, type: number }> = []

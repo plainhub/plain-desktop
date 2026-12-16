@@ -21,8 +21,10 @@ fn session(
     Ok(session)
 }
 
+// NativeSockets::open spawns a Tokio task. Dispatch on Tauri's runtime
+// because the WebView's synchronous IPC thread has no Tokio context.
 #[tauri::command]
-pub fn native_socket_open(
+pub async fn native_socket_open(
     window: WebviewWindow,
     views: State<'_, NativeViews>,
     core: State<'_, Arc<ContentServer>>,
@@ -46,11 +48,53 @@ pub async fn native_socket_read(
     scope: String,
     handle: String,
 ) -> Result<tauri::ipc::Response, String> {
-    session(&window, &views, &core, &scope, &handle)?
-        .read()
-        .await
-        .map(tauri::ipc::Response::new)
+    let socket = session(&window, &views, &core, &scope, &handle)?;
+    let first = socket.read().await?;
+    let bytes = batch_screen_frames(first, || {
+        // Poll only data already available. Waiting here adds a frame of latency.
+        let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+        match std::pin::pin!(socket.read()).poll(&mut cx) {
+            std::task::Poll::Ready(value) => Some(value),
+            std::task::Poll::Pending => None,
+        }
+    })?;
+    Ok(tauri::ipc::Response::new(bytes))
 }
+
+fn batch_screen_frames(
+    first: Vec<u8>,
+    mut next: impl FnMut() -> Option<Result<Vec<u8>, String>>,
+) -> Result<Vec<u8>, String> {
+    if !matches!(first.first(), Some(1 | 2)) || first.len() >= 256 * 1024 {
+        return Ok(first);
+    }
+    let Some(second) = next().transpose()? else {
+        return Ok(first);
+    };
+    // Tag 5 carries length-prefixed screen events in network byte order.
+    let mut batch = Vec::with_capacity(9 + first.len() + second.len());
+    batch.push(5);
+    let append = |out: &mut Vec<u8>, frame: &[u8]| {
+        out.extend_from_slice(&(frame.len() as u32).to_be_bytes());
+        out.extend_from_slice(frame);
+    };
+    append(&mut batch, &first);
+    append(&mut batch, &second);
+    for _ in 2..8 {
+        if batch.len() >= 256 * 1024 {
+            break;
+        }
+        let Some(frame) = next().transpose()? else {
+            break;
+        };
+        append(&mut batch, &frame);
+    }
+    Ok(batch)
+}
+
+#[cfg(test)]
+#[path = "../../../tests/unit/commands/native/sockets.rs"]
+mod tests;
 
 #[tauri::command]
 pub async fn native_socket_send(

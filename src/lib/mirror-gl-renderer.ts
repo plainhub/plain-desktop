@@ -1,14 +1,4 @@
-/**
- * WebGL2 renderer for screen mirroring — replaces Canvas 2D drawImage.
- *
- * Key optimizations:
- * - desynchronized: true — bypasses the browser compositor, writing directly
- *   to the screen, saving ~1 frame of display latency (~16ms @ 60fps).
- * - texImage2D(VideoFrame) — GPU-direct texture upload, 0 CPU copy.
- * - Minimal shader: fullscreen triangle + texture sample.
- *
- * Falls back to Canvas 2D if WebGL2 is unavailable.
- */
+import { isMacPlatform } from './platform'
 
 const VERT_SRC = `#version 300 es
 in vec2 a_pos;
@@ -43,6 +33,7 @@ export class MirrorGLRenderer {
   private ctx2d: CanvasRenderingContext2D | null = null
   private program: WebGLProgram | null = null
   private texture: WebGLTexture | null = null
+  private vertexBuffer: WebGLBuffer | null = null
   private vao: WebGLVertexArrayObject | null = null
   private canvas: HTMLCanvasElement | null = null
   private useWebGL = false
@@ -54,7 +45,14 @@ export class MirrorGLRenderer {
 
   attach(canvas: HTMLCanvasElement): boolean {
     this.canvas = canvas
-    // Try WebGL2 with desynchronized first — the key latency win
+    // WKWebView draws VideoFrame directly into a 2D context without a per-frame texture upload.
+    if (__IS_TAURI__ && isMacPlatform()) {
+      this.ctx2d = canvas.getContext('2d', { alpha: false, desynchronized: true })
+      if (this.ctx2d) {
+        this.setupResizeObserver(canvas)
+        return true
+      }
+    }
     try {
       const gl = canvas.getContext('webgl2', {
         alpha: false,
@@ -71,7 +69,6 @@ export class MirrorGLRenderer {
         if (this.initGL()) {
           this.useWebGL = true
           this.setupResizeObserver(canvas)
-          console.log('[MirrorGL] WebGL2 renderer active (desynchronized=true)')
           return true
         }
         this.gl = null
@@ -82,7 +79,6 @@ export class MirrorGLRenderer {
     // Fallback to Canvas 2D
     this.ctx2d = canvas.getContext('2d', { alpha: false })
     this.setupResizeObserver(canvas)
-    console.log('[MirrorGL] Canvas 2D fallback active')
     return this.ctx2d !== null
   }
 
@@ -96,6 +92,8 @@ export class MirrorGLRenderer {
     gl.attachShader(program, vs)
     gl.attachShader(program, fs)
     gl.linkProgram(program)
+    gl.deleteShader(vs)
+    gl.deleteShader(fs)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       console.error('[MirrorGL] link failed:', gl.getProgramInfoLog(program))
       return false
@@ -112,6 +110,7 @@ export class MirrorGLRenderer {
     gl.enableVertexAttribArray(posLoc)
     gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0)
     gl.bindVertexArray(null)
+    this.vertexBuffer = vbo
     this.vao = vao
 
     // Texture for VideoFrame upload
@@ -210,13 +209,16 @@ export class MirrorGLRenderer {
     if (this.gl) {
       if (this.texture) this.gl.deleteTexture(this.texture)
       if (this.vao) this.gl.deleteVertexArray(this.vao)
+      if (this.vertexBuffer) this.gl.deleteBuffer(this.vertexBuffer)
       if (this.program) this.gl.deleteProgram(this.program)
     }
+    this.useWebGL = false
     this.gl = null
     this.ctx2d = null
     this.program = null
     this.texture = null
     this.vao = null
+    this.vertexBuffer = null
     this.canvas = null
   }
 }

@@ -118,3 +118,52 @@ it('rejects wrong kinds, duplicate readiness, malformed binary and oversized fra
     socket.close()
   }
 })
+
+it('dispatches multiplexed native screen events in order and rejects partial batches atomically', async () => {
+  const events = callbacks()
+  const socket = openNativeSocket('SCREEN', events)
+  await flush(); frame(0); await flush()
+  frame(5, 0, 0, 0, 3, 1, 7, 8, 0, 0, 0, 2, 2, 9); await flush()
+  expect(events.message.mock.calls).toEqual([['video', new Uint8Array([7, 8])], ['audio', new Uint8Array([9])]])
+  frame(5, 0, 0, 0, 2, 1, 5, 0, 0, 0, 2, 2); await flush()
+  expect(events.message).toHaveBeenCalledTimes(2)
+  expect(events.dropped).toHaveBeenCalledOnce()
+  socket.close()
+})
+
+it('stops dispatching a batch as soon as its view closes', async () => {
+  const events = callbacks()
+  const socket = openNativeSocket('SCREEN', events)
+  events.message.mockImplementation(() => socket.close())
+  await flush(); frame(0); await flush()
+  frame(5, 0, 0, 0, 2, 1, 7, 0, 0, 0, 2, 2, 9); await flush()
+  expect(events.message).toHaveBeenCalledTimes(1)
+  expect(events.dropped).not.toHaveBeenCalled()
+})
+
+it('packs pending touch moves without delaying the first send or crossing touch boundaries', async () => {
+  const pending = deferred<void>()
+  const original = mock.invoke.getMockImplementation()!
+  const sent: Uint8Array[] = []
+  mock.invoke.mockImplementation((command, ...args) => {
+    if (command !== 'native_socket_send') return original(command, ...args)
+    sent.push(args[0])
+    return sent.length === 1 ? pending.promise : Promise.resolve()
+  })
+  const events = callbacks()
+  const socket = openNativeSocket('SCREEN', events)
+  await flush(); frame(0); await flush()
+  const sample = (action: number, x: number) => new Uint8Array([0x54, 1, 0, 0, action, 0, x, 0, 0, 0, 1, 0])
+  socket.send(sample(0, 0))
+  expect(sent).toHaveLength(1)
+  for (let x = 1; x <= 15; x++) expect(socket.send(sample(1, x))).toBe(true)
+  socket.send(sample(2, 16))
+  pending.resolve()
+  await flush()
+  expect(sent).toHaveLength(3)
+  expect(sent[1][1]).toBe(15)
+  for (let x = 1; x <= 15; x++) expect(sent[1].subarray(4 + (x - 1) * 8, 4 + x * 8)).toEqual(sample(1, x).subarray(4))
+  expect(sent[2]).toEqual(sample(2, 16))
+  expect(events.dropped).not.toHaveBeenCalled()
+  socket.close()
+})
