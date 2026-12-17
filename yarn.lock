@@ -1336,15 +1336,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tauri-apps/plugin-fs@npm:^2.6.0":
-  version: 2.6.0
-  resolution: "@tauri-apps/plugin-fs@npm:2.6.0"
-  dependencies:
-    "@tauri-apps/api": "npm:^2.12.0"
-  checksum: 10/8b3de89e54f88a8cbab1181fd6de2b064f88756e3ad43c30f8a30fc4e3d0a224be2d1c0e48ca91d626b3f4582173e28d789c90a17506d242571e33a5566c0e2e
-  languageName: node
-  linkType: hard
-
 "@tybys/wasm-util@npm:^0.10.3":
   version: 0.10.3
   resolution: "@tybys/wasm-util@npm:0.10.3"
@@ -3003,7 +2994,6 @@ __metadata:
     "@noble/hashes": "npm:^2.0.1"
     "@tauri-apps/api": "npm:^2.12.0"
     "@tauri-apps/cli": "npm:^2"
-    "@tauri-apps/plugin-fs": "npm:^2.6.0"
     "@types/node": "npm:^22.15.29"
     "@typescript-eslint/parser": "npm:^8.33.0"
     "@vitejs/plugin-vue": "npm:^6.0.1"

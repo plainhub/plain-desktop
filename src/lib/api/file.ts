@@ -8,7 +8,7 @@ import { encryptResourcePayload, resourceId, type Resource, type ResourceScope }
 import { getCachedMediaFileId, prepareMediaFileIds } from './media-file-ids'
 import { isLocalMode } from '../device/local-mode'
 import toast, { toastWithAction } from '@/components/toaster'
-import { downloadToDir, downloadAs as downloadAsTo, revealInFolder, type DownloadReference } from '@/lib/download-dir'
+import { downloadToDir, downloadAs as downloadAsTo, revealInFolder, type DownloadReference, type FileReference } from '@/lib/download-dir'
 import type { NativeResourceOwner } from '@/hooks/native-resource-url'
 
 declare global {
@@ -132,22 +132,13 @@ async function saveToFile(url: string, name: string, reference?: DownloadReferen
   }
 }
 
-// Desktop "Save As…": native save dialog (defaults to Downloads/name),
-// web falls back to the browser's own download.
-export function downloadAs(url: string, name: string, reference?: DownloadReference) {
-  url = withFileAction(url, FileAction.Download)
-  if (!__IS_TAURI__ || url.startsWith('blob:')) {
-    download(url, name)
-    return
+export async function downloadAs(reference: FileReference) {
+  try {
+    const path = await downloadAsTo(reference, getFileName(reference.path))
+    if (path) notifyDownloaded(path)
+  } catch (error) {
+    await handleSaveError(error)
   }
-  void (async () => {
-    try {
-      const path = await downloadAsTo(url, name, reference)
-      if (path) notifyDownloaded(path)
-    } catch (error) {
-      await handleSaveError(error)
-    }
-  })()
 }
 
 export function downloadFromString(content: string, mimeType: string, fileName: string) {

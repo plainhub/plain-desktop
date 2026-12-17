@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
-import { isPermissionGranted, open, openUrl, requestPermission, revealItemInDir, save } from '@/lib/tauri-plugins'
+import { isPermissionGranted, open, openUrl, requestPermission, revealItemInDir } from '@/lib/tauri-plugins'
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn().mockResolvedValue(undefined) }))
 
@@ -11,15 +11,13 @@ afterEach(() => {
 
 it('keeps file dialogs and system URL and path actions behind their existing native permissions', async () => {
   const options = { multiple: true as const, filters: [{ name: 'Media', extensions: ['png'] }] }
-  vi.mocked(invoke).mockResolvedValueOnce(['/images/one.png']).mockResolvedValueOnce(null)
+  vi.mocked(invoke).mockResolvedValueOnce(['/images/one.png'])
   await expect(open(options)).resolves.toEqual(['/images/one.png'])
-  await expect(save({ defaultPath: 'untitled.txt' })).resolves.toBeNull()
   await openUrl('https://example.test/help')
   await revealItemInDir('/images/one.png')
   expect(invoke).toHaveBeenNthCalledWith(1, 'plugin:dialog|open', { options })
-  expect(invoke).toHaveBeenNthCalledWith(2, 'plugin:dialog|save', { options: { defaultPath: 'untitled.txt' } })
-  expect(invoke).toHaveBeenNthCalledWith(3, 'plugin:opener|open_url', { url: 'https://example.test/help' })
-  expect(invoke).toHaveBeenNthCalledWith(4, 'plugin:opener|reveal_item_in_dir', { paths: ['/images/one.png'] })
+  expect(invoke).toHaveBeenNthCalledWith(2, 'plugin:opener|open_url', { url: 'https://example.test/help' })
+  expect(invoke).toHaveBeenNthCalledWith(3, 'plugin:opener|reveal_item_in_dir', { paths: ['/images/one.png'] })
   vi.mocked(invoke).mockRejectedValueOnce(new Error('Denied'))
   await expect(openUrl('https://example.test/help')).rejects.toThrow('Denied')
 })

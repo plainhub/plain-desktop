@@ -5,10 +5,6 @@ export function open(options: { multiple: true; filters: { name: string; extensi
   return invoke('plugin:dialog|open', { options: Object.freeze(options) })
 }
 
-export function save(options: { defaultPath: string }): Promise<string | null> {
-  return invoke('plugin:dialog|save', { options: Object.freeze(options) })
-}
-
 export function openUrl(url: string): Promise<void> {
   return invoke('plugin:opener|open_url', { url })
 }
@@ -24,4 +20,15 @@ export async function isPermissionGranted(): Promise<boolean> {
 
 export function requestPermission(): Promise<NotificationPermission> {
   return window.Notification.requestPermission()
+}
+
+export async function readFile(path: string) {
+  const bytes = await invoke<ArrayBuffer | number[]>('plugin:fs|read_file', { path })
+  return bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : Uint8Array.from(bytes)
+}
+
+export function createFile(path: string, data: Uint8Array) {
+  return invoke<void>('plugin:fs|write_file', data, {
+    headers: { path: encodeURIComponent(path), options: JSON.stringify({ createNew: true }) },
+  })
 }

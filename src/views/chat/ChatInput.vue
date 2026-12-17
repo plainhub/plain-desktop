@@ -168,8 +168,7 @@ function mimeFromName(name: string): string {
 }
 
 async function pickImagesViaTauri() {
-  const { open } = await import('@/lib/tauri-plugins')
-  const { readFile } = await import('@tauri-apps/plugin-fs')
+  const { open, readFile } = await import('@/lib/tauri-plugins')
   const selected = await open({
     multiple: true,
     filters: [

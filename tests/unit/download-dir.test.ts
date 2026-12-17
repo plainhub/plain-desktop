@@ -5,7 +5,6 @@ const fixture = vi.hoisted(() => ({
   directory: vi.fn(),
   proxy: vi.fn(),
   write: vi.fn(),
-  exists: vi.fn(),
   invoke: vi.fn(),
   reference: vi.fn(),
   scope: vi.fn(),
@@ -23,7 +22,7 @@ vi.mock('@/lib/api/api', () => ({ getProxyUrl: fixture.proxy }))
 vi.mock('@tauri-apps/api/core', async () => ({ invoke: fixture.invoke, ...await import('../helpers/download-channel') }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => fixture.local }))
 vi.mock('@tauri-apps/api/path', () => ({ downloadDir: fixture.directory }))
-vi.mock('@tauri-apps/plugin-fs', () => ({ writeFile: fixture.write, exists: fixture.exists }))
+vi.mock('@/lib/tauri-plugins', () => ({ createFile: fixture.write, revealItemInDir: vi.fn() }))
 
 vi.mock('@/lib/desktop-download-directories', () => ({ readDesktopDirectories: async () => [await fixture.directory()] }))
 
@@ -55,7 +54,6 @@ it('uses the local shared Rust copy and returns its actual collision-safe path w
     expect(fixture.native.mock.calls[0][1]).toBeGreaterThan(30_000)
     expect(fetch).not.toHaveBeenCalled()
     expect(fixture.write).not.toHaveBeenCalled()
-    expect(fixture.exists).not.toHaveBeenCalled()
   } finally {
     fetch.mockRestore()
   }
@@ -89,7 +87,6 @@ it('does not report a saved path when Rust refuses or produces no file', async (
     await expect(downloadToDir('https://device.invalid/fs?id=source', 'file.txt')).rejects.toThrow()
   }
   expect(fixture.write).not.toHaveBeenCalled()
-  expect(fixture.exists).not.toHaveBeenCalled()
 })
 
 
@@ -111,7 +108,7 @@ it.each(['plain-resource://file/owned-handle', 'http://plain-resource.file/owned
 it('rejects an expired native handle instead of guessing its source from an opaque URL', async () => {
   fixture.reference.mockImplementation(() => { throw new Error('Native resource is no longer available') })
   await expect(downloadToDir('plain-resource://file/expired', 'file.png', 'fid:guessed')).rejects.toThrow('no longer available')
-  await expect(downloadAs('plain-resource://file/expired', 'file.png', 'fid:guessed')).rejects.toThrow('no longer available')
+  await expect(downloadAs({ path: 'plain-resource://file/expired', target: { kind: 'LOCAL' } }, 'file.png')).rejects.toThrow('no longer available')
   expect(fixture.invoke).not.toHaveBeenCalled()
   expect(fixture.directory).not.toHaveBeenCalled()
 })
@@ -119,7 +116,7 @@ it('rejects an expired native handle instead of guessing its source from an opaq
 it('uses the native save dialog with the captured original target', async () => {
   fixture.reference.mockReturnValue({ path: '/peer/image.png', target: { kind: 'PEER', peerId: '706c6169-e3ca-893f-84cc-51e42fb93a9c' } })
   fixture.invoke.mockResolvedValue('/saved/image.png')
-  expect(await downloadAs('http://plain-resource.file/opaque', 'image.png')).toBe('/saved/image.png')
+  expect(await downloadAs({ path: 'http://plain-resource.file/opaque', target: { kind: 'LOCAL' } }, 'image.png')).toBe('/saved/image.png')
   expect(fixture.invoke).toHaveBeenCalledExactlyOnceWith('native_resource_save_as', {
     path: '/peer/image.png', target: { kind: 'PEER', peerId: '706c6169-e3ca-893f-84cc-51e42fb93a9c' }, scope: 'document', name: 'image.png',
   })
@@ -149,8 +146,17 @@ it('never guesses a target for an HTTP resource from a cross-device search path'
 it('saves local camera media without looking up remote credentials or overwriting existing files', async () => {
   const blob = new Blob(['abc'])
   expect(await saveBlobToDir(blob, 'camera.jpg')).toBe('/downloads/camera.jpg')
-  expect(fixture.write).toHaveBeenCalledWith('/downloads/camera.jpg', new Uint8Array([97, 98, 99]), { createNew: true })
+  expect(fixture.write).toHaveBeenCalledWith('/downloads/camera.jpg', new Uint8Array([97, 98, 99]))
   expect(fixture.proxy).not.toHaveBeenCalled()
   expect(fixture.native).not.toHaveBeenCalled()
   await expect(saveBlobToDir(blob, '../camera.jpg')).rejects.toThrow()
+})
+
+it('sends local files to Rust without fetching or opening them in the webview', async () => {
+  fixture.invoke.mockResolvedValue('/saved/file')
+  const reference = { path: '/local/file', target: { kind: 'LOCAL' as const } }
+  expect(await downloadAs(reference, 'file')).toBe('/saved/file')
+  expect(fixture.invoke).toHaveBeenCalledExactlyOnceWith('native_resource_save_as', { ...reference, scope: 'document', name: 'file' })
+  expect(fixture.write).not.toHaveBeenCalled()
+  expect(fixture.proxy).not.toHaveBeenCalled()
 })

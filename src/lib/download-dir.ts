@@ -1,5 +1,4 @@
-import { downloadDir } from '@tauri-apps/api/path'
-import { save } from '@/lib/tauri-plugins'
+import { createFile } from '@/lib/tauri-plugins'
 import { joinPath } from '@/lib/file-path'
 import { readDesktopDirectories } from './desktop-download-directories'
 import { GqlError } from '@/lib/api/gql-error'
@@ -8,7 +7,8 @@ import { nativeGraphql, nativeViewScope, type NativeTarget } from '@/lib/api/nat
 import { Channel, invoke } from '@/lib/api/native-invoke'
 import { isNativeResourceUrl, nativeResourceReference } from '@/hooks/native-resource-url'
 
-export type DownloadReference = string | { path: string; target: NativeTarget }
+export type FileReference = { path: string; target: NativeTarget }
+export type DownloadReference = string | FileReference
 
 export type ArchiveSelection = { type: string; query: string } | { type: 'FILE'; id: string }
 export type DownloadSource = { path: string } | { media: string } | { directory: string } | { archive: ArchiveSelection }
@@ -34,32 +34,19 @@ export function isDownloadReference(path: string) {
   return !/^(https?:|blob:|fsid:|content:|ph:)/i.test(path)
 }
 
-function resourceSource(url: string, reference?: DownloadReference): { path: string; target: NativeTarget } | null {
+function resourceSource(url: string, reference?: DownloadReference): FileReference | null {
   if (isNativeResourceUrl(url)) return nativeResourceReference(url)
   if (!reference || typeof reference === 'string' || !isDownloadReference(reference.path)) return null
   return reference
-}
-
-async function writeDownload(url: string, path: string): Promise<string> {
-  const { writeFile } = await import('@tauri-apps/plugin-fs')
-  const res = await fetch(downloadSource(url))
-  if (!res.ok) throw new Error(`download failed: HTTP ${res.status}`)
-  if (res.body) {
-    await writeFile(path, res.body)
-  } else {
-    await writeFile(path, new Uint8Array(await res.arrayBuffer()))
-  }
-  return path
 }
 
 // Local captures have no peer resource URL. Use the same destination as other
 // downloads and the write_file command allowed by the desktop capability.
 export async function saveBlobToDir(blob: Blob, name: string): Promise<string> {
   if (!name || /[\\/]/.test(name)) throw new Error('Expected a filename')
-  const { writeFile } = await import('@tauri-apps/plugin-fs')
   const [directory] = await readDesktopDirectories()
   const path = joinPath(directory, name)
-  await writeFile(path, new Uint8Array(await blob.arrayBuffer()), { createNew: true })
+  await createFile(path, new Uint8Array(await blob.arrayBuffer()))
   return path
 }
 
@@ -95,14 +82,9 @@ export async function copyDownload(source: string, directory: string, name: stri
   return path
 }
 
-export async function downloadAs(url: string, name: string, reference?: DownloadReference): Promise<string | null> {
-  const resource = resourceSource(url, reference)
-  if (resource) {
-    return invoke<string | null>('native_resource_save_as', { ...resource, scope: await nativeViewScope(), name })
-  }
-  const path = await save({ defaultPath: joinPath(await downloadDir(), name) })
-  if (!path) return null
-  return writeDownload(url, path)
+export async function downloadAs(reference: FileReference, name: string): Promise<string | null> {
+  const source = isNativeResourceUrl(reference.path) ? nativeResourceReference(reference.path) : reference
+  return invoke('native_resource_save_as', { ...source, scope: await nativeViewScope(), name })
 }
 
 export { revealItemInDir as revealInFolder } from '@/lib/tauri-plugins'

@@ -3,12 +3,11 @@ import { h } from 'vue'
 import { click, clientTemplate, nodes, renderView } from '../helpers/vue-node-renderer'
 import ChatCaptureButton from '@/views/chat/components/ChatCaptureButton.vue'
 import ChatInput from '@/views/chat/ChatInput.vue'
-import { readFile } from '@tauri-apps/plugin-fs'
+import { readFile } from '@/lib/tauri-plugins'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/lib/screen-capture/capture-shortcut', () => ({ getCaptureShortcutStatus: async () => null }))
-vi.mock('@/lib/tauri-plugins', () => ({ open: async () => ['C:\\Photos\\Trip.jpg'] }))
-vi.mock('@tauri-apps/plugin-fs', () => ({ readFile: vi.fn(async () => new Uint8Array([1])) }))
+vi.mock('@/lib/tauri-plugins', () => ({ open: async () => ['C:\\Photos\\Trip.jpg'], readFile: vi.fn(async () => new Uint8Array([1])) }))
 vi.mock('@/views/chat/components/CaptureShortcutModal.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/views/chat/components/ChatDraftAttachment.vue', () => ({ default: { render: () => null } }))
 clientTemplate(ChatCaptureButton, 'src/views/chat/components/ChatCaptureButton.vue')

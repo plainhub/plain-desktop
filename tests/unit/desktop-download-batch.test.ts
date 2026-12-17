@@ -178,3 +178,17 @@ it('keeps browser archives on the web download path', async () => {
     vi.unstubAllGlobals()
   }
 })
+
+it('exports the selected file row through the active peer and stops on dialog cancellation', async () => {
+  vi.stubGlobal('__IS_TAURI__', true)
+  fixture.invoke.mockReset().mockResolvedValue(null)
+  try {
+    const path = 'content://media/external/images/photo.jpg'
+    await useDownload(ref(null)).downloadFileAs({ path })
+    expect(fixture.invoke).toHaveBeenCalledExactlyOnceWith('native_resource_save_as', {
+      path, name: 'photo.jpg', target: { kind: 'PEER', peerId: 'fixture' }, scope: 'scope',
+    })
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})

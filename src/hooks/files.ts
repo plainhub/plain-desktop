@@ -225,8 +225,8 @@ export const useDownload = (urlTokenKey: Ref<Uint8Array | null>) => {
     downloadFile(path: string, fileName?: string, mediaId = '') {
       return downloadEach([{ path, fileName, mediaId }])
     },
-    async downloadFileAs(path: string) {
-      downloadAs(fileUrl({ path }), getFileName(path), { path, target: downloadTarget() })
+    downloadFileAs({ path }: Pick<IFile, 'path'>) {
+      return downloadAs({ path, target: downloadTarget() })
     },
     downloadDir(path: string, fileName?: string) {
       return downloadEach([{ path, fileName, isDir: true }])
