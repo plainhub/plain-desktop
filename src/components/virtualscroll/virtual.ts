@@ -100,6 +100,8 @@ export default class Virtual {
 
   // save each size map by id
   saveSize(id: string, size: number) {
+    // A hidden item has no layout size; keep its last visible measurement.
+    if (size <= 0) return
     this.sizes.set(id, size)
 
     // we assume size type is fixed at the beginning and remember first size value
@@ -222,20 +224,18 @@ export default class Virtual {
   // return a scroll offset from given index, can efficiency be improved more here?
   // although the call frequency is very high, its only a superposition of numbers
   getIndexOffset(givenIndex: number) {
-    if (!givenIndex) {
-      return 0
-    }
+    const end = Math.min(givenIndex, this.param.uniqueIds.length)
+    if (end <= 0) return 0
 
     let offset = 0
-    for (let index = 0; index < givenIndex; index++) {
+    for (let index = 0; index < end; index++) {
       // this.__getIndexOffsetCalls++
       const indexSize = this.sizes.get(this.param.uniqueIds[index])
       offset = offset + (typeof indexSize === 'number' ? indexSize : this.getEstimateSize())
     }
 
     // remember last calculate index
-    this.lastCalcIndex = Math.max(this.lastCalcIndex, givenIndex - 1)
-    this.lastCalcIndex = Math.min(this.lastCalcIndex, this.getLastIndex())
+    this.lastCalcIndex = Math.min(Math.max(this.lastCalcIndex, end - 1), this.getLastIndex())
 
     return offset
   }

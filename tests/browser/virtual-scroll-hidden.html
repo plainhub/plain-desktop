@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Virtual list visibility regression</title></head>
+<body>
+<div id="app"></div>
+<script type="module">
+import { createApp, h, ref } from 'vue'
+import VirtualList from '@/components/virtualscroll'
+
+const rowSize = ref(0)
+const estimateSize = ref(40)
+const items = Array.from({ length: 80 }, (_, id) => ({ id: String(id) }))
+
+createApp({
+  setup: () => () => [
+    h('button', { onClick: () => { estimateSize.value = 44 } }, 'Change estimate'),
+    h('button', { onClick: () => { rowSize.value = 44 } }, 'Show rows'),
+    h(VirtualList, {
+      dataKey: 'id', dataSources: items, keeps: 12, estimateSize: estimateSize.value,
+      style: 'height:180px;overflow:auto',
+      'data-list': '',
+    }, {
+      item: ({ item }) => h('button', { style: rowSize.value ? 'display:block;height:44px' : 'display:none' }, 'Row ' + item.id),
+      footer: () => h('div', { style: 'height:2400px' }),
+    }),
+    h('output', {}, String(estimateSize.value)),
+  ],
+}).mount('#app')
+</script>
+</body>
+</html>
