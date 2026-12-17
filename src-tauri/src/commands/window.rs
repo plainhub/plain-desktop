@@ -250,14 +250,16 @@ fn build_app_window(
 
 pub fn open_about(app: &AppHandle, update: bool) -> tauri::Result<()> {
     let label = "about";
+    #[cfg(target_os = "macos")]
+    let title = super::macos_menu::about_title(app, update);
+    #[cfg(not(target_os = "macos"))]
+    let title = "About PlainApp";
     if let Some(win) = app.get_webview_window(label) {
+        #[cfg(target_os = "macos")]
+        win.set_title(&title)?;
         win.emit("about-opened", update)?;
         return win.set_focus();
     }
-    #[cfg(target_os = "macos")]
-    let title = super::macos_menu::about_title(app);
-    #[cfg(not(target_os = "macos"))]
-    let title = "About PlainApp".to_string();
     let path = if update { "/about?update" } else { "/about" };
     let win = tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App(path.into()))
         .initialization_script(if super::desktop_update::supported() {

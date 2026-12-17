@@ -7,6 +7,7 @@ use tauri::{AppHandle, Manager, Wry};
 #[serde(rename_all = "camelCase")]
 pub struct MenuLabels {
     about: String,
+    update: String,
     quit: String,
     services: String,
     hide: String,
@@ -38,10 +39,14 @@ fn store_labels(app: &AppHandle, labels: &MenuLabels) {
     }
 }
 
-pub fn about_title(app: &AppHandle) -> String {
-    app.try_state::<MenuState>()
-        .map(|s| s.0.lock().unwrap().about.clone())
-        .unwrap_or_else(|| "About PlainApp".to_string())
+pub fn about_title(app: &AppHandle, update: bool) -> String {
+    let state = app.state::<MenuState>();
+    let labels = state.0.lock().unwrap();
+    if update {
+        labels.update.clone()
+    } else {
+        labels.about.clone()
+    }
 }
 
 fn build_menu(app: &AppHandle, t: &MenuLabels) -> tauri::Result<Menu<Wry>> {
@@ -132,6 +137,7 @@ pub fn set_menu_locale(app: AppHandle, labels: MenuLabels) -> tauri::Result<()> 
 pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     let labels = MenuLabels {
         about: "About PlainApp".to_string(),
+        update: "Update PlainApp".to_string(),
         quit: "Quit PlainApp".to_string(),
         services: "Services".to_string(),
         hide: "Hide PlainApp".to_string(),

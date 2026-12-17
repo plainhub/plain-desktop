@@ -3,6 +3,7 @@ import { i18n } from '@/plugins/i18n'
 
 interface MenuLabels {
   about: string
+  update: string
   quit: string
   services: string
   hide: string
@@ -32,6 +33,7 @@ export function applyMenuLabels(): void {
   if (!__IS_TAURI__) return
   const labels: MenuLabels = {
     about: `${load('menu.about')} PlainApp`,
+    update: `${load('update_button')} PlainApp`,
     quit: `${load('menu.quit')} PlainApp`,
     services: load('menu.services'),
     hide: `${load('menu.hide')} PlainApp`,

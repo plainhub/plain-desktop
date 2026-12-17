@@ -2,7 +2,11 @@ use super::*;
 
 #[test]
 fn command_requires_the_native_about_window_and_exact_local_origin() {
-    for url in ["tauri://localhost/about", "http://tauri.localhost/about"] {
+    for url in [
+        "tauri://localhost/about",
+        "tauri://localhost/about?update",
+        "http://tauri.localhost/about",
+    ] {
         assert!(allowed_caller("about", &Url::parse(url).unwrap()));
         assert!(!allowed_caller("main", &Url::parse(url).unwrap()));
     }

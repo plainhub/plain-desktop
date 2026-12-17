@@ -212,7 +212,7 @@ if (__IS_TAURI__) {
 }
 
 .version {
-  margin: 4px 0 0;
+  margin: 4px 0 16px;
   font-size: 12px;
   color: var(--md-sys-color-on-surface-variant);
 }

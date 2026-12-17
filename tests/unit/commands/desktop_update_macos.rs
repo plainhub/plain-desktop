@@ -72,3 +72,23 @@ fn valid_adhoc_signature_is_not_authorized_for_update() {
 
     assert!(verify_code(&executable, DEVELOPER_ID).is_err());
 }
+
+#[test]
+fn installed_app_offer_uses_the_bundle_even_with_debug_assertions() {
+    let current = std::env::current_exe().unwrap();
+    if current.ends_with(EXECUTABLE) {
+        assert!(super::super::supported());
+        return;
+    }
+    assert!(!super::super::supported());
+    let stage = fixture();
+    let executable = stage.path().join(BUNDLE_NAME).join(EXECUTABLE);
+    std::fs::create_dir_all(executable.parent().unwrap()).unwrap();
+    std::fs::copy(current, &executable).unwrap();
+    let status = Command::new(executable)
+        .arg("installed_app_offer_uses_the_bundle_even_with_debug_assertions")
+        .env_remove("APP_SANDBOX_CONTAINER_ID")
+        .status()
+        .unwrap();
+    assert!(status.success());
+}

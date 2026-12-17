@@ -46,6 +46,7 @@ fn supported_suffix(os: &str, arch: &str, bundle: BundleType) -> Option<&'static
 }
 
 fn installed_suffix() -> Option<&'static str> {
+    #[cfg(not(target_os = "macos"))]
     if cfg!(debug_assertions) {
         return None;
     }
