@@ -2,6 +2,8 @@ import { Capability } from '@/lib/data'
 import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTempStore } from '@/stores/temp'
+import { AccessErrorCode } from '@/lib/api/access-error-code'
+import { GqlError } from '@/lib/api/gql-error'
 import { bindGraphqlClient } from '@/lib/api/gql-client'
 import { readCameraControls, requestCameraKeyFrame, setCameraFacing, setCameraTorch, setCameraZoom, startHardware, stopHardware, type CameraControls } from '@/lib/api/hardware'
 import { isVideoDecodeSupported } from '@/lib/video-stream/codec-support'
@@ -22,7 +24,7 @@ export function useCamera(canvas: Ref<HTMLCanvasElement | undefined>, onStop: ()
   const allowed = computed(() => store.app.access.includes('HARDWARE_CAMERA'))
   const supported = computed(() => store.app.capabilities.includes(Capability.HARDWARE_CAMERA) && (__IS_TAURI__ || isVideoDecodeSupported()))
   const ready = ref(false)
-  const failed = ref(false)
+  const failure = ref<'inUse' | 'start' | 'stream'>()
   const controls = ref<CameraControls>()
   const switching = ref(false)
   const attempt = ref(0)
@@ -33,7 +35,7 @@ export function useCamera(canvas: Ref<HTMLCanvasElement | undefined>, onStop: ()
   let close = () => {}
   function fail() {
     close()
-    failed.value = true
+    failure.value = 'stream'
   }
   const pipeline = useVideoStreamPipeline(canvas, ref(), () => {
     ready.value = true
@@ -41,7 +43,7 @@ export function useCamera(canvas: Ref<HTMLCanvasElement | undefined>, onStop: ()
   }, fail, fail, () => requestCameraKeyFrame(client, id))
 
   watch([mounted, supported, allowed, attempt], async ([live, capable, granted], _, cleanup) => {
-    failed.value = false
+    failure.value = undefined
     if (!live || !capable || !granted) return
     let disposed = false
     let initialized = false
@@ -80,7 +82,16 @@ export function useCamera(canvas: Ref<HTMLCanvasElement | undefined>, onStop: ()
     cleanup(close)
     deadline = setTimeout(fail, 15000)
     try {
-      const session = await startHardware(client, 'CAMERA')
+      const session = await startHardware(client, 'CAMERA').catch(error => {
+        if (disposed) return
+        close()
+        failure.value = error instanceof GqlError && error.code === AccessErrorCode.NoPermission
+          ? 'stream'
+          : error instanceof GqlError && error.message === 'Hardware is already in use'
+            ? 'inUse'
+            : 'start'
+      })
+      if (!session) return
       if (disposed) {
         await stopHardware(client, session.id)
         return
@@ -121,7 +132,7 @@ export function useCamera(canvas: Ref<HTMLCanvasElement | undefined>, onStop: ()
   }
 
   return {
-    allowed, supported, ready, failed, controls, switching, nextFacing,
+    allowed, supported, ready, failure, controls, switching, nextFacing,
     canCapture: isVideoDecodeSupported(),
     retry: () => attempt.value++,
     flip: () => {

@@ -88,19 +88,21 @@ const desktop = __IS_TAURI__
 const { app } = storeToRefs(useTempStore())
 const canvas = ref<HTMLCanvasElement>()
 const preview = ref(false)
-const { allowed, supported, ready, failed, controls, switching, nextFacing, retry, flip, zoom, torch,
+const { allowed, supported, ready, failure, controls, switching, nextFacing, retry, flip, zoom, torch,
   video, recording, recordingTime, pending, saving, recent, canCapture, shoot, lastPath, revealInFolder } = useCameraCapture(canvas)
 const stops = computed(() => controls.value ? zoomStops(controls.value) : [])
 const busy = computed(() => pending.value || saving.value || recording.value)
 const shot = computed(() => video.value ? recent.video : recent.photo)
 const canRecord = typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream
 const { t } = useI18n()
-const active = computed(() => supported.value && allowed.value && !failed.value)
+const active = computed(() => supported.value && allowed.value && !failure.value)
 const needHttps = computed(() => !supported.value && !desktop && !window.isSecureContext)
 const prompt = computed(() => {
   const device = app.value.deviceName
   if (!supported.value) return { title: t('hardware_unavailable'), hint: t('camera_unsupported') }
   if (!allowed.value) return { title: t('camera_permission'), hint: t('camera_allow', { device }) }
+  if (failure.value === 'inUse') return { title: t('camera_in_use'), hint: t('camera_in_use_retry') }
+  if (failure.value === 'start') return { title: t('camera_start_unavailable'), hint: t('camera_start_retry') }
   return { title: t('hardware_camera_failed'), hint: t('camera_retry', { device }) }
 })
 const fullscreenEnabled = desktop || document.fullscreenEnabled
