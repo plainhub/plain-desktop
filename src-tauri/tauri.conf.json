@@ -60,6 +60,7 @@
         "componentRefs": ["PlainAppInput", "PlainAppCamera"]
       },
       "nsis": {
+        "installMode": "perMachine",
         "installerHooks": "./installer-hooks.nsh"
       }
     }

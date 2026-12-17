@@ -1,4 +1,4 @@
-use super::{speaker::CaptureContext, windows_camera::Camera};
+use super::{speaker::CaptureContext, windows_camera::Camera, windows_microphone};
 use plain_rs::features::services::hardware_sharing::HardwareType;
 use plain_server::native::hardware::CaptureFrame;
 use std::sync::mpsc;
@@ -64,7 +64,11 @@ pub(super) fn capabilities() -> (bool, bool, bool) {
             let registered = |id: &GUID| unsafe {
                 CoGetClassObject::<IClassFactory>(id, CLSCTX_INPROC_SERVER, None).is_ok()
             };
-            Ok((output().is_ok(), registered(&MIC), registered(&CAMERA)))
+            Ok((
+                output().is_ok(),
+                windows_microphone::installed() && registered(&MIC),
+                registered(&CAMERA),
+            ))
         })
         .unwrap_or_default()
     })
@@ -92,7 +96,8 @@ pub(super) struct Device {
 impl Device {
     pub(super) fn open(kind: HardwareType) -> Result<Self, String> {
         let id = match kind {
-            HardwareType::Microphone => MIC,
+            HardwareType::Microphone if windows_microphone::installed() => MIC,
+            HardwareType::Microphone => return Err("System input unavailable".into()),
             HardwareType::Camera => CAMERA,
             HardwareType::Speaker => return Err("Expected a phone input".into()),
         };

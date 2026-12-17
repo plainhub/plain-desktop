@@ -6,12 +6,22 @@
 static BYTE sample[VideoBytes], received[VideoBytes];
 
 int main(int argc, char **argv) {
-    const bool installed = argc == 2 && !strcmp(argv[1], "--installed");
+    const bool installed = argc >= 2 && !strcmp(argv[1], "--installed");
     assert(SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)));
     for (auto &d : devices) {
         IClassFactory *factory = nullptr;
         if (installed) {
             assert(CoGetClassObject(d.id, CLSCTX_INPROC_SERVER, nullptr, IID_PPV_ARGS(&factory)) == S_OK);
+            if (!d.video && argc == 3) {
+                HMODULE loaded = nullptr;
+                auto address = (*reinterpret_cast<void ***>(factory))[0];
+                assert(GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                                          GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                                          static_cast<LPCSTR>(address), &loaded));
+                char file[32768];
+                DWORD size = GetModuleFileNameA(loaded, file, sizeof(file));
+                assert(size && size < sizeof(file) && !lstrcmpiA(file, argv[2]));
+            }
             ISequentialStream *writer = nullptr;
             assert(factory->CreateInstance(nullptr, IID_PPV_ARGS(&writer)) == S_OK);
             writer->Release();

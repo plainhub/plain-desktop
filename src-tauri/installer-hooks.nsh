@@ -1,16 +1,16 @@
 ; NSIS is 32-bit. Use the native registrar for the x64 DirectShow filters.
 !define INPUT_DLL "${__FILEDIR__}\target\windows-input\PlainAppInput.dll"
 
-!macro RegisterInputs FLAGS
+!macro RegisterInput DEVICE FLAGS
   Push $0
   StrCpy $0 -1
   ClearErrors
-  ExecWait '"$WINDIR\Sysnative\regsvr32.exe" /s /n /i:user ${FLAGS} "$INSTDIR\PlainAppInput.dll"' $0
+  ExecWait '"$WINDIR\Sysnative\regsvr32.exe" /s /n /i:${DEVICE} ${FLAGS} "$INSTDIR\PlainAppInput.dll"' $0
   ${If} ${Errors}
   ${OrIf} $0 != 0
-    DetailPrint "PlainAppInput.dll registration failed (${FLAGS}, $0)"
+    DetailPrint "PlainAppInput.dll ${DEVICE} registration failed (${FLAGS}, $0)"
     SetErrorLevel 1
-    Abort "PlainAppInput.dll registration failed ($0)"
+    Abort "PlainAppInput.dll ${DEVICE} registration failed ($0)"
   ${EndIf}
   Pop $0
 !macroend
@@ -18,8 +18,9 @@
 !macro NSIS_HOOK_POSTINSTALL
   SetOutPath "$INSTDIR"
   File "${INPUT_DLL}"
-  !insertmacro RegisterInputs ""
-  ; Firewall rules remain best effort for unelevated installs.
+  !insertmacro RegisterInput microphone ""
+  !insertmacro RegisterInput camera-user ""
+  ; Firewall rules remain best effort.
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\PlainApp.exe"'
   Pop $0
   nsExec::ExecToLog 'netsh advfirewall firewall add rule name="PlainApp" dir=in action=allow program="$INSTDIR\PlainApp.exe" enable=yes profile=any'
@@ -28,7 +29,8 @@
 
 !macro NSIS_HOOK_POSTUNINSTALL
   ${If} ${FileExists} "$INSTDIR\PlainAppInput.dll"
-    !insertmacro RegisterInputs "/u"
+    !insertmacro RegisterInput microphone "/u"
+    !insertmacro RegisterInput camera-user "/u"
     Delete /REBOOTOK "$INSTDIR\PlainAppInput.dll"
     RMDir "$INSTDIR"
   ${EndIf}

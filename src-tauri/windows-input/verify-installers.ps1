@@ -17,50 +17,105 @@ function Get-Installer($Pattern) {
 $setup = Get-Installer 'exe'
 $msi = Get-Installer 'msi'
 $expected = (Get-FileHash "$PSScriptRoot/../target/windows-input/PlainAppInput.dll").Hash
-$classes = 'Registry::HKEY_CURRENT_USER\SOFTWARE\Classes\CLSID'
-$devices = @{
-    '{30C5408B-0462-4AEF-9400-0EB7DB91B092}' = '{33D9A762-90C8-11D0-BD43-00A0C911CE86}'
-    '{6CB2914C-41C7-415E-921C-522F5F27C43F}' = '{860BB310-5D01-11D0-BD3B-00A0C911CE86}'
+
+$user = 'Registry::HKEY_CURRENT_USER\SOFTWARE\Classes\CLSID'
+$machine = 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLSID'
+$mic = '{30C5408B-0462-4AEF-9400-0EB7DB91B092}'
+$camera = '{6CB2914C-41C7-415E-921C-522F5F27C43F}'
+$audio = '{33D9A762-90C8-11D0-BD43-00A0C911CE86}'
+$video = '{860BB310-5D01-11D0-BD3B-00A0C911CE86}'
+$source = "$machine\{38A99BD1-FD77-49B2-B52C-9A45B4727B29}\InprocServer32"
+$probe = "$PSScriptRoot/../target/windows-input/test-microphone-registration.exe"
+$env:PLAINAPP_TEST_MIC_DLL = $null
+rustc --edition=2024 --test "$PSScriptRoot/../src/commands/native/windows_microphone.rs" -o $probe
+if ($LASTEXITCODE -ne 0) { throw 'Failed to compile microphone registration tests' }
+& $probe
+if ($LASTEXITCODE -ne 0) { throw 'Failed microphone registration policy tests' }
+
+function Assert-Filter($Root, $Id, $Category, $Dll) {
+    $registered = (Get-Item "$Root\$Id\InprocServer32").GetValue('')
+    if ($registered -ne $Dll -or (Get-FileHash -LiteralPath $registered).Hash -ne $expected) {
+        throw "Wrong DLL for $Id at $registered"
+    }
+    if (!(Get-Item "$Root\$Category\Instance\$Id").GetValue('FilterData')) {
+        throw "Missing DirectShow data for $Id"
+    }
 }
 
-function Assert-Inputs([bool] $Installed) {
-    $source = "$classes\{38A99BD1-FD77-49B2-B52C-9A45B4727B29}\InprocServer32"
-    if ($Installed -and $classes -like '*HKEY_LOCAL_MACHINE*') {
-        $camera = (Get-Item $source).GetValue('')
-        if ($camera -ne "$env:ProgramFiles\PlainApp Camera\PlainAppCamera.dll") { throw "Unexpected source path $camera" }
-        $binary = "$PSScriptRoot/../target/windows-input/PlainAppCamera.dll"
-        if ((Get-FileHash $camera).Hash -ne (Get-FileHash $binary).Hash) { throw 'Wrong camera source DLL' }
+function Assert-NoInputs {
+    foreach ($root in @($user, $machine)) {
+        foreach ($key in @($mic, $camera, "$audio\Instance\$mic", "$video\Instance\$camera")) {
+            if (Test-Path "$root\$key") { throw "Unexpected registration: $root\$key" }
+        }
+    }
+    if (Test-Path $source) { throw 'Unexpected Media Foundation registration' }
+}
+
+function Set-LegacyMicrophone($Dll) {
+    New-Item -Path "$user\$mic\InprocServer32" -Force | Out-Null
+    Set-Item -Path "$user\$mic\InprocServer32" -Value $Dll
+    New-Item -Path "$user\$audio\Instance\$mic" -Force | Out-Null
+}
+
+function Assert-Inputs($Kind, $Dir) {
+    $dll = Join-Path $Dir 'PlainAppInput.dll'
+    Assert-Filter $machine $mic $audio $dll
+    Assert-Filter $(if ($Kind -eq 'msi') { $machine } else { $user }) $camera $video $dll
+    if ($Kind -eq 'msi') {
+        $cameraDll = (Get-Item $source).GetValue('')
+        if ($cameraDll -ne "$env:ProgramFiles\PlainApp Camera\PlainAppCamera.dll") { throw "Unexpected source path $cameraDll" }
+        if ((Get-FileHash $cameraDll).Hash -ne (Get-FileHash "$PSScriptRoot/../target/windows-input/PlainAppCamera.dll").Hash) {
+            throw 'Wrong Media Foundation DLL'
+        }
         & "$PSScriptRoot/../target/windows-input/test-camera.exe" --installed
         if ($LASTEXITCODE -ne 0) { throw 'Failed to activate Media Foundation camera source' }
-    } elseif (Test-Path $source) { throw 'Unexpected camera source registration' }
+    } elseif (Test-Path $source) { throw 'Unexpected Media Foundation registration' }
 
-    foreach ($id in $devices.Keys) {
-        $filter = "$classes\$($devices[$id])\Instance\$id"
-        if (!$Installed) {
-            if ((Test-Path "$classes\$id") -or (Test-Path $filter)) { throw "Unexpected registration for $id" }
-            continue
+    $env:PLAINAPP_TEST_MIC_DLL = $dll
+    try {
+        & $probe --ignored --exact tests::migrate_installed_microphone_for_current_user
+        if ($LASTEXITCODE -ne 0 -or (Test-Path "$user\$mic") -or (Test-Path "$user\$audio\Instance\$mic")) {
+            throw 'Failed to migrate the current user microphone registration'
         }
-        $dll = (Get-Item "$classes\$id\InprocServer32").GetValue('')
-        if ((Get-FileHash -LiteralPath $dll).Hash -ne $expected) { throw "Wrong DLL for $id" }
-        if (!(Get-Item $filter).GetValue('FilterData')) { throw "Missing DirectShow data for $id" }
-    }
-    if ($Installed) {
-        # Use a separate process so COM cannot keep the DLL mapped during removal.
-        & "$PSScriptRoot/../target/windows-input/test-source.exe" --installed
-        if ($LASTEXITCODE -ne 0) { throw 'Failed to activate the installed DirectShow filters' }
-    }
+    } finally { $env:PLAINAPP_TEST_MIC_DLL = $null }
+
+    & "$PSScriptRoot/../target/windows-input/test-source.exe" --installed $dll
+    if ($LASTEXITCODE -ne 0) { throw 'DirectShow loaded the wrong DLL or activation failed' }
 }
 
-Assert-Inputs $false
-$dir = Join-Path $env:LOCALAPPDATA 'PlainApp'
-Invoke-Installer $setup "/S /D=$dir"
-try { Assert-Inputs $true }
-finally { Invoke-Installer "$dir\uninstall.exe" "/S _?=$dir" }
-Assert-Inputs $false
+function Test-Installer($Kind, $Dir, $OldDll) {
+    if ($OldDll) { Set-LegacyMicrophone $OldDll }
+    if ($Kind -eq 'msi') {
+        Invoke-Installer msiexec.exe "/i `"$msi`" INSTALLDIR=`"$Dir`" /qn /norestart"
+    } else {
+        Invoke-Installer $setup "/S /D=$Dir"
+    }
+    try { Assert-Inputs $Kind $Dir }
+    finally {
+        if ($Kind -eq 'msi') { Invoke-Installer msiexec.exe "/x `"$msi`" /qn /norestart" }
+        else { Invoke-Installer "$Dir\uninstall.exe" "/S _?=$Dir" }
+    }
+    Assert-NoInputs
+}
 
-$classes = 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLSID'
-Assert-Inputs $false
-Invoke-Installer msiexec.exe "/i `"$msi`" /qn /norestart"
-try { Assert-Inputs $true }
-finally { Invoke-Installer msiexec.exe "/x `"$msi`" /qn /norestart" }
-Assert-Inputs $false
+Assert-NoInputs
+$exeDir = Join-Path $env:ProgramFiles 'PlainApp EXE verification'
+$msiDir = Join-Path $env:ProgramFiles 'PlainApp MSI verification'
+$oldExe = Join-Path $exeDir 'PlainAppInput.dll'
+$oldMsi = Join-Path $msiDir 'PlainAppInput.dll'
+foreach ($keepOldDll in @($false, $true)) {
+    Test-Installer 'exe' $exeDir $null
+    if ($keepOldDll) {
+        New-Item -ItemType Directory -Force $exeDir | Out-Null
+        Copy-Item "$PSScriptRoot/../target/windows-input/PlainAppInput.dll" $oldExe
+    }
+    try { Test-Installer 'msi' $msiDir $oldExe }
+    finally { if ($keepOldDll) { Remove-Item -LiteralPath $oldExe -Force } }
+
+    if ($keepOldDll) {
+        New-Item -ItemType Directory -Force $msiDir | Out-Null
+        Copy-Item "$PSScriptRoot/../target/windows-input/PlainAppInput.dll" $oldMsi
+    }
+    try { Test-Installer 'exe' $exeDir $oldMsi }
+    finally { if ($keepOldDll) { Remove-Item -LiteralPath $oldMsi -Force } }
+}

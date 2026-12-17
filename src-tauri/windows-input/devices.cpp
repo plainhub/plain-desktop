@@ -574,6 +574,20 @@ static HRESULT registerDevice(IFilterMapper2 *mapper, const Device &d, bool inst
     wchar_t path[96] = L"SOFTWARE\\Classes\\CLSID\\";
     StringFromGUID2(d.id, path + lstrlenW(path), 40);
     if (!install) {
+        if (!d.video) {
+            wchar_t server[96];
+            lstrcpyW(server, path);
+            lstrcatW(server, L"\\InprocServer32");
+            wchar_t registered[32768], file[32768];
+            DWORD size = sizeof(registered);
+            LONG status = RegGetValueW(HKEY_LOCAL_MACHINE, server, nullptr, RRF_RT_REG_SZ,
+                                       nullptr, registered, &size);
+            if (status == ERROR_FILE_NOT_FOUND) return S_OK;
+            if (status) return HRESULT_FROM_WIN32(status);
+            DWORD length = GetModuleFileNameW(module, file, 32768);
+            if (!length || length == 32768) return HRESULT_FROM_WIN32(GetLastError());
+            if (lstrcmpiW(file, registered)) return S_OK;
+        }
         HRESULT hr = mapper->UnregisterFilter(&d.category, nullptr, d.id);
         if (FAILED(hr) && hr != HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)) return hr;
         LONG deleted = RegDeleteTreeW(HKEY_LOCAL_MACHINE, path);
@@ -602,9 +616,7 @@ static HRESULT registerDevice(IFilterMapper2 *mapper, const Device &d, bool inst
     filter.rgPins2 = &pin;
     return mapper->RegisterFilter(d.id, d.name, nullptr, &d.category, nullptr, &filter);
 }
-// Only used in the isolated regsvr32 /n /i:user process. Keep the existing
-// per-user NSIS install scope for both the COM class and DirectShow category.
-// Create the mapper before redirecting registry access so COM can load it.
+// Preserve NSIS's per-user DirectShow camera registration; the microphone is machine-wide.
 struct UserClasses {
     HKEY current = nullptr;
     HKEY classes = nullptr;
@@ -632,7 +644,9 @@ struct UserClasses {
     }
 };
 
-static HRESULT registration(bool install, bool user = false) {
+enum class Registration { All, Microphone, UserCamera };
+
+static HRESULT registration(bool install, Registration mode = Registration::All) {
     HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     // Windows Installer can call self-registration on an existing MTA thread.
     const bool initialized = SUCCEEDED(hr);
@@ -643,10 +657,11 @@ static HRESULT registration(bool install, bool user = false) {
     if (SUCCEEDED(hr)) {
         {
             UserClasses scope;
-            if (user) hr = scope.redirect();
+            if (mode == Registration::UserCamera) hr = scope.redirect();
             for (const auto &d : devices) {
                 if (FAILED(hr)) break;
-                hr = registerDevice(mapper, d, install);
+                if (mode == Registration::All || d.video == (mode == Registration::UserCamera))
+                    hr = registerDevice(mapper, d, install);
             }
         }
         mapper->Release();
@@ -657,6 +672,8 @@ static HRESULT registration(bool install, bool user = false) {
 EXPORT DllRegisterServer() { return registration(true); }
 EXPORT DllUnregisterServer() { return registration(false); }
 EXPORT DllInstall(BOOL install, LPCWSTR mode) {
-    if (!mode || lstrcmpiW(mode, L"user")) return E_INVALIDARG;
-    return registration(install != FALSE, true);
+    if (!mode) return E_INVALIDARG;
+    if (!lstrcmpiW(mode, L"microphone")) return registration(install != FALSE, Registration::Microphone);
+    if (!lstrcmpiW(mode, L"camera-user")) return registration(install != FALSE, Registration::UserCamera);
+    return E_INVALIDARG;
 }
