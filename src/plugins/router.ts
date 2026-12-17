@@ -12,7 +12,7 @@ import { deviceRouteBase } from '@/lib/device/route'
 
 const router = createRouter({
   strict: true,
-  history: createWebHistory(deviceRouteBase() || '/'),
+  history: createWebHistory(deviceRouteBase() || undefined),
   scrollBehavior(_to, _from, savedPosition) {
     if (savedPosition) {
       return savedPosition

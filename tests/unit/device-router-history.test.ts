@@ -6,7 +6,7 @@ vi.mock('@/views/audios/AudiosSidebar.vue', () => ({ default: {} }))
 vi.mock('@/views/images/ImagesView.vue', () => ({ default: {} }))
 vi.mock('@/views/images/ImagesSidebar.vue', () => ({ default: {} }))
 vi.mock('@/views/login/LoginView.vue', () => ({ default: {} }))
-vi.mock('@/stores/main', () => ({}))
+vi.mock('@/stores/main', () => ({ useMainStore: () => ({ syncRouteTab: vi.fn(), setActiveHome: vi.fn() }) }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: {} }) }))
 vi.mock('@/lib/device/login-peers', () => ({ findLoginPeer: () => undefined }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => false }))
@@ -23,7 +23,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function openDocument(path: string) {
+async function openDocument(path: string, base?: string, native = false) {
   vi.resetModules()
   vi.useFakeTimers()
   const location = new URL(path, origin)
@@ -40,13 +40,13 @@ async function openDocument(path: string) {
       this.length++
     },
   }
-  vi.stubGlobal('__IS_TAURI__', false)
+  vi.stubGlobal('__IS_TAURI__', native)
   vi.stubGlobal('location', location)
   vi.stubGlobal('history', history)
   vi.stubGlobal('window', Object.assign(new EventTarget(), { location, history, scrollX: 0, scrollY: 0, scrollTo: vi.fn() }))
   vi.stubGlobal('document', Object.assign(new EventTarget(), {
     getElementsByClassName: () => [],
-    querySelector: () => null,
+    querySelector: (selector: string) => selector === 'base' && base ? { getAttribute: () => base } : null,
     createElement: () => ({}),
     documentElement: { style: {} },
     body: {},
@@ -56,14 +56,14 @@ async function openDocument(path: string) {
   return { router, location }
 }
 
-it('opens a direct device link and keeps the same device on ordinary navigation', async () => {
+it.each([false, true])('keeps the explicit device base and request path on navigation (native: %s)', async native => {
   session.token = 'test-session'
-  const { router, location } = await openDocument(`/${peer}/audios?sort=name#list`)
+  const { router, location } = await openDocument(`/${peer}/audios?sort=name#list`, '/ignored-base/', native)
   try {
     expect(router.currentRoute.value.fullPath).toBe('/audios?sort=name#list')
     expect(location.pathname).toBe(`/${peer}/audios`)
     const { getDeviceRequestPath } = await import('@/lib/api/device-path')
-    expect(getDeviceRequestPath('/graphql')).toBe(`/proxy/${peer}/graphql`)
+    expect(getDeviceRequestPath('/graphql')).toBe(native ? '/graphql' : `/proxy/${peer}/graphql`)
     expect(router.resolve('/images').href).toBe(`/${peer}/images`)
     await router.push('/images')
     expect(location.pathname).toBe(`/${peer}/images`)
@@ -76,5 +76,17 @@ it('keeps a device link in the same scope when login is required', async () => {
   try {
     expect(location.pathname).toBe(`/${peer}/login`)
     expect(router.currentRoute.value.query.redirect).toBe('/audios')
+  } finally { router.options.history.destroy() }
+})
+
+it('uses the document base for web routes without a device prefix', async () => {
+  session.token = 'test-session'
+  const base = '/usb-device/675adf64-5169-46c0-a2ef-192537f615c9'
+  const { router, location } = await openDocument(`${base}/audios?sort=name#list`, `${base}/`)
+  try {
+    expect(router.currentRoute.value.fullPath).toBe('/audios?sort=name#list')
+    expect(router.resolve('/images').href).toBe(`${base}/images`)
+    await router.push('/images')
+    expect(location.pathname).toBe(`${base}/images`)
   } finally { router.options.history.destroy() }
 })
