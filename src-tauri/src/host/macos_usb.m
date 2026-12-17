@@ -3,6 +3,7 @@
 #import <IOUSBHost/IOUSBHost.h>
 
 typedef void (*UsbDeviceVisitor)(void *, uint64_t, uint32_t, bool, const char *, const char *);
+typedef void (*UsbTransferCompletion)(void *, int32_t, const uint8_t *, uint32_t);
 
 static NSNumber *number(io_service_t entry, CFStringRef key) {
     id value = CFBridgingRelease(IORegistryEntryCreateCFProperty(entry, key, kCFAllocatorDefault, 0));
@@ -133,7 +134,7 @@ int32_t plain_usb_control(void *raw, bool input, uint8_t request, uint16_t index
 }
 @end
 
-void *plain_usb_open_port(uint64_t id) {
+void *plain_usb_open_port(uint64_t id, uint16_t *outputPacketSize) {
     if (!__builtin_available(macOS 10.15, *)) { return NULL; }
     @autoreleasepool {
         io_service_t entry = device_with_id(id);
@@ -152,9 +153,12 @@ void *plain_usb_open_port(uint64_t id) {
             if ((endpoint->bmAttributes & 3) != 2) continue;
             uint8_t address = endpoint->bEndpointAddress;
             if (address & 0x80) port.input = [port.interface copyPipeWithAddress:address error:NULL];
-            else port.output = [port.interface copyPipeWithAddress:address error:NULL];
+            else {
+                port.output = [port.interface copyPipeWithAddress:address error:NULL];
+                *outputPacketSize = endpoint->wMaxPacketSize & 0x7ff;
+            }
         }
-        if (!port.input || !port.output) return NULL;
+        if (!port.input || !port.output || *outputPacketSize < 2) return NULL;
         return (__bridge_retained void *)port;
     }
 }
@@ -162,31 +166,27 @@ void *plain_usb_open_port(uint64_t id) {
 void plain_usb_close_port(void *raw) {
     @autoreleasepool {
         PlainUsbPort *port = (__bridge_transfer PlainUsbPort *)raw;
+        [port.input abortWithOption:IOUSBHostAbortOptionSynchronous error:NULL];
+        [port.output abortWithOption:IOUSBHostAbortOptionSynchronous error:NULL];
         [port.interface destroy];
         port.interface = nil;
     }
 }
 
-int32_t plain_usb_bulk(void *raw, bool input, uint8_t *bytes, uint32_t length,
-                       uint32_t timeout_ms) {
+bool plain_usb_submit(void *raw, bool input, const uint8_t *bytes, uint32_t length,
+                      void *context, UsbTransferCompletion complete) {
     @autoreleasepool {
         PlainUsbPort *port = (__bridge PlainUsbPort *)raw;
         IOUSBHostPipe *pipe = input ? port.input : port.output;
         NSMutableData *data = input ? [NSMutableData dataWithLength:length]
                                     : [NSMutableData dataWithBytes:bytes length:length];
-        NSUInteger count = 0;
-        NSError *error = nil;
-        if (![pipe sendIORequestWithData:data bytesTransferred:&count
-            completionTimeout:(double)timeout_ms / 1000 error:&error]) return error ? (int32_t)error.code : -1;
-        if (count > length) return -1;
-        if (input && count) memcpy(bytes, data.bytes, count);
-        return (int32_t)count;
+        return [pipe enqueueIORequestWithData:data completionTimeout:input ? 0 : 12 error:NULL
+            completionHandler:^(IOReturn status, NSUInteger count) {
+                if (status == KERN_SUCCESS && (count > length || (!input && count != length))) {
+                    status = kIOReturnUnderrun;
+                }
+                complete(context, status, input && status == KERN_SUCCESS ? data.bytes : NULL,
+                    status == KERN_SUCCESS ? (uint32_t)count : 0);
+            }];
     }
-}
-
-bool plain_usb_device_present(uint64_t id) {
-    io_service_t entry = device_with_id(id);
-    if (!entry) return false;
-    IOObjectRelease(entry);
-    return true;
 }
