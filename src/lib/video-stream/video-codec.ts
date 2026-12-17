@@ -1,39 +1,18 @@
 import { debugLog } from '@/lib/log'
-/**
- * WebCodecs video pipeline for video streams.
- *
- * Data flow:
- *   VideoPacket (from WebSocket)
- *     → loss detection (frameId gap → request IDR)
- *     → backpressure (decodeQueueSize > 5 → drop P-frame)
- *     → timestamp scheduler (drop stale frames)
- *     → WebCodecs VideoDecoder
- *     → VideoFrame
- *     → VideoGLRenderer (WebGL2 desynchronized, GPU-direct texture upload)
- *
- * Wire format:
- *   - Video config blob (SPS+PPS) is Annex-B (each NAL preceded by
- *     `00 00 00 01`). The pipeline prepends this to the first IDR chunk
- *     before handing it to VideoDecoder — canonical in-band parameter-set
- *     delivery for Annex-B mode.
- *   - Video chunks are Annex-B (start-code delimited) single-NAL frames.
- *   - Each frame is wrapped in a VideoPacket (frameId/timestamp/flags/data).
- */
-
 import { VideoGLRenderer } from './gl-renderer'
 import type { VideoPacket as VideoFramePacket } from '@/lib/video-packet'
 
 export class VideoPipeline {
   private decoder: VideoDecoder | null = null
   private renderer = new VideoGLRenderer()
-  private lastConfigKey = ''
+  private decoderConfig!: VideoDecoderConfig
   private lastConfig: Uint8Array | null = null
   private onError: ((e: unknown) => void) | null = null
   private onRequestKeyFrame: (() => void) | null = null
   private onFirstFrameRendered: (() => void) | null = null
 
   // Loss detection + error recovery
-  private lastFrameId = 0
+  private lastFrameId: number | null = null
   private waitingForIdr = false
   private firstFrameRendered = false
 
@@ -77,15 +56,12 @@ export class VideoPipeline {
       console.error('[StreamCodec] config is not a valid Annex-B H.264 stream (no SPS NAL found)')
       return
     }
-    const key = Array.from(config.slice(0, 16)).map(b => b.toString(16).padStart(2, '0')).join('')
-    if (key === this.lastConfigKey && this.decoder && this.decoder.state === 'configured') {
-      return
-    }
-    if (this.decoder) {
-      try { this.decoder.close() } catch (_) { /* ignore */ }
-      this.decoder = null
-    }
-    this.lastConfigKey = key
+    const previous = this.lastConfig
+    if (this.decoder?.state === 'configured' && previous?.length === config.length && previous.every((v, i) => v === config[i])) return
+    if (this.decoder && this.decoder.state !== 'closed') this.decoder.close()
+    this.decoderConfig = { codec, optimizeForLatency: true }
+    this.lastFrameId = null
+    this.lastRenderedPts = 0
     this.lastConfig = config
     this.waitingForIdr = false
     this.firstFrameRendered = false
@@ -99,70 +75,34 @@ export class VideoPipeline {
         this.onError?.(e)
       },
     })
-    this.decoder.configure({
-      codec,
-      avc: { format: 'annexb' },
-      optimizeForLatency: true,
-    } as VideoDecoderConfig)
+    this.decoder.configure(this.decoderConfig)
     debugLog(`[StreamCodec] configured, state=${this.decoder.state}`)
   }
 
   decode(packet: VideoFramePacket) {
     if (!this.decoder || this.decoder.state !== 'configured') return
 
-    // Loss detection: frameId gap means frames were lost. If the current
-    // frame is a P-frame, it can't decode correctly without the missing
-    // reference — enter waitingForIdr and request a keyframe from the server.
-    // The !waitingForIdr guard ensures we only request once per loss event;
-    // without it, every stale P-frame arriving during recovery would re-trigger
-    // the gap (lastFrameId stays frozen) and flood the server with requests.
-    if (!this.waitingForIdr && this.lastFrameId > 0 && packet.frameId > this.lastFrameId + 1) {
-      const gap = packet.frameId - this.lastFrameId - 1
-      debugLog(`[StreamCodec] frame loss: ${gap} (frameId ${this.lastFrameId + 1}-${packet.frameId - 1})`)
-      if (!packet.isKeyFrame) {
-        this.waitingForIdr = true
-        this.onRequestKeyFrame?.()
-        this.lastFrameId = packet.frameId
-        return
-      }
+    if (this.waitingForIdr && !packet.isKeyFrame) return
+    const gap = this.lastFrameId !== null && packet.frameId > this.lastFrameId + 1
+    const overloaded = this.decoder.decodeQueueSize > 5
+    if (overloaded) {
+      this.decoder.reset()
+      this.decoder.configure(this.decoderConfig)
     }
+    if (!packet.isKeyFrame && (overloaded || gap || packet.timestamp < this.lastRenderedPts)) {
+      this.waitingForIdr = true
+      this.onRequestKeyFrame?.()
+      return
+    }
+
+    let data = packet.data
+    if (packet.isKeyFrame && this.lastConfig && (this.lastFrameId === null || this.waitingForIdr || overloaded)) {
+      data = new Uint8Array(this.lastConfig.length + packet.data.length)
+      data.set(this.lastConfig)
+      data.set(packet.data, this.lastConfig.length)
+    }
+    this.waitingForIdr = false
     this.lastFrameId = packet.frameId
-
-    // Error recovery: after a loss or decoder error, discard P-frames until
-    // the next IDR arrives. This prevents mosaic/garbage from accumulating.
-    if (this.waitingForIdr) {
-      if (packet.isKeyFrame) {
-        this.waitingForIdr = false
-        debugLog('[StreamCodec] recovered on IDR')
-      } else {
-        return
-      }
-    }
-
-    // Backpressure: drop stale P-frames when the decoder queue grows.
-    // Threshold of 5 tolerates HW decoder startup latency without
-    // unnecessary P-frame drops that cause visual stutter.
-    if (this.decoder.decodeQueueSize > 5 && !packet.isKeyFrame) {
-      return
-    }
-
-    // Timestamp scheduler: drop frames that are older than the last
-    // rendered frame (out-of-order arrival). Real-time priority —
-    // always render the newest frame, never wait for a stale one.
-    if (packet.timestamp < this.lastRenderedPts && !packet.isKeyFrame) {
-      return
-    }
-
-    let data: Uint8Array = packet.data
-    // First IDR after configure: prepend SPS+PPS in-band to seed the decoder.
-    if (packet.isKeyFrame && this.lastConfig) {
-      const cfg = new Uint8Array(this.lastConfig)
-      const merged = new Uint8Array(cfg.byteLength + packet.data.byteLength)
-      merged.set(cfg, 0)
-      merged.set(packet.data, cfg.byteLength)
-      data = merged
-      this.lastConfig = null
-    }
 
     try {
       this.decoder.decode(new EncodedVideoChunk({
@@ -183,7 +123,7 @@ export class VideoPipeline {
     try { this.decoder?.close() } catch (_) { /* ignore */ }
     this.decoder = null
     this.lastRenderedPts = 0
-    this.lastFrameId = 0
+    this.lastFrameId = null
     this.waitingForIdr = false
     this.firstFrameRendered = false
   }
