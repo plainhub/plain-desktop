@@ -76,13 +76,7 @@ pub fn reopen_main_window(app: &AppHandle) {
         let _ = win.set_focus();
         return;
     }
-    let label = format!(
-        "window-{}",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis()
-    );
+    let label = format!("window-{}", plain_libs::utils::dbtime::now_millis_or_zero());
     let builder = tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::App("/".into()))
         .incognito(crate::startup_options::private_webview(app))
         .title("")
@@ -239,13 +233,7 @@ fn build_app_window(
     path: String,
     origin: Option<PhysicalPosition<i32>>,
 ) -> tauri::Result<()> {
-    let label = format!(
-        "window-{}",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis()
-    );
+    let label = format!("window-{}", plain_libs::utils::dbtime::now_millis_or_zero());
     let url = tauri::WebviewUrl::App(path.into());
     // The native drag-drop handler swallows OS drops before the webview sees
     // them, which kills the HTML5 drop zones used to upload files.

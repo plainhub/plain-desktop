@@ -36,7 +36,7 @@ pub fn save_capture_png(
     Ok(SaveCaptureOutcome::Saved)
 }
 
-pub fn stable_png_filename(unix_millis: u128) -> String {
+pub fn stable_png_filename(unix_millis: u64) -> String {
     format!("Plain-capture-{unix_millis}.png")
 }
 

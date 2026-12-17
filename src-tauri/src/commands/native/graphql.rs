@@ -1,8 +1,5 @@
 use plain_server::server::ContentServer;
-use std::{
-    sync::Arc,
-    time::{Duration, SystemTime, UNIX_EPOCH},
-};
+use std::{sync::Arc, time::Duration};
 
 use super::NativeTarget;
 
@@ -39,14 +36,8 @@ pub async fn native_graphql(
         .and_then(plain_libs::serde_json::Value::as_str)
         .ok_or("Native request scope required")?;
     let scope = views.existing_scope(window.label(), id)?;
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|error| error.to_string())?
-        .as_millis();
-    let remaining = request_deadline(
-        &body,
-        u64::try_from(now).map_err(|error| error.to_string())?,
-    )?;
+    let now = plain_libs::utils::dbtime::try_now_millis().map_err(|error| error.to_string())?;
+    let remaining = request_deadline(&body, now)?;
     let executor = core.native_graphql()?;
     let request = plain_libs::serde_json::from_value(body).map_err(|error| error.to_string())?;
     let response = tokio::time::timeout(remaining, async {

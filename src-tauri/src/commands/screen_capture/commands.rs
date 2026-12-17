@@ -1,4 +1,4 @@
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use tauri::{AppHandle, Manager, Runtime, State, WebviewWindow, ipc::{Request, Response}};
 
@@ -567,12 +567,9 @@ pub fn screen_capture_submit_result(
             "capture result exceeds the process memory limit",
         ));
     }
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|_| {
-            CaptureError::new(CaptureErrorCode::EncodeFailed, "system time is unavailable")
-        })?
-        .as_millis();
+    let now = plain_libs::utils::dbtime::try_now_millis().map_err(|_| {
+        CaptureError::new(CaptureErrorCode::EncodeFailed, "system time is unavailable")
+    })?;
     runtime.store_result(
         window.label(),
         &session_id,

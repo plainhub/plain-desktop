@@ -124,7 +124,7 @@ pub async fn check_desktop_update(
         updates::info(runtime).map_err(|error| error.to_string())?,
         &runtime.host.startup().app_version,
         &runtime.prefs.get_or(SKIP_VERSION, String::new()),
-        plain_libs::chrono::Utc::now().timestamp_millis() as u64,
+        plain_libs::utils::dbtime::now_millis_or_zero(),
     );
     if status != AppUpdateStatus::NotDue {
         window

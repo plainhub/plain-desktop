@@ -87,13 +87,7 @@ fn activate(
     // Fallback: warm window is in use, gone, or didn't make it in time.
     // Build a brand-new window. The warm window is rebuilt next time the
     // user closes the visible one (see `on_window_event` in lib.rs).
-    let label = format!(
-        "media-preview-{}",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis()
-    );
+    let label = format!("media-preview-{}", plain_libs::utils::dbtime::now_millis_or_zero());
     let url = WebviewUrl::App(visible_path.into());
     let win = WebviewWindowBuilder::new(app, &label, url)
         .incognito(crate::startup_options::private_webview(app))
