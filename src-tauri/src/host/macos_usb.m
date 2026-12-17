@@ -1,0 +1,192 @@
+#import <Foundation/Foundation.h>
+#import <IOKit/IOKitLib.h>
+#import <IOUSBHost/IOUSBHost.h>
+
+typedef void (*UsbDeviceVisitor)(void *, uint64_t, uint32_t, bool, const char *, const char *);
+
+static NSNumber *number(io_service_t entry, CFStringRef key) {
+    id value = CFBridgingRelease(IORegistryEntryCreateCFProperty(entry, key, kCFAllocatorDefault, 0));
+    return [value isKindOfClass:NSNumber.class] ? value : nil;
+}
+
+static NSString *string(io_service_t entry, CFStringRef key) {
+    id value = CFBridgingRelease(IORegistryEntryCreateCFProperty(entry, key, kCFAllocatorDefault, 0));
+    return [value isKindOfClass:NSString.class] ? value : nil;
+}
+
+static bool accessory_interface(io_service_t interface) {
+    return IOObjectConformsTo(interface, "IOUSBHostInterface") &&
+        number(interface, CFSTR("bInterfaceClass")).intValue == 255 &&
+        number(interface, CFSTR("bInterfaceSubClass")).intValue == 255 &&
+        [number(interface, CFSTR("bInterfaceProtocol")) isEqualToNumber:@0];
+}
+
+static bool phone_interface(io_service_t interface) {
+    if (!IOObjectConformsTo(interface, "IOUSBHostInterface")) return false;
+    int cls = number(interface, CFSTR("bInterfaceClass")).intValue;
+    int sub = number(interface, CFSTR("bInterfaceSubClass")).intValue;
+    int protocol = number(interface, CFSTR("bInterfaceProtocol")).intValue;
+    // PTP/MTP or ADB. AOA support is negotiated only after explicit selection.
+    return (cls == 6 && sub == 1 && protocol == 1) ||
+        (cls == 255 && sub == 66 && protocol == 1);
+}
+
+static io_service_t find_interface(io_service_t device, bool (*matches)(io_service_t)) {
+    io_iterator_t children;
+    if (IORegistryEntryGetChildIterator(device, kIOServicePlane, &children)) return 0;
+    io_service_t child;
+    while ((child = IOIteratorNext(children))) {
+        if (matches(child)) break;
+        IOObjectRelease(child);
+    }
+    IOObjectRelease(children);
+    return child;
+}
+
+static bool accessory_device(io_service_t entry) {
+    int product = number(entry, CFSTR("idProduct")).intValue;
+    return number(entry, CFSTR("idVendor")).intValue == 0x18d1 &&
+        (product == 0x2d00 || product == 0x2d01);
+}
+
+static io_service_t device_with_id(uint64_t id) {
+    io_service_t entry = IOServiceGetMatchingService(MACH_PORT_NULL, IORegistryEntryIDMatching(id));
+    if (entry && !IOObjectConformsTo(entry, "IOUSBHostDevice")) {
+        IOObjectRelease(entry);
+        return 0;
+    }
+    return entry;
+}
+
+int32_t plain_usb_each_device(void *context, UsbDeviceVisitor visit) {
+    if (!__builtin_available(macOS 10.15, *)) { return 0; }
+    @autoreleasepool {
+        io_iterator_t devices;
+        const kern_return_t result = IOServiceGetMatchingServices(
+            MACH_PORT_NULL, IOServiceMatching("IOUSBHostDevice"), &devices);
+        if (result != KERN_SUCCESS) return result;
+        io_service_t entry;
+        while ((entry = IOIteratorNext(devices))) {
+            @autoreleasepool {
+                NSString *name = string(entry, CFSTR("USB Product Name"));
+                uint64_t id = 0;
+                uint32_t location = number(entry, CFSTR("locationID")).unsignedIntValue;
+                bool accessory = accessory_device(entry);
+                if (name.length && location && !IORegistryEntryGetRegistryEntryID(entry, &id)) {
+                    io_service_t interface = find_interface(entry, accessory ? accessory_interface : phone_interface);
+                    if (interface) {
+                        IOObjectRelease(interface);
+                        NSString *serial = string(entry, CFSTR("USB Serial Number"));
+                        visit(context, id, location, accessory, name.UTF8String, serial.UTF8String);
+                    }
+                }
+                IOObjectRelease(entry);
+            }
+        }
+        IOObjectRelease(devices);
+        return 0;
+    }
+}
+
+void *plain_usb_open_device(uint64_t id) {
+    if (!__builtin_available(macOS 10.15, *)) { return NULL; }
+    @autoreleasepool {
+        io_service_t entry = device_with_id(id);
+        if (!entry) return NULL;
+        IOUSBHostDevice *device = [[IOUSBHostDevice alloc] initWithIOService:entry
+            options:IOUSBHostObjectInitOptionsNone queue:nil error:NULL interestHandler:nil];
+        IOObjectRelease(entry);
+        return (__bridge_retained void *)device;
+    }
+}
+
+void plain_usb_close_device(void *raw) {
+    @autoreleasepool {
+        IOUSBHostDevice *device = (__bridge_transfer IOUSBHostDevice *)raw;
+        [device destroy];
+    }
+}
+
+int32_t plain_usb_control(void *raw, bool input, uint8_t request, uint16_t index,
+                          uint8_t *bytes, uint16_t length) {
+    @autoreleasepool {
+        IOUSBHostDevice *device = (__bridge IOUSBHostDevice *)raw;
+        IOUSBDeviceRequest setup = { .bmRequestType = input ? 0xc0 : 0x40,
+            .bRequest = request, .wIndex = index, .wLength = length };
+        NSMutableData *data = length ? [NSMutableData dataWithBytes:bytes length:length] : nil;
+        NSUInteger count = 0;
+        if (![device sendDeviceRequest:setup data:data bytesTransferred:&count completionTimeout:2 error:NULL]
+            || count > length) return -1;
+        if (input && count) memcpy(bytes, data.bytes, count);
+        return (int32_t)count;
+    }
+}
+
+@interface PlainUsbPort : NSObject
+@property (strong) IOUSBHostInterface *interface;
+@property (strong) IOUSBHostPipe *input;
+@property (strong) IOUSBHostPipe *output;
+@end
+@implementation PlainUsbPort
+- (void)dealloc {
+    [_interface destroy];
+}
+@end
+
+void *plain_usb_open_port(uint64_t id) {
+    if (!__builtin_available(macOS 10.15, *)) { return NULL; }
+    @autoreleasepool {
+        io_service_t entry = device_with_id(id);
+        if (!entry) return NULL;
+        io_service_t child = accessory_device(entry) ? find_interface(entry, accessory_interface) : 0;
+        IOObjectRelease(entry);
+        if (!child) return NULL;
+        PlainUsbPort *port = [PlainUsbPort new];
+        port.interface = [[IOUSBHostInterface alloc] initWithIOService:child
+            options:IOUSBHostObjectInitOptionsNone queue:nil error:NULL interestHandler:nil];
+        IOObjectRelease(child);
+        if (!port.interface) return NULL;
+        const IOUSBEndpointDescriptor *endpoint = NULL;
+        while ((endpoint = IOUSBGetNextEndpointDescriptor(port.interface.configurationDescriptor,
+                port.interface.interfaceDescriptor, (const IOUSBDescriptorHeader *)endpoint))) {
+            if ((endpoint->bmAttributes & 3) != 2) continue;
+            uint8_t address = endpoint->bEndpointAddress;
+            if (address & 0x80) port.input = [port.interface copyPipeWithAddress:address error:NULL];
+            else port.output = [port.interface copyPipeWithAddress:address error:NULL];
+        }
+        if (!port.input || !port.output) return NULL;
+        return (__bridge_retained void *)port;
+    }
+}
+
+void plain_usb_close_port(void *raw) {
+    @autoreleasepool {
+        PlainUsbPort *port = (__bridge_transfer PlainUsbPort *)raw;
+        [port.interface destroy];
+        port.interface = nil;
+    }
+}
+
+int32_t plain_usb_bulk(void *raw, bool input, uint8_t *bytes, uint32_t length,
+                       uint32_t timeout_ms) {
+    @autoreleasepool {
+        PlainUsbPort *port = (__bridge PlainUsbPort *)raw;
+        IOUSBHostPipe *pipe = input ? port.input : port.output;
+        NSMutableData *data = input ? [NSMutableData dataWithLength:length]
+                                    : [NSMutableData dataWithBytes:bytes length:length];
+        NSUInteger count = 0;
+        NSError *error = nil;
+        if (![pipe sendIORequestWithData:data bytesTransferred:&count
+            completionTimeout:(double)timeout_ms / 1000 error:&error]) return error ? (int32_t)error.code : -1;
+        if (count > length) return -1;
+        if (input && count) memcpy(bytes, data.bytes, count);
+        return (int32_t)count;
+    }
+}
+
+bool plain_usb_device_present(uint64_t id) {
+    io_service_t entry = device_with_id(id);
+    if (!entry) return false;
+    IOObjectRelease(entry);
+    return true;
+}

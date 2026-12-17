@@ -26,7 +26,13 @@ fn main() {
             .parse()
             .unwrap();
         println!("cargo:rustc-env=PLAINAPP_HAL_BUILD={version}");
-        for name in ["macos_ble", "macos_speaker", "macos_input", "macos_mirror"] {
+        for name in [
+            "macos_ble",
+            "macos_speaker",
+            "macos_input",
+            "macos_mirror",
+            "macos_usb",
+        ] {
             let source = format!("src/host/{name}.m");
             let object = out.join(format!("{name}.o"));
             let archive = out.join(format!("libplain_{name}.a"));
@@ -86,12 +92,15 @@ fn main() {
         println!("cargo:rerun-if-changed=macos-speaker/device.h");
         println!("cargo:rerun-if-changed=macos-speaker/pcm.h");
         println!("cargo:rerun-if-changed=src/host/macos_video.h");
+        // IOUSBHost arrived in macOS 10.15; keep the app's existing deployment target.
+        println!("cargo:rustc-link-arg=-Wl,-weak_framework,IOUSBHost");
         for framework in [
             "AVFoundation",
             "QuartzCore",
             "Accelerate",
             "VideoToolbox",
             "CoreBluetooth",
+            "IOKit",
             "CoreAudio",
             "CoreMedia",
             "CoreMediaIO",
@@ -107,10 +116,14 @@ fn main() {
 }
 
 fn build_tauri() {
-    let attributes = tauri_build::Attributes::new().app_manifest(
-        tauri_build::AppManifest::new()
-            .commands(&["check_desktop_update", "install_desktop_update"]),
-    );
+    let attributes =
+        tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&[
+            "check_desktop_update",
+            "install_desktop_update",
+            "usb_list_devices",
+            "usb_connect",
+            "usb_disconnect",
+        ]));
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows")
         || std::env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc")
     {

@@ -2211,6 +2211,24 @@
           "markdownDescription": "Allows the isolated capture overlay to complete the capture it owns."
         },
         {
+          "description": "Enables the usb_connect command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-usb-connect",
+          "markdownDescription": "Enables the usb_connect command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the usb_disconnect command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-usb-disconnect",
+          "markdownDescription": "Enables the usb_disconnect command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the usb_list_devices command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-usb-list-devices",
+          "markdownDescription": "Enables the usb_list_devices command without any pre-configured scope."
+        },
+        {
           "description": "Denies the check_desktop_update command without any pre-configured scope.",
           "type": "string",
           "const": "deny-check-desktop-update",
@@ -2221,6 +2239,24 @@
           "type": "string",
           "const": "deny-install-desktop-update",
           "markdownDescription": "Denies the install_desktop_update command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the usb_connect command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-usb-connect",
+          "markdownDescription": "Denies the usb_connect command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the usb_disconnect command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-usb-disconnect",
+          "markdownDescription": "Denies the usb_disconnect command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the usb_list_devices command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-usb-list-devices",
+          "markdownDescription": "Denies the usb_list_devices command without any pre-configured scope."
         },
         {
           "description": "Default core plugins set.\n#### This default permission set includes:\n\n- `core:path:default`\n- `core:event:default`\n- `core:window:default`\n- `core:webview:default`\n- `core:app:default`\n- `core:image:default`\n- `core:resources:default`\n- `core:menu:default`\n- `core:tray:default`",

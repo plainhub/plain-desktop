@@ -68,6 +68,8 @@ pub fn run() {
         .manage(crate::commands::native::uploads::UploadWriters::default())
         .manage(startup)
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            app.manage(crate::commands::native::usb::UsbSessions::default());
             #[cfg(target_os = "linux")]
             app.manage(crate::host::clipboard::LinuxClipboard::new());
 
@@ -200,6 +202,12 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            #[cfg(target_os = "macos")]
+            crate::commands::native::usb::usb_list_devices,
+            #[cfg(target_os = "macos")]
+            crate::commands::native::usb::usb_connect,
+            #[cfg(target_os = "macos")]
+            crate::commands::native::usb::usb_disconnect,
             crate::host::ble::nearby_bluetooth_enable,
             crate::host::ble::nearby_bluetooth_stop,
             crate::host::ble::nearby_bluetooth_open_settings,

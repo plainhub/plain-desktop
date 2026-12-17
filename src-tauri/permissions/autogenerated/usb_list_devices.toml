@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-usb-list-devices"
+description = "Enables the usb_list_devices command without any pre-configured scope."
+commands.allow = ["usb_list_devices"]
+
+[[permission]]
+identifier = "deny-usb-list-devices"
+description = "Denies the usb_list_devices command without any pre-configured scope."
+commands.deny = ["usb_list_devices"]

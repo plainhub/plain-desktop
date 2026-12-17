@@ -54,3 +54,28 @@ fn desktop_ipc_permissions_match_their_local_windows() {
         );
     }
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn usb_commands_are_only_available_to_local_regular_windows() {
+    let mut context = crate::bootstrap::application_context();
+    let acl = context.runtime_authority_mut();
+    let remote = Origin::Remote {
+        url: "https://example.com/".parse().unwrap(),
+    };
+    for command in ["usb_list_devices", "usb_connect", "usb_disconnect"] {
+        for label in ["main", "window-frontend"] {
+            assert!(
+                acl.resolve_access(command, label, label, &Origin::Local)
+                    .is_some()
+            );
+            assert!(acl.resolve_access(command, label, label, &remote).is_none());
+        }
+        for label in ["about", "media-preview-1", "screen-capture-overlay-1"] {
+            assert!(
+                acl.resolve_access(command, label, label, &Origin::Local)
+                    .is_none()
+            );
+        }
+    }
+}
