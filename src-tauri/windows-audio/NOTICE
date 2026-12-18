@@ -1,0 +1,6 @@
+The source in sysvad/ is derived from Microsoft Windows Driver Samples:
+https://github.com/microsoft/Windows-driver-samples/tree/1fd430c78971c31b624b0773bbea825d8b480d55/audio/sysvad
+
+It is licensed under the Microsoft Public License in sysvad/LICENSE.
+The PlainApp project and INF expose only a WaveRT render endpoint. The sample
+test-tone generator and file writer are omitted.
