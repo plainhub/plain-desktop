@@ -536,10 +536,14 @@ extern "C" HRESULT WINAPI DllCanUnloadNow() {
 extern "C" HRESULT WINAPI DllGetClassObject(REFCLSID cls, REFIID id, void **out) {
     if (!out) return E_POINTER;
     *out = nullptr;
-    CLSID expected;
-    TRY(CLSIDFromString(CameraClass, &expected));
-    if (cls != expected) return CLASS_E_CLASSNOTAVAILABLE;
-    Ptr<Factory> f;
-    f.p = new Factory;
-    return f.p ? f->QueryInterface(id, out) : E_OUTOFMEMORY;
+    for (auto name : CameraClasses) {
+        CLSID expected;
+        TRY(CLSIDFromString(name, &expected));
+        if (cls == expected) {
+            Ptr<Factory> f;
+            f.p = new Factory;
+            return f.p ? f->QueryInterface(id, out) : E_OUTOFMEMORY;
+        }
+    }
+    return CLASS_E_CLASSNOTAVAILABLE;
 }

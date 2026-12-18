@@ -5,6 +5,45 @@
 
 static BYTE sample[VideoBytes], received[VideoBytes];
 
+struct CameraRead {
+    Source *source;
+    HANDLE started;
+    static DWORD WINAPI run(void *context) {
+        auto &test = *static_cast<CameraRead *>(context);
+        uint64_t cursor = 0;
+        SetEvent(test.started);
+        test.source->read(received, cursor);
+        return 0;
+    }
+};
+
+static void assertCompleteCameraFrame(Source *source, ISequentialStream *writer) {
+    HANDLE mutex = CreateMutexW(nullptr, FALSE, INPUT_PREFIX L"Camera.1.Lock");
+    HANDLE mapping = OpenFileMappingW(FILE_MAP_WRITE, FALSE, source->device.mapping);
+    assert(mutex && mapping);
+    auto frames = static_cast<Frames *>(MapViewOfFile(mapping, FILE_MAP_WRITE, 0, 0, sizeof(Frames)));
+    assert(frames);
+    CloseHandle(mapping);
+    assert(WaitForSingleObject(mutex, 5000) == WAIT_OBJECT_0);
+
+    CameraRead test{source, CreateEventW(nullptr, TRUE, FALSE, nullptr)};
+    assert(test.started);
+    InterlockedIncrement(&frames->sequence);
+    HANDLE reader = CreateThread(nullptr, 0, CameraRead::run, &test, 0, nullptr);
+    assert(reader && WaitForSingleObject(test.started, 5000) == WAIT_OBJECT_0);
+    DWORD whileWriting = WaitForSingleObject(reader, 250);
+    InterlockedIncrement(&frames->sequence);
+    memset(sample, 7, VideoBytes);
+    assert(writer->Write(sample, VideoBytes, nullptr) == S_OK);
+    assert(ReleaseMutex(mutex));
+    CloseHandle(mutex);
+    assert(WaitForSingleObject(reader, 5000) == WAIT_OBJECT_0);
+    CloseHandle(reader);
+    CloseHandle(test.started);
+    UnmapViewOfFile(frames);
+    assert(whileWriting == WAIT_TIMEOUT && !memcmp(received, sample, VideoBytes));
+}
+
 int main(int argc, char **argv) {
     const bool installed = argc >= 2 && !strcmp(argv[1], "--installed");
     assert(SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)));
@@ -60,6 +99,7 @@ int main(int argc, char **argv) {
             assert(writer->Write(sample, d.bytes, &used) == S_OK && used == d.bytes);
             source->read(received, cursor);
             assert(!memcmp(received, sample, d.bytes));
+            if (d.video) assertCompleteCameraFrame(source, writer);
             writer->Release();
             source->read(received, cursor);
             for (DWORD i = 0; i < d.bytes; i++)

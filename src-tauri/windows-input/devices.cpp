@@ -19,6 +19,7 @@ struct Device {
 #else
 #define INPUT_PREFIX L"Local\\PlainApp."
 #endif
+static constexpr wchar_t cameraLockName[] = INPUT_PREFIX L"Camera.1.Lock";
 static const Device devices[] = {
     {micId, CLSID_AudioInputDeviceCategory, MEDIATYPE_Audio, MEDIASUBTYPE_PCM, FORMAT_WaveFormatEx,
      L"PlainApp Microphone", INPUT_PREFIX L"Mic.1", AudioBytes, false},
@@ -50,9 +51,20 @@ struct Object {
     ULONG STDMETHODCALLTYPE Release() override { return release(); }
 #define HR HRESULT STDMETHODCALLTYPE
 
+struct CameraFrameLock {
+    HANDLE mutex;
+    DWORD result;
+    explicit CameraFrameLock(HANDLE handle)
+        : mutex(handle), result(handle ? WaitForSingleObject(handle, INFINITE) : WAIT_FAILED) {}
+    ~CameraFrameLock() {
+        if (result == WAIT_OBJECT_0 || result == WAIT_ABANDONED) ReleaseMutex(mutex);
+    }
+    bool acquired() const { return result == WAIT_OBJECT_0 || result == WAIT_ABANDONED; }
+};
+
 struct Writer {
     CameraSession session;
-    HANDLE mapping = nullptr;
+    HANDLE mapping = nullptr, cameraLock = nullptr;
     Frames *frames = nullptr;
     HRESULT open(const Device &device) {
         mapping =
@@ -65,6 +77,10 @@ struct Writer {
         }
         frames = static_cast<Frames *>(MapViewOfFile(mapping, FILE_MAP_WRITE, 0, 0, sizeof(Frames)));
         if (frames) {
+            if (device.video) {
+                cameraLock = CreateMutexW(nullptr, FALSE, cameraLockName);
+                if (!cameraLock) return HRESULT_FROM_WIN32(GetLastError());
+            }
 #ifndef PLAIN_INPUT_UNIT_TEST
             if (device.video && FAILED(session.start()))
                 OutputDebugStringW(L"PlainApp: using DirectShow camera only");
@@ -78,11 +94,13 @@ struct Writer {
     }
     ~Writer() {
         if (frames) {
+            CameraFrameLock lock(cameraLock);
             InterlockedExchange(&frames->sequence, 0);
             SecureZeroMemory(frames->data, sizeof(frames->data));
             UnmapViewOfFile(frames);
         }
         if (mapping) CloseHandle(mapping);
+        if (cameraLock) CloseHandle(cameraLock);
     }
 };
 
@@ -187,9 +205,13 @@ struct Source final : Object, IBaseFilter, IPin, IAMStreamConfig, IKsPropertySet
     HR Write(const void *data, ULONG size, ULONG *used) override {
         if (used) *used = 0;
         if (!data || !validFrame(device.video, size)) return E_INVALIDARG;
-        InterlockedIncrement(&writer.frames->sequence);
-        writer.frames->write(device.video, static_cast<const BYTE *>(data), size);
-        InterlockedIncrement(&writer.frames->sequence);
+        {
+            CameraFrameLock lock(writer.cameraLock);
+            if (device.video && !lock.acquired()) return E_FAIL;
+            InterlockedIncrement(&writer.frames->sequence);
+            writer.frames->write(device.video, static_cast<const BYTE *>(data), size);
+            InterlockedIncrement(&writer.frames->sequence);
+        }
         if (device.video) writer.session.pipe.send(data);
         if (used) *used = size;
         return S_OK;
@@ -435,15 +457,21 @@ struct Source final : Object, IBaseFilter, IPin, IAMStreamConfig, IKsPropertySet
         if (map) {
             auto frames = static_cast<const Frames *>(MapViewOfFile(map, FILE_MAP_READ, 0, 0, sizeof(Frames)));
             if (frames) {
-                LONG sequence = frames->sequence;
-                MemoryBarrier();
-                if (sequence && !(sequence & 1)) {
-                    uint64_t next = cursor;
-                    frames->read(device.video, dst, next);
+                HANDLE mutex = device.video ? OpenMutexW(SYNCHRONIZE | MUTEX_MODIFY_STATE, FALSE, cameraLockName)
+                                            : nullptr;
+                {
+                    CameraFrameLock lock(mutex);
+                    LONG sequence = frames->sequence;
                     MemoryBarrier();
-                    ok = sequence == frames->sequence;
-                    if (ok) cursor = next;
+                    if ((!mutex || lock.acquired()) && sequence && !(sequence & 1)) {
+                        uint64_t next = cursor;
+                        frames->read(device.video, dst, next);
+                        MemoryBarrier();
+                        ok = sequence == frames->sequence;
+                        if (ok) cursor = next;
+                    }
                 }
+                if (mutex) CloseHandle(mutex);
                 UnmapViewOfFile(frames);
             }
             CloseHandle(map);

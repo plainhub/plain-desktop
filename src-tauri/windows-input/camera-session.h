@@ -22,7 +22,9 @@ struct VirtualCamera : IMFAttributes {
 };
 using CreateCamera = HRESULT(WINAPI *)(int, int, int, LPCWSTR, LPCWSTR, const GUID *, ULONG,
                                        VirtualCamera **);
-static constexpr wchar_t CameraClass[] = L"{38A99BD1-FD77-49B2-B52C-9A45B4727B29}";
+// Separate COM classes let either package uninstall without removing the other's source.
+static constexpr const wchar_t *CameraClasses[] = {L"{38A99BD1-FD77-49B2-B52C-9A45B4727B29}",
+                                                    L"{78028EE5-A7BA-4287-8E70-91E4F9BC4C6D}"};
 static constexpr GUID SessionKey = {
     0xc7385226, 0x17df, 0x4535, {0xaf, 0x75, 0xf1, 0x2e, 0x08, 0x2c, 0xbb, 0x09}};
 inline void pipeName(wchar_t (&name)[80], REFGUID id) {
@@ -87,13 +89,18 @@ struct CameraSession {
     using Shutdown = HRESULT(WINAPI *)();
     Shutdown shutdown = nullptr;
     HRESULT start() {
-        // Machine COM registration is installed in a protected directory by MSI.
-        DWORD size = 0;
-        LONG status =
-            RegGetValueW(HKEY_LOCAL_MACHINE,
-                         L"Software\\Classes\\CLSID\\{38A99BD1-FD77-49B2-B52C-9A45B4727B29}\\InprocServer32",
-                         nullptr, RRF_RT_REG_SZ, nullptr, nullptr, &size);
-        if (status) return HRESULT_FROM_WIN32(status);
+        const wchar_t *source = nullptr;
+        for (auto cls : CameraClasses) {
+            wchar_t path[96] = L"Software\\Classes\\CLSID\\";
+            lstrcatW(path, cls);
+            lstrcatW(path, L"\\InprocServer32");
+            DWORD size = 0;
+            if (!RegGetValueW(HKEY_LOCAL_MACHINE, path, nullptr, RRF_RT_REG_SZ, nullptr, nullptr, &size)) {
+                source = cls;
+                break;
+            }
+        }
+        if (!source) return REGDB_E_CLASSNOTREG;
         library = LoadLibraryExW(L"mfsensorgroup.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
         platform = LoadLibraryExW(L"mfplat.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
         if (!library || !platform) return E_NOTIMPL;
@@ -108,7 +115,7 @@ struct CameraSession {
         GUID id;
         if (FAILED(hr = CoCreateGuid(&id)) || FAILED(hr = pipe.open(id))) return hr;
         // SoftwareCameraSource, Session, CurrentUser. Start on the MTA writer.
-        hr = create(0, 0, 0, L"PlainApp Camera", CameraClass, nullptr, 0, &camera);
+        hr = create(0, 0, 0, L"PlainApp Camera", source, nullptr, 0, &camera);
         if (SUCCEEDED(hr)) hr = camera->SetGUID(SessionKey, id);
         if (SUCCEEDED(hr)) hr = camera->Start(nullptr);
         return hr;

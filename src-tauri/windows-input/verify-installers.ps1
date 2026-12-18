@@ -24,7 +24,10 @@ $mic = '{30C5408B-0462-4AEF-9400-0EB7DB91B092}'
 $camera = '{6CB2914C-41C7-415E-921C-522F5F27C43F}'
 $audio = '{33D9A762-90C8-11D0-BD43-00A0C911CE86}'
 $video = '{860BB310-5D01-11D0-BD3B-00A0C911CE86}'
-$source = "$machine\{38A99BD1-FD77-49B2-B52C-9A45B4727B29}\InprocServer32"
+$sources = @{
+    msi = "$machine\{38A99BD1-FD77-49B2-B52C-9A45B4727B29}"
+    exe = "$machine\{78028EE5-A7BA-4287-8E70-91E4F9BC4C6D}"
+}
 $probe = "$PSScriptRoot/../target/windows-input/test-microphone-registration.exe"
 $env:PLAINAPP_TEST_MIC_DLL = $null
 rustc --edition=2024 --test "$PSScriptRoot/../src/commands/native/windows_microphone.rs" -o $probe
@@ -48,7 +51,14 @@ function Assert-NoInputs {
             if (Test-Path "$root\$key") { throw "Unexpected registration: $root\$key" }
         }
     }
-    if (Test-Path $source) { throw 'Unexpected Media Foundation registration' }
+    foreach ($source in $sources.Values) {
+        if (Test-Path $source) { throw "Unexpected Media Foundation registration: $source" }
+    }
+    foreach ($folder in @('PlainApp Camera', 'PlainApp Camera (EXE)')) {
+        if (Test-Path (Join-Path $env:ProgramFiles "$folder\PlainAppCamera.dll")) {
+            throw "Media Foundation DLL left installed in $folder"
+        }
+    }
 }
 
 function Set-LegacyMicrophone($Dll) {
@@ -61,15 +71,18 @@ function Assert-Inputs($Kind, $Dir) {
     $dll = Join-Path $Dir 'PlainAppInput.dll'
     Assert-Filter $machine $mic $audio $dll
     Assert-Filter $(if ($Kind -eq 'msi') { $machine } else { $user }) $camera $video $dll
-    if ($Kind -eq 'msi') {
-        $cameraDll = (Get-Item $source).GetValue('')
-        if ($cameraDll -ne "$env:ProgramFiles\PlainApp Camera\PlainAppCamera.dll") { throw "Unexpected source path $cameraDll" }
-        if ((Get-FileHash $cameraDll).Hash -ne (Get-FileHash "$PSScriptRoot/../target/windows-input/PlainAppCamera.dll").Hash) {
-            throw 'Wrong Media Foundation DLL'
-        }
-        & "$PSScriptRoot/../target/windows-input/test-camera.exe" --installed
-        if ($LASTEXITCODE -ne 0) { throw 'Failed to activate Media Foundation camera source' }
-    } elseif (Test-Path $source) { throw 'Unexpected Media Foundation registration' }
+    $key = Get-Item "$($sources[$Kind])\InprocServer32"
+    $cameraDll = $key.GetValue('')
+    $folder = if ($Kind -eq 'msi') { 'PlainApp Camera' } else { 'PlainApp Camera (EXE)' }
+    if ($cameraDll -ne (Join-Path $env:ProgramFiles "$folder\PlainAppCamera.dll") -or
+        $key.GetValue('ThreadingModel') -ne 'Both') {
+        throw "Wrong Media Foundation registration for $Kind at $cameraDll"
+    }
+    if ((Get-FileHash $cameraDll).Hash -ne (Get-FileHash "$PSScriptRoot/../target/windows-input/PlainAppCamera.dll").Hash) {
+        throw 'Wrong Media Foundation DLL'
+    }
+    & "$PSScriptRoot/../target/windows-input/test-camera.exe" --installed $Kind
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to activate Media Foundation camera source' }
 
     $env:PLAINAPP_TEST_MIC_DLL = $dll
     try {

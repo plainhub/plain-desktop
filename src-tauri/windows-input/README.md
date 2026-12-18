@@ -7,11 +7,10 @@ session-scoped Media Foundation virtual camera. The media source advertises one
 
 ## Installation
 
-- MSI installs PlainAppCamera.dll under Program Files and registers its COM class
-  for the system Frame Server. The virtual device lives only while the writer is open.
-- The per-user EXE registers DirectShow. It does not register a user-writable DLL
-  for a Windows service. Without the machine component or the Windows 11 API the
-  writer continues to serve DirectShow.
+- The EXE and MSI both install `PlainAppCamera.dll` in separate protected
+  folders under Program Files. Each installer removes only its own registration.
+- The Media Foundation camera appears while the phone camera is shared.
+  When the Windows 11 interface is unavailable, DirectShow still works.
 - The microphone is still a DirectShow audio source. This component does not
   install a Windows audio endpoint.
 

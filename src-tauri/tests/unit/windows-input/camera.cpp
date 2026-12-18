@@ -60,10 +60,10 @@ static HRESULT frame(IMFMediaStream *stream, BYTE y, BYTE u, BYTE v) {
     CHECK(buffer->Unlock());
     return ok ? S_OK : E_FAIL;
 }
-static HRESULT test(bool installed) {
+static HRESULT test(bool installed, const wchar_t *cameraClass) {
     GUID id, cls;
     CHECK(CoCreateGuid(&id));
-    CHECK(CLSIDFromString(CameraClass, &cls));
+    CHECK(CLSIDFromString(cameraClass, &cls));
     CameraPipe pipe;
     CHECK(pipe.open(id));
     Ptr<IClassFactory> factory;
@@ -182,9 +182,18 @@ static HRESULT systemCamera() {
 }
 int main(int argc, char **argv) {
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)) || FAILED(MFStartup(MF_VERSION))) return 2;
-    HRESULT hr = argc == 2 && !strcmp(argv[1], "--system")
-                     ? systemCamera()
-                     : test(argc == 2 && !strcmp(argv[1], "--installed"));
+    const bool installed = argc >= 2 && !strcmp(argv[1], "--installed");
+    HRESULT hr = S_OK;
+    if (argc == 2 && !strcmp(argv[1], "--system")) {
+        hr = systemCamera();
+    } else if (installed) {
+        hr = test(true, CameraClasses[argc == 3 && !strcmp(argv[2], "exe")]);
+    } else {
+        for (auto cls : CameraClasses) {
+            hr = test(false, cls);
+            if (FAILED(hr)) break;
+        }
+    }
     MFShutdown();
     CoUninitialize();
     printf("Media Foundation test: %08lx; live objects: %ld\n", hr, live);
