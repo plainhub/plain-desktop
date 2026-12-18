@@ -203,6 +203,9 @@ function usesImagePreview(source: ISource, quality: 'fast' | 'original') {
   return isHeic(source.name) || (quality === 'fast' && !isSvg(source.name) && !source.viewOriginImage)
 }
 
+// Ask the owning list for the next page this many items before the loaded window ends.
+const PREFETCH_AHEAD = 3
+
 export function useLightboxNavigation(
   tempStore: ReturnType<typeof useTempStore>,
   imgIndex: Ref<number>,
@@ -451,6 +454,7 @@ export function useLightboxNavigation(
     const oldIndex = imgIndex.value
     imgIndex.value = newIndex
     tempStore.lightbox.onNavigate?.(source)
+    if (newIndex >= sources.length - PREFETCH_AHEAD) tempStore.lightbox.onLoadMore?.()
     const adjacent = neighbours(sources, newIndex)
     const wanted = new Set([source, ...adjacent])
     if (current.value) wanted.add(current.value)
@@ -531,6 +535,8 @@ export function useLightboxNavigation(
       return
     }
     const oldIndex = imgIndex.value
+    // At the end of the loaded window, wait for the next page instead of wrapping to the first image.
+    if (oldIndex >= total - 1 && tempStore.lightbox.onLoadMore?.()) return
     const newIndex = loop.value ? (oldIndex + 1) % tempStore.lightbox.sources.length : oldIndex + 1
     if (!loop.value && newIndex > total - 1) return
     changeIndex(newIndex, ['on-next', 'on-next-click'])

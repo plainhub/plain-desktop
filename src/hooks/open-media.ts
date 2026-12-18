@@ -13,7 +13,7 @@ export function useOpenMedia(sources?: Ref<ISource[]>, options?: Omit<PreviewSou
     if (!list) return
     const source = list[index]
     if (!source) return
-    tempStore.lightbox = { sources: list, index, visible: true, readOnly }
+    tempStore.lightbox = { sources: list, index, visible: true, readOnly, onLoadMore: options?.loadMore }
   }
 
   return { open }

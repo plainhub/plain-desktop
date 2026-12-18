@@ -209,6 +209,16 @@ it.each([
   expect(mock.fetch).not.toHaveBeenCalled()
 })
 
+it('extends an open preview with pages loaded after it was opened', async () => {
+  const { items, open, router } = await mount(DataType.IMAGE, '')
+  open(0)
+  await vi.waitFor(() => expect(router.currentRoute.value.query.preview).toBeTruthy())
+  expect(mock.store.lightbox.sources.map(source => source.data.id)).toEqual(['a', 'b'])
+  items.value = [...items.value, { ...row('c'), name: 'c.png', isDir: false }]
+  await nextTick()
+  expect(mock.store.lightbox.sources.map(source => source.data.id)).toEqual(['a', 'b', 'c'])
+})
+
 it('requests positions once per new video batch and ignores a deactivated page', async () => {
   let reply!: (result: Awaited<ReturnType<typeof mock.positions>>) => void
   mock.positions.mockImplementationOnce(() => new Promise(resolve => { reply = resolve }))

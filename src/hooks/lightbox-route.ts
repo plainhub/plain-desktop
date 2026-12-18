@@ -14,6 +14,7 @@ export interface PreviewSources {
   sources: Readonly<Ref<ISource[]>>
   readOnly?: boolean
   lookup?: Readonly<Ref<((id: string) => Promise<ISource | undefined>) | undefined>>
+  loadMore?: () => boolean
 }
 
 const providersKey: InjectionKey<Set<PreviewSources>> = Symbol('lightbox sources')
@@ -76,9 +77,9 @@ export function useLightboxRoute() {
       replacePreview(previewValue(source, next))
     }
   }
-  function show(sources: ISource[], index: number, readOnly = false) {
+  function show(sources: ISource[], index: number, readOnly = false, loadMore?: () => boolean) {
     selection = { scope: scope.value, id: id.value }
-    store.lightbox = { sources, index, visible: true, readOnly, onNavigate: sync }
+    store.lightbox = { sources, index, visible: true, readOnly, onNavigate: sync, onLoadMore: loadMore }
   }
   function hide() {
     if (!ownsLightbox()) return
@@ -102,7 +103,7 @@ export function useLightboxRoute() {
     for (const provider of providers) {
       const sources = provider.sources.value
       const index = sources.findIndex(source => sourceId(source) === id.value)
-      if (index >= 0) return { sources, index, readOnly: provider.readOnly }
+      if (index >= 0) return { sources, index, readOnly: provider.readOnly, loadMore: provider.loadMore }
       const available = provider.lookup?.value
       if (available) lookup = available
     }
@@ -113,9 +114,9 @@ export function useLightboxRoute() {
     if (!requested || (page === selection.scope && requested === selection.id && ownsLightbox() && store.lightbox.visible)) return
     if (page === selection.scope && ownsLightbox()) {
       const index = store.lightbox.sources.findIndex(source => sourceId(source) === requested)
-      if (index >= 0) { show(store.lightbox.sources, index, store.lightbox.readOnly); return }
+      if (index >= 0) { show(store.lightbox.sources, index, store.lightbox.readOnly, store.lightbox.onLoadMore); return }
     }
-    if (found?.sources) { show(found.sources, found.index, found.readOnly); return }
+    if (found?.sources) { show(found.sources, found.index, found.readOnly, found.loadMore); return }
     if (!found?.lookup) return
     let active = true
     onCleanup(() => { active = false })
