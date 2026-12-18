@@ -127,6 +127,7 @@ export default {
   delete: '削除',
   actions: 'アクション',
   running: '実行中',
+  processing: '処理中',
   stopped: '停止中',
   basic: '基本',
   name: '名前',

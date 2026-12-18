@@ -128,6 +128,7 @@ export default {
   delete: 'அழி',
   actions: 'செயல்கள்',
   running: 'இயங்குகின்றது',
+  processing: 'செயலாக்கப்படுகிறது',
   stopped: 'நிறுத்தப்பட்டது',
   basic: 'அடிப்படை',
   name: 'பெயர்',

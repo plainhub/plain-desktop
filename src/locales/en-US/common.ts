@@ -176,6 +176,7 @@ export default {
   switch: 'Switch',
   actions: 'Actions',
   running: 'Running',
+  processing: 'Processing',
   stopped: 'Stopped',
   basic: 'Basic',
   name: 'Name',

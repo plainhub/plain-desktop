@@ -129,6 +129,7 @@ export default {
   delete: 'Elimina',
   actions: 'Azioni',
   running: 'In esecuzione',
+  processing: 'Elaborazione',
   stopped: 'Fermato',
   basic: 'Base',
   name: 'Nome',

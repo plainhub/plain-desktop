@@ -128,6 +128,7 @@ export default {
   delete: '刪除',
   actions: '操作',
   running: '執行中',
+  processing: '處理中',
   stopped: '已停止',
   basic: '基本',
   name: '名稱',

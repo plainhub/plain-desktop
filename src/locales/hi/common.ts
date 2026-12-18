@@ -127,6 +127,7 @@ export default {
   delete: 'डिलीट',
   actions: 'एक्शन्स',
   running: 'रनिंग',
+  processing: 'प्रोसेसिंग',
   stopped: 'स्टोप्पड़',
   basic: 'बेसिक',
   name: 'नाम',

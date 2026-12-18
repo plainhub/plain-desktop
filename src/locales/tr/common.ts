@@ -126,6 +126,7 @@ export default {
   delete: 'Sil',
   actions: 'Eylemler',
   running: 'Çalışıyor',
+  processing: 'İşleniyor',
   stopped: 'Durdu',
   basic: 'Temel',
   name: 'Ad',

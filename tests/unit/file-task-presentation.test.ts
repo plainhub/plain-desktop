@@ -138,7 +138,7 @@ it('omits the Android storage root and opens task JSON from the subtitle', async
   }
 })
 
-it.each([['RUNNING', 'running', false], ['ERROR', 'FAILED', true]])('keeps the %s status and only allows removal once finished', (status, label, canRemove) => {
+it.each([['RUNNING', 'processing', false], ['ERROR', 'FAILED', true]])('keeps the %s status and only allows removal once finished', (status, label, canRemove) => {
   const view = mountRow({ id: 'task', type: 'MOVE', status, error: status === 'ERROR' ? 'fixture failure' : '', sourcePaths: ['/data/Docs/note.txt'], completedPaths: [] })
   try {
     expect(content(view.root)).toContain(label)

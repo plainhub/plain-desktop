@@ -126,6 +126,7 @@ export default {
   delete: 'Verwijderen',
   actions: 'Acties',
   running: 'Actief',
+  processing: 'Verwerken',
   stopped: 'Gestopt',
   basic: 'Basis',
   name: 'Naam',

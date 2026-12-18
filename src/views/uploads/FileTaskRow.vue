@@ -48,7 +48,7 @@ async function remove() {
 }
 
 const { t } = useI18n()
-const statusKeys = { QUEUED: 'pending', RUNNING: 'running', DONE: '', ERROR: 'FAILED' }
+const statusKeys = { QUEUED: 'pending', RUNNING: 'processing', DONE: '', ERROR: 'FAILED' }
 
 const action = computed(() => t(FILE_TASK_ACTIONS[props.task.type]))
 const rawLabel = computed(() => t('session_management.view_raw'))

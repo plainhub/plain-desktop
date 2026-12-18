@@ -126,6 +126,7 @@ export default {
   delete: 'মুছে ফেলুন',
   actions: 'ক্রিয়াকলাপ',
   running: 'চলমান',
+  processing: 'প্রক্রিয়াকরণ চলছে',
   stopped: 'বন্ধ',
   basic: 'মৌলিক',
   name: 'নাম',

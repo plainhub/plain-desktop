@@ -126,6 +126,7 @@ export default {
   delete: 'Xóa',
   actions: 'Hành động',
   running: 'Đang chạy',
+  processing: 'Đang xử lý',
   stopped: 'Đã dừng',
   basic: 'Cơ bản',
   name: 'Tên',

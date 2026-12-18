@@ -172,6 +172,7 @@ export default {
   switch: 'تبديل',
   actions: 'الإجراءات',
   running: 'قيد التشغيل',
+  processing: 'قيد المعالجة',
   stopped: 'متوقف',
   basic: 'أساسي',
   name: 'الاسم',

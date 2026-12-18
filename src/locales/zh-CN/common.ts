@@ -167,6 +167,7 @@ export default {
   switch: '切换',
   actions: '操作',
   running: '运行中',
+  processing: '处理中',
   stopped: '停止',
   basic: '基本',
   name: '名称',

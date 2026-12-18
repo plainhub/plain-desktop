@@ -127,6 +127,7 @@ export default {
   delete: 'Удалить',
   actions: 'Действия',
   running: 'Запущено',
+  processing: 'Обработка',
   stopped: 'Остановлено',
   basic: 'Основное',
   name: 'Имя',
