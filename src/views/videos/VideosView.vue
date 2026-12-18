@@ -116,7 +116,7 @@ const { fileInput, dirFileInput, dropping, uploadMenu } = upload
 
 const compact = useCompactLayout()
 const { groupedItems, groupCheckboxState, toggleGroup, toggleGroupByText } = useMediaGroups(items, list.selection)
-const view = useMediaPreviewRoute(dataType, items, loading, () => !!filter.trash)
+const view = useMediaPreviewRoute(dataType, items, loading, () => !!filter.trash, list.loadMore)
 
 provide(mediaSelectionKey, { selection, view })
 provide(mediaCatalogKey, { dataType, tags, bucketsMap, viewBucket: id => viewBucket(mainStore, id) })

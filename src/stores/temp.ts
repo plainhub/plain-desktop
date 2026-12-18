@@ -31,6 +31,8 @@ export interface IUploadItem {
 
 export interface ILightBox {
   onNavigate?: (source?: ISource) => void
+  // Asks the owning list for the next page; returns true while more items may still arrive.
+  onLoadMore?: () => boolean
   sources: ISource[]
   visible: boolean
   index: number

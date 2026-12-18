@@ -1,4 +1,4 @@
-import { computed, watch, type Ref } from 'vue'
+import { computed, toRaw, watch, type Ref } from 'vue'
 import { useOpenMedia } from '@/hooks/open-media'
 import { GqlError } from '@/lib/api/gql-error'
 import { DataType } from '@/lib/data'
@@ -21,20 +21,44 @@ export function useMediaPreviewRoute(
   items: Readonly<Ref<readonly MediaItem[]>>,
   loading: Readonly<Ref<boolean>>,
   trashed: () => boolean,
+  loadMore?: () => boolean,
 ) {
   const store = useTempStore()
   const isImage = kind === DataType.IMAGE
+  // Sources built by this page; lets the list grow an open preview without
+  // touching a lightbox opened by another page.
+  const owned = new WeakSet<ISource>()
   let activePage: PageScope
   usePageScope(scope => {
     activePage = scope
-    if (isImage) return
     const stop = watch(items, (rows, previous) => {
+      appendLoadedSources(rows, previous)
+      if (isImage) return
       const before = new Set(previous)
       const batch = rows.filter(row => !before.has(row))
       if (batch.length) void loadPositions(batch, scope)
     })
     scope.onDispose(stop)
   })
+  // A page appended to the list while the preview stays open belongs into the
+  // preview too, so browsing continues instead of wrapping at the old end.
+  function appendLoadedSources(rows: readonly (MediaRow | MediaItem)[], previous: readonly (MediaRow | MediaItem)[]) {
+    if (rows.length <= previous.length) return
+    // Only a tail append belongs to the preview — a replaced or reordered list does not.
+    if (!previous.every((row, index) => rows[index]?.id === row.id)) return
+    const box = store.lightbox
+    if (!box.visible || box.sources.length === 0) return
+    const first = box.sources[0]
+    if (!first || !owned.has(toRaw(first))) return
+    const known = new Set(box.sources.map(item => item.data?.id))
+    const added: ISource[] = []
+    for (const row of rows) {
+      if (known.has(row.id)) continue
+      known.add(row.id)
+      added.push(source(row))
+    }
+    if (added.length) box.sources.push(...added)
+  }
   async function loadPositions(rows: { id: string; positionMs?: number }[], scope: PageScope) {
     const byId = new Map(rows.map(row => [row.id, row]))
     try {
@@ -53,11 +77,13 @@ export function useMediaPreviewRoute(
   }
   function source(item: MediaRow | MediaItem): ISource {
     const fileId = 'fileId' in item ? item.fileId : getFileId(store.urlTokenKey, item.path, item.id)
-    return {
+    const created: ISource = {
       fileId, src: getFileUrl(fileId),
       name: mediaFileName(item), durationMs: 'durationMs' in item ? item.durationMs : 0,
       size: item.size, path: item.path, trashed: trashed(), type: kind, data: item,
     }
+    owned.add(created)
+    return created
   }
   async function lookup(id: string) {
     const scope = activePage
@@ -72,5 +98,6 @@ export function useMediaPreviewRoute(
   }
   return useOpenMedia(computed(() => items.value.map(source)), {
     lookup: computed(() => loading.value ? undefined : lookup),
+    loadMore,
   }).open
 }

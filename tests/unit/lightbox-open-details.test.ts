@@ -145,6 +145,45 @@ it('navigates photos in both directions without moving the pointer', async () =>
   }
 })
 
+it('loads the next page at the end of the loaded window instead of wrapping to the first image', async () => {
+  vi.stubGlobal('Image', class { removeAttribute() {} })
+  const view = mountLightbox(false, false)
+  fixture.main.imageViewQuality = 'original'
+  const source = (id: number) => ({ name: id + '.png', path: '/' + id + '.png', src: '/' + id + '.png', size: 1, durationMs: 0 })
+  const loadMore = vi.fn(() => true)
+  const image = () => nodes(view.portal).find(node => node.tag === 'img')
+  const next = () => click(nodes(view.portal).find(node => node.props.class === 'btn-next')!)
+  try {
+    useOpenMedia().open(0, [source(0), source(1)])
+    await flush()
+    fixture.store.lightbox.onLoadMore = loadMore
+
+    // Moving to the last loaded image asks the list for the next page.
+    next()
+    await flush()
+    expect(image()?.props.src).toBe('/1.png')
+    expect(loadMore).toHaveBeenCalled()
+
+    // Clicking past the last loaded image waits for the next page instead of jumping to the first image.
+    next()
+    await flush()
+    expect(image()?.props.src).toBe('/1.png')
+
+    fixture.store.lightbox.sources.push(source(2))
+    next()
+    await flush()
+    expect(image()?.props.src).toBe('/2.png')
+
+    // Once the list is complete, the loop wraps back to the first image.
+    loadMore.mockReturnValue(false)
+    next()
+    await flush()
+    expect(image()?.props.src).toBe('/0.png')
+  } finally {
+    view.unmount()
+  }
+})
+
 it.each([
   { phone: false, tablet: false, label: 'desktop' },
   { phone: true, tablet: false, label: 'phone' },

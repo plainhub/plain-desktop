@@ -64,7 +64,7 @@ export function useMediaList<Result, Item extends IData>(route: MediaRoute, sour
   const showGroups = computed(() => grouped.value && !filter.text)
   const scrollMode = computed(() => grouped.value || scrollPaging.value)
   const visual = dataType === DataType.IMAGE || dataType === DataType.VIDEO
-  let noMore = false
+  const noMore = ref(false)
 
   function setCount(count = sidebarCount.value) {
     if (count !== undefined && count >= 0) total.value = count
@@ -96,15 +96,21 @@ export function useMediaList<Result, Item extends IData>(route: MediaRoute, sour
         items.value = rows
       }
       setCount(result.total)
-      noMore = result.items.length < Number(context?.variables?.limit ?? limit.value)
+      noMore.value = result.items.length < Number(context?.variables?.limit ?? limit.value)
     },
   })
 
-  const sentinel = useMediaScroll(() => {
-    if (noMore || loading.value || !scrollMode.value) return
+  // Load the next page of the current window. Returns false when the list is
+  // complete (or cannot grow), true while another page may still arrive.
+  function loadMore(): boolean {
+    if (noMore.value || !scrollMode.value) return false
+    if (loading.value) return true
     page.value++
     void fetch()
-  }, visual ? items : undefined)
+    return true
+  }
+
+  const sentinel = useMediaScroll(loadMore, visual ? items : undefined)
 
   function refresh() {
     realAllChecked.value = false
@@ -118,7 +124,7 @@ export function useMediaList<Result, Item extends IData>(route: MediaRoute, sour
   function reset() {
     page.value = 1
     items.value = []
-    noMore = false
+    noMore.value = false
   }
   usePageScope(scope => {
     const stop = watch(groupBy ? [groupBy, scrollPaging] : scrollPaging, () => {
@@ -134,5 +140,5 @@ export function useMediaList<Result, Item extends IData>(route: MediaRoute, sour
     refresh()
   }
 
-  return { items, selection, catalog, listError, loaded, loading, showGroups, scrollMode, sentinel, refresh, sort }
+  return { items, selection, catalog, listError, loaded, loading, showGroups, scrollMode, sentinel, refresh, sort, loadMore }
 }
