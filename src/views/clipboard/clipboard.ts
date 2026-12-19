@@ -109,7 +109,7 @@ export function useClipboardData() {
   async function sendToPhone() {
     if (setClipLoading.value) return
     const text = clipText.value
-    if (!text) { clipTextError.value = true; return }
+    if (!text.trim()) { clipTextError.value = true; return }
     const result = await mutateSetClipboard({ text })
     if (result?.data?.setClipboard !== true) return
     if (clipText.value === text) clipText.value = ''

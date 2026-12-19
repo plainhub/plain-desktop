@@ -338,6 +338,25 @@ defineExpose({
   &:has(.trailing-icon) .field-input {
     padding-right: 48px;
   }
+
+  &:has(.trailing-icon .field-action) {
+    .field-input {
+      flex: 1;
+      min-width: 0;
+      padding-inline-end: 16px;
+    }
+
+    .trailing-icon {
+      position: static;
+      flex-shrink: 0;
+      margin-inline-end: 4px;
+    }
+
+    :deep(.field-action) {
+      min-height: 48px;
+      white-space: nowrap;
+    }
+  }
 }
 
 .error-text {

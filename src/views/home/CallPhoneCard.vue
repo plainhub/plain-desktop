@@ -19,7 +19,7 @@
           @keyup.enter.prevent="onEnter"
         >
           <template #trailing-icon>
-            <v-filled-button type="button" class="call-btn" :disabled="!canCall" @click.stop="callPhone">
+            <v-filled-button type="button" class="field-action" :disabled="!canCall" @click.stop="callPhone">
               <i-material-symbols:call-outline-rounded aria-hidden="true" />
               {{ $t('call') }}
             </v-filled-button>
@@ -59,23 +59,6 @@ function onEnter(event: KeyboardEvent) {
       margin: 0 0 16px 0;
       text-transform: none;
       color: var(--md-sys-color-on-surface);
-    }
-
-    :deep(.field-container .field-input) {
-      flex: 1;
-      min-width: 0;
-      padding-inline-end: 16px;
-    }
-
-    :deep(.field-container .trailing-icon) {
-      position: static;
-      flex-shrink: 0;
-      margin-inline-end: 4px;
-    }
-
-    .call-btn {
-      min-height: 48px;
-      white-space: nowrap;
     }
   }
 }
