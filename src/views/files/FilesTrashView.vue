@@ -1,10 +1,12 @@
 <template>
   <div class="top-app-bar">
     <v-checkbox touch-target="wrapper" :checked="allChecked" :indeterminate="!allChecked && checked" @change="toggleAllChecked" />
-    <div class="title">{{ selectedIds.length ? $t('x_selected', { count: selectedIds.length }) : $t('trash') }}</div>
-    <FileTrashActions v-if="selectedIds.length" bulk :busy="!availableSelection.length"
-      :restoring="actions.has('bulkRestore')" :deleting="actions.has('bulkDelete')"
-      @restore="apply(availableSelection, 'restore', true)" @delete="confirm(availableSelection, $event, true)" />
+    <div class="title">
+      <span>{{ selectedIds.length ? $t('x_selected', { count: selectedIds.length }) : $t('trash') }}</span>
+      <FileTrashActions v-if="selectedIds.length" bulk :busy="!availableSelection.length"
+        :restoring="actions.has('bulkRestore')" :deleting="actions.has('bulkDelete')"
+        @restore="apply(availableSelection, 'restore', true)" @delete="confirm(availableSelection, $event, true)" />
+    </div>
   </div>
   <div class="scroller-wrapper">
     <div class="scroller main-list">

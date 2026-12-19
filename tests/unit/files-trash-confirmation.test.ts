@@ -255,7 +255,7 @@ it('confirms and submits only the available paths in a mixed bulk selection', as
   } finally { view.unmount() }
 })
 
-it('shows bulk restore progress only in the toolbar', async () => {
+it('keeps bulk actions in the left toolbar group and shows progress only there', async () => {
   const restoring = Promise.withResolvers<unknown>()
   state.restore.mockReturnValueOnce(restoring.promise)
   const view = mountTrash()
@@ -264,7 +264,12 @@ it('shows bulk restore progress only in the toolbar', async () => {
     fire(nodes(view.root).find(n => n.tag === 'input')!, 'onChange', { target: { checked: true } })
     await flush()
     const buttons = () => nodes(view.root).filter(n => n.props['aria-label'] === 'restore')
-    click(buttons()[0]!)
+    const toolbar = nodes(view.root).find(n => n.props.class === 'top-app-bar')!
+    const title = toolbar.children.find(n => n.props.class === 'title')!
+    const actions = nodes(title).filter(n => n.tag === 'button')
+    expect(actions.map(n => n.props['aria-label'])).toEqual(['restore', 'delete'])
+    expect(content(title.children[0]!)).toBe('x_selected')
+    click(actions[0]!)
     await flush()
     expect(buttons().map(n => n.props.loading)).toEqual([true, false, false])
     restoring.resolve({})
