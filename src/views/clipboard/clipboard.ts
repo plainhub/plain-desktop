@@ -1,13 +1,14 @@
 import { useListError } from '@/hooks/list-error'
 import { showActionError } from '@/hooks/show-action-error'
 import { ClipboardErrorCode } from '@/lib/api/clipboard-error-code'
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import emitter from '@/plugins/eventbus'
 import { useMainStore } from '@/stores/main'
 import { useTempStore } from '@/stores/temp'
 import { initLazyQuery, clipboardItemsGQL } from '@/lib/api/query'
 import { initMutation, deleteClipboardItemsGQL, setClipboardGQL } from '@/lib/api/mutation'
+import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import type { IClipboardItem } from '@/lib/interfaces'
 
 export function useClipboardData() {
@@ -61,6 +62,12 @@ export function useClipboardData() {
   }
 
   load()
+
+  /** Phone copied, sent or deleted clipboard text: reload the visible history. */
+  const stopHistory = graphqlSubscriptions.subscribe('clipboardHistoryChanged', () => {
+    if (clipboardSync.value) void fetch(undefined, { force: true, latest: true })
+  })
+  onScopeDispose(stopHistory)
 
   const gotoPage = (p: number) => {
     page.value = p

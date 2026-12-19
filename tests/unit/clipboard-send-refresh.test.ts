@@ -7,7 +7,7 @@ import { clipboardItemsGQL } from '@/lib/api/query'
 
 const { gqlFetch, showActionError } = vi.hoisted(() => ({ gqlFetch: vi.fn(), showActionError: vi.fn() }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch }))
-vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {} }))
+vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: { subscribe: () => () => {} } }))
 vi.mock('@/hooks/show-action-error', () => ({ showActionError }))
 vi.mock('@/stores/main', async () => {
   const { defineStore } = await import('pinia')
