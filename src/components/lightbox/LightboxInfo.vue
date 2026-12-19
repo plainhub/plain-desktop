@@ -91,7 +91,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['rename-file', 'refetch-info', 'update:image-quality'])
+const emit = defineEmits(['rename-file', 'refetch-info', 'update:image-quality', 'moved'])
 const fileActions = useTemplateRef<InstanceType<typeof LightboxFileActionButtons>>('fileActions')
 
 const { isTrashed, canTrash, canDelete, canMove } = useFileTrashState(() => props.current)
@@ -102,8 +102,9 @@ const showMoveToFolders = computed(
   () => canMove.value && !props.readOnly && !inZip.value && props.current?.type === DataType.IMAGE && !isTrashed.value,
 )
 
-function onMoved() {
+function onMoved(moved?: { id: string; path: string }) {
   emit('refetch-info')
+  emit('moved', moved)
 }
 
 async function handleKeyDown(event: KeyboardEvent) {

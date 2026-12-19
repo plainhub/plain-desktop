@@ -106,7 +106,7 @@ export const useMoveItems = () => {
       return q
     },
     doMoveItems: (destDir: string) => {
-      doMove({ type: moveType.value, query: moveQuery.value, destDir })
+      return doMove({ type: moveType.value, query: moveQuery.value, destDir })
     },
   }
 }

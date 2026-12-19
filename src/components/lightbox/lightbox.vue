@@ -88,6 +88,7 @@
           @update:image-quality="imageViewQuality = $event"
           @rename-file="renameFile"
           @refetch-info="refetchInfo"
+          @moved="onMovedToFolder"
         />
       </div>
       
@@ -110,7 +111,7 @@
         <LightboxMoveToFolders
           v-if="showMoveToFolders"
           :current="current"
-          @moved="handleActionSuccess('move')"
+          @moved="onMovedToFolder"
         />
         
         <!-- File Tags Section -->
@@ -141,6 +142,7 @@ import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
 import { preventDefault } from './utils/index'
 import { isVideo, isImage, isSvg } from '@/lib/file'
+import { getFileName } from '@/lib/file-path'
 import { openMediaInWindow, openImageEditor } from '@/lib/api/tauri-window'
 import {
   useLightboxState,
@@ -154,6 +156,9 @@ import {
 import LightboxMoveToFolders from './LightboxMoveToFolders.vue'
 import { useOrganizeUndo } from '@/hooks/organize-undo'
 import { DataType } from '@/lib/data'
+import { gqlFetch } from '@/lib/api/gql-client'
+import { imagesGQL } from '@/lib/api/query'
+import type { ISource } from './types'
 
 const props = defineProps({
   loop: { type: Boolean, default: true },
@@ -224,6 +229,70 @@ const { downloadFile, deleteFile, renameFile, handleActionSuccess } =
 
 const { onLoad, onError, onPlaying, onPause, onVolumeChange } =
   useLightboxEvents(tempStore, current, video, status, imgState, setImgSize, refetchInfo, onCloseDialog, onNext, onPrev, changeIndex, emit as (event: string, ...args: any[]) => void, toRef(props, 'popup'), fullPreview)
+
+interface LightboxMovedEvent {
+  id?: string
+  path?: string
+  newPath?: string
+  bucketId?: string
+  undo?: boolean
+  query?: string
+}
+
+function applyMovedLocation(id: string, newPath: string, bucketId?: string) {
+  const name = getFileName(newPath)
+  const update = (source: ISource) => {
+    if (source.path === newPath && source.data?.bucketId === bucketId) return
+    source.path = newPath
+    source.name = name
+    // Resolved resource URLs point at the old path; drop them so the image reloads from the new path.
+    source.src = ''
+    source.playbackUrl = undefined
+    if (source.data) {
+      source.data.path = newPath
+      if ('name' in source.data) source.data.name = name
+      if (bucketId) source.data.bucketId = bucketId
+    }
+  }
+  for (const source of tempStore.lightbox.sources) {
+    if (source.data?.id === id) update(source)
+  }
+  if (current.value?.data?.id === id) update(current.value)
+}
+
+async function storedImageLocation(id: string): Promise<{ path: string; bucketId: string } | undefined> {
+  try {
+    const { data, errors } = await gqlFetch<{ images: { id: string; path: string; bucketId: string }[] }>(imagesGQL, {
+      query: 'ids:' + JSON.stringify(id),
+      offset: 0,
+      limit: 1,
+      sortBy: 'TAKEN_AT_DESC',
+      skipCount: true,
+    })
+    const row = errors?.length ? undefined : data?.images?.find((item) => item.id === id)
+    return row?.path ? { path: row.path, bucketId: row.bucketId } : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * After a successful lightbox "move to folder", store the moved image's new path and bucket so its
+ * displayed path, info query and selected folder are correct. The lightbox stays on the moved image.
+ */
+async function onMovedToFolder(moved?: LightboxMovedEvent) {
+  if (moved?.undo) {
+    const id = moved.query?.startsWith('ids:') ? moved.query.slice(4) : ''
+    const location = id && !id.includes(',') ? await storedImageLocation(id) : undefined
+    if (location) applyMovedLocation(id, location.path, location.bucketId)
+    refetchInfo()
+    return
+  }
+  if (moved?.id && moved.newPath) applyMovedLocation(moved.id, moved.newPath, moved.bucketId)
+  // Moving to a folder does not advance: the user stays on the moved image and sees its new path
+  // and the destination folder selected.
+  refetchInfo()
+}
 
 function onBackdropClick() {
   if (props.popup || miniPlayer.value) return

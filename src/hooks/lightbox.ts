@@ -525,6 +525,10 @@ export function useLightboxNavigation(
     ([sources, index, visible], previous) => {
       if (!visible) { dismissPreview(); return }
       if (previous && sources !== previous[0]) clearResources()
+      // This watcher is deep, so editing a source in place (e.g. storing a moved image's new path)
+      // re-runs it. Only react when the list, index or visibility actually changed; otherwise the
+      // stale store index would jump the lightbox back after it advanced.
+      if (previous && sources === previous[0] && index === previous[1] && visible === previous[2]) return
       if (index >= 0 && index < sources.length) void changeIndex(index)
     }, { immediate: true })
   onBeforeUnmount(clearResources)
