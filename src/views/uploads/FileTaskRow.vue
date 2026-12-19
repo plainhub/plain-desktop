@@ -52,7 +52,8 @@ const statusKeys = { QUEUED: 'pending', RUNNING: 'processing', DONE: '', ERROR: 
 
 const action = computed(() => t(FILE_TASK_ACTIONS[props.task.type]))
 const rawLabel = computed(() => t('session_management.view_raw'))
-const paths = computed(() => isFinishedFileTask(props.task.status) ? props.task.completedPaths : props.task.sourcePaths)
+const paths = computed(() => isFinishedFileTask(props.task.status) && props.task.completedPaths.length
+  ? props.task.completedPaths : props.task.sourcePaths)
 const summary = computed(() => fileTaskSummary(paths.value, props.volumes))
 const detail = computed(() => {
   const count = paths.value.length

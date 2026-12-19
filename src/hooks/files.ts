@@ -1,6 +1,7 @@
 import { startDownloads } from '@/lib/download-batch'
 import type { ArchiveSelection } from '@/lib/download-dir'
 import { useOpenMedia } from '@/hooks/open-media'
+import { downloadDirectoryZip } from '@/lib/directory-zip-download'
 import { joinPath, normalizeDirectoryPath } from '@/lib/file-path'
 import { showActionError } from '@/hooks/show-action-error'
 import { usePageScope } from '@/hooks/page-scope'
@@ -207,6 +208,11 @@ export const useDownload = (urlTokenKey: Ref<Uint8Array | null>) => {
 
   async function downloadEach(entries: DownloadEntry[], label = 'files') {
     if (!entries.length) return
+    const entry = entries[0]
+    if (!__IS_TAURI__ && entries.length === 1 && entry.isDir) {
+      await downloadDirectoryZip(urlTokenKey.value, entry.path, fileName(entry)).catch(showActionError)
+      return
+    }
     if (__IS_TAURI__) {
       startDownloads(downloadTarget(), entries.map(entry => ({
         name: fileName(entry), size: entry.isDir ? 0 : entry.size,
