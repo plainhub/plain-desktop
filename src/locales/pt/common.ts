@@ -303,7 +303,6 @@ export default {
   move_to_folder: 'Mover para a pasta',
   moved_to_folder: 'Movido para {folder}',
   undo: 'Desfazer',
-  undo_organize_tip: 'Desfazer a última ação ({count} pendentes)',
   organize_summary_title: 'Concluir a organização',
   organize_summary_body: 'Você moveu ou enviou para o lixo {count} itens nesta sessão.',
   organize_undo_all: 'Desfazer tudo',

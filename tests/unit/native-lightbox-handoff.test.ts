@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { createRenderer, ref, ssrContextKey } from 'vue'
+import { createRenderer, ssrContextKey } from 'vue'
 
-const fixture = vi.hoisted(() => ({ source: undefined as any, owner: undefined as any, invoke: vi.fn(), close: vi.fn(), clearUndo: vi.fn(), undoLast: vi.fn(), prompt: vi.fn(), count: 0 }))
+const fixture = vi.hoisted(() => ({ source: undefined as any, owner: undefined as any, invoke: vi.fn(), close: vi.fn(), prompt: vi.fn() }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: fixture.invoke }))
 vi.mock('@/lib/api/native-client', () => ({ nativeViewScope: async () => 'document' }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => false }))
@@ -19,10 +19,8 @@ vi.mock('@/hooks/lightbox', async () => {
     useLightboxFileActions: () => ({}), useLightboxEvents: () => ({}), useLightboxMouseTouch: () => ({}),
   }
 })
-vi.mock('@/hooks/organize-undo', () => ({ useOrganizeUndo: () => ({ count: ref(fixture.count), clear: fixture.clearUndo, undoLast: fixture.undoLast }) }))
 vi.mock('@/components/modal', () => ({ promptModal: fixture.prompt }))
 vi.mock('@/components/lightbox/LightboxMoveToFolders.vue', () => ({ default: {} }))
-vi.mock('@/components/lightbox/OrganizeConfirmModal.vue', () => ({ default: {} }))
 import { createNativeResourceOwner } from '@/hooks/native-resource-url'
 import Lightbox from '@/components/lightbox/lightbox.vue'
 Lightbox.render = () => null
@@ -31,7 +29,7 @@ const renderer = createRenderer<object, object>({
   setText: vi.fn(), setElementText: vi.fn(), parentNode: () => null, nextSibling: () => null, patchProp: vi.fn(),
 })
 let unmount: (() => void) | undefined
-afterEach(() => { unmount?.(); vi.unstubAllGlobals(); vi.clearAllMocks(); fixture.count = 0 })
+afterEach(() => { unmount?.(); vi.unstubAllGlobals(); vi.clearAllMocks() })
 
 it('captures the native peer reference for a popup before releasing the lightbox owner', async () => {
   vi.stubGlobal('__IS_TAURI__', true)
@@ -56,8 +54,7 @@ it('captures the native peer reference for a popup before releasing the lightbox
   expect(url.searchParams.has('src')).toBe(false)
 })
 
-it('keeps single-step undo but closes an edited lightbox without prompting', () => {
-  fixture.count = 2
+it('leaves undo shortcuts to the browser and closes without prompting', () => {
   fixture.close.mockImplementation(() => {})
   const handlers = new Map<string, (event: KeyboardEvent) => void>()
   vi.stubGlobal('window', {
@@ -70,10 +67,8 @@ it('keeps single-step undo but closes an edited lightbox without prompting', () 
   const event = { key: 'z', metaKey: true, preventDefault: vi.fn() } as unknown as KeyboardEvent
 
   handlers.get('keydown')?.(event)
-  expect(fixture.undoLast).toHaveBeenCalledOnce()
-  component.$.setupState.onCloseDialog()
+  expect(event.preventDefault).not.toHaveBeenCalled()
+  component.$.setupState.closeDialog()
   expect(fixture.prompt).not.toHaveBeenCalled()
-  expect(fixture.clearUndo).toHaveBeenCalledOnce()
   expect(fixture.close).toHaveBeenCalledOnce()
-  expect(fixture.undoLast).toHaveBeenCalledOnce()
 })

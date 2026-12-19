@@ -303,7 +303,6 @@ export default {
   move_to_folder: 'Naar map verplaatsen',
   moved_to_folder: 'Verplaatst naar {folder}',
   undo: 'Ongedaan maken',
-  undo_organize_tip: 'Laatste actie ongedaan maken ({count} in wachtrij)',
   organize_summary_title: 'Organiseren afronden',
   organize_summary_body: 'Je hebt deze sessie {count} items verplaatst of naar de prullenbak verplaatst.',
   organize_undo_all: 'Alles ongedaan maken',

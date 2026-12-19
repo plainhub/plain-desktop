@@ -303,7 +303,6 @@ export default {
   move_to_folder: 'フォルダに移動',
   moved_to_folder: '{folder} に移動しました',
   undo: '元に戻す',
-  undo_organize_tip: '直前の操作を元に戻す（残り {count} 件）',
   organize_summary_title: '整理を終了',
   organize_summary_body: '今回のセッションで {count} 件の画像を処理しました。',
   organize_undo_all: 'すべて元に戻す',

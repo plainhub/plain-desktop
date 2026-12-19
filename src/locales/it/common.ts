@@ -307,7 +307,6 @@ export default {
   move_to_folder: 'Sposta nella cartella',
   moved_to_folder: 'Spostato in {folder}',
   undo: 'Annulla',
-  undo_organize_tip: "Annulla l'ultima azione ({count} in sospeso)",
   organize_summary_title: "Termina l'organizzazione",
   organize_summary_body: 'Hai spostato o cestinato {count} elementi in questa sessione.',
   organize_undo_all: 'Annulla tutto',

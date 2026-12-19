@@ -33,7 +33,6 @@ import toast from '@/components/toaster'
 import emitter from '@/plugins/eventbus'
 import { directoryPathKey, getDirFromPath } from '@/lib/file-path'
 import { useMoveItems } from '@/hooks/media'
-import { useOrganizeUndo } from '@/hooks/organize-undo'
 import { DataType } from '@/lib/data'
 import { sortByName } from '@/lib/array'
 import BucketThumb from '@/components/BucketThumb.vue'
@@ -77,19 +76,16 @@ async function onPick(bucket: IBucket) {
   if (!source?.data?.id || !source.type) return
   const destDir = getDirFromPath(bucket.coverItems[0]?.path ?? '')
   if (!destDir) return
-  const q = moveItems(source.type, [source.data.id], false, 'ids:' + source.data.id)
-  if (q === undefined) return
+  if (moveItems(source.type, [source.data.id], false, 'ids:' + source.data.id) === undefined) return
   busy.value = true
   const result = await doMoveItems(destDir)
   busy.value = false
-  if (result == null) return // Failed or canceled: no undo record, stay on this image.
-  record({ kind: 'move', type: source.type as DataType, query: q, origDir: currentDir.value })
+  if (result == null) return
   // The destination is only a fallback: lightbox.vue reads the stored location (collision renames included).
   emit('moved', { id: source.data.id, destDir, bucketId: bucket.id })
 }
 
 const { moveItems, doMoveItems } = useMoveItems()
-const { record } = useOrganizeUndo()
 
 const { refetch } = initQuery({
   handle: (data: { mediaBuckets: IBucket[] }, error: string) => {
@@ -108,9 +104,6 @@ const { refetch } = initQuery({
 const mediaItemsActionedHandler = (event: IMediaItemsActionedEvent) => {
   if (event.type !== DataType.IMAGE) return
   refetch()
-  // Undo replays a move back to the original folder without going through onPick.
-  const id = event.query?.startsWith('ids:') ? event.query.slice(4) : ''
-  if (event.action === 'undo' && id && !id.includes(',')) emit('moved', { id })
 }
 
 onMounted(() => {

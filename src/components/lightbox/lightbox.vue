@@ -6,7 +6,7 @@
           <v-icon-button v-tooltip="$t('return_to_preview')" :aria-label="$t('return_to_preview')" @click="miniPlayer = false">
             <i-lucide-maximize />
           </v-icon-button>
-          <v-icon-button v-tooltip="$t('close')" :aria-label="$t('close')" @click="onCloseDialog">
+          <v-icon-button v-tooltip="$t('close')" :aria-label="$t('close')" @click="closeDialog">
             <i-material-symbols:close-rounded />
           </v-icon-button>
         </div>
@@ -17,9 +17,8 @@
           :compact="compactImage"
           :read-only="readOnly"
           :transcoded="current?.transcoded"
-          :organize-count="organizeCount"
           :info-visible="lightboxInfoVisible"
-          @close="onCloseDialog"
+          @close="closeDialog"
           @download="downloadFile"
           @minimize="miniPlayer = true"
           @zoom-in="zoomIn"
@@ -30,7 +29,6 @@
           @toggle-info="lightboxInfoVisible = !lightboxInfoVisible"
           @open-in-window="onOpenInWindow"
           @edit-image="onEditImage"
-          @undo-last="onUndoLast"
         />
         <section class="content" v-on="touchHandlers" @click.self="onBackdropClick">
           <div v-if="!compactImage && !miniPlayer && tempStore.lightbox.sources.length > 1 && (loop || imgIndex > 0)" class="btn-prev" @click="onPrev">
@@ -137,7 +135,7 @@
 </template>
 <script setup lang="ts">
 import { isTrashedMediaPath } from '@/lib/media/trash-path'
-import { computed, inject, ref, watch, toRef, onMounted, onUnmounted, unref } from 'vue'
+import { computed, inject, ref, watch, toRef, unref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
 import { preventDefault } from './utils/index'
@@ -154,7 +152,6 @@ import {
   useLightboxMouseTouch,
 } from '@/hooks/lightbox'
 import LightboxMoveToFolders from './LightboxMoveToFolders.vue'
-import { useOrganizeUndo } from '@/hooks/organize-undo'
 import { DataType } from '@/lib/data'
 import { gqlFetch } from '@/lib/api/gql-client'
 import { imagesGQL } from '@/lib/api/query'
@@ -203,38 +200,16 @@ const showMoveToFolders = computed(
   () => !readOnly.value && current.value?.type === DataType.IMAGE && !isTrashedMediaPath(current.value?.path),
 )
 
-const { count: organizeCount, undoLast, clear: clearOrganizeUndo } = useOrganizeUndo()
-
-function onUndoLast() {
-  undoLast()
-}
-
-function onUndoKeydown(event: KeyboardEvent) {
-  if (!fullPreview.value) return
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
-    event.preventDefault()
-    onUndoLast()
-  }
-}
-onMounted(() => window.addEventListener('keydown', onUndoKeydown))
-onUnmounted(() => window.removeEventListener('keydown', onUndoKeydown))
-
-function onCloseDialog() {
-  clearOrganizeUndo()
-  closeDialog()
-}
-
 const { downloadFile, deleteFile, renameFile, handleActionSuccess } =
   useLightboxFileActions(current, refetchInfo, isPhone, lightboxInfoVisible)
 
 const { onLoad, onError, onPlaying, onPause, onVolumeChange } =
-  useLightboxEvents(tempStore, current, video, status, imgState, setImgSize, refetchInfo, onCloseDialog, onNext, onPrev, changeIndex, emit as (event: string, ...args: any[]) => void, toRef(props, 'popup'), fullPreview)
+  useLightboxEvents(tempStore, current, video, status, imgState, setImgSize, refetchInfo, closeDialog, onNext, onPrev, changeIndex, emit as (event: string, ...args: any[]) => void, toRef(props, 'popup'), fullPreview)
 
 interface LightboxMovedEvent {
   id: string
-  /** Set after a move: destination used only if the stored location cannot be read. */
-  destDir?: string
-  bucketId?: string
+  destDir: string
+  bucketId: string
 }
 
 function applyMovedLocation(id: string, newPath: string, bucketId?: string) {
@@ -274,14 +249,10 @@ async function storedImageLocation(id: string): Promise<{ path: string; bucketId
   }
 }
 
-/**
- * After a lightbox "move to folder" (or its undo), store the image's new path and bucket so its
- * displayed path, info query and selected folder are correct. The lightbox stays on the image.
- */
 async function onMovedToFolder(moved: LightboxMovedEvent) {
   const stored = await storedImageLocation(moved.id)
   const movedSource = tempStore.lightbox.sources.find((source) => source.data?.id === moved.id)
-  const location = stored ?? (moved.destDir && movedSource
+  const location = stored ?? (movedSource
     ? { path: joinPath(moved.destDir, getFileName(movedSource.path)), bucketId: moved.bucketId }
     : undefined)
   if (location) applyMovedLocation(moved.id, location.path, location.bucketId || moved.bucketId)
@@ -290,14 +261,14 @@ async function onMovedToFolder(moved: LightboxMovedEvent) {
 
 function onBackdropClick() {
   if (props.popup || miniPlayer.value) return
-  onCloseDialog()
+  closeDialog()
 }
 
 async function onOpenInWindow() {
   if (props.popup || !__IS_TAURI__ || readOnly.value || !current.value) return
   const source = current.value
   const opening = openMediaInWindow(source)
-  onCloseDialog()
+  closeDialog()
   await opening
 }
 

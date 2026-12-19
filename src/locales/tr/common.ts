@@ -303,7 +303,6 @@ export default {
   move_to_folder: 'Klasöre taşı',
   moved_to_folder: '{folder} klasörüne taşındı',
   undo: 'Geri al',
-  undo_organize_tip: 'Son işlemi geri al ({count} bekliyor)',
   organize_summary_title: 'Düzenlemeyi bitir',
   organize_summary_body: 'Bu oturumda {count} öğe taşındı veya çöpe atıldı.',
   organize_undo_all: 'Tümünü geri al',

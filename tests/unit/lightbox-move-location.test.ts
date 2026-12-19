@@ -17,7 +17,6 @@ vi.mock('@/stores/main', () => ({ useMainStore: () => fixture.main }))
 vi.mock('@/plugins/router', () => ({ replacePath: vi.fn() }))
 vi.mock('@/components/lightbox/LightboxMoveToFolders.vue', () => ({ default: moveStub('mobile-folders') }))
 vi.mock('@/components/modal', () => ({ openModal: vi.fn(), promptModal: vi.fn() }))
-vi.mock('@/components/lightbox/OrganizeConfirmModal.vue', () => ({ default: {} }))
 vi.mock('vue-i18n', async (original) => ({ ...await original<object>(), useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/lib/api/gql-client', async (original) => ({ ...await original<object>(), gqlFetch: vi.fn() }))
 vi.mock('@/hooks/native-resource-url', () => ({ createNativeResourceOwner: () => ({ dispose: vi.fn(), url: async () => undefined }), isNativeResourceUrl: () => false }))
@@ -37,7 +36,7 @@ afterEach(() => {
   })
 })
 
-/** Where the backend stores each image, as lightbox.vue reads it back after a move or undo. */
+/** Where the backend stores each image, as lightbox.vue reads it back after a move. */
 const storedImages = new Map<string, { path: string; bucketId: string }>()
 
 type Moved = Record<string, unknown>
@@ -176,18 +175,6 @@ it('leaves the current image alone and updates the moved image when the user nav
     await emitMoved({ id: 'a', destDir: '/storage/Trips', bucketId: 'trips' })
     expect(text(view, 'mobile-details-path')).toBe('/storage/Camera/b.jpg')
     expect(fixture.store.lightbox.sources[0].path).toBe('/storage/Trips/a.jpg')
-  } finally { view.unmount() }
-})
-
-it('refreshes the image location after an undo moves it back', async () => {
-  const view = mountLightbox(true)
-  try {
-    open(0, [source('a', '/storage/Trips', 'trips')])
-    await flush()
-    storedImages.set('a', { path: '/storage/Camera/a.jpg', bucketId: 'camera' })
-    await emitMoved({ id: 'a' })
-    expect(text(view, 'mobile-details-path')).toBe('/storage/Camera/a.jpg')
-    expect(fixture.store.lightbox.sources[0].data.bucketId).toBe('camera')
   } finally { view.unmount() }
 })
 

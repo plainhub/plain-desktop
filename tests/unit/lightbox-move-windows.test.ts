@@ -5,10 +5,9 @@ import LightboxFileInfoItem from '@/components/lightbox/LightboxFileInfoItem.vue
 import emitter from '@/plugins/eventbus'
 import { readFileSync } from 'node:fs'
 
-const actions = vi.hoisted(() => ({ move: vi.fn(), record: vi.fn() }))
+const actions = vi.hoisted(() => ({ move: vi.fn() }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/hooks/media', () => ({ useMoveItems: () => ({ moveItems: () => 'ids:photo', doMoveItems: actions.move }) }))
-vi.mock('@/hooks/organize-undo', () => ({ useOrganizeUndo: () => ({ record: actions.record }) }))
 vi.mock('@/lib/api/query', () => ({
   mediaBucketsGQL: 'buckets',
 
@@ -35,7 +34,6 @@ const currentWithBucket = { path: 'D:\\Photos\\photo.jpg', data: { id: 'photo', 
 
 beforeEach(() => {
   actions.move.mockReset()
-  actions.record.mockReset()
   actions.move.mockImplementation(async (destDir: string) => {
     emitter.emit('media_items_actioned', { type: 'IMAGE', action: 'move', query: 'ids:photo' } as any)
     return { data: { moveMediaItems: destDir } }
@@ -77,7 +75,6 @@ it('starts collapsed, keeps the current folder visible and selected, and moves t
     click(folders().find(node => folderName(node) === 'Target')!)
     await flush()
     expect(actions.move).toHaveBeenCalledExactlyOnceWith('E:\\Trips')
-    expect(actions.record).toHaveBeenCalledWith(expect.objectContaining({ origDir: 'D:\\Photos' }))
     click(toggle())
     await flush()
     expect(folders()).toHaveLength(0)
@@ -102,7 +99,7 @@ it('distinguishes same-named folders in different directories by path', async ()
   } finally { view.unmount() }
 })
 
-it('ignores a click on the current folder: no move, no undo record, no advance', async () => {
+it('ignores a click on the current folder: no move, no advance', async () => {
   const moved = vi.fn()
   const { view, folder } = await openFolders({ current, onMoved: moved })
   try {
@@ -110,7 +107,6 @@ it('ignores a click on the current folder: no move, no undo record, no advance',
     await flush()
     await flush()
     expect(actions.move).not.toHaveBeenCalled()
-    expect(actions.record).not.toHaveBeenCalled()
     expect(moved).not.toHaveBeenCalled()
     expect(selected(view).map(folderName)).toEqual(['Source'])
   } finally { view.unmount() }
@@ -131,11 +127,10 @@ it('emits moved after a successful move to another folder, and ignores double cl
     await flush()
     expect(moved).toHaveBeenCalledTimes(1)
     expect(moved.mock.calls[0][0]).toEqual({ id: 'photo', destDir: 'E:\\Trips', bucketId: 'target' })
-    expect(actions.record).toHaveBeenCalledTimes(1)
   } finally { view.unmount() }
 })
 
-it('does not advance, record undo, or stay busy when the move fails', async () => {
+it('does not advance, or stay busy when the move fails', async () => {
   const moved = vi.fn()
   actions.move.mockResolvedValue(undefined)
   const { view, folder } = await openFolders({ current, onMoved: moved })
@@ -145,7 +140,6 @@ it('does not advance, record undo, or stay busy when the move fails', async () =
     await flush()
     expect(actions.move).toHaveBeenCalledExactlyOnceWith('E:\\Trips')
     expect(moved).not.toHaveBeenCalled()
-    expect(actions.record).not.toHaveBeenCalled()
     // Not busy any more: a later move can start.
     actions.move.mockImplementation(async () => {
       emitter.emit('media_items_actioned', { type: 'IMAGE', action: 'move', query: 'ids:photo' } as any)

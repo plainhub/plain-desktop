@@ -303,7 +303,6 @@ export default {
   move_to_folder: 'Di chuyển vào thư mục',
   moved_to_folder: 'Đã chuyển đến {folder}',
   undo: 'Hoàn tác',
-  undo_organize_tip: 'Hoàn tác thao tác cuối ({count} đang chờ)',
   organize_summary_title: 'Kết thúc sắp xếp',
   organize_summary_body: 'Bạn đã di chuyển hoặc chuyển vào thùng rác {count} mục trong phiên này.',
   organize_undo_all: 'Hoàn tác tất cả',

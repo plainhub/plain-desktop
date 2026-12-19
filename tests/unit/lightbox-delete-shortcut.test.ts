@@ -14,7 +14,6 @@ vi.mock('@/hooks/media-trash', () => ({
   useMediaRestore: () => ({ restore: vi.fn(), restoreLoading: () => false }),
   useFileTrashState: () => ({ isTrashed: ref(false), canDelete: ref(true), canMove: ref(true), canTrash: ref(false) }),
 }))
-vi.mock('@/hooks/organize-undo', () => ({ useOrganizeUndo: () => ({ record: vi.fn() }) }))
 
 clientTemplate(LightboxInfo, 'src/components/lightbox/LightboxInfo.vue')
 clientTemplate(LightboxFileActionButtons, 'src/components/lightbox/LightboxFileActionButtons.vue')

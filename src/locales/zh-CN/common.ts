@@ -375,7 +375,6 @@ export default {
   move_to_folder: '移动到文件夹',
   moved_to_folder: '已移动到{folder}',
   undo: '撤回',
-  undo_organize_tip: '撤销上一步（还有 {count} 步）',
   organize_summary_title: '完成整理',
   organize_summary_body: '本次整理共处理了 {count} 张图片。',
   organize_undo_all: '全部撤销',

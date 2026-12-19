@@ -46,7 +46,6 @@ import { computed, onMounted, onUnmounted, useTemplateRef, type PropType } from 
 import { isImage, isZipPath } from '@/lib/file'
 import { DataType } from '@/lib/data'
 import { useMediaTrash, useFileTrashState } from '@/hooks/media-trash'
-import { useOrganizeUndo } from '@/hooks/organize-undo'
 import type { ITag } from '@/lib/interfaces'
 import type { ISource } from './types'
 import LightboxMoveToFolders from './LightboxMoveToFolders.vue'
@@ -96,7 +95,6 @@ const fileActions = useTemplateRef<InstanceType<typeof LightboxFileActionButtons
 
 const { isTrashed, canTrash, canDelete, canMove } = useFileTrashState(() => props.current)
 const { trash } = useMediaTrash()
-const { record } = useOrganizeUndo()
 const inZip = computed(() => isZipPath(props.current?.path ?? ''))
 const showMoveToFolders = computed(
   () => canMove.value && !props.readOnly && !inZip.value && props.current?.type === DataType.IMAGE && !isTrashed.value,
@@ -116,7 +114,7 @@ async function handleKeyDown(event: KeyboardEvent) {
         if (props.current?.data?.id && props.current.type) {
           const type = props.current.type as DataType
           const query = `ids:${props.current.data.id}`
-          if (await trash(type, query)) record({ kind: 'trash', type, query })
+          await trash(type, query)
         }
       }
     } else {

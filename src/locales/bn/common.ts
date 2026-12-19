@@ -307,7 +307,6 @@ export default {
   move_to_folder: 'ফোল্ডারে সরান',
   moved_to_folder: '{folder} ফোল্ডারে সরানো হয়েছে',
   undo: 'আনডু',
-  undo_organize_tip: 'শেষ কাজটি আনডু করুন ({count} বাকি)',
   organize_summary_title: 'সাজানো শেষ করুন',
   organize_summary_body: 'এই সেশনে {count}টি আইটেম সরানো বা ট্র্যাশ করা হয়েছে।',
   organize_undo_all: 'সব আনডু করুন',

@@ -422,7 +422,7 @@ export interface IPackageItem extends IPackage {
 
 export interface IMediaItemsActionedEvent {
   type: string
-  action: 'DELETE' | 'trash' | 'restore' | 'move' | 'undo' | 'upload'
+  action: 'DELETE' | 'trash' | 'restore' | 'move' | 'upload'
   query: string
   id?: string
 }

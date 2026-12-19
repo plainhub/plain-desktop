@@ -305,7 +305,6 @@ export default {
   move_to_folder: 'கோப்புறைக்கு நகர்த்து',
   moved_to_folder: '{folder} கோப்புறைக்கு நகர்த்தப்பட்டது',
   undo: 'செயல்தவிர்',
-  undo_organize_tip: 'கடைசி செயலை செயல்தவிர் ({count} நிலுவையில்)',
   organize_summary_title: 'ஒழுங்கமைப்பை முடி',
   organize_summary_body: 'இந்த அமர்வில் {count} உருப்படிகள் நகர்த்தப்பட்டன அல்லது குப்பையில் போடப்பட்டன.',
   organize_undo_all: 'அனைத்தையும் செயல்தவிர்',

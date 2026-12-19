@@ -20,10 +20,8 @@ vi.mock('@/lib/api/query', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/api/query')>()
   return { ...actual, fileInfoGQL: 'fileInfo', tagRelationsGQL: 'tagRelations', tagsGQL: 'tags', mediaBucketsGQL: 'mediaBuckets', imagesGQL: 'images' }
 })
-vi.mock('@/hooks/organize-undo', () => ({ useOrganizeUndo: () => ({ count: ref(0), clear: vi.fn(), record: vi.fn() }) }))
 vi.mock('@/hooks/native-resource-url', () => ({ createNativeResourceOwner: () => ({ dispose: vi.fn() }), isNativeResourceUrl: () => false }))
 vi.mock('@/lib/api/tauri-window', () => ({ openMediaInWindow: vi.fn(), openImageEditor: vi.fn() }))
-vi.mock('@/components/lightbox/OrganizeConfirmModal.vue', () => ({ default: {} }))
 vi.mock('@/plugins/router', () => ({ replacePath: vi.fn() }))
 vi.mock('@/components/modal', () => ({ openModal: vi.fn(), promptModal: vi.fn() }))
 vi.mock('vue-i18n', async (original) => ({ ...await original<object>(), useI18n: () => ({ t: (key: string) => key }) }))

@@ -306,7 +306,6 @@ export default {
   move_to_folder: 'In Ordner verschieben',
   moved_to_folder: 'Nach {folder} verschoben',
   undo: 'Rückgängig',
-  undo_organize_tip: 'Letzte Aktion rückgängig machen ({count} ausstehend)',
   organize_summary_title: 'Aufräumen beenden',
   organize_summary_body: 'In dieser Sitzung wurden {count} Elemente verschoben oder in den Papierkorb verschoben.',
   organize_undo_all: 'Alles rückgängig machen',

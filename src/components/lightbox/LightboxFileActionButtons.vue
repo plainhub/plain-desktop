@@ -31,7 +31,6 @@ import { computed, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import { isZipPath } from '@/lib/file'
 import { DataType } from '@/lib/data'
 import { useMediaRestore, useMediaTrash, useFileTrashState } from '@/hooks/media-trash'
-import { useOrganizeUndo } from '@/hooks/organize-undo'
 import emitter from '@/plugins/eventbus'
 import type { IMediaItemsActionedEvent } from '@/lib/interfaces'
 import type { ISource } from './types'
@@ -69,12 +68,11 @@ async function onConfirmDelete() {
 const { isTrashed, canTrash, canDelete, canMove } = useFileTrashState(() => props.current)
 
 const { trash, trashLoading } = useMediaTrash()
-const { record } = useOrganizeUndo()
 async function trashMediaItem() {
   if (!props.current?.data?.id || !props.current.type) return
   const type = props.current.type as DataType
   const query = `ids:${props.current.data.id}`
-  if (await trash(type, query)) record({ kind: 'trash', type, query })
+  await trash(type, query)
 }
 
 const { restore, restoreLoading } = useMediaRestore()

@@ -305,7 +305,6 @@ export default {
   move_to_folder: 'Mover a la carpeta',
   moved_to_folder: 'Movido a {folder}',
   undo: 'Deshacer',
-  undo_organize_tip: 'Deshacer la última acción ({count} pendientes)',
   organize_summary_title: 'Terminar de organizar',
   organize_summary_body: 'Has movido o enviado a la papelera {count} elementos en esta sesión.',
   organize_undo_all: 'Deshacer todo',

@@ -381,7 +381,6 @@ export default {
   move_to_folder: 'نقل إلى مجلد',
   moved_to_folder: 'تم النقل إلى {folder}',
   undo: 'تراجع',
-  undo_organize_tip: 'التراجع عن آخر إجراء (المتبقي: {count})',
   organize_summary_title: 'إنهاء التنظيم',
   organize_summary_body: 'نقلت أو أرسلت إلى سلة المهملات {count} عنصرًا في هذه الجلسة.',
   organize_undo_all: 'التراجع عن الكل',
