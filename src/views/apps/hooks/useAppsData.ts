@@ -69,7 +69,9 @@ export function useAppsData() {
     if (appSortBy.value === value) return
     sorting.value = true
     appSortBy.value = value
-    gotoPage(1)
+    // Sorting resets to page 1; when already there the route does not change, so refetch directly.
+    if (page.value !== 1) gotoPage(1)
+    else fetch()
   }
 
   function applyRouteQuery() {
