@@ -3,14 +3,14 @@ import { useVolumes } from '@/hooks/files'
 import { usePageScope } from '@/hooks/page-scope'
 import { rebuildFileIndexGQL } from '@/lib/api/file-index'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
-import { ref, computed, watch, onUnmounted } from 'vue'
+import { ref, computed, onUnmounted } from 'vue'
 import { useTempStore } from '@/stores/temp'
 import { storeToRefs } from 'pinia'
 import { useMainStore } from '@/stores/main'
 import { callGQL, initMutation, pauseFileIndexGQL, resumeFileIndexGQL, stopFileIndexGQL } from '@/lib/api/mutation'
-import { homeStatsGQL, simsGQL, initQuery, fileIndexScanProgressGQL, type HomeStatKey } from '@/lib/api/query'
+import { homeStatsGQL, initQuery, fileIndexScanProgressGQL, type HomeStatKey } from '@/lib/api/query'
 import { Capability } from '@/lib/data'
-import type { IHomeStats, IContact, ISim, IFileIndexScanProgress } from '@/lib/interfaces'
+import type { IHomeStats, IContact, IFileIndexScanProgress } from '@/lib/interfaces'
 import { useContactPicker } from '@/hooks/contact-picker'
 import { hasStorageCapacity, storageFreeBytes } from '@/lib/storage'
 
@@ -81,45 +81,27 @@ export function useHomeData() {
 export function usePhoneAction() {
   const mainStore = useMainStore()
   const { callNumber } = storeToRefs(mainStore)
-  const callNumberError = ref(false)
-  const sims = ref<ISim[]>([])
-
   const { mutate: mutateCall, loading: callLoading } = initMutation({ document: callGQL }, showActionError)
-
-  initQuery({
-    document: simsGQL,
-    handle(data: any, error: string) {
-      if (!error) sims.value = data?.sims ?? []
-    },
-  })
+  const canCall = computed(() => !callLoading.value && /\p{Nd}/u.test(callNumber.value))
 
   const {
     showContactPicker, selectedContactName, filteredContacts, contactsLoading,
-    toggleContactPicker, onNumberInput, onNumberFocus, selectContactNumber, clearSelectedContact,
-    getContactFullName,
+    onNumberInput, onNumberFocus, selectContactNumber, clearSelectedContact,
   } = useContactPicker(() => callNumber.value || '')
 
-  function pastePhoneNumber() {
-    navigator.clipboard.readText().then((text) => { callNumber.value = text })
-  }
-
   function callPhone() {
-    if (!callNumber.value) { callNumberError.value = true; return }
-    mutateCall({ number: callNumber.value, showDialer: false })
+    if (!canCall.value) return
+    void mutateCall({ number: callNumber.value.trim(), showDialer: false })
   }
-
-  watch(callNumber, () => { callNumberError.value = false })
 
   return {
-    callNumber, callNumberError, callLoading, pastePhoneNumber, callPhone,
+    callNumber, canCall, callPhone,
     showContactPicker, selectedContactName, filteredContacts, contactsLoading,
-    toggleContactPicker,
     onNumberInput: () => onNumberInput(callNumber.value || ''),
     onNumberFocus: () => onNumberFocus(callNumber.value || ''),
     selectContactNumber: (phone: string, contact: IContact) =>
       selectContactNumber(phone, contact, (n) => { callNumber.value = n }),
     clearSelectedContact: () => clearSelectedContact(() => { callNumber.value = '' }),
-    getContactFullName,
   }
 }
 
