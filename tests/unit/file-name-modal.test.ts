@@ -9,7 +9,7 @@ vi.mock('@/components/modal', () => ({ popModal: vi.fn() }))
 vi.mock('@/lib/api/file', () => ({}))
 afterEach(() => { vi.clearAllMocks(); vi.unstubAllGlobals() })
 
-async function modal(value: string, done = (_: string): boolean | void => undefined) {
+async function modal(value: string, done = (_: string): boolean | void => undefined, original = 'original.txt') {
   let bindings!: { doAction(): void; errors: { name: string }; name: { value: string } }
   let complete!: () => void
   const mutate = vi.fn()
@@ -18,7 +18,7 @@ async function modal(value: string, done = (_: string): boolean | void => undefi
     bindings = component.setup(props, context)
     return bindings
   } }, {
-    title: 'File name', value, validate: fileNameError, done,
+    title: 'File name', value: original, validate: fileNameError, done,
     getVariables: (name: string) => ({ name }),
     mutation: () => ({ mutate, loading: ref(false), onDone: (callback: () => void) => { complete = callback } }),
   })
@@ -26,6 +26,8 @@ async function modal(value: string, done = (_: string): boolean | void => undefi
   app.component('v-modal', { setup: (_: unknown, { slots }: any) => () => h('div', [slots.content?.(), slots.actions?.()]) })
   for (const name of ['v-text-field', 'v-outlined-button', 'v-filled-button']) app.component(name, { render: () => null })
   await renderToString(app)
+  // Start from a different original name so saving submits a real change.
+  bindings.name.value = value
   bindings.doAction()
   return { bindings, mutate, complete }
 }

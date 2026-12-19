@@ -60,3 +60,21 @@ it('preserves required-name validation for other callers and blocks repeated Ent
   fire(input, 'onKeyup', { key: 'Enter' })
   expect(view.mutate).toHaveBeenCalledWith({ name: 'Fixture' })
 })
+
+it('closes directly without saving when the value is unchanged', async () => {
+  const view = mount('IMG_0116 (24).JPG')
+  await flush()
+  click(nodes(view.root).find(node => node.tag === 'button' && node.props.value === 'save')!)
+  expect(view.mutate).not.toHaveBeenCalled()
+  expect(popModal).toHaveBeenCalledOnce()
+})
+
+it('still saves when the value changed', async () => {
+  const view = mount('IMG_0116 (24).JPG')
+  await flush()
+  nodes(view.root).find(node => node.tag === 'input')!.props.onInput('IMG_0116 (25).JPG')
+  await flush()
+  click(nodes(view.root).find(node => node.tag === 'button' && node.props.value === 'save')!)
+  expect(view.mutate).toHaveBeenCalledWith({ name: 'IMG_0116 (25).JPG' })
+  expect(popModal).not.toHaveBeenCalled()
+})

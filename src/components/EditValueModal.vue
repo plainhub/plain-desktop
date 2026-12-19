@@ -72,6 +72,7 @@ function doAction() {
   if (!props.allowEmpty && !name.value?.trim()) { errors.name = 'valid.required'; return }
   errors.name = props.validate?.(name.value) ?? ''
   if (errors.name) return
+  if (name.value === props.value) { popModal(); return }
   mutate(props.getVariables(name.value))
 }
 
