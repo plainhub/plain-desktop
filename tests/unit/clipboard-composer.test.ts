@@ -35,12 +35,12 @@ function render() {
 const source = (file: string) => parse(readFileSync(new URL('../../' + file, import.meta.url), 'utf8')).descriptor
 const classes = (node: { props: Record<string, any> }) => String(node.props.class ?? '').split(' ')
 
-it('renders the send-to-phone prompt as a floating label of a filled text field', () => {
+it('renders the send-to-phone prompt as a floating label of the default text field', () => {
   const view = render()
   try {
     const all = nodes(view.root)
     const field = all.find(node => classes(node).includes('v-text-field'))!
-    expect(classes(field)).toContain('is-filled')
+    expect(classes(field)).not.toContain('is-filled')
     const label = all.find(node => node.tag === 'label')!
     expect(label.props.class).toBe('field-label')
     expect(content(label)).toBe('send_to_phone_clipboard')
@@ -98,30 +98,29 @@ it('sends on Enter and from the send button, and has no paste button', () => {
   } finally { view.unmount() }
 })
 
-it('keeps the send button a 32px circle and its icon square despite the flex basis of btn-icon', () => {
+it('keeps the 32px send button and square icon within the shared trailing space', () => {
   const styles = source('src/views/clipboard/ClipboardComposer.vue').styles[0]!.content
   const send = styles.match(/\.composer-send\.btn-icon\s*\{([\s\S]*?)\n\}/)![1]!
-  expect(styles).toMatch(/\.composer-field \.composer-send\.btn-icon\s*\{/)
+  expect(send).toContain('flex: none;')
   expect(send).toMatch(/background:\s*var\(--md-sys-color-primary\)/)
-  expect(send).toMatch(/\bflex:\s*0 0 32px;/)
   expect(send).toMatch(/\bwidth:\s*32px;/)
   expect(send).toMatch(/\bheight:\s*32px;/)
   expect(send).toMatch(/:deep\(svg\)\s*\{[^{}]*\bwidth:\s*20px;[^{}]*\bheight:\s*20px;/)
-  expect(styles).toMatch(/padding-inline-end:\s*48px;/)
+  const field = source('src/components/base/VTextField.vue').styles[0]!.content
+  expect(field).toMatch(/:has\(\.trailing-icon\) \.field-input\s*\{[^{}]*padding-right: 48px;/)
 
-  // Root cause guard: the shared icon button is a 32px flex item, the field makes it 40px tall.
   const form = readFileSync(new URL('../../src/styles/_form.scss', import.meta.url), 'utf8')
+  expect(form).toContain('@include btn-icon-size(32px, 20px)')
   expect(form).toMatch(/@mixin btn-icon-size\(\$size, \$icon-size\)\s*\{[^{}]*flex:\s*0 0 \$size;/)
 })
 
-it('keeps the primary background on hover, active and focus instead of the gray icon-button hover', () => {
+it('keeps the primary background on hover and active instead of the gray icon-button hover', () => {
   const styles = source('src/views/clipboard/ClipboardComposer.vue').styles[0]!.content
-  const hover = styles.match(/&:hover:not\(:disabled\),\s*&:active:not\(:disabled\),\s*&:focus-visible\s*\{([^}]*)\}/)
+  const hover = styles.match(/&:hover:not\(:disabled\),\s*&:active:not\(:disabled\)\s*\{([^}]*)\}/)
   expect(hover).not.toBeNull()
   expect(hover![1]).toMatch(/background:\s*var\(--md-sys-color-primary\)/)
   expect(styles).not.toMatch(/surface-container|rgba\(0, 0, 0, 0\.08\)/)
 
-  // The field's gray hover rule is :deep(.btn-icon):hover; ours must outrank it (3 classes vs 1 class + 1 pseudo + 1 attribute... checked by class count).
   const field = source('src/components/base/VTextField.vue').styles[0]!.content
   expect(field).toMatch(/:deep\(\.btn-icon\)\s*\{[\s\S]*?&:hover\s*\{[^{}]*background-color:/)
 })
