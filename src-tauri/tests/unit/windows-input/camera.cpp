@@ -95,6 +95,8 @@ static HRESULT test(bool installed, const wchar_t *cameraClass) {
     CHECK(unk->QueryInterface(IID_PPV_ARGS(&video.p)));
     CHECK(event(video.p, MEStreamStarted));
     CHECK(frame(video.p, 16, 128, 128));
+    // The previous camera class leaves the shared buffer white; start from black so only red is set.
+    memset(rgb, 0, VideoBytes);
     for (DWORD i = 0; i < VideoBytes; i += 3)
         rgb[i] = 255;
     pipe.send(rgb);
