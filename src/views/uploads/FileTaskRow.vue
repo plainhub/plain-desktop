@@ -1,30 +1,33 @@
 <template>
-  <VListItem :title="summary.title">
-    <template #subtitle>
+  <TaskCard class="file-task">
+    <strong class="heading" :class="{ error: task.status === 'ERROR' }">
+      <i-material-symbols:check-rounded v-if="task.status === 'DONE'" />
+      <i-material-symbols:error-outline-rounded v-else-if="task.status === 'ERROR'" />
+      <span class="title" :title="summary.title">{{ summary.title }}</span>
+    </strong>
+    <div class="line">
       <RawDataPopup :data="task" borderless>
         <template #trigger="{ open, close }">
-          <span role="button" tabindex="0" :aria-label="`${detail} (${rawLabel})`" :aria-expanded="open" aria-haspopup="dialog"
+          <span class="subtitle" role="button" tabindex="0" :aria-label="`${detail} (${rawLabel})`" :aria-expanded="open" aria-haspopup="dialog"
             @keydown.enter.stop.prevent="trigger?.click()" @keydown.space.stop.prevent="trigger?.click()" @keydown.esc.stop="close" ref="trigger">{{ detail }}</span>
         </template>
         {{ detail }}
       </RawDataPopup>
-      <template v-if="task.error"><br />{{ task.error }}</template>
-    </template>
-    <template #end>
       <span v-if="task.status !== 'DONE'" class="status-badge nowrap" :class="statusTone[task.status]">{{ statusLabel }}</span>
       <VIconButton v-if="isFinishedFileTask(task.status)" v-tooltip="$t('remove')" :aria-label="$t('remove')" :loading="removing" @click.stop="remove">
         <i-material-symbols:close-rounded />
       </VIconButton>
-    </template>
-  </VListItem>
+    </div>
+    <div v-if="task.error" class="line error">{{ task.error }}</div>
+  </TaskCard>
 </template>
 
 <script setup lang="ts">
 import RawDataPopup from '@/components/RawDataPopup.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import VListItem from '@/components/base/VListItem.vue'
 import VIconButton from '@/components/base/VIconButton.vue'
+import TaskCard from '@/components/TaskCard.vue'
 import type { Volume } from '@/lib/interfaces'
 import type { FileTask } from '@/lib/api/file-tasks'
 import { FILE_TASK_ACTIONS, fileTaskSummary, isFinishedFileTask } from './file-task-presentation'

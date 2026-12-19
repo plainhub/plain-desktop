@@ -15,7 +15,7 @@ export const clipboardHistoryChanged: SubscriptionOperation = {
 }
 export const fileTasksChanged: SubscriptionOperation = {
   field: 'fileTasksChanged',
-  document: 'subscription { fileTasksChanged { id type status error sourcePaths completedPaths } }',
+  document: 'subscription { fileTasksChanged { id type status error sourcePaths completedPaths createdAt } }',
   access: ['FILES'],
 }
 export const accessUpdated: SubscriptionOperation = {

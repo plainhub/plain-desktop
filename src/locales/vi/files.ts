@@ -19,6 +19,7 @@ export default {
   upload_files: 'Tải lên tệp',
   upload_folder: 'Tải lên thư mục',
   choose_another_folder: 'Chọn thư mục khác…',
+  edit_folder_note: 'Chỉnh sửa ghi chú thư mục',
   browser_default: 'Mặc định của trình duyệt',
   save_to: 'Lưu vào',
   save_location: 'Vị trí lưu',

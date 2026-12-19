@@ -20,6 +20,7 @@ export default {
   upload_files: '上傳檔案',
   upload_folder: '上傳資料夾',
   choose_another_folder: '選擇其他資料夾…',
+  edit_folder_note: '編輯目錄備註',
   browser_default: '瀏覽器預設',
   save_to: '儲存至',
   save_location: '儲存位置',

@@ -4,23 +4,27 @@ import type { IUploadItem } from '@/stores/temp'
 import type { BatchProgress } from '@/lib/upload/batch-progress'
 import type { DownloadSource } from '@/lib/download-dir'
 
+export type BrowserDownloadSource = { url: string }
+
 export interface DownloadItem {
   id: number
   name: string
   size: number
-  source: DownloadSource | (() => Promise<DownloadSource>)
+  source: DownloadSource | BrowserDownloadSource | (() => Promise<DownloadSource | BrowserDownloadSource>)
   bytes: number
   error: string
 }
 
 export interface DownloadBatch {
   id: string
-  target: NativeTarget
+  kind?: 'native' | 'browser'
+  target?: NativeTarget
   directory: string
   label: string
   name?: string
   lastSavedPath?: string
   controls: Set<number>
+  abortController?: AbortController
   paused: boolean
   totalFiles: number
   totalBytes: number
@@ -28,6 +32,9 @@ export interface DownloadBatch {
   done: number
   active: Map<number, DownloadItem>
   failedItems: DownloadItem[]
+  /** Monotonic creation / last status change times, used for newest-first ordering. */
+  createdAt: number
+  updatedAt: number
 }
 
 export const downloadBatches = reactive(new Map<string, DownloadBatch>())
@@ -60,6 +67,6 @@ export function transferIndicator(batches: Iterable<TransferBatch>) {
     total += batch.totalBytes
     bytes += transferredBytes(batch)
   }
-  if (active) return total ? `${percent(bytes, total)}%` : '…'
-  return failures ? `${failures} !` : ''
+  if (active) return total ? percent(bytes, total) + '%' : '…'
+  return failures ? failures + ' !' : ''
 }

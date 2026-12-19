@@ -19,6 +19,7 @@ export default {
   upload_files: 'Dateien hochladen',
   upload_folder: 'Ordner hochladen',
   choose_another_folder: 'Anderen Ordner wählen…',
+  edit_folder_note: 'Ordnernotiz bearbeiten',
   browser_default: 'Browserstandard',
   save_to: 'Speichern in',
   save_location: 'Speicherort',

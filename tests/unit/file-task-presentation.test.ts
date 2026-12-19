@@ -7,12 +7,14 @@ import VListItem from '@/components/base/VListItem.vue'
 import VDropdown from '@/components/base/VDropdown.vue'
 import VIconButton from '@/components/base/VIconButton.vue'
 import VCircularProgress from '@/components/base/VCircularProgress.vue'
+import TaskCard from '@/components/TaskCard.vue'
 import { click, clientTemplate, content, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 const app = reactive({ developerMode: true, debug: true })
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app }) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string, count?: number) => count == null ? key : `${key}:${count}` }) }))
 clientTemplate(RawDataPopup, 'src/components/RawDataPopup.vue')
+clientTemplate(TaskCard, 'src/components/TaskCard.vue')
 clientTemplate(FileTaskRow, 'src/views/uploads/FileTaskRow.vue')
 clientTemplate(VListItem, 'src/components/base/VListItem.vue')
 clientTemplate(VDropdown, 'src/components/base/VDropdown.vue')
@@ -119,9 +121,9 @@ it('omits the Android storage root and opens task JSON from the subtitle', async
   try {
     const rawNode = () => nodes(view.portal).find(node => node.tag === 'pre' && node.props.class === 'view-raw')
     expect(rawNode()).toBeUndefined()
-    const row = nodes(view.root).find(node => node.tag === 'li')!
-    expect(row.children.some(node => node.props.class === 'start')).toBe(false)
-    const subtitle = row.children.find(node => node.props.class === 'body')?.children.find(node => node.props.class === 'subtitle')
+    const row = nodes(view.root).find(node => node.tag === 'article')!
+    expect(row.props.class).toBe('transfer-task file-task')
+    const subtitle = nodes(row).find(node => node.props.class === 'subtitle')
     expect(subtitle).toBeDefined()
     expect(content(subtitle!)).toBe('move_to_trash')
     expect(nodes(subtitle!).some(node => node.tag === 'button')).toBe(false)

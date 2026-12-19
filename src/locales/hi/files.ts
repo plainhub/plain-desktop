@@ -19,6 +19,7 @@ export default {
   upload_files: 'अपलोड फाइल्स',
   upload_folder: 'अपलोड फोल्डर',
   choose_another_folder: 'दूसरा फ़ोल्डर चुनें…',
+  edit_folder_note: 'फ़ोल्डर नोट संपादित करें',
   browser_default: 'ब्राउज़र डिफ़ॉल्ट',
   save_to: 'यहाँ सेव करें',
   save_location: 'सेव लोकेशन',

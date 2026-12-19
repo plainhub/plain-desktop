@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import { nextTaskTime } from '@/lib/download-records'
 import type { IUploadItem } from '@/stores/temp'
 
 /**
@@ -41,6 +42,8 @@ const STATUS_KEYS: readonly UploadStatusKey[] = [
 export interface BatchProgress {
   /** ISO timestamp of the first item — stable ordering key for the batch list. */
   createdAt: string
+  /** Monotonic time of the last status change, used for newest-first ordering. */
+  updatedAt?: number
   directory: string
   active: Map<string, IUploadItem>
   totalFiles: number
@@ -94,6 +97,7 @@ function pausingKeyOf(status: string): keyof BatchProgress | undefined {
 function zeroProgress(item: IUploadItem): BatchProgress {
   return {
     createdAt: item.createdAt ?? '',
+    updatedAt: nextTaskTime(),
     directory: item.baseDir || item.dir,
     active: new Map(),
     totalFiles: 0,
@@ -150,6 +154,7 @@ export function setUploadStatus(item: IUploadItem, next: string): void {
   if (prev === next) return
   const agg = progressOf(item)
   if (agg) {
+    agg.updatedAt = nextTaskTime()
     agg[statusKey(prev)]--
     agg[statusKey(next)]++
     const pausingFrom = pausingKeyOf(prev)

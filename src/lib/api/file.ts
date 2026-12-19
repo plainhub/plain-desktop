@@ -1,5 +1,5 @@
 import { getDirFromPath, getFileName, joinPath } from '@/lib/file-path'
-import { canPickDownloadDirectory, writeBrowserDownload } from '@/lib/browser-download-directory'
+import { canPickDownloadDirectory, getActiveBrowserDownloadDirectory } from '@/lib/browser-download-directory'
 import { ResourcePurpose } from './aad-purpose.generated'
 import { FileAction, fileQuery, withFileAction } from './file-action'
 import { arrayBufferToHex } from '../strutil'
@@ -72,8 +72,13 @@ export function download(url: string, name: string, chat = false, reference?: Do
   }
 
   if (!__IS_TAURI__ && canPickDownloadDirectory) {
-    void writeBrowserDownload(url, name).then(written => {
-      if (!written) downloadLink(url, name)
+    void getActiveBrowserDownloadDirectory().then(async directory => {
+      if (directory) {
+        const { startBrowserDownloads } = await import('@/lib/download-batch')
+        startBrowserDownloads([{ name, source: { url } }], 'files', directory)
+      } else {
+        downloadLink(url, name)
+      }
     }).catch(handleSaveError)
     return
   }

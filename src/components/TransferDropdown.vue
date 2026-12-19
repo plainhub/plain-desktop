@@ -14,11 +14,26 @@
         <button ref="backButton" class="dropdown-item" @click="back">
           <i-material-symbols:arrow-back-rounded />{{ $t('save_to') }}
         </button>
-        <button v-for="(folder, index) in folders" :key="index" class="dropdown-item" :title="folder" @click="select(index)">
-          <i-material-symbols:folder-outline-rounded />
-          <span class="path"><bdi>{{ folder }}</bdi></span>
-          <i-material-symbols:check-rounded v-if="index === 0 && !!destination" class="trailing" />
+        <button v-if="defaultOption" class="dropdown-item" @click="selectDefault">
+          <i-material-symbols:download-rounded />{{ defaultOption.label }}
+          <i-material-symbols:check-rounded v-if="defaultOption.selected" class="trailing" />
         </button>
+        <div v-for="(folder, index) in folders" :key="index" class="folder-row">
+          <button class="dropdown-item" :title="folderTitles?.[index] ?? folder" @click="select(index)">
+            <i-material-symbols:folder-outline-rounded />
+            <span class="path"><bdi>{{ folder }}</bdi></span>
+            <i-material-symbols:check-rounded v-if="index === 0 && !!destination && !defaultOption?.selected" class="trailing" />
+          </button>
+          <v-icon-button
+            v-if="editFolderLabel"
+            v-tooltip="$t('edit_folder_note')"
+            :aria-label="$t('edit_folder_note')"
+            class="sm edit-folder-btn"
+            @click.stop="editFolder(index)"
+          >
+            <i-material-symbols:edit-rounded />
+          </v-icon-button>
+        </div>
         <button class="dropdown-item" @click="pickDirectory">
           <i-material-symbols:add-rounded />{{ $t('choose_another_folder') }}
         </button>
@@ -30,7 +45,7 @@
         <button v-if="!singleDownload" class="dropdown-item" @click="visible = false; $emit('second')">
           {{ $t(mode === 'upload' ? 'upload_folder' : 'download_as_zip') }}
         </button>
-        <component :is="editable ? 'button' : 'div'" v-if="destination !== undefined" ref="destinationRow" class="dropdown-item destination" :title="destination" @click="openDestination">
+        <component :is="editable ? 'button' : 'div'" v-if="destination !== undefined" ref="destinationRow" class="dropdown-item destination" :title="destinationTitle ?? destination" @click="openDestination">
           <span class="label">{{ $t('save_to') }}</span>
           <span class="path trailing"><bdi>{{ destination || $t('select_folder') }}</bdi></span>
           <i-material-symbols:chevron-right-rounded v-if="editable" />
@@ -44,8 +59,8 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 
-const props = defineProps<{ mode: 'upload' | 'download'; singleDownload?: boolean; destination?: string; folders?: string[]; editable?: boolean; loading?: boolean; small?: boolean; chooseDirectory?: () => Promise<boolean> }>()
-const emit = defineEmits<{ first: []; second: []; select: [index: number]; open: []; close: [] }>()
+const props = defineProps<{ mode: 'upload' | 'download'; singleDownload?: boolean; destination?: string; destinationTitle?: string; folders?: string[]; folderTitles?: string[]; editable?: boolean; loading?: boolean; small?: boolean; chooseDirectory?: () => Promise<boolean>; editFolderLabel?: (index: number) => void | Promise<void>; defaultOption?: { label: string; selected: boolean } }>()
+const emit = defineEmits<{ first: []; second: []; select: [index: number]; 'select-default': []; open: []; close: [] }>()
 const visible = ref(false)
 const directoriesOpen = ref(false)
 const backButton = ref<HTMLButtonElement>()
@@ -87,6 +102,16 @@ function select(index: number) {
   emit('select', index)
   back()
 }
+
+function selectDefault() {
+  emit('select-default')
+  back()
+}
+
+function editFolder(index: number) {
+  visible.value = false
+  void props.editFolderLabel?.(index)
+}
 </script>
 
 <style scoped>
@@ -109,6 +134,9 @@ function select(index: number) {
   text-align: start;
 }
 .transfer-menu :deep(button.dropdown-item:hover) { background: var(--md-sys-color-surface-variant); }
+.folder-row { display: flex; align-items: center; gap: 2px; }
+.folder-row > .dropdown-item { flex: 1; min-width: 0; }
+.edit-folder-btn { flex: none; }
 .dropdown-item svg { width: 20px; height: 20px; flex: none; }
 .destination { box-sizing: border-box; background: var(--md-sys-color-surface-container-high); }
 div.destination { cursor: default; }

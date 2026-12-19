@@ -1,4 +1,5 @@
-import { startDownloads } from '@/lib/download-batch'
+import { startBrowserDownloads, startDownloads } from '@/lib/download-batch'
+import { canPickDownloadDirectory, getActiveBrowserDownloadDirectory } from '@/lib/browser-download-directory'
 import type { ArchiveSelection } from '@/lib/download-dir'
 import { useOpenMedia } from '@/hooks/open-media'
 import { downloadDirectoryZip } from '@/lib/directory-zip-download'
@@ -189,9 +190,24 @@ function downloadArchive(key: Uint8Array | null, name: string, selection: Archiv
     startDownloads(downloadTarget(), [{ name, source }], 'files')
     return
   }
-  function save(request: ArchiveSelection) {
+  function archiveUrl(request: ArchiveSelection) {
     const id = encryptUrlParams(key, JSON.stringify({ ...request, name: 'id' in request ? '' : name }))
-    download(getProxyUrl(`/zip/files?id=${encodeURIComponent(id)}`), name)
+    return getProxyUrl(`/zip/files?id=${encodeURIComponent(id)}`)
+  }
+  function save(request: ArchiveSelection) {
+    download(archiveUrl(request), name)
+  }
+  if (canPickDownloadDirectory) {
+    return getActiveBrowserDownloadDirectory().then(directory => {
+      if (directory) {
+        const source = typeof selection === 'function'
+          ? async () => ({ url: archiveUrl(await selection()) })
+          : { url: archiveUrl(selection) }
+        startBrowserDownloads([{ name, source }], 'files', directory)
+        return
+      }
+      return typeof selection === 'function' ? selection().then(save) : save(selection)
+    })
   }
   return typeof selection === 'function' ? selection().then(save) : save(selection)
 }
@@ -219,6 +235,17 @@ export const useDownload = (urlTokenKey: Ref<Uint8Array | null>) => {
         source: entry.isDir ? { directory: entry.path } : entry.mediaId ? { media: entry.mediaId } : { path: entry.path },
       })), label)
       return
+    }
+    if (canPickDownloadDirectory) {
+      const directory = await getActiveBrowserDownloadDirectory()
+      if (directory) {
+        startBrowserDownloads(entries.map(entry => ({
+          name: fileName(entry),
+          size: entry.isDir ? 0 : entry.size,
+          source: { url: fileUrl(entry) },
+        })), label, directory)
+        return
+      }
     }
     for (const entry of entries) {
       download(fileUrl(entry), fileName(entry))

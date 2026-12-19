@@ -20,6 +20,7 @@ export default {
   upload_files: 'رفع ملفات',
   upload_folder: 'رفع مجلد',
   choose_another_folder: 'اختيار مجلد آخر…',
+  edit_folder_note: 'تعديل ملاحظة المجلد',
   browser_default: 'إعداد المتصفح الافتراضي',
   save_to: 'حفظ في',
   save_location: 'مكان الحفظ',

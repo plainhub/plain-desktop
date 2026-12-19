@@ -82,7 +82,7 @@ it('clears successful records and uploads without removing failed or active work
   const scope = effectScope()
   const done = { id: 'done', type: 'COPY', status: 'DONE', error: '', completedPaths: [] }
   const failed = { ...done, id: 'failed', status: 'ERROR', error: 'fixture' }
-  const running = { ...done, id: 'running', status: 'RUNNING' }
+  const running = { ...done, id: 'running', status: 'RUNNING', createdAt: new Date(Date.now() + 3_600_000).toISOString() }
   registerUploadItems([
     { id: 'uploaded', batchId: 'uploaded', size: 10, status: 'done' },
     { id: 'upload-error', batchId: 'upload-error', size: 10, status: 'error' },
@@ -103,7 +103,7 @@ it('clears successful records and uploads without removing failed or active work
     expect(panel.visibleTasks.value.map(row => row.id)).toEqual(['failed'])
     expect(panel.canClearCompleted.value).toBe(false)
     panel.chooseFilterType('in_progress')
-    expect(panel.visibleTasks.value.map(row => row.id)).toEqual(['uploading', 'upload-error', 'running'])
+    expect(panel.visibleTasks.value.map(row => row.id)).toEqual(['running', 'uploading', 'upload-error'])
   } finally {
     scope.stop()
     main.quick = ''

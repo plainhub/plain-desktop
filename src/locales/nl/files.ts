@@ -19,6 +19,7 @@ export default {
   upload_files: 'Bestanden uploaden',
   upload_folder: 'Map uploaden',
   choose_another_folder: 'Andere map kiezen…',
+  edit_folder_note: 'Mapnotitie bewerken',
   browser_default: 'Browserstandaard',
   save_to: 'Opslaan in',
   save_location: 'Opslaglocatie',

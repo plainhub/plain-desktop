@@ -19,6 +19,7 @@ export default {
   upload_files: 'Загрузить файлы',
   upload_folder: 'Загрузить папку',
   choose_another_folder: 'Выбрать другую папку…',
+  edit_folder_note: 'Изменить заметку папки',
   browser_default: 'По умолчанию в браузере',
   save_to: 'Сохранить в',
   save_location: 'Место сохранения',

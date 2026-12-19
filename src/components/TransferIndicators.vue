@@ -9,13 +9,22 @@
 import { computed } from 'vue'
 import { downloadBatches, transferIndicator } from '@/lib/transfer-progress'
 import { uploadBatches } from '@/lib/upload/batch-progress'
+import { getDesktopClientId } from '@/lib/device/client-id'
+import { restoreDownloadRecords, setOwnDownloadClientId } from '@/lib/download-records'
+
+// Restore this clientId's persisted download records when the main view loads.
+if (__IS_TAURI__) setOwnDownloadClientId(getDesktopClientId())
+void restoreDownloadRecords()
 
 const down = computed(() => transferIndicator(downloadBatches.values()))
 const up = computed(() => transferIndicator(uploadBatches.values()))
 </script>
 
 <style scoped lang="scss">
-@use '@/styles/task-item.scss';
+.transfer-upload {
+  --transfer-color: #24685e;
+  .dark & { --transfer-color: #87d7c7; }
+}
 
 .transfer-indicators {
   font-size: 0.75rem;

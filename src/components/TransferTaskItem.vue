@@ -1,14 +1,14 @@
 <template>
-  <article class="transfer-task" :class="{ 'transfer-upload': upload }">
+  <TaskCard :class="{ 'transfer-upload': upload }">
     <TransferProgress v-if="!finished && !failed && (batch.totalBytes || download)" class="overall" :label="title" :value="batch.totalBytes ? percent(bytes, batch.totalBytes) : undefined" :paused="download?.paused">
       <span class="heading" :title="title">
         <i-material-symbols:upload-rounded v-if="upload" />
         <i-material-symbols:download-rounded v-else />
-        <span>{{ title }}</span>
+        <span class="title">{{ title }}</span>
       </span>
     </TransferProgress>
     <strong v-else class="heading" :class="{ error: failed }">
-      <i-material-symbols:check-rounded v-if="finished" />{{ title }}
+      <i-material-symbols:check-rounded v-if="finished" /><span class="title" :title="title">{{ title }}</span>
     </strong>
     <div v-if="batch.totalBytes" class="line">
       <span>{{ formatFileSize(bytes) }} / {{ formatFileSize(batch.totalBytes) }}</span>
@@ -19,11 +19,11 @@
         <i-material-symbols:folder-outline-rounded />
         <span dir="auto">{{ batch.directory }}</span>
       </component>
-      <v-icon-button v-if="stats?.canPause || (running && !running.paused)" v-tooltip="$t('pause')" :aria-label="$t('pause')" @click="pauseBatch">
+      <v-icon-button v-if="stats?.canPause || (canPause && !running?.paused)" v-tooltip="$t('pause')" :aria-label="$t('pause')" @click="pauseBatch">
         <i-material-symbols:pause-rounded />
       </v-icon-button>
       <v-icon-button v-if="stats?.isPausing" :loading="true" :aria-label="$t('pausing')" />
-      <v-icon-button v-if="stats?.canResume || running?.paused" v-tooltip="$t('resume')" class="resume-btn" :aria-label="$t('resume')" @click="download ? controlDownloads(download, 'resume') : resumeUploadsByBatch(batchId)">
+      <v-icon-button v-if="stats?.canResume || (canPause && running?.paused)" v-tooltip="$t('resume')" class="resume-btn" :aria-label="$t('resume')" @click="download ? controlDownloads(download, 'resume') : resumeUploadsByBatch(batchId)">
         <i-material-symbols:play-arrow-rounded />
       </v-icon-button>
       <v-icon-button v-tooltip="closeLabel" :aria-label="closeLabel" @click="closeTask">
@@ -45,7 +45,7 @@
       </TransferProgress>
       <TransferFailedList v-if="batch.failedItems.length" :items="batch.failedItems" @retry="retry" />
     </template>
-  </article>
+  </TaskCard>
 </template>
 
 <script setup lang="ts">
@@ -61,16 +61,18 @@ import { setUploadPausing } from '@/lib/upload/batch-progress'
 import { pauseUploadsByBatch, resumeUploadsByBatch, retryUploadsByBatch, retryUploadTask } from '@/lib/upload/upload-queue'
 import TransferFailedList from './TransferFailedList.vue'
 import TransferProgress from './TransferProgress.vue'
+import TaskCard from './TaskCard.vue'
 
 const props = defineProps<{ batchId: string; batch: TransferBatch }>()
 const { t } = useI18n()
 const expanded = ref(false)
 const stats = computed(() => 'uploadedBytes' in props.batch ? batchStatsFromProgress(props.batch) : null)
-const download = computed(() => 'target' in props.batch ? props.batch : null)
+const download = computed(() => 'controls' in props.batch ? props.batch : null)
 const upload = computed(() => !!stats.value)
 const failed = computed(() => props.batch.failedItems.length > 0 && props.batch.done + props.batch.failedItems.length === props.batch.totalFiles)
 const finished = computed(() => props.batch.done === props.batch.totalFiles)
 const running = computed(() => !finished.value && !failed.value ? download.value : null)
+const canPause = computed(() => !!running.value && running.value.kind !== 'browser')
 const closeLabel = computed(() => t(running.value ? 'cancel' : 'remove'))
 const destinationAction = computed(() => {
   const path = download.value?.lastSavedPath
@@ -124,7 +126,7 @@ function pauseBatch() {
 
 function retry(item?: TransferItem) {
   if (item && 'file' in item) retryUploadTask(item.id)
-  else if ('target' in props.batch) retryDownloads(props.batch, item)
+  else if (download.value) retryDownloads(download.value, item)
   else retryUploadsByBatch(props.batchId)
 }
 
@@ -136,41 +138,23 @@ function closeTask() {
 </script>
 
 <style scoped lang="scss">
-@use '@/styles/task-item.scss';
 
-.transfer-task {
-  --track: color-mix(in srgb, var(--transfer-color) 16%, var(--md-sys-color-surface-container-lowest));
-  &:not(.transfer-upload) { --transfer-color: var(--md-sys-color-primary); }
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  margin: 0 16px 16px;
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--md-sys-color-surface-container-low);
-  &.transfer-upload { background: color-mix(in srgb, var(--transfer-color) 8%, var(--md-sys-color-surface-container-lowest)); }
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-}
 .overall {
   --track-height: 8px;
   gap: 8px;
   :deep(strong) { font-size: 1.375rem; }
 }
-.line, .heading, .destination, .retry {
+.destination, .retry {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
   svg { flex: none; width: 20px; height: 20px; }
 }
-.heading, .destination {
+.destination {
   flex: 1;
   span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
-.heading { color: var(--md-sys-color-on-surface); font-size: 1rem; font-weight: 600; }
-.line { justify-content: space-between; }
 .summary, .retry, button.destination {
   border: 0;
   padding: 4px 0;
@@ -181,5 +165,4 @@ function closeTask() {
   cursor: pointer;
 }
 .expanded { transform: rotate(180deg); }
-.error { color: var(--md-sys-color-error); }
 </style>

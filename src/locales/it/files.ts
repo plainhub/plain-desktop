@@ -19,6 +19,7 @@ export default {
   upload_files: 'Carica file',
   upload_folder: 'Carica cartella',
   choose_another_folder: 'Scegli un’altra cartella…',
+  edit_folder_note: 'Modifica nota cartella',
   browser_default: 'Predefinita del browser',
   save_to: 'Salva in',
   save_location: 'Posizione di salvataggio',

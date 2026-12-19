@@ -11,7 +11,8 @@ import { useMainStore } from '@/stores/main'
 import { useI18n } from 'vue-i18n'
 import { addUploadTask } from '@/lib/upload/upload-queue'
 import { sortByName } from '@/lib/array'
-import { batchCreatedAt, keyOf, sortedUploads, removeUploadHistory } from '@/lib/upload/batch'
+import { restoreDownloadRecords } from '@/lib/download-records'
+import { batchCreatedAt, keyOf, removeUploadHistory } from '@/lib/upload/batch'
 import { registerUploadItems, uploadBatches } from '@/lib/upload/batch-progress'
 import { downloadBatches } from '@/lib/transfer-progress'
 
@@ -35,7 +36,10 @@ export function useUploadList() {
   const fileTasks = ref<FileTask[]>([])
   watch([() => store.quick, getGraphqlContextKey], ([quick], _, onCleanup) => {
     if (quick !== 'upload') return
-    const unsubscribe = graphqlSubscriptions.subscribe('fileTasksChanged', tasks => { fileTasks.value = tasks.slice(0, 100) })
+    void restoreDownloadRecords()
+    const unsubscribe = graphqlSubscriptions.subscribe('fileTasksChanged', tasks => {
+      fileTasks.value = tasks.slice(0, 100)
+    })
     onCleanup(() => { unsubscribe(); fileTasks.value = [] })
   }, { immediate: true })
 
@@ -53,16 +57,31 @@ export function useUploadList() {
   }
 
   const tasks = computed(() => {
-    const uploads = sortedUploads(uploadBatches)
-    const downloads = [...downloadBatches.values()].reverse().map(batch => ({ id: batch.id, kind: 'download_batch' as const, batch }))
+    const uploads = Array.from(uploadBatches, ([id, batch]) => ({ id, kind: 'upload_batch' as const, batch }))
+    const downloads = [...downloadBatches.values()].map(batch => ({ id: batch.id, kind: 'download_batch' as const, batch }))
     const rows = fileTasks.value.map(task => ({ id: task.id, kind: 'file_task' as const, task }))
-    const inProgress = []
-    const completed = []
+    const timeOf = (row: (typeof rows)[number] | (typeof uploads)[number] | (typeof downloads)[number]) => {
+      if (row.kind === 'file_task') return Date.parse(row.task.createdAt ?? '') || 0
+      if (row.kind === 'download_batch') return row.batch.updatedAt || row.batch.createdAt || 0
+      return row.batch.updatedAt || Date.parse(row.batch.createdAt) || 0
+    }
+    type Row = (typeof rows)[number] | (typeof uploads)[number] | (typeof downloads)[number]
+    const inProgress: Row[] = []
+    const completed: Row[] = []
     for (const row of [...downloads, ...uploads, ...rows]) {
       const finished = row.kind === 'file_task' ? isFinishedFileTask(row.task.status) : row.batch.done === row.batch.totalFiles
       if (finished) completed.push(row)
       else inProgress.push(row)
     }
+    // Newest first across downloads, uploads and file operations in both tabs.
+    // Ties (e.g. records without timestamps) fall back to insertion order, latest inserted first.
+    const sequence = new Map<Row, number>()
+    downloads.forEach((row, index) => sequence.set(row, index))
+    uploads.forEach((row, index) => sequence.set(row, index))
+    rows.forEach((row, index) => sequence.set(row, -index))
+    const newestFirst = (a: Row, b: Row) => timeOf(b) - timeOf(a) || sequence.get(b)! - sequence.get(a)!
+    inProgress.sort(newestFirst)
+    completed.sort(newestFirst)
     return { inProgress, completed }
   })
 

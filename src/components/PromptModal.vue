@@ -4,7 +4,7 @@
       {{ title }}
     </template>
     <template #content>
-      <v-text-field ref="inputRef" v-model="inputValue" class="form-control" :error="!!valueError" :error-text="valueError ? $t(valueError) : ''" @keyup.enter="doAction" />
+      <v-text-field ref="inputRef" v-model="inputValue" class="form-control" :placeholder="placeholder" :error="!!valueError" :error-text="valueError ? $t(valueError) : ''" @keyup.enter="doAction" />
     </template>
     <template #actions>
       <v-outlined-button value="cancel" @click="popModal">{{ $t('cancel') }}</v-outlined-button>
@@ -28,13 +28,15 @@ const props = defineProps({
   },
   title: { type: String, required: true },
   value: { type: String, default: '' },
+  placeholder: { type: String, default: '' },
+  allowEmpty: { type: Boolean, default: false },
 })
 
 const inputValue = ref(props.value ?? '')
 const valueError = ref('')
 
 function doAction() {
-  if (!inputValue.value?.trim()) { valueError.value = 'valid.required'; return }
+  if (!props.allowEmpty && !inputValue.value?.trim()) { valueError.value = 'valid.required'; return }
   valueError.value = ''
   props.do(inputValue.value)
   popModal()

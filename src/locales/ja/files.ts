@@ -19,6 +19,7 @@ export default {
   upload_files: 'ファイルをアップロード',
   upload_folder: 'フォルダーをアップロード',
   choose_another_folder: '別のフォルダーを選択…',
+  edit_folder_note: 'フォルダーのメモを編集',
   browser_default: 'ブラウザーの既定値',
   save_to: '保存先',
   save_location: '保存先',

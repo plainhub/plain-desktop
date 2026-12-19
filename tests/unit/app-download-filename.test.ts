@@ -9,7 +9,13 @@ vi.mock('@noble/ciphers/webcrypto', () => ({ randomBytes: (length: number) => Ui
 vi.mock('@/components/toaster', () => ({ default: vi.fn(), toastWithAction: vi.fn() }))
 vi.mock('@/plugins/i18n', () => ({ i18n: { global: { t: (key: string) => key } } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
-vi.mock('@/lib/browser-download-directory', () => ({ canPickDownloadDirectory: false, writeBrowserDownload: vi.fn() }))
+vi.mock('@/lib/browser-download-directory', () => ({ canPickDownloadDirectory: false, getActiveBrowserDownloadDirectory: vi.fn(async () => null), writeBrowserDownload: vi.fn() }))
+const prepare = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/api/gql-client', async importOriginal => ({
+  ...await importOriginal<typeof import('@/lib/api/gql-client')>(),
+  bindGraphqlClient: () => prepare,
+  getGraphqlContextKey: () => 'device',
+}))
 vi.mock('@/hooks/open-media', () => ({}))
 vi.mock('@/lib/api/subscription-connection', () => ({}))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {} }))
@@ -62,10 +68,12 @@ it('carries a custom directory zip name and leaves unnamed downloads unchanged',
   const links = captureLinks()
   vi.useFakeTimers()
   const { downloadDir, downloadFile } = useDownload(ref(key))
-  downloadDir('/storage/DCIM/Camera', 'Camera.zip')
+  prepare.mockResolvedValueOnce({ data: { createZip: { id: 'task', status: 'DONE', completedPaths: [], error: '' } } })
+  await downloadDir('/storage/DCIM/Camera', 'Pictures.zip')
   await downloadFile('/storage/DCIM/a.jpg')
-  expect(new URL(links[0].href, 'http://localhost').pathname.endsWith('/zip/dir')).toBe(true)
-  expect(decryptResource(links[0].href)).toEqual({ type: 'FILE', id: '/storage/DCIM/Camera', name: 'Camera.zip' })
+  expect(prepare).toHaveBeenCalledWith(expect.any(String), { paths: ['/storage/DCIM/Camera'], target: 'cache://archives/' })
+  expect(links[0].download).toBe('Pictures.zip')
+  expect(decryptResource(links[0].href)).toEqual({ type: 'FILE', id: 'cache://archives/task.zip' })
   expect(decryptResource(links[1].href)).toEqual({ type: 'FILE', id: '/storage/DCIM/a.jpg' })
 })
 

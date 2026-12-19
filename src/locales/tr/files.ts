@@ -19,6 +19,7 @@ export default {
   upload_files: 'Dosyaları yükle',
   upload_folder: 'Klasör yükle',
   choose_another_folder: 'Başka bir klasör seç…',
+  edit_folder_note: 'Klasör notunu düzenle',
   browser_default: 'Tarayıcı varsayılanı',
   save_to: 'Kaydet',
   save_location: 'Kayıt konumu',

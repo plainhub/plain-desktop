@@ -1163,6 +1163,20 @@ export interface GqlOperations {
       name: string
     }
   }
+  createZip: {
+    result: {
+      createZip: {
+        id: string
+        status: 'QUEUED' | 'RUNNING' | 'DONE' | 'ERROR'
+        error: string
+        completedPaths: Array<string>
+      }
+    }
+    variables: {
+      paths: Array<string>
+      target: string
+    }
+  }
   dbPathGQL: {
     result: {
       dbPath: string
@@ -1867,6 +1881,7 @@ export interface GqlOperations {
         error: string
         sourcePaths: Array<string>
         completedPaths: Array<string>
+        createdAt: string
       }>
     }
     variables: undefined
