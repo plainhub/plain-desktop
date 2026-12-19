@@ -95,8 +95,12 @@ export function useLightboxQueries(
     fetch: loadInfo,
   } = initLazyQuery({
     handle: (data: any, error: string, context) => {
-      if (!error && data && context?.meta === activeSource.value) {
+      if (context?.meta !== activeSource.value) return
+      if (!error && data) {
         fileInfo.value = data.fileInfo
+      } else if (error && fileInfo.value?.path !== context?.variables?.path) {
+        // Details still describe the previous image and the new request failed: do not keep them.
+        fileInfo.value = null
       }
     },
     document: fileInfoGQL,
@@ -105,8 +109,11 @@ export function useLightboxQueries(
   const itemTags = ref<{ tagId: string; key: string }[]>([])
   const { fetch: loadItemTags } = initLazyQuery({
     handle: (data: any, error: string, context) => {
-      if (!error && data && context?.meta === activeSource.value) {
+      if (context?.meta !== activeSource.value) return
+      if (!error && data) {
         itemTags.value = data.tagRelations ?? []
+      } else if (error && itemTags.value.some(tag => tag.key !== context?.variables?.keys?.[0])) {
+        itemTags.value = []
       }
     },
     document: tagRelationsGQL,
@@ -134,9 +141,14 @@ export function useLightboxQueries(
   }
 
   watch(activeSource, source => {
-    fileInfo.value = null
-    itemTags.value = []
-    if (!source) return
+    if (!source || readOnly.value) {
+      fileInfo.value = null
+      itemTags.value = []
+      return
+    }
+    // Switching images keeps the previous details and tags visible until the new queries return (no flicker).
+    // A source without a tag query never replaces the tags, so clear them here.
+    if (!(source.type && source.data?.id)) itemTags.value = []
     if (source.type && !tagsMap.has(source.type)) {
       void loadTags({ type: source.type }, { latest: true, meta: source })
     }

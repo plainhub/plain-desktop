@@ -142,7 +142,7 @@ import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
 import { preventDefault } from './utils/index'
 import { isVideo, isImage, isSvg } from '@/lib/file'
-import { getFileName } from '@/lib/file-path'
+import { getFileName, joinPath } from '@/lib/file-path'
 import { openMediaInWindow, openImageEditor } from '@/lib/api/tauri-window'
 import {
   useLightboxState,
@@ -231,12 +231,10 @@ const { onLoad, onError, onPlaying, onPause, onVolumeChange } =
   useLightboxEvents(tempStore, current, video, status, imgState, setImgSize, refetchInfo, onCloseDialog, onNext, onPrev, changeIndex, emit as (event: string, ...args: any[]) => void, toRef(props, 'popup'), fullPreview)
 
 interface LightboxMovedEvent {
-  id?: string
-  path?: string
-  newPath?: string
+  id: string
+  /** Set after a move: destination used only if the stored location cannot be read. */
+  destDir?: string
   bucketId?: string
-  undo?: boolean
-  query?: string
 }
 
 function applyMovedLocation(id: string, newPath: string, bucketId?: string) {
@@ -277,20 +275,16 @@ async function storedImageLocation(id: string): Promise<{ path: string; bucketId
 }
 
 /**
- * After a successful lightbox "move to folder", store the moved image's new path and bucket so its
- * displayed path, info query and selected folder are correct. The lightbox stays on the moved image.
+ * After a lightbox "move to folder" (or its undo), store the image's new path and bucket so its
+ * displayed path, info query and selected folder are correct. The lightbox stays on the image.
  */
-async function onMovedToFolder(moved?: LightboxMovedEvent) {
-  if (moved?.undo) {
-    const id = moved.query?.startsWith('ids:') ? moved.query.slice(4) : ''
-    const location = id && !id.includes(',') ? await storedImageLocation(id) : undefined
-    if (location) applyMovedLocation(id, location.path, location.bucketId)
-    refetchInfo()
-    return
-  }
-  if (moved?.id && moved.newPath) applyMovedLocation(moved.id, moved.newPath, moved.bucketId)
-  // Moving to a folder does not advance: the user stays on the moved image and sees its new path
-  // and the destination folder selected.
+async function onMovedToFolder(moved: LightboxMovedEvent) {
+  const stored = await storedImageLocation(moved.id)
+  const movedSource = tempStore.lightbox.sources.find((source) => source.data?.id === moved.id)
+  const location = stored ?? (moved.destDir && movedSource
+    ? { path: joinPath(moved.destDir, getFileName(movedSource.path)), bucketId: moved.bucketId }
+    : undefined)
+  if (location) applyMovedLocation(moved.id, location.path, location.bucketId || moved.bucketId)
   refetchInfo()
 }
 

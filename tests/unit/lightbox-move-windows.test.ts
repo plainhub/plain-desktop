@@ -3,17 +3,14 @@ import { click, clientTemplate, content, flush, nodes, renderView } from '../hel
 import LightboxMoveToFolders from '@/components/lightbox/LightboxMoveToFolders.vue'
 import LightboxFileInfoItem from '@/components/lightbox/LightboxFileInfoItem.vue'
 import emitter from '@/plugins/eventbus'
-import { gqlFetch } from '@/lib/api/gql-client'
 import { readFileSync } from 'node:fs'
 
 const actions = vi.hoisted(() => ({ move: vi.fn(), record: vi.fn() }))
-vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: vi.fn() }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/hooks/media', () => ({ useMoveItems: () => ({ moveItems: () => 'ids:photo', doMoveItems: actions.move }) }))
 vi.mock('@/hooks/organize-undo', () => ({ useOrganizeUndo: () => ({ record: actions.record }) }))
 vi.mock('@/lib/api/query', () => ({
   mediaBucketsGQL: 'buckets',
-  imagesGQL: 'query images',
 
   initQuery: ({ handle }: any) => {
     handle({ mediaBuckets: [
@@ -37,8 +34,6 @@ const current = { path: 'D:\\Photos\\photo.jpg', data: { id: 'photo' }, type: 'I
 const currentWithBucket = { path: 'D:\\Photos\\photo.jpg', data: { id: 'photo', bucketId: 'current' }, type: 'IMAGE' }
 
 beforeEach(() => {
-  vi.mocked(gqlFetch).mockReset()
-  vi.mocked(gqlFetch).mockResolvedValue({ data: { images: [{ id: 'photo', path: 'E:\\Trips\\photo.jpg', bucketId: 'target' }] } } as any)
   actions.move.mockReset()
   actions.record.mockReset()
   actions.move.mockImplementation(async (destDir: string) => {
@@ -135,8 +130,7 @@ it('emits moved after a successful move to another folder, and ignores double cl
     await flush()
     await flush()
     expect(moved).toHaveBeenCalledTimes(1)
-    expect(moved.mock.calls[0][0]).toEqual({ id: 'photo', path: 'D:\\Photos\\photo.jpg', newPath: 'E:\\Trips\\photo.jpg', bucketId: 'target' })
-    expect(gqlFetch).toHaveBeenCalledWith(expect.stringContaining('query images'), expect.objectContaining({ query: 'ids:"photo"' }))
+    expect(moved.mock.calls[0][0]).toEqual({ id: 'photo', destDir: 'E:\\Trips', bucketId: 'target' })
     expect(actions.record).toHaveBeenCalledTimes(1)
   } finally { view.unmount() }
 })
@@ -176,30 +170,6 @@ it('reopens the folder section collapsed after it was left expanded', async () =
   try {
     expect(nodes(reopened.root).some(node => node.tag === 'li')).toBe(false)
   } finally { reopened.unmount() }
-})
-
-it('reports the stored destination path when the moved image was renamed on a name collision', async () => {
-  const moved = vi.fn()
-  vi.mocked(gqlFetch).mockResolvedValue({ data: { images: [{ id: 'photo', path: 'E:\\Trips\\photo (1).jpg', bucketId: 'target' }] } } as any)
-  const { view, folder } = await openFolders({ current, onMoved: moved })
-  try {
-    click(folder('Target'))
-    await flush()
-    await flush()
-    expect(moved.mock.calls[0][0]).toMatchObject({ newPath: 'E:\\Trips\\photo (1).jpg', bucketId: 'target' })
-  } finally { view.unmount() }
-})
-
-it('falls back to the destination folder and the picked bucket when the stored location cannot be read', async () => {
-  const moved = vi.fn()
-  vi.mocked(gqlFetch).mockRejectedValue(new Error('offline'))
-  const { view, folder } = await openFolders({ current, onMoved: moved })
-  try {
-    click(folder('Target'))
-    await flush()
-    await flush()
-    expect(moved.mock.calls[0][0]).toEqual({ id: 'photo', path: 'D:\\Photos\\photo.jpg', newPath: 'E:\\Trips\\photo.jpg', bucketId: 'target' })
-  } finally { view.unmount() }
 })
 
 it('selects the destination folder once the moved image carries its new path and bucketId', async () => {

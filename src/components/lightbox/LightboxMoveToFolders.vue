@@ -26,13 +26,12 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { imagesGQL, initQuery, mediaBucketsGQL } from '@/lib/api/query'
-import { gqlFetch } from '@/lib/api/gql-client'
+import { initQuery, mediaBucketsGQL } from '@/lib/api/query'
 import type { IBucket, IMediaItemsActionedEvent } from '@/lib/interfaces'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
 import emitter from '@/plugins/eventbus'
-import { directoryPathKey, getDirFromPath, getFileName, joinPath } from '@/lib/file-path'
+import { directoryPathKey, getDirFromPath } from '@/lib/file-path'
 import { useMoveItems } from '@/hooks/media'
 import { useOrganizeUndo } from '@/hooks/organize-undo'
 import { DataType } from '@/lib/data'
@@ -65,22 +64,12 @@ function isCurrentBucket(bucket: IBucket): boolean {
   // Opened from the Files page (no bucketId), or a bucket id that does not match: compare the normalized folder path.
   const currentKey = directoryPathKey(currentDir.value)
   if (!currentKey) return false
-  if (bucket.coverItems.length) return bucket.coverItems.some(({ path }) => directoryPathKey(getDirFromPath(path)) === currentKey)
-  return false
+  return bucket.coverItems.some(({ path }) => directoryPathKey(getDirFromPath(path)) === currentKey)
 }
 
 const sortedBuckets = computed(() =>
   sortByName(mediaBuckets.value ?? [], (b) => b.name ?? '', { numeric: true }),
 )
-
-interface PendingMove {
-  id: string
-  query: string
-  path: string
-  destDir: string
-  bucketId: string
-}
-let pending: PendingMove | null = null
 
 async function onPick(bucket: IBucket) {
   if (isCurrentBucket(bucket) || busy.value) return
@@ -88,48 +77,15 @@ async function onPick(bucket: IBucket) {
   if (!source?.data?.id || !source.type) return
   const destDir = getDirFromPath(bucket.coverItems[0]?.path ?? '')
   if (!destDir) return
-  // Guard by path as well, so a folder that is the current one by path is never sent as a move.
-  if (directoryPathKey(destDir) === directoryPathKey(currentDir.value) && currentDir.value) return
   const q = moveItems(source.type, [source.data.id], false, 'ids:' + source.data.id)
   if (q === undefined) return
   busy.value = true
-  pending = { id: source.data.id, query: q, path: source.path, destDir, bucketId: bucket.id }
   const result = await doMoveItems(destDir)
-  if (result == null) {
-    // Failed or canceled: no undo record, stay on this image.
-    pending = null
-    busy.value = false
-    return
-  }
-  record({ kind: 'move', type: source.type as DataType, query: q, origDir: currentDir.value })
-  await finishMove()
-}
-
-/** Reads the moved image's stored path and bucket, so a collision rename (e.g. "a (1).jpg") is reflected exactly. */
-async function movedLocation(move: PendingMove): Promise<{ path: string; bucketId: string }> {
-  try {
-    const { data, errors } = await gqlFetch<{ images: { id: string; path: string; bucketId: string }[] }>(imagesGQL, {
-      query: 'ids:' + JSON.stringify(move.id),
-      offset: 0,
-      limit: 1,
-      sortBy: 'TAKEN_AT_DESC',
-      skipCount: true,
-    })
-    const row = errors?.length ? undefined : data?.images?.find((item) => item.id === move.id)
-    if (row?.path) return { path: row.path, bucketId: row.bucketId || move.bucketId }
-  } catch {
-    // Fall back to the requested destination below.
-  }
-  return { path: joinPath(move.destDir, getFileName(move.path)), bucketId: move.bucketId }
-}
-
-async function finishMove() {
-  const move = pending
-  if (!move) return
-  pending = null
-  const location = await movedLocation(move)
   busy.value = false
-  emit('moved', { id: move.id, path: move.path, newPath: location.path, bucketId: location.bucketId })
+  if (result == null) return // Failed or canceled: no undo record, stay on this image.
+  record({ kind: 'move', type: source.type as DataType, query: q, origDir: currentDir.value })
+  // The destination is only a fallback: lightbox.vue reads the stored location (collision renames included).
+  emit('moved', { id: source.data.id, destDir, bucketId: bucket.id })
 }
 
 const { moveItems, doMoveItems } = useMoveItems()
@@ -153,7 +109,8 @@ const mediaItemsActionedHandler = (event: IMediaItemsActionedEvent) => {
   if (event.type !== DataType.IMAGE) return
   refetch()
   // Undo replays a move back to the original folder without going through onPick.
-  if (event.action === 'undo') emit('moved', { undo: true, query: event.query })
+  const id = event.query?.startsWith('ids:') ? event.query.slice(4) : ''
+  if (event.action === 'undo' && id && !id.includes(',')) emit('moved', { id })
 }
 
 onMounted(() => {

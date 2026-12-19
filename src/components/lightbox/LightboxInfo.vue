@@ -29,7 +29,7 @@
       <LightboxMoveToFolders
         v-if="showMoveToFolders"
         :current="current"
-        @moved="onMoved"
+        @moved="$emit('moved', $event)"
       />
       
       <LightboxFileTags 
@@ -101,11 +101,6 @@ const inZip = computed(() => isZipPath(props.current?.path ?? ''))
 const showMoveToFolders = computed(
   () => canMove.value && !props.readOnly && !inZip.value && props.current?.type === DataType.IMAGE && !isTrashed.value,
 )
-
-function onMoved(moved?: { id: string; path: string }) {
-  emit('refetch-info')
-  emit('moved', moved)
-}
 
 async function handleKeyDown(event: KeyboardEvent) {
   if (props.readOnly || props.current?.isFromChat || inZip.value) return
