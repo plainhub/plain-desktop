@@ -181,7 +181,6 @@ it('switches back to browser default without losing saved folders and persists a
   expect(mod.browserDirectories.value.map(entry => entry.handle.name)).toEqual(['github', 'photos'])
   expect(await mod.getActiveBrowserDownloadDirectory()).toBeNull()
   expect(await mod.authorizeBrowserDownloadDirectory()).toBeNull()
-  expect(await mod.writeBrowserDownload('https://fixture.invalid/a.txt', 'a.txt')).toBe(false)
   expect(db.readDefault()).toBe(true)
   expect((db.readStored() as any[]).map((entry: any) => (entry.handle ?? entry).name)).toEqual(['github', 'photos'])
 

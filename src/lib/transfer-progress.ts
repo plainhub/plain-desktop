@@ -1,4 +1,3 @@
-import type { FileTask } from '@/lib/api/file-tasks'
 import { reactive } from 'vue'
 import type { NativeTarget } from '@/lib/api/native-client'
 import type { IUploadItem } from '@/stores/temp'
@@ -26,6 +25,7 @@ export interface DownloadBatch {
   lastSavedPath?: string
   controls: Set<number>
   abortController?: AbortController
+  releaseArchive?: () => Promise<void>
   paused: boolean
   totalFiles: number
   totalBytes: number
@@ -37,15 +37,6 @@ export interface DownloadBatch {
   createdAt: number
   updatedAt: number
 }
-
-export interface ZipProgress {
-  context: string
-  status: FileTask['status'] | 'SAVING'
-  bytes: number
-  total: number
-}
-
-export const zipTasks = reactive(new Map<string, ZipProgress>())
 
 export const downloadBatches = reactive(new Map<string, DownloadBatch>())
 
@@ -65,7 +56,7 @@ export function percent(bytes: number, total: number) {
   return total > 0 ? Math.min(100, Math.floor(bytes / total * 100)) : 0
 }
 
-export function transferIndicator(batches: Iterable<TransferBatch>, archives: ZipProgress[] = []) {
+export function transferIndicator(batches: Iterable<TransferBatch>) {
   let total = 0
   let bytes = 0
   let failures = 0
@@ -79,13 +70,6 @@ export function transferIndicator(batches: Iterable<TransferBatch>, archives: Zi
     known &&= batch.totalBytes > 0
     total += batch.totalBytes
     bytes += transferredBytes(batch)
-  }
-  for (const archive of archives) {
-    if (archive.status !== 'SAVING' && archive.status !== 'RUNNING') continue
-    active++
-    known &&= archive.total > 0
-    total += archive.total
-    bytes += archive.bytes
   }
   return { active, failures, progress: known && total ? percent(bytes, total) : undefined }
 }

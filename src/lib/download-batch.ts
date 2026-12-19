@@ -30,10 +30,10 @@ export function startDownloads(target: NativeTarget, entries: Entry[], label: st
   void runDownloads(batch, files)
 }
 
-export function startBrowserDownloads(entries: BrowserEntry[], label = 'files', directory?: BrowserDownloadDirectory) {
+export function startBrowserDownloads(entries: BrowserEntry[], label = 'files', directory?: BrowserDownloadDirectory, archive?: { id: string; release: () => Promise<void> }) {
   const files = reactive<DownloadItem[]>(entries.map(({ source, name, size = 0 }, id) => ({ source, name, size, id, bytes: 0, error: '' })))
   const batch = reactive<DownloadBatch>({
-    id: generateRecordId(), kind: 'browser', directory: directory ? formatBrowserDownloadDirectory(directory) : '',
+    id: archive?.id ?? generateRecordId(), releaseArchive: archive?.release, kind: 'browser', directory: directory ? formatBrowserDownloadDirectory(directory) : '',
     label, totalFiles: files.length,
     name: files.length === 1 ? files[0].name : undefined,
     totalBytes: files.reduce((sum, file) => sum + file.size, 0), bytes: 0, done: 0,
@@ -51,6 +51,7 @@ export async function controlDownloads(batch: DownloadBatch, action: DownloadAct
     if (action === 'cancel') {
       downloadBatches.delete(batch.id)
       batch.abortController?.abort()
+      await releaseArchive(batch)
     }
     return
   }
@@ -125,6 +126,12 @@ async function runDownloads(batch: DownloadBatch, files: DownloadItem[]) {
   }
 }
 
+async function releaseArchive(batch: DownloadBatch) {
+  const release = batch.releaseArchive
+  batch.releaseArchive = undefined
+  if (release) await release().catch(showActionError)
+}
+
 async function runBrowserDownloads(batch: DownloadBatch, files: DownloadItem[], initialDirectory?: BrowserDownloadDirectory) {
   const abortController = new AbortController()
   batch.abortController = abortController
@@ -168,5 +175,6 @@ async function runBrowserDownloads(batch: DownloadBatch, files: DownloadItem[], 
     }
   } finally {
     if (batch.abortController === abortController) batch.abortController = undefined
+    if (batch.done === batch.totalFiles) await releaseArchive(batch)
   }
 }

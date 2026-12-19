@@ -1,6 +1,6 @@
 <template>
   <span ref="target" class="task-indicator" :class="{ busy: active }">
-    <VIconButton v-tooltip="label" :aria-label="label" class="task-button" :class="{ selected }" @click="zipFailed = false">
+    <VIconButton v-tooltip="label" :aria-label="label" class="task-button" :class="{ selected }">
       <i-material-symbols:check-rounded v-if="success && !active && !failed" class="success" />
       <slot v-else />
     </VIconButton>
@@ -23,11 +23,11 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import VIconButton from '@/components/base/VIconButton.vue'
 import VCircularProgress from '@/components/base/VCircularProgress.vue'
-import { downloadBatches, zipTasks, transferIndicator } from '@/lib/transfer-progress'
+import { downloadBatches, transferIndicator } from '@/lib/transfer-progress'
 import { uploadBatches } from '@/lib/upload/batch-progress'
 import { getDesktopClientId } from '@/lib/device/client-id'
 import { restoreDownloadRecords, setOwnDownloadClientId } from '@/lib/download-records'
-import { getGraphqlContextKey } from '@/lib/api/gql-client'
+import { useFileTaskRows } from '@/views/uploads/file-task-rows'
 import { useTransferFeedback } from '@/hooks/transfer-feedback'
 
 defineProps<{ selected?: boolean }>()
@@ -37,18 +37,15 @@ if (__IS_TAURI__) setOwnDownloadClientId(getDesktopClientId())
 const { t } = useI18n()
 const { target, receipt, accepted } = useTransferFeedback()
 const batches = computed(() => [...downloadBatches.values(), ...uploadBatches.values()])
-const zips = computed(() => {
-  const context = getGraphqlContextKey()
-  return [...zipTasks.values()].filter(task => task.context === context)
-})
-const transfers = computed(() => transferIndicator(batches.value, zips.value))
-const queued = computed(() => zips.value.filter(task => task.status === 'QUEUED').length)
-const packing = computed(() => zips.value.filter(task => task.status === 'RUNNING').length)
-const running = computed(() => transfers.value.active)
+const fileJobs = useFileTaskRows(() => true)
+const transfers = computed(() => transferIndicator(batches.value))
+const queued = computed(() => fileJobs.value.filter(task => task.status === 'QUEUED').length)
+const processing = computed(() => fileJobs.value.filter(task => task.status === 'RUNNING'))
+const packing = computed(() => processing.value.filter(task => task.type === 'CREATE_ZIP').length)
+const running = computed(() => transfers.value.active + processing.value.length)
 const active = computed(() => running.value + queued.value)
-const zipFailed = ref(false)
-const failed = computed(() => zipFailed.value || transfers.value.failures > 0)
-const progress = computed(() => transfers.value.progress)
+const failed = computed(() => transfers.value.failures > 0)
+const progress = computed(() => processing.value.length ? undefined : transfers.value.progress)
 const label = computed(() => {
   const parts = [t('header_actions.uploads')]
   if (packing.value) parts.push(t('file_task_create_zip') + ' × ' + packing.value)
@@ -71,17 +68,14 @@ watch(() => batches.value.filter(b => b.done !== b.totalFiles), (_, previous) =>
   if (!active.value && previous.some(b => b.done === b.totalFiles)) completed()
 })
 watch(() => [...downloadBatches.values()], (rows, old) => {
-  if (rows.some(row => row.done !== row.totalFiles && !old.includes(row))) accepted()
+  if (rows.some(row => row.done !== row.totalFiles && !row.releaseArchive && !old.includes(row))) accepted()
 })
 watch(() => uploadBatches.size, (size, old) => { if (size > old) accepted() })
-watch(zips, (rows, old) => {
-  if (rows.length > old.length) accepted()
-  if (rows.length < old.length && old.some(row => row.status === 'DONE') && !active.value) completed()
-}, { flush: 'sync' })
-watch(() => zips.value.some(row => row.status === 'ERROR'), failed => {
-  if (failed) zipFailed.value = true
-}, { flush: 'sync' })
-watch(getGraphqlContextKey, () => { zipFailed.value = false })
+watch(fileJobs, (rows, old) => {
+  if (active.value) return
+  const runningIds = new Set(old.filter(task => task.status === 'RUNNING').map(task => task.id))
+  if (rows.some(row => row.status === 'DONE' && runningIds.has(row.id))) completed()
+})
 onUnmounted(() => clearTimeout(timer))
 </script>
 

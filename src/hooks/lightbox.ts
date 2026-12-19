@@ -607,6 +607,7 @@ export function useLightboxFileActions(
     if (!receipt) return false
     try {
       const task = await waitForFileTask(receipt)
+      if (!task) return false
       if (task.status === 'ERROR') showActionError(new Error(task.error))
       if (!task.completedPaths.includes(path)) return false
     } catch (error) {

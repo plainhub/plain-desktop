@@ -7,7 +7,7 @@ import type { SubscriptionResults } from './subscription-results'
 export type FileTask = SubscriptionResults['fileTasksChanged'][number]
 type FileTaskReceipt = Pick<FileTask, 'id' | 'status' | 'error' | 'completedPaths'>
 
-export function waitForFileTask(task: FileTaskReceipt, onProgress?: (status: FileTaskReceipt['status']) => void): Promise<FileTaskReceipt> {
+export function waitForFileTask(task: FileTaskReceipt): Promise<FileTaskReceipt | undefined> {
   if (task.status === 'DONE' || task.status === 'ERROR') return Promise.resolve(task)
   const context = getGraphqlContextKey()
   const canReconnect = () => context === getGraphqlContextKey() && !isLocalMode()
@@ -27,11 +27,10 @@ export function waitForFileTask(task: FileTaskReceipt, onProgress?: (status: Fil
     }
     const releaseTask = subscriptions.subscribe('fileTasksChanged', tasks => {
       const current = tasks.find(row => row.id === task.id)
-      if (!current) { fail(); return }
-      if (current.status === 'DONE' || current.status === 'ERROR') {
+      if (!current || current.status === 'DONE' || current.status === 'ERROR') {
         stop()
         resolve(current)
-      } else onProgress?.(current.status)
+      }
     }, fail)
     subscriptions.setOperations([fileTasksChanged])
     subscriptions.start()

@@ -37,7 +37,8 @@ import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
 import { AccessErrorCode } from '@/lib/api/access-error-code'
 import { GqlError } from '@/lib/api/gql-error'
-import { gqlFetch } from '@/lib/api/gql-client'
+import emitter from '@/plugins/eventbus'
+import { gqlFetch, getGraphqlContextKey } from '@/lib/api/gql-client'
 import { trashedFilesGQL } from '@/lib/api/query'
 import { restoreFilesGQL, deleteFilesGQL } from '@/lib/api/mutation'
 import { waitForFileTask } from '@/lib/api/file-tasks'
@@ -61,7 +62,7 @@ const { listError, setListError } = useListError(items)
 const list = useFilePreviewList(items, true)
 const { selectedIds, selectedIdSet, checked, allChecked, toggleAllChecked, clearSelection } = list.selection
 type Action = 'restore' | 'delete'
-const busyPaths = reactive(new Map<string, Action | 'bulkRestore' | 'bulkDelete'>())
+const busyPaths = reactive(new Map<string, Action | 'bulkRestore' | 'bulkDelete' | 'background'>())
 const actions = computed(() => new Set(busyPaths.values()))
 const availableSelection = computed(() => selectedIds.value.filter((path) => !busyPaths.has(path)))
 const paths = computed(() => new Set(items.value.map((item) => item.path)))
@@ -70,6 +71,7 @@ const { pending, open, close } = useListConfirmation<{ paths: string[]; anchor: 
   && (!target.bulk || (target.paths.length === availableSelection.value.length && target.paths.every((path) => selectedIdSet.value.has(path)))),
 )
 const loading = ref(true)
+let active = false
 let version = 0
 let release: () => void
 
@@ -122,13 +124,23 @@ async function apply(paths: string[], action: Action, bulk = false) {
   const button = bulk ? (purge ? 'bulkDelete' : 'bulkRestore') : action
   for (const path of paths) busyPaths.set(path, button)
   try {
+    const context = getGraphqlContextKey()
     const response = await gqlFetch(purge ? deleteFilesGQL : restoreFilesGQL, { paths }, { dedupe: false })
     if (response.errors?.length) throw GqlError.fromGraphql(response.errors[0])
     const receipt = purge ? response.data?.deleteFiles : response.data?.restoreFiles
-    if (receipt) {
-      const task = await waitForFileTask(receipt)
-      if (task.status === 'ERROR') throw new Error(task.error)
+    if (!receipt || context !== getGraphqlContextKey()) return
+    if (receipt.status === 'ERROR') throw new Error(receipt.error)
+    if (bulk) {
+      const submitted = new Set(paths)
+      selectedIds.value = selectedIds.value.filter(id => !submitted.has(id))
     }
+    if (receipt.status === 'DONE') return
+    for (const path of paths) busyPaths.set(path, 'background')
+    emitter.emit('transfer_accepted')
+    const task = await waitForFileTask(receipt)
+    if (context !== getGraphqlContextKey()) return
+    if (!task && active) await refresh()
+    if (task?.status === 'ERROR') throw new Error(task.error)
   } catch (error) { showActionError(error) }
   finally {
     for (const path of paths) busyPaths.delete(path)
@@ -136,10 +148,12 @@ async function apply(paths: string[], action: Action, bulk = false) {
 }
 
 onActivated(() => {
+  active = true
   release = subscribeFileTrash(refresh)
   if (!app.value.access.includes('FILES')) void refresh()
 })
 onDeactivated(() => {
+  active = false
   version++
   release()
   items.value = []

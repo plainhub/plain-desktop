@@ -1,6 +1,6 @@
-import { writeBrowserDownload } from '@/lib/browser-download-directory'
-import { reactive } from 'vue'
-import { zipTasks, type ZipProgress } from '@/lib/transfer-progress'
+import { getActiveBrowserDownloadDirectory } from '@/lib/browser-download-directory'
+import { startBrowserDownloads } from '@/lib/download-batch'
+import emitter from '@/plugins/eventbus'
 import { saveBrowserLink, getFileId, getFileUrl } from '@/lib/api/file'
 import { FileAction } from '@/lib/api/file-action'
 import { waitForFileTask, type FileTask } from '@/lib/api/file-tasks'
@@ -23,26 +23,20 @@ export async function downloadDirectoryZip(key: Uint8Array | null, path: string,
   if (result.errors?.length) throw GqlError.fromGraphql(result.errors[0])
   if (context !== getGraphqlContextKey()) return
   const receipt = result.data.createZip
-  const progress = reactive<ZipProgress>({ context, status: receipt.status, bytes: 0, total: 0 })
-  zipTasks.set(receipt.id, progress)
-  try {
-    const task = await waitForFileTask(receipt, status => { progress.status = status })
-    if (context !== getGraphqlContextKey()) return
-    if (task.status !== 'DONE') throw new GqlError(task.error || 'Unable to prepare ZIP')
-    const id = getFileId(key, `${target}${task.id}.zip`)
-    const url = getFileUrl(id, '', FileAction.Download)
-    progress.status = 'SAVING'
-    if (!await writeBrowserDownload(url, name, update => Object.assign(progress, update))) {
-      if (context === getGraphqlContextKey()) saveBrowserLink(url, name)
-      return
-    }
-    progress.status = 'DONE'
-    const cleanup = await execute<{ deleteFileTasks: boolean }>(deleteFileTasksGQL, { query: `ids:${task.id}` })
-    if (cleanup.errors?.length) throw GqlError.fromGraphql(cleanup.errors[0])
-  } catch (error) {
-    progress.status = 'ERROR'
-    throw error
-  } finally {
-    zipTasks.delete(receipt.id)
-  }
+  emitter.emit('transfer_accepted')
+  const task = await waitForFileTask(receipt)
+  if (!task || context !== getGraphqlContextKey()) return
+  if (task.status !== 'DONE') throw new GqlError(task.error || 'Unable to prepare ZIP')
+  const id = getFileId(key, `${target}${task.id}.zip`)
+  const url = getFileUrl(id, '', FileAction.Download)
+  const directory = await getActiveBrowserDownloadDirectory()
+  if (context !== getGraphqlContextKey()) return
+  if (!directory) return saveBrowserLink(url, name)
+  startBrowserDownloads([{ name, source: { url } }], 'files', directory, {
+    id: task.id,
+    async release() {
+      const cleanup = await execute<{ deleteFileTasks: boolean }>(deleteFileTasksGQL, { query: `ids:${task.id}` })
+      if (cleanup.errors?.length) throw GqlError.fromGraphql(cleanup.errors[0])
+    },
+  })
 }

@@ -140,13 +140,18 @@ it('omits the Android storage root and opens task JSON from the subtitle', async
   }
 })
 
-it.each([['RUNNING', 'processing', false], ['ERROR', 'FAILED', true]])('keeps the %s status and only allows removal once finished', (status, label, canRemove) => {
-  const view = mountRow({ id: 'task', type: 'MOVE', status, error: status === 'ERROR' ? 'fixture failure' : '', sourcePaths: ['/data/Docs/note.txt'], completedPaths: [] })
+it.each([['QUEUED', 'pending', 'delete'], ['RUNNING', 'processing', 'delete'], ['ERROR', 'FAILED', 'remove']])('keeps the %s status and deletes the selected task', async (status, label, action) => {
+  const remove = vi.fn().mockResolvedValue(undefined)
+  const view = mountRow({ id: 'task', type: 'MOVE', status, error: status === 'ERROR' ? 'fixture failure' : '', sourcePaths: ['/data/Docs/note.txt'], completedPaths: [] }, remove)
   try {
     expect(content(view.root)).toContain(label)
     if (status === 'RUNNING') expect(content(view.root)).toContain('move_to_folder · Docs')
     expect(content(view.root)).not.toContain('session_management.view_raw')
-    expect(nodes(view.root).some(node => node.tag === 'button' && node.props['aria-label'] === 'remove')).toBe(canRemove)
+    const button = nodes(view.root).find(node => node.tag === 'button' && node.props['aria-label'] === action)
+    expect(button).toBeDefined()
+    click(button!)
+    await flush()
+    expect(remove).toHaveBeenCalledExactlyOnceWith('task')
   } finally {
     view.unmount()
   }

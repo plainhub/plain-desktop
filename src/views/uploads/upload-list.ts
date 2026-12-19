@@ -3,10 +3,9 @@ import { computed, ref, watch } from 'vue'
 import { deleteFileTasksGQL } from '@/lib/api/mutation'
 import { showActionError } from '@/hooks/show-action-error'
 import { isFinishedFileTask } from './file-task-presentation'
-import { getGraphqlContextKey, gqlFetchOp } from '@/lib/api/gql-client'
+import { gqlFetchOp } from '@/lib/api/gql-client'
 import { GqlError } from '@/lib/api/gql-error'
-import type { FileTask } from '@/lib/api/file-tasks'
-import { graphqlSubscriptions } from '@/lib/api/subscription-client'
+import { useFileTaskRows } from './file-task-rows'
 import { useMainStore } from '@/stores/main'
 import { useI18n } from 'vue-i18n'
 import { addUploadTask } from '@/lib/upload/upload-queue'
@@ -33,14 +32,9 @@ export function useUploadList() {
     if (count > previous) chooseFilterType('in_progress')
   })
 
-  const fileTasks = ref<FileTask[]>([])
-  watch([() => store.quick, getGraphqlContextKey], ([quick], _, onCleanup) => {
-    if (quick !== 'upload') return
-    void restoreDownloadRecords()
-    const unsubscribe = graphqlSubscriptions.subscribe('fileTasksChanged', tasks => {
-      fileTasks.value = tasks.slice(0, 100)
-    })
-    onCleanup(() => { unsubscribe(); fileTasks.value = [] })
+  const fileTasks = useFileTaskRows(() => store.quick === 'upload')
+  watch(() => store.quick, quick => {
+    if (quick === 'upload') void restoreDownloadRecords()
   }, { immediate: true })
 
   async function removeFileTasks(query: string) {

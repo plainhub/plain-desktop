@@ -24,7 +24,7 @@ type Events = {
   file_deleted: IFileDeletedEvent
   file_renamed: IFileRenamedEvent
   transfer_origin: DOMRect
-  browser_download: void
+  transfer_accepted: void
   toast: string
   tap_phone: string
   color_mode_changed: undefined

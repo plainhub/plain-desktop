@@ -1,3 +1,4 @@
+import emitter from '@/plugins/eventbus'
 import VTextButton from '@/components/base/VTextButton.vue'
 import RequestAccessButton from '@/components/RequestAccessButton.vue'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -36,7 +37,7 @@ vi.mock('@/lib/api/mutation', () => ({
   deleteFilesGQL: 'purge', restoreFilesGQL: 'restore', requestAccessGQL: 'requestAccess',
   initMutation: () => ({ loading: ref(false), mutate: state.requestAccess }),
 }))
-vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: async (operation: string, parameters: unknown, ...options: unknown[]) => {
+vi.mock('@/lib/api/gql-client', () => ({ getGraphqlContextKey: () => 'test', gqlFetch: async (operation: string, parameters: unknown, ...options: unknown[]) => {
   if (operation === 'restore') return state.restore(parameters)
   if (operation === 'purge') return state.purge(parameters)
   if (operation === 'list') state.list(parameters, ...options)
@@ -353,4 +354,40 @@ it('plays the trash reference inline and exposes only the playback toggle', asyn
     const controls = nodes(view.root).find(node => node.props.class === 'file-audio-controls')!
     expect(nodes(controls).filter(node => node.tag === 'button')).toHaveLength(1)
   } finally { view.unmount() }
+})
+
+it.each(['restore', 'delete'])('moves a bulk %s to one background task on acceptance', async action => {
+  const accepted = vi.fn()
+  emitter.on('transfer_accepted', accepted)
+  const completion = Promise.withResolvers<undefined>()
+  const api = await import('@/lib/api/file-tasks')
+  const wait = vi.spyOn(api, 'waitForFileTask').mockReturnValue(completion.promise)
+  const receipt = { id: 'trash-task', status: 'QUEUED', completedPaths: [] }
+  state.restore.mockResolvedValue({ data: { restoreFiles: receipt } })
+  state.purge.mockResolvedValue({ data: { deleteFiles: receipt } })
+  const view = mountTrash()
+  try {
+    await flush()
+    fire(nodes(view.root).find(n => n.tag === 'input')!, 'onChange', { target: { checked: true } })
+    await flush()
+    click(nodes(view.root).find(n => n.props['aria-label'] === action)!)
+    await flush()
+    if (action === 'delete') {
+      fire(nodes(view.root).find(n => n.props['data-popup'])!, 'onConfirm', {})
+      await flush()
+    }
+    expect(wait).toHaveBeenCalledOnce()
+    expect(accepted).toHaveBeenCalledOnce()
+    expect(nodes(view.root).some(n => n.props.loading)).toBe(false)
+    expect(content(view.root)).not.toContain('x_selected')
+    expect(nodes(view.root).filter(n => n.props['aria-label'] === action).every(n => n.props.disabled)).toBe(true)
+    completion.resolve(undefined)
+    await flush()
+    expect(nodes(view.root).filter(n => n.props['aria-label'] === action).every(n => !n.props.disabled)).toBe(true)
+  } finally {
+    completion.resolve(undefined)
+    emitter.off('transfer_accepted', accepted)
+    wait.mockRestore()
+    view.unmount()
+  }
 })

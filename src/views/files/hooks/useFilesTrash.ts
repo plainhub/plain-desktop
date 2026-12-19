@@ -30,6 +30,7 @@ export function useFilesTrash(opts: UseFilesTrashOptions) {
       const receipt = result?.data?.trashFiles
       if (receipt) {
         const task = await waitForFileTask(receipt)
+        if (!task) return opts.refresh()
         done = task.status === 'DONE' && task.completedPaths.length === files.length
       }
     } catch {

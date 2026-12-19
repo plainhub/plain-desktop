@@ -52,13 +52,13 @@ export function useTransferFeedback() {
     document.addEventListener('click', remember, true)
     document.addEventListener('drop', remember, true)
     emitter.on('transfer_origin', anchor)
-    emitter.on('browser_download', accepted)
+    emitter.on('transfer_accepted', accepted)
   })
   onUnmounted(() => {
     document.removeEventListener('click', remember, true)
     document.removeEventListener('drop', remember, true)
     emitter.off('transfer_origin', anchor)
-    emitter.off('browser_download', accepted)
+    emitter.off('transfer_accepted', accepted)
   })
   return { target, receipt, accepted }
 }

@@ -131,7 +131,7 @@ function retry(item?: TransferItem) {
 }
 
 function closeTask() {
-  if (running.value) return controlDownloads(running.value, 'cancel')
+  if (download.value && (running.value || download.value.releaseArchive)) return controlDownloads(download.value, 'cancel')
   if (upload.value) removeUploadHistory(props.batchId)
   else downloadBatches.delete(props.batchId)
 }

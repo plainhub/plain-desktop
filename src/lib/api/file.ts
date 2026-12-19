@@ -87,7 +87,7 @@ export function download(url: string, name: string, chat = false, reference?: Do
 }
 
 function downloadLink(url: string, name: string) {
-  emitter.emit('browser_download')
+  emitter.emit('transfer_accepted')
   saveBrowserLink(url, name)
 }
 

@@ -43,7 +43,7 @@ export function useFileTransfer(
     if (!item && selectedIds.value.length === selected.size && selectedIds.value.every(id => selected.has(id))) clearSelection()
     try {
       const task = await waitForFileTask(receipt)
-      if (current() && task.status === 'ERROR') toast(t(task.error), 'error')
+      if (current() && task?.status === 'ERROR') toast(t(task.error), 'error')
     } catch (error) {
       if (current()) showActionError(error)
     } finally {

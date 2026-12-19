@@ -14,7 +14,7 @@
         {{ detail }}
       </RawDataPopup>
       <span v-if="task.status !== 'DONE'" class="status-badge nowrap" :class="statusTone[task.status]">{{ statusLabel }}</span>
-      <VIconButton v-if="isFinishedFileTask(task.status)" v-tooltip="$t('remove')" :aria-label="$t('remove')" :loading="removing" @click.stop="remove">
+      <VIconButton v-tooltip="actionLabel" :aria-label="actionLabel" :loading="removing" @click.stop="remove">
         <i-material-symbols:close-rounded />
       </VIconButton>
     </div>
@@ -54,6 +54,7 @@ const { t } = useI18n()
 const statusKeys = { QUEUED: 'pending', RUNNING: 'processing', DONE: '', ERROR: 'FAILED' }
 
 const action = computed(() => t(FILE_TASK_ACTIONS[props.task.type]))
+const actionLabel = computed(() => t(isFinishedFileTask(props.task.status) ? 'remove' : 'delete'))
 const rawLabel = computed(() => t('session_management.view_raw'))
 const paths = computed(() => isFinishedFileTask(props.task.status) && props.task.completedPaths.length
   ? props.task.completedPaths : props.task.sourcePaths)
