@@ -196,8 +196,8 @@ function downloadArchive(key: Uint8Array | null, name: string, selection: Archiv
 }
 
 export const useDownload = (urlTokenKey: Ref<Uint8Array | null>) => {
-  function fileUrl({ path, isDir, mediaId = '' }: DownloadEntry) {
-    const id = getFileId(urlTokenKey.value, path, mediaId)
+  function fileUrl({ path, isDir, mediaId = '', fileName }: DownloadEntry) {
+    const id = getFileId(urlTokenKey.value, path, mediaId, undefined, fileName)
     return isDir ? getProxyUrl(`/zip/dir?id=${encodeURIComponent(id)}`) : getFileUrl(id, '', FileAction.Download)
   }
 

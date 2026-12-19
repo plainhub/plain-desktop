@@ -25,6 +25,19 @@ interface UseAppsActionsOptions {
   pageKeyUp: (e: KeyboardEvent) => void
 }
 
+// "<AppName>-<package>-<version>.apk"; the version segment is omitted when unknown.
+// Whitespace and characters the server rejects in download names are removed.
+export function appDownloadFileName(item: Pick<IPackageItem, 'name' | 'id' | 'version'>) {
+  const clean = (value: string) => value.replace(/[\s/\\?*:"<>|\u0000-\u001f]+/g, '')
+  return [clean(item.name), clean(item.id), clean(item.version ?? '')].filter(Boolean).join('-') + '.apk'
+}
+
+// List title "Name (version)"; the parentheses are dropped when the version is empty.
+export function appListTitle(item: Pick<IPackageItem, 'name' | 'version'>) {
+  const version = item.version?.trim()
+  return version ? item.name + ' (' + version + ')' : item.name
+}
+
 export function useAppsActions(opts: UseAppsActionsOptions) {
   const { items, isActive, fetch, applyRouteQuery, clearSelection, pageKeyDown, pageKeyUp } = opts
   const { t } = useI18n()
@@ -103,7 +116,7 @@ export function useAppsActions(opts: UseAppsActionsOptions) {
   }
 
   function appEntry(item: IPackageItem) {
-    return { path: item.path, size: item.size, fileName: `${item.name.replace(' ', '')}-${item.id}.apk` }
+    return { path: item.path, size: item.size, fileName: appDownloadFileName(item) }
   }
 
   function downloadApp(item: IPackageItem) {

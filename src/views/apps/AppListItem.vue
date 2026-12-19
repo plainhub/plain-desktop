@@ -13,7 +13,7 @@
 
     <img class="image" width="50" height="50" :src="item.icon" />
 
-    <div class="title">{{ item.name }} ({{ item.version }})</div>
+    <div class="title">{{ appListTitle(item) }}</div>
 
     <div class="subtitle">
       <span>{{ item.id }}</span>
@@ -43,7 +43,7 @@
       <img class="image" :src="item.icon" />
     </template>
 
-    <template #title>{{ item.name }} ({{ item.version }})</template>
+    <template #title>{{ appListTitle(item) }}</template>
 
     <template #subtitle>
       <div class="subtitle">{{ item.id }}</div>
@@ -65,6 +65,7 @@
 import type { IPackageItem } from '@/lib/interfaces'
 import { formatDateTime, formatDateTimeFull, formatFileSize } from '@/lib/format'
 import AppActionButtons from './AppActionButtons.vue'
+import { appListTitle } from './hooks/useAppsActions'
 
 const props = defineProps<{
   item: IPackageItem

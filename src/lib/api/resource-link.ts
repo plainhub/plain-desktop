@@ -1,7 +1,7 @@
 import { ResourcePurpose } from './aad-purpose.generated'
 import { chachaDecrypt, chachaEncryptBytes } from './crypto'
 
-export type Resource = { type: 'MEDIA' | 'APP_FILE' | 'FILE' | 'PACKAGE_ICON' | 'SHARED_FILE'; id: string }
+export type Resource = { type: 'MEDIA' | 'APP_FILE' | 'FILE' | 'PACKAGE_ICON' | 'SHARED_FILE'; id: string; name?: string }
 export type ResourceScope = { mode: 'c' | 's'; id: string }
 
 export function resourcePrefix(scope: ResourceScope): string {

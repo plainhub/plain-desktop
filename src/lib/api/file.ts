@@ -202,7 +202,7 @@ export function initMediaFileIds(deviceId: string, key: Uint8Array) {
   prepareMediaFileIds(deviceId, currentResourceScope().id, key)
 }
 
-export function getFileId(key: Uint8Array | null, path: string, mediaId: string = '', scope?: ResourceScope) {
+export function getFileId(key: Uint8Array | null, path: string, mediaId: string = '', scope?: ResourceScope, name = '') {
   if (!path || !key) {
     return ''
   }
@@ -212,7 +212,7 @@ export function getFileId(key: Uint8Array | null, path: string, mediaId: string 
     return path
   }
 
-  if (mediaId && !scope) {
+  if (mediaId && !scope && !name) {
     const cached = getCachedMediaFileId(key, mediaId)
     if (cached !== undefined) return cached
   }
@@ -224,6 +224,10 @@ export function getFileId(key: Uint8Array | null, path: string, mediaId: string 
       : path.startsWith('pkgicon://')
         ? { type: 'PACKAGE_ICON', id: path.slice(10) }
         : { type: 'FILE', id: path }
+  // Browsers name downloads after Content-Disposition, so a custom download
+  // name (e.g. "AppName-package.apk" for an installed app stored as base.apk)
+  // travels inside the encrypted resource, as in 3.3.25.
+  if (name) resource.name = name
   const cacheKey = JSON.stringify([resourceScope, Array.from(key), resource])
   const fileIdMap = window.fileIdMap || (window.fileIdMap = new Map<string, string>())
   const cached = fileIdMap.get(cacheKey)
