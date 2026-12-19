@@ -309,9 +309,10 @@ it('loads the next visible image page once, stops at a short page and releases t
     page.sort('UPDATED_AT_DESC')
     expect(doFetch).toHaveBeenCalledTimes(3)
     page.sort('NAME_ASC')
-    expect(page.items.value).toEqual([])
+    expect(page.items.value).toHaveLength(51)
     expect(doFetch).toHaveBeenLastCalledWith('fixture', expect.objectContaining({ offset: 0, sortBy: 'NAME_ASC' }), { fresh: true })
     await respond(3, rows)
+    expect(page.items.value).toEqual(rows)
     disconnect.mockClear()
     active.value = false
     await nextTick()

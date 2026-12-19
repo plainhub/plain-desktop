@@ -135,7 +135,8 @@ export function useMediaList<Result, Item extends IData>(route: MediaRoute, sour
   })
   function sort(value: string) {
     if (sortBy.value === value) return
-    reset()
+    page.value = 1
+    noMore.value = false
     sortBy.value = value
     refresh()
   }
