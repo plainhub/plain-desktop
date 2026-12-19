@@ -106,10 +106,6 @@ export function useClipboardData() {
 
   const { mutate: mutateSetClipboard, loading: setClipLoading } = initMutation({ document: setClipboardGQL }, showActionError)
 
-  function pasteClipboardText() {
-    navigator.clipboard.readText().then((text) => { clipText.value = text })
-  }
-
   async function sendToPhone() {
     if (setClipLoading.value) return
     const text = clipText.value
@@ -125,6 +121,6 @@ export function useClipboardData() {
   return {
     app, items, listError, total, page, limit, loading, clipboardSync,
     load, open, gotoPage, onChangePageSize, deleteItem, clearHistory, canClear, deleting,
-    clipText, clipTextError, setClipLoading, pasteClipboardText, sendToPhone,
+    clipText, clipTextError, setClipLoading, sendToPhone,
   }
 }

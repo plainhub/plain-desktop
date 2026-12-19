@@ -36,23 +36,12 @@
     <div class="quick-content-body">
       <template v-if="clipboardSync">
         <div class="clip-composer">
-          <v-text-field
+          <ClipboardComposer
             v-model="clipText"
-            :placeholder="$t('send_to_phone_clipboard')"
-            class="composer-input"
             :error="clipTextError"
-            :error-text="$t('valid.required')"
-            @keyup.enter="sendToPhone"
-          >
-            <template #trailing-icon>
-              <v-icon-button v-tooltip="$t('paste')" @click.prevent="pasteClipboardText">
-                <i-material-symbols:content-paste-rounded />
-              </v-icon-button>
-            </template>
-          </v-text-field>
-          <v-filled-button class="send-btn" :loading="setClipLoading" @click.prevent="sendToPhone">
-            {{ $t('send') }}
-          </v-filled-button>
+            :loading="setClipLoading"
+            @send="sendToPhone"
+          />
         </div>
       </template>
       <section v-if="items.length" class="quick-list">
@@ -84,12 +73,13 @@ import { ref, useId, watch } from 'vue'
 import DeleteConfirmPopup from '@/components/base/DeleteConfirmPopup.vue'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import ClipboardHistory from './ClipboardHistory.vue'
+import ClipboardComposer from './ClipboardComposer.vue'
 import { useMainStore } from '@/stores/main'
 import { useClipboardData } from './clipboard'
 
 const store = useMainStore()
 
-const { app, items, listError, total, page, limit, loading, clipboardSync, load, open, gotoPage, onChangePageSize, deleteItem, clearHistory, canClear, deleting, clipText, clipTextError, setClipLoading, pasteClipboardText, sendToPhone } = useClipboardData()
+const { app, items, listError, total, page, limit, loading, clipboardSync, load, open, gotoPage, onChangePageSize, deleteItem, clearHistory, canClear, deleting, clipText, clipTextError, setClipLoading, sendToPhone } = useClipboardData()
 
 const clearAnchor = useId()
 const confirming = ref(false)
@@ -114,29 +104,6 @@ watch(clipboardSync, (enabled) => {
 
 <style lang="scss" scoped>
 .clip-composer {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
   margin: 16px 16px 8px;
-
-  .composer-input {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .send-btn {
-    flex: none;
-    margin-top: 8px;
-    min-width: 80px;
-    padding-inline: 24px;
-    white-space: nowrap;
-
-    :deep(.v-circular-progress) {
-      position: absolute;
-      inset-inline-start: 4px;
-      --size: 16px;
-    }
-  }
 }
-
 </style>
