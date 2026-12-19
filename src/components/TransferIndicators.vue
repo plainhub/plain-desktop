@@ -1,26 +1,25 @@
 <template>
-  <VIconButton v-tooltip="label" :aria-label="label" class="task-button" @click="zipFailed = false">
-    <span ref="target" class="task-icon" :class="{ busy: active }">
-      <VCircularProgress v-if="running" class="ring" :indeterminate="progress === undefined"
-        :style="{ '--progress': progress, '--circumference': 40 * Math.PI }" />
+  <span ref="target" class="task-indicator" :class="{ busy: active }">
+    <VIconButton v-tooltip="label" :aria-label="label" class="task-button" :class="{ selected }" @click="zipFailed = false">
       <i-material-symbols:check-rounded v-if="success && !active && !failed" class="success" />
       <slot v-else />
-      <span v-if="failed" class="badge failed">!</span>
-      <span v-else-if="active" :key="active" class="badge">{{ active }}</span>
-      <span v-if="progress !== undefined" class="percent">{{ progress }}%</span>
-    </span>
+    </VIconButton>
+    <VCircularProgress v-if="running" class="ring" :indeterminate="progress === undefined"
+      :style="{ '--progress': progress, '--circumference': 40 * Math.PI }" />
+    <span v-if="failed" class="badge failed">!</span>
+    <span v-else-if="active" :key="active" class="badge">{{ active }}</span>
+    <span v-if="progress !== undefined" class="percent">{{ progress }}%</span>
     <Teleport to="body">
-      <span ref="flight" aria-hidden="true" class="task-flight">
-        <i-material-symbols:folder-zip-outline-rounded v-if="kind === 'zip'" />
-        <i-material-symbols:upload-rounded v-else-if="kind === 'upload'" />
-        <i-material-symbols:download-rounded v-else />
+      <span ref="receipt" class="transfer-receipt" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path pathLength="1" d="M4 12l5 5L20 6" /></svg>
+        {{ t('received') }}
       </span>
     </Teleport>
-  </VIconButton>
+  </span>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import VIconButton from '@/components/base/VIconButton.vue'
 import VCircularProgress from '@/components/base/VCircularProgress.vue'
@@ -29,13 +28,14 @@ import { uploadBatches } from '@/lib/upload/batch-progress'
 import { getDesktopClientId } from '@/lib/device/client-id'
 import { restoreDownloadRecords, setOwnDownloadClientId } from '@/lib/download-records'
 import { getGraphqlContextKey } from '@/lib/api/gql-client'
-import emitter from '@/plugins/eventbus'
-import { useTaskFlight } from '@/hooks/task-flight'
+import { useTransferFeedback } from '@/hooks/transfer-feedback'
+
+defineProps<{ selected?: boolean }>()
 
 if (__IS_TAURI__) setOwnDownloadClientId(getDesktopClientId())
 
 const { t } = useI18n()
-const { target, flight, kind, fly } = useTaskFlight()
+const { target, receipt, accepted } = useTransferFeedback()
 const batches = computed(() => [...downloadBatches.values(), ...uploadBatches.values()])
 const zips = computed(() => {
   const context = getGraphqlContextKey()
@@ -71,79 +71,85 @@ watch(() => batches.value.filter(b => b.done !== b.totalFiles), (_, previous) =>
   if (!active.value && previous.some(b => b.done === b.totalFiles)) completed()
 })
 watch(() => [...downloadBatches.values()], (rows, old) => {
-  if (rows.some(row => row.done !== row.totalFiles && !old.includes(row))) fly('download')
+  if (rows.some(row => row.done !== row.totalFiles && !old.includes(row))) accepted()
 })
-watch(() => uploadBatches.size, (size, old) => { if (size > old) fly('upload') })
+watch(() => uploadBatches.size, (size, old) => { if (size > old) accepted() })
 watch(zips, (rows, old) => {
-  if (rows.length > old.length) fly('zip')
+  if (rows.length > old.length) accepted()
   if (rows.length < old.length && old.some(row => row.status === 'DONE') && !active.value) completed()
 }, { flush: 'sync' })
 watch(() => zips.value.some(row => row.status === 'ERROR'), failed => {
   if (failed) zipFailed.value = true
 }, { flush: 'sync' })
 watch(getGraphqlContextKey, () => { zipFailed.value = false })
-const browserDownload = () => fly('download')
-onMounted(() => emitter.on('browser_download', browserDownload))
-onUnmounted(() => {
-  emitter.off('browser_download', browserDownload)
-  clearTimeout(timer)
-})
+onUnmounted(() => clearTimeout(timer))
 </script>
 
 <style scoped lang="scss">
-.task-icon, .badge, .task-flight {
+.task-indicator, .badge {
   display: grid;
   place-items: center;
   border-radius: 999px;
 }
-.task-icon {
+.task-indicator {
   position: relative;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   &.busy { color: var(--md-sys-color-primary); }
 }
-.task-icon .ring {
+.task-indicator .ring, .badge, .percent {
   position: absolute;
-  --size: 40px;
   pointer-events: none;
 }
-.badge, .task-flight {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+.task-indicator .ring {
+  --size: 40px;
+  animation: reveal 240ms 360ms backwards;
 }
-.badge {
-  position: absolute;
-  top: -4px;
-  right: -8px;
+.badge, .percent {
   font-size: .75rem;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  padding: 0 4px;
+}
+.badge {
+  top: -4px;
+  right: -4px;
   min-width: 16px;
   height: 16px;
-  animation: pop 320ms ease-out;
+  color: var(--md-sys-color-on-primary);
+  background: var(--md-sys-color-primary);
+  animation: reveal 320ms cubic-bezier(.2,.75,.24,1);
   &.failed { background: var(--md-sys-color-error); color: var(--md-sys-color-on-error); }
 }
 .percent {
-  position: absolute;
   bottom: -8px;
-  font-size: .75rem;
-  font-weight: 600;
   background: var(--md-sys-color-surface);
   border-radius: 4px;
 }
 .success { color: #248654; }
-.task-flight {
+.transfer-receipt {
   position: fixed;
-  left: 0;
-  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  height: 32px;
+  border-radius: 12px;
+  background: #286d60;
+  color: white;
+  white-space: nowrap;
+  font-size: .8125rem;
+  font-weight: 550;
   z-index: 9999;
   pointer-events: none;
-  width: 40px;
-  height: 40px;
   opacity: 0;
+  svg { width: 16px; height: 16px; }
+  path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
 }
-@keyframes pop { 50% { transform: scale(1.32); } }
+@keyframes reveal { from { opacity: 0; transform: scale(.84); } }
 @media (prefers-reduced-motion: reduce) {
-  .badge, .ring :deep(.circular), .ring :deep(.path) { animation: none; transition: none; }
+  .badge, .task-indicator .ring, .ring :deep(.circular), .ring :deep(.path) { animation: none; transition: none; }
   .ring.indeterminate :deep(.path) { stroke-dasharray: 80 200; }
 }
 </style>

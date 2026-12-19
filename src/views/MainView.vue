@@ -61,7 +61,7 @@
       </div>
       <div v-if="appReady" class="quick-actions">
         <template v-for="action in quickActions" :key="action.id">
-          <TransferIndicators v-if="action.id === 'upload'" class="q-action" :class="{ selected: store.quick === action.id }"
+          <TransferIndicators v-if="action.id === 'upload'" class="q-action" :selected="store.quick === action.id"
             @click="toggleQuick(action.id)">
             <component :is="action.icon" />
           </TransferIndicators>
@@ -225,6 +225,8 @@ const hasPomodoro = computed(() => quickActions.value.some((action) => action.id
 
   .q-action {
     margin: 8px;
+
+    &.task-indicator { margin-bottom: 0; }
   }
 
   .drag-indicator {

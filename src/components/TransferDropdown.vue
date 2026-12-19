@@ -1,5 +1,5 @@
 <template>
-  <v-dropdown v-model="visible" borderless>
+  <v-dropdown ref="dropdown" v-model="visible" borderless>
     <template #trigger>
       <slot name="trigger">
         <v-icon-button v-tooltip="$t(mode)" :aria-label="$t(mode)" :class="{ sm: small }" :loading="loading">
@@ -39,10 +39,10 @@
         </button>
       </template>
       <template v-else>
-        <button class="dropdown-item" @click="visible = false; $emit('first')">
+        <button class="dropdown-item" @click="start('first')">
           {{ $t(mode === 'upload' ? 'upload_files' : singleDownload ? 'download' : 'download_individually') }}
         </button>
-        <button v-if="!singleDownload" class="dropdown-item" @click="visible = false; $emit('second')">
+        <button v-if="!singleDownload" class="dropdown-item" @click="start('second')">
           {{ $t(mode === 'upload' ? 'upload_folder' : 'download_as_zip') }}
         </button>
         <component :is="editable ? 'button' : 'div'" v-if="destination !== undefined" ref="destinationRow" class="dropdown-item destination" :title="destinationTitle ?? destination" @click="openDestination">
@@ -58,9 +58,11 @@
 
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
+import emitter from '@/plugins/eventbus'
 
 const props = defineProps<{ mode: 'upload' | 'download'; singleDownload?: boolean; destination?: string; destinationTitle?: string; folders?: string[]; folderTitles?: string[]; editable?: boolean; loading?: boolean; small?: boolean; chooseDirectory?: () => Promise<boolean>; editFolderLabel?: (index: number) => void | Promise<void>; defaultOption?: { label: string; selected: boolean } }>()
 const emit = defineEmits<{ first: []; second: []; select: [index: number]; 'select-default': []; open: []; close: [] }>()
+const dropdown = ref<{ trigger: HTMLElement }>()
 const visible = ref(false)
 const directoriesOpen = ref(false)
 const backButton = ref<HTMLButtonElement>()
@@ -71,6 +73,13 @@ watch(visible, open => {
   if (open) emit('open')
   else emit('close')
 })
+
+function start(action: 'first' | 'second') {
+  emitter.emit('transfer_origin', dropdown.value!.trigger.getBoundingClientRect())
+  close()
+  if (action === 'first') emit('first')
+  else emit('second')
+}
 
 function close() { visible.value = false }
 

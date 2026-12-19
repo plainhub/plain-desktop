@@ -39,6 +39,8 @@ const triggerRef = ref<HTMLElement | null>(null)
 const menuRef = ref<HTMLElement | null>(null)
 const style = ref<CSSProperties>()
 
+defineExpose({ trigger: triggerRef })
+
 function computePosition(anchor: HTMLElement, menu: HTMLElement) {
   const trigger = anchor.getBoundingClientRect()
   const { innerWidth, innerHeight } = window
