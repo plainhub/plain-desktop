@@ -1,7 +1,7 @@
 <template>
   <article class="item notification-item">
     <RawDataPopup :data="item">
-      <img class="app-ico" width="40" height="40" :src="item.icon" alt="">
+      <img class="app-ico" :src="item.icon" alt="">
     </RawDataPopup>
     <div class="quick-item-main">
       <div class="row1">
@@ -79,8 +79,8 @@ watch(
 <style lang="scss" scoped>
 .item.notification-item {
   .app-ico {
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
     border-radius: var(--pl-shape-s);
     object-fit: cover;
     flex-shrink: 0;
@@ -136,7 +136,6 @@ watch(
     font-size: 0.8rem;
     color: var(--md-sys-color-on-surface-variant);
     display: -webkit-box;
-    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }

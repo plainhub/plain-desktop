@@ -73,6 +73,7 @@ declare module 'vue' {
     ChatShare: typeof import('./src/views/chat/ChatShare.vue')['default']
     ChatSidebar: typeof import('./src/views/chat/ChatSidebar.vue')['default']
     ChatView: typeof import('./src/views/chat/ChatView.vue')['default']
+    ClipboardComposer: typeof import('./src/views/clipboard/ClipboardComposer.vue')['default']
     ClipboardDeviceCard: typeof import('./src/views/clipboard/ClipboardDeviceCard.vue')['default']
     ClipboardHistory: typeof import('./src/views/clipboard/ClipboardHistory.vue')['default']
     ClipboardItem: typeof import('./src/components/ClipboardItem.vue')['default']
