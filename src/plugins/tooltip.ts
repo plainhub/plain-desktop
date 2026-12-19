@@ -49,7 +49,8 @@ const directive: Directive = {
       if (tooltipElement) {
         const tooltipRect = tooltipElement.getBoundingClientRect()
         tooltipElement.style.top = rect.bottom + 8 + 'px'
-        tooltipElement.style.left = rect.left + (rect.width - tooltipRect.width) / 2 + 'px'
+        const left = rect.left + (rect.width - tooltipRect.width) / 2
+        tooltipElement.style.left = Math.max(8, Math.min(left, document.documentElement.clientWidth - tooltipRect.width - 8)) + 'px'
         tooltipElement.style.visibility = 'visible'
       }
     }

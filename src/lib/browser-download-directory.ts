@@ -229,9 +229,9 @@ export async function writeFileToBrowserDirectory(
   return write
 }
 
-export async function writeBrowserDownload(url: string, filename: string): Promise<boolean> {
+export async function writeBrowserDownload(url: string, filename: string, onProgress?: (progress: BrowserWriteProgress) => void): Promise<boolean> {
   const entry = await authorizeBrowserDownloadDirectory()
   if (!entry) return false
-  await writeFileToBrowserDirectory(entry.handle, url, filename)
+  await writeFileToBrowserDirectory(entry.handle, url, filename, { onProgress })
   return true
 }

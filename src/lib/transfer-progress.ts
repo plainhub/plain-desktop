@@ -1,3 +1,4 @@
+import type { FileTask } from '@/lib/api/file-tasks'
 import { reactive } from 'vue'
 import type { NativeTarget } from '@/lib/api/native-client'
 import type { IUploadItem } from '@/stores/temp'
@@ -37,6 +38,15 @@ export interface DownloadBatch {
   updatedAt: number
 }
 
+export interface ZipProgress {
+  context: string
+  status: FileTask['status'] | 'SAVING'
+  bytes: number
+  total: number
+}
+
+export const zipTasks = reactive(new Map<string, ZipProgress>())
+
 export const downloadBatches = reactive(new Map<string, DownloadBatch>())
 
 export type TransferBatch = BatchProgress | DownloadBatch
@@ -55,18 +65,27 @@ export function percent(bytes: number, total: number) {
   return total > 0 ? Math.min(100, Math.floor(bytes / total * 100)) : 0
 }
 
-export function transferIndicator(batches: Iterable<TransferBatch>) {
+export function transferIndicator(batches: Iterable<TransferBatch>, archives: ZipProgress[] = []) {
   let total = 0
   let bytes = 0
   let failures = 0
-  let active = false
+  let active = 0
+  let known = true
   for (const batch of batches) {
     if (batch.done === batch.totalFiles) continue
     failures += batch.failedItems.length
-    active ||= batch.done + batch.failedItems.length < batch.totalFiles
+    if (batch.done + batch.failedItems.length >= batch.totalFiles) continue
+    active++
+    known &&= batch.totalBytes > 0
     total += batch.totalBytes
     bytes += transferredBytes(batch)
   }
-  if (active) return total ? percent(bytes, total) + '%' : '…'
-  return failures ? failures + ' !' : ''
+  for (const archive of archives) {
+    if (archive.status !== 'SAVING' && archive.status !== 'RUNNING') continue
+    active++
+    known &&= archive.total > 0
+    total += archive.total
+    bytes += archive.bytes
+  }
+  return { active, failures, progress: known && total ? percent(bytes, total) : undefined }
 }

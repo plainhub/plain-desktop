@@ -23,6 +23,7 @@ type Events = {
   notes_actioned: INotesActionedEvent
   file_deleted: IFileDeletedEvent
   file_renamed: IFileRenamedEvent
+  browser_download: void
   toast: string
   tap_phone: string
   color_mode_changed: undefined

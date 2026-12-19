@@ -9,7 +9,6 @@ import {
   type BrowserDownloadDirectory,
 } from '@/lib/browser-download-directory'
 import { generateRecordId } from '@/lib/record-id.generated'
-import { useMainStore } from '@/stores/main'
 import { downloadBatches, type BrowserDownloadSource, type DownloadBatch, type DownloadItem } from '@/lib/transfer-progress'
 import { nextTaskTime } from '@/lib/download-records'
 import { showActionError } from '@/hooks/show-action-error'
@@ -28,7 +27,6 @@ export function startDownloads(target: NativeTarget, entries: Entry[], label: st
   })
   batch.updatedAt = batch.createdAt
   downloadBatches.set(batch.id, batch)
-  useMainStore().quick = 'upload'
   void runDownloads(batch, files)
 }
 
@@ -44,7 +42,6 @@ export function startBrowserDownloads(entries: BrowserEntry[], label = 'files', 
   })
   batch.updatedAt = batch.createdAt
   downloadBatches.set(batch.id, batch)
-  useMainStore().quick = 'upload'
   void runBrowserDownloads(batch, files, directory)
   return batch
 }

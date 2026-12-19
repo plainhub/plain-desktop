@@ -60,18 +60,16 @@
         </div>
       </div>
       <div v-if="appReady" class="quick-actions">
-        <v-icon-button
-          v-for="action in quickActions"
-          :key="action.id"
-          v-tooltip="$t(action.tooltipKey)"
-          class="q-action"
-          toggle
-          :class="{ selected: store.quick === action.id }"
-          @click="toggleQuick(action.id)"
-        >
-          <component :is="action.icon" />
-          <TransferIndicators v-if="action.id === 'upload'" />
-        </v-icon-button>
+        <template v-for="action in quickActions" :key="action.id">
+          <TransferIndicators v-if="action.id === 'upload'" class="q-action" :class="{ selected: store.quick === action.id }"
+            @click="toggleQuick(action.id)">
+            <component :is="action.icon" />
+          </TransferIndicators>
+          <v-icon-button v-else v-tooltip="$t(action.tooltipKey)" class="q-action" toggle
+            :class="{ selected: store.quick === action.id }" @click="toggleQuick(action.id)">
+            <component :is="action.icon" />
+          </v-icon-button>
+        </template>
         <div v-show="store.quick" class="drag-indicator" @mousedown="resizeWidth">
           <i-material-symbols:drag-indicator />
         </div>
@@ -227,17 +225,6 @@ const hasPomodoro = computed(() => quickActions.value.some((action) => action.id
 
   .q-action {
     margin: 8px;
-
-    &:has(.transfer-indicators) {
-      flex: none;
-      height: auto;
-      width: 48px;
-      margin-inline: 4px;
-      border-radius: 16px;
-      flex-direction: column;
-      gap: 4px;
-      padding: 8px 0;
-    }
   }
 
   .drag-indicator {

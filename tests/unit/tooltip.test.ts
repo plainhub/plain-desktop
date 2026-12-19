@@ -8,12 +8,13 @@ afterEach(() => {
 })
 
 it.each([
+  { triggerWidth: 20, tooltipWidth: 160, left: '12px', clientWidth: 180 },
   { triggerWidth: 200, tooltipWidth: 20, left: '190px' },
   { triggerWidth: 20, tooltipWidth: 100, left: '60px' },
-])('centers a $tooltipWidth px tooltip under a $triggerWidth px trigger', ({ triggerWidth, tooltipWidth, left }) => {
+])('positions a $tooltipWidth px tooltip within the viewport for a $triggerWidth px trigger', ({ triggerWidth, tooltipWidth, left, clientWidth = 800 }) => {
   vi.useFakeTimers()
   const tip = { style: {} as CSSStyleDeclaration, getBoundingClientRect: () => ({ width: tooltipWidth }) }
-  vi.stubGlobal('document', { createElement: () => tip, body: { appendChild: vi.fn() }, getElementsByClassName: () => [] })
+  vi.stubGlobal('document', { documentElement: { clientWidth }, createElement: () => tip, body: { appendChild: vi.fn() }, getElementsByClassName: () => [] })
   const listeners = new Map<string, () => void>()
   const element = {
     tagName: 'SPAN',

@@ -89,7 +89,7 @@ it('tracks browser downloadEach progress in fileTasks with custom directory labe
     { path: '/b.jpg', size: 200 },
   ], 'images')
 
-  expect(fixture.store.quick).toBe('upload')
+  expect(fixture.store.quick).toBe('')
   expect(downloadBatches.size).toBe(1)
   const batch = [...downloadBatches.values()][0]
   expect(batch.kind).toBe('browser')
@@ -101,18 +101,18 @@ it('tracks browser downloadEach progress in fileTasks with custom directory labe
   await vi.waitFor(() => expect(writes).toHaveLength(1))
   callbacks[0]({ bytes: 60, total: 100 })
   expect(batch.bytes).toBe(60)
-  expect(transferIndicator(downloadBatches.values())).toBe('20%')
+  expect(transferIndicator(downloadBatches.values())).toEqual({ active: 1, failures: 0, progress: 20 })
   writes[0].resolve(100)
 
   await vi.waitFor(() => expect(writes).toHaveLength(2))
   expect(batch.done).toBe(1)
   callbacks[1]({ bytes: 150, total: 200 })
-  expect(transferIndicator(downloadBatches.values())).toBe('83%')
+  expect(transferIndicator(downloadBatches.values())).toEqual({ active: 1, failures: 0, progress: 83 })
   writes[1].resolve(200)
 
   await vi.waitFor(() => expect(batch.done).toBe(2))
   expect(batch.bytes).toBe(300)
-  expect(transferIndicator(downloadBatches.values())).toBe('')
+  expect(transferIndicator(downloadBatches.values())).toEqual({ active: 0, failures: 0, progress: undefined })
   expect(toast).not.toHaveBeenCalled()
   expect(fixture.invoke).not.toHaveBeenCalled()
 })
@@ -132,11 +132,11 @@ it('routes single-file download() into fileTasks when a Web directory is selecte
   download('https://fixture.invalid/fs?id=1', 'note.md')
   await vi.waitFor(() => expect(downloadBatches.size).toBe(1))
   const batch = [...downloadBatches.values()][0]
-  expect(fixture.store.quick).toBe('upload')
+  expect(fixture.store.quick).toBe('')
   expect(batch.name).toBe('note.md')
   await vi.waitFor(() => expect(batch.failedItems).toHaveLength(1))
   expect(batch.failedItems[0].error).toBe('network lost')
-  expect(transferIndicator(downloadBatches.values())).toBe('1 !')
+  expect(transferIndicator(downloadBatches.values())).toEqual({ active: 0, failures: 1, progress: undefined })
 
   retryDownloads(batch)
   await vi.waitFor(() => expect(batch.done).toBe(1))
@@ -207,7 +207,7 @@ it('tracks browser downloadFiles (archive ZIP) in fileTasks and regenerates temp
 
   const { downloadFiles } = useDownload(ref(new Uint8Array(32).fill(2)))
   await downloadFiles(['/a.jpg', '/b.jpg'])
-  expect(fixture.store.quick).toBe('upload')
+  expect(fixture.store.quick).toBe('')
   expect(downloadBatches.size).toBe(1)
   const batch = [...downloadBatches.values()][0]
   expect(batch.name).toBe('download.zip')

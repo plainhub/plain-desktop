@@ -1,3 +1,4 @@
+import emitter from '@/plugins/eventbus'
 import { getDirFromPath, getFileName, joinPath } from '@/lib/file-path'
 import { canPickDownloadDirectory, getActiveBrowserDownloadDirectory } from '@/lib/browser-download-directory'
 import { ResourcePurpose } from './aad-purpose.generated'
@@ -86,6 +87,11 @@ export function download(url: string, name: string, chat = false, reference?: Do
 }
 
 function downloadLink(url: string, name: string) {
+  emitter.emit('browser_download')
+  saveBrowserLink(url, name)
+}
+
+export function saveBrowserLink(url: string, name: string) {
   const link = document.createElement('a')
   if (typeof link.download === 'string') {
     link.href = url
