@@ -7,6 +7,7 @@
     </template>
     <template #title>
       <span>{{ identity.name }}</span>
+      <DeviceTransportIcon :peer-id="identity.id" />
       <i-lucide:check v-if="current" role="img" :aria-label="$t('device_discovery.current')" />
       <span v-if="pairing" class="status-badge warn">{{ $t('waiting_for_confirmation') }}</span>
     </template>
@@ -35,6 +36,7 @@
 </template>
 
 <script setup lang="ts">
+import DeviceTransportIcon from '@/components/DeviceTransportIcon.vue'
 import RawDataPopup from '@/components/RawDataPopup.vue'
 import { computed, ref } from 'vue'
 import type { DiscoveredDevice } from '@/hooks/use-device-discovery'

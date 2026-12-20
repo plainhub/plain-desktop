@@ -36,7 +36,7 @@ fn selected_usb_device() -> u64 {
 
 async fn wait_for_usb_release(sessions: &UsbSessions) -> Result<(), tokio::time::error::Elapsed> {
     tokio::time::timeout(std::time::Duration::from_secs(5), async {
-        while sessions.0.lock().unwrap().is_some() {
+        while sessions.lease.lock().unwrap().is_some() {
             tokio::time::sleep(std::time::Duration::from_millis(20)).await;
         }
     })
@@ -55,6 +55,17 @@ async fn selected_android_answers_scoped_usb_connection_probe() {
     let (cert, key) = plain_libs::tls::generate_pem(&["localhost".into()]).unwrap();
     core.start_public(0, 0, cert, key).await.unwrap();
     let sessions = UsbSessions::default();
+    let route = || {
+        let (tx, rx) = std::sync::mpsc::channel();
+        sessions.route.lock().unwrap().register("view".into(), 1, tauri::ipc::Channel::new(move |body| {
+            let tauri::ipc::InvokeResponseBody::Json(json) = body else { panic!("expected route JSON") };
+            tx.send(plain_libs::serde_json::from_str::<Option<String>>(&json).unwrap()).unwrap();
+            Ok(())
+        }));
+        rx
+    };
+    let initial = route();
+    assert_eq!(initial.try_recv().unwrap(), None);
     let scope = NativeRequestScope::default();
     let connected = connect_for_scope(sessions.clone(), core.clone(), scope.clone(), id)
         .await
@@ -65,6 +76,9 @@ async fn selected_android_answers_scoped_usb_connection_probe() {
     let [device] = snapshot.devices.as_slice() else {
         panic!("Expected only the selected USB device");
     };
+    assert_eq!(initial.try_recv().unwrap().as_deref(), Some(device.id.as_str()));
+    let reopened = route();
+    assert_eq!(reopened.try_recv().unwrap().as_deref(), Some(device.id.as_str()));
     let address = plain_rs::infrastructure::transport::lan::best(&device.ips, &[]);
     assert!(address.parse::<std::net::Ipv6Addr>().unwrap().is_unique_local());
     let peer = plain_rs::infrastructure::db::DPeer::new(
@@ -105,6 +119,8 @@ async fn selected_android_answers_scoped_usb_connection_probe() {
         .await
         .expect("USB lease released after port close");
     assert!(plain_rs::infrastructure::transport::lan::best(&device.ips, &[]).is_empty());
+    assert_eq!(reopened.try_recv().unwrap(), None);
+    println!("USB device indicator followed the selected route through reload and release");
     assert!(client.get(health).send().await.is_err());
     assert_eq!(peer.base_url().unwrap(), "https://192.0.2.1:8443");
     assert!(peer_graphql_urls(&without_ip).is_empty());

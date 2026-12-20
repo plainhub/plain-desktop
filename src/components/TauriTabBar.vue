@@ -40,7 +40,8 @@
             class="dropdown-item"
             @click="switchToSession(session.id)"
           >
-            {{ session.name || peerHost(session) }}
+            <span>{{ session.name || peerHost(session) }}</span>
+            <DeviceTransportIcon :peer-id="session.id" />
           </div>
           <div class="dropdown-item" @click="openNearbyDevices">
             {{ $t('manage_devices') }}
@@ -63,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import DeviceTransportIcon from '@/components/DeviceTransportIcon.vue'
 
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'

@@ -1,3 +1,4 @@
+import { watchDeviceRoute } from '@/lib/device/usb-route'
 import { isLocalMode } from '@/lib/device/local-mode'
 import { createApp } from 'vue'
 import App from '@/App.vue'
@@ -24,6 +25,7 @@ export async function bootstrapFullApp(): Promise<void> {
   }
   if (__IS_TAURI__) {
     document.documentElement.classList.add('tauri')
+    watchDeviceRoute()
     preventUnhandledFileDrop()
     await preloadClientIdentity()
     if (!getDesktopClientId()) throw new Error('Missing core client identity')
