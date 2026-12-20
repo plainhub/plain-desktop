@@ -1,6 +1,7 @@
 import { getEventListeners } from 'node:events'
 import { afterEach, expect, it, vi } from 'vitest'
-import { h, ref } from 'vue'
+import { h, ref, toRaw } from 'vue'
+import ContactPickerDropdown from '@/components/ContactPickerDropdown.vue'
 import VDropdown from '@/components/base/VDropdown.vue'
 import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
@@ -42,7 +43,7 @@ it.each([false, true])('listens only while a menu is open (initially open: %s)',
   vi.stubGlobal('document', doc)
   vi.stubGlobal('window', viewport)
   const listeners = () => [
-    getEventListeners(doc, 'click').length, getEventListeners(doc, 'dropdown-toggle').length,
+    getEventListeners(doc, 'click').length, getEventListeners(doc, 'animationend').length, getEventListeners(doc, 'dropdown-toggle').length,
     getEventListeners(viewport, 'resize').length, getEventListeners(viewport, 'scroll').length,
   ]
   const states = [ref(initiallyOpen), ref(false)]
@@ -64,11 +65,11 @@ it.each([false, true])('listens only while a menu is open (initially open: %s)',
   try {
     await flush()
     if (!initiallyOpen) {
-      expect(listeners()).toEqual([0, 0, 0, 0])
+      expect(listeners()).toEqual([0, 0, 0, 0, 0])
       click(triggers[0]!)
       await flush()
     }
-    expect(listeners()).toEqual([1, 1, 1, 1])
+    expect(listeners()).toEqual([1, 1, 1, 1, 1])
     expect(opened).toHaveBeenCalledExactlyOnceWith(0)
     expect(menu()?.props.style).toMatchObject({ top: '56px', visibility: 'visible' })
     top = 100
@@ -80,18 +81,40 @@ it.each([false, true])('listens only while a menu is open (initially open: %s)',
     await flush()
     expect(menu()?.props.style.top).toBe('240px')
 
+    top = 240
+    Object.assign(doc, { contains: (target: unknown) => toRaw(target) === triggers[0] })
+    doc.dispatchEvent(new Event('animationend'))
+    await flush()
+    expect(menu()?.props.style.top).toBe('280px')
+
     click(triggers[1]!)
     await flush()
     expect(states.map(state => state.value)).toEqual([false, true])
     expect(content(menu()!)).toBe('1')
-    expect(listeners()).toEqual([1, 1, 1, 1])
+    expect(listeners()).toEqual([1, 1, 1, 1, 1])
     doc.dispatchEvent(new Event('click'))
     await flush()
     expect(menu()).toBeUndefined()
-    expect(listeners()).toEqual([0, 0, 0, 0])
+    expect(listeners()).toEqual([0, 0, 0, 0, 0])
     click(triggers[0]!)
     await flush()
-    expect(listeners()).toEqual([1, 1, 1, 1])
+    expect(listeners()).toEqual([1, 1, 1, 1, 1])
   } finally { view.unmount() }
-  expect(listeners()).toEqual([0, 0, 0, 0])
+  expect(listeners()).toEqual([0, 0, 0, 0, 0])
+})
+
+it('aligns the contact loading menu with the entire phone field', async () => {
+  vi.stubGlobal('document', new EventTarget())
+  vi.stubGlobal('window', Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 600 }))
+  const picker = clientTemplate({ ...ContactPickerDropdown }, 'src/components/ContactPickerDropdown.vue')
+  const view = renderView(picker, { modelValue: true, contacts: [], loading: true, selectedName: '' }, {
+    VDropdown: Dropdown, VIconButton: {}, VCircularProgress: { render: () => h('span') },
+  }, element => Object.assign(element, {
+    getBoundingClientRect: () => element.props.class === 'v-dropdown-trigger' ? { left: 80, right: 536, width: 456, top: 100, bottom: 156 } : { width: 64 },
+    scrollHeight: 64, offsetHeight: 64, clientHeight: 64,
+  }))
+  try {
+    await flush()
+    expect(nodes(view.portal).find(node => node.tag === 'div')?.props.style).toMatchObject({ left: '80px', width: '456px', top: '164px' })
+  } finally { view.unmount() }
 })

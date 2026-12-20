@@ -75,6 +75,9 @@ watch(menuRef, (menu, _, onCleanup) => {
   const container = containerRef.value!
   const trigger = triggerRef.value!
   const position = () => computePosition(trigger, menu)
+  const onAnimationEnd = (event: AnimationEvent) => {
+    if ((event.target as Element).contains(trigger)) position()
+  }
   const onClickOutside = (event: MouseEvent) => {
     const target = event.target as Node
     if (!container.contains(target) && !menu.contains(target)) emit('update:modelValue', false)
@@ -85,11 +88,13 @@ watch(menuRef, (menu, _, onCleanup) => {
   position()
   void nextTick(() => { if (menuRef.value === menu) emit('opened') })
   document.addEventListener('click', onClickOutside, capture)
+  document.addEventListener('animationend', onAnimationEnd, capture)
   document.addEventListener('dropdown-toggle', onDropdownToggle)
   window.addEventListener('resize', position)
   window.addEventListener('scroll', position, capture)
   onCleanup(() => {
     document.removeEventListener('click', onClickOutside, capture)
+    document.removeEventListener('animationend', onAnimationEnd, capture)
     document.removeEventListener('dropdown-toggle', onDropdownToggle)
     window.removeEventListener('resize', position)
     window.removeEventListener('scroll', position, capture)

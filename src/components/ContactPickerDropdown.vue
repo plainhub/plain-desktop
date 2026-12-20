@@ -1,5 +1,5 @@
 <template>
-  <v-dropdown :model-value="modelValue" :full-width="true" :max-height="280" @update:model-value="$emit('update:modelValue', $event)">
+  <v-dropdown :model-value="modelValue" full-width match-trigger-width :max-height="280" @update:model-value="$emit('update:modelValue', $event)">
     <template #trigger>
       <div @click.stop>
         <slot />
@@ -66,7 +66,6 @@ defineEmits<{
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-width: 280px;
 }
 
 .contact-picker-info {
