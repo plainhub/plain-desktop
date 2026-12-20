@@ -15,6 +15,7 @@ use tokio::sync::watch;
 pub struct UsbSessions {
     lease: Arc<Mutex<Option<Lease>>>,
     route: Arc<Mutex<DeviceRoute>>,
+    selection: Arc<Mutex<Option<usb::Selection>>>,
 }
 
 struct Lease {
@@ -25,7 +26,10 @@ struct Lease {
 
 impl UsbSessions {
     pub(crate) fn new(route: Arc<Mutex<DeviceRoute>>) -> Self {
-        Self { lease: Default::default(), route }
+        Self {
+            route,
+            ..Self::default()
+        }
     }
 
     fn reserve(
@@ -65,6 +69,7 @@ impl UsbSessions {
             .is_some_and(|entry| entry.generation == generation)
         {
             state.take();
+            usb::ATTACHED.notify_one();
         }
     }
 }
@@ -121,12 +126,42 @@ pub async fn usb_connect(
         .map_err(str::to_owned)
 }
 
-pub(crate) fn connect_selected(sessions: UsbSessions, core: Arc<ContentServer>, id: u64) {
+pub(crate) fn watch_selected(
+    sessions: UsbSessions,
+    core: Arc<ContentServer>,
+    initial: Option<u64>,
+) {
+    if !usb::watch_interfaces() {
+        log::warn!("USB attachment notifications unavailable");
+    }
     tauri::async_runtime::spawn(async move {
         let scope = NativeRequestScope::default();
-        match connect_for_scope(sessions, core, scope, id).await {
-            Ok(_) => log::info!("USB transport connected"),
-            Err(error) => log::warn!("USB connection failed: {error}"),
+        let mut next = initial;
+        loop {
+            if let Some(id) = next.take() {
+                match connect_for_scope(sessions.clone(), core.clone(), scope.clone(), id).await {
+                    Ok(_) => log::info!("USB transport connected"),
+                    Err(error) => log::warn!("USB connection failed: {error}"),
+                }
+            }
+            usb::ATTACHED.notified().await;
+            if sessions.lease.lock().unwrap().is_some()
+                || sessions.selection.lock().unwrap().is_none()
+            {
+                continue;
+            }
+            match tokio::task::spawn_blocking(usb::devices).await {
+                Ok(Ok(devices)) => {
+                    next = sessions
+                        .selection
+                        .lock()
+                        .unwrap()
+                        .as_mut()
+                        .and_then(|selected| selected.next(&devices));
+                }
+                Ok(Err(error)) => log::warn!("USB enumeration failed: {error}"),
+                Err(error) => log::warn!("USB worker failed: {error}"),
+            }
         }
     });
 }
@@ -157,6 +192,7 @@ async fn connect_for_scope(
             })
             .await
             .map_err(|_| "usb_worker_failed")??;
+            *sessions.selection.lock().unwrap() = Some(usb::Selection::new(&device));
             let peer = core
                 .connect_usb_host(port, canceled.clone())
                 .await
@@ -188,7 +224,11 @@ async fn connect_for_scope(
                 .and_then(plain_libs::protocols::network::registered)
                 .is_some()
             {
-                sessions.route.lock().unwrap().update(Some(client_id.to_owned()));
+                sessions
+                    .route
+                    .lock()
+                    .unwrap()
+                    .update(Some(client_id.to_owned()));
             }
             let connections = sessions.clone();
             tokio::spawn(async move {
@@ -196,6 +236,7 @@ async fn connect_for_scope(
                 drop(peer);
                 connections.route.lock().unwrap().update(None);
                 connections.finished(generation);
+                log::info!("USB transport released");
             });
             Ok(UsbDevice::from(device))
         }

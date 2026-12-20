@@ -12,6 +12,7 @@ use std::{
 type Visitor = extern "C" fn(*mut c_void, u64, u32, bool, *const c_char, *const c_char);
 
 unsafe extern "C" {
+    fn plain_usb_watch(attached: extern "C" fn()) -> bool;
     fn plain_usb_each_device(context: *mut c_void, visitor: Visitor) -> i32;
     fn plain_usb_open_device(id: u64) -> *mut c_void;
     fn plain_usb_close_device(raw: *mut c_void);
@@ -68,6 +69,40 @@ pub(crate) fn devices() -> Result<Vec<Device>, &'static str> {
     }
     list.sort_unstable_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
     Ok(list)
+}
+
+pub(crate) static ATTACHED: tokio::sync::Notify = tokio::sync::Notify::const_new();
+
+pub(crate) fn watch_interfaces() -> bool {
+    extern "C" fn attached() {
+        ATTACHED.notify_one();
+    }
+    unsafe { plain_usb_watch(attached) }
+}
+
+pub(crate) struct Selection {
+    serial: Option<Vec<u8>>,
+    last_id: u64,
+}
+
+impl Selection {
+    pub fn new(device: &Device) -> Self {
+        Self {
+            serial: device.serial.clone(),
+            last_id: device.id,
+        }
+    }
+
+    pub fn next(&mut self, list: &[Device]) -> Option<u64> {
+        let serial = self.serial.as_ref()?;
+        let mut matches = list.iter().filter(|d| d.serial.as_ref() == Some(serial));
+        let id = matches.next()?.id;
+        if self.last_id == id || matches.next().is_some() {
+            return None;
+        }
+        self.last_id = id;
+        Some(id)
+    }
 }
 
 fn reenumerated(before: &Device, candidate: &Device) -> bool {

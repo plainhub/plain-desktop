@@ -32,6 +32,35 @@ static bool phone_interface(io_service_t interface) {
         (cls == 255 && sub == 66 && protocol == 1);
 }
 
+static void interfaces_matched(void *context, io_iterator_t iterator) {
+    @autoreleasepool {
+        bool found = false;
+        io_service_t interface;
+        while ((interface = IOIteratorNext(iterator))) {
+            found |= phone_interface(interface) || accessory_interface(interface);
+            IOObjectRelease(interface);
+        }
+        if (found) ((void (*)(void))context)();
+    }
+}
+
+bool plain_usb_watch(void (*attached)(void)) {
+    // The app installs one process-wide listener at startup.
+    static IONotificationPortRef port;
+    static io_iterator_t iterator;
+    port = IONotificationPortCreate(MACH_PORT_NULL);
+    if (!port) return false;
+    if (IOServiceAddMatchingNotification(port, kIOFirstMatchNotification,
+            IOServiceMatching("IOUSBHostInterface"), interfaces_matched, (void *)attached,
+            &iterator) != KERN_SUCCESS) {
+        IONotificationPortDestroy(port);
+        return false;
+    }
+    interfaces_matched((void *)attached, iterator);
+    IONotificationPortSetDispatchQueue(port, dispatch_get_main_queue());
+    return true;
+}
+
 static io_service_t find_interface(io_service_t device, bool (*matches)(io_service_t)) {
     io_iterator_t children;
     if (IORegistryEntryGetChildIterator(device, kIOServicePlane, &children)) return 0;
