@@ -32,7 +32,6 @@
           </template>
           <div class="dropdown-item" @click="switchToSession('')">
             <span>{{ localDeviceName }}</span>
-            <span class="status-badge on">{{ $t('device_discovery.local') }}</span>
           </div>
           <div
             v-for="session in switchableSessions"

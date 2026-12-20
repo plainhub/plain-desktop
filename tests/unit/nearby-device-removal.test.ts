@@ -504,6 +504,8 @@ it('toasts a removal error without closing the confirmation or changing sessions
 
 it.each(['', peer.id])('switches desktop devices without navigating the source window (current: %s)', async current => {
   const view = await mount(current, false, { self, online: true, managed: peer.id })
+  expect(view.text()).toContain(self.name)
+  expect(view.text().replace(self.name, '')).not.toMatch(/\bLocal\b/)
   await view.clickText('Switch')
   await new Promise<void>((resolve) => setImmediate(resolve))
   expect(bluetooth.invoke).toHaveBeenCalledWith('open_device_window', { deviceId: current ? '' : peer.id })
@@ -518,6 +520,8 @@ it.each([
   const view = await mount(current, false, { web: true, self, protocol })
   expect(view.text()).toContain('Nearby Devices')
   expect(io.start).toHaveBeenCalledOnce()
+  expect(view.text()).toContain(self.name)
+  expect(view.text().replace(self.name, '')).not.toMatch(/\bLocal\b/)
   await view.clickText('Switch')
   expect(view.location.href).toBe((current ? '' : `/${peer.id}`) + '/nearby?q=keep#hash')
   expect(view.location.reload).not.toHaveBeenCalled()
