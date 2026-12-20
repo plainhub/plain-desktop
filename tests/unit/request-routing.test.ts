@@ -5,7 +5,7 @@ import { DeviceType } from '@/lib/status'
 const target = vi.hoisted(() => ({ local: true, host: '', base: '' }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => target.local }))
 vi.mock('@/lib/device/current', () => ({ getCurrentDeviceHost: () => target.host, getCurrentDeviceBaseUrl: () => target.base }))
-vi.mock('@/lib/device/client-id', () => ({ getDesktopClientId: () => '706c6169-1ac2-825a-8c79-0951ec181d4a' }))
+vi.mock('@/lib/device/client-id', () => ({ getRemoteClientId: () => '706c6169-61dc-86b4-85da-510f4313b154', getDesktopClientId: () => '706c6169-1ac2-825a-8c79-0951ec181d4a' }))
 
 beforeEach(() => {
   Object.assign(target, { local: true, host: '', base: '' })
@@ -97,4 +97,15 @@ it('replaces cached native resource tickets when its stored session URL credenti
   const rotated = proxyHttpUrl(url)
   expect(rotated).not.toBe(first)
   expect(proxyHttpUrl(url)).toBe(rotated)
+})
+
+it('binds the native media proxy to the selected device across transport changes', () => {
+  target.local = false
+  target.base = 'https://saved.example:8443'
+  const first = proxyHttpUrl(target.base + '/fs?id=example')
+  target.base = 'https://[fd6c:6169::1]:8443'
+  expect(proxyHttpUrl(target.base + '/fs?id=example')).toBe(first)
+  expect(proxyHttpUrl('https://other.example:8443/fs?id=example')).not.toBe(first)
+  setPendingLoginDevice({ host: '[fd6c:6169::1]:8443', deviceType: DeviceType.OTHER })
+  expect(proxyHttpUrl(target.base + '/fs?id=example')).not.toBe(first)
 })

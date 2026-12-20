@@ -52,16 +52,53 @@ async fn selected_android_answers_scoped_usb_connection_probe() {
         ContentServer::open_with_cache(&root.path().join("data"), &root.path().join("cache"))
             .unwrap(),
     );
+    let (cert, key) = plain_libs::tls::generate_pem(&["localhost".into()]).unwrap();
+    core.start_public(0, 0, cert, key).await.unwrap();
     let sessions = UsbSessions::default();
     let scope = NativeRequestScope::default();
     let connected = connect_for_scope(sessions.clone(), core.clone(), scope.clone(), id)
         .await
         .expect("Android answered the PUSB handshake and unauthenticated /init");
     assert!(!connected.id.is_empty());
+    let runtime = core.runtime();
+    let snapshot = runtime.nearby_devices.snapshot();
+    let [device] = snapshot.devices.as_slice() else {
+        panic!("Expected only the selected USB device");
+    };
+    let address = plain_rs::infrastructure::transport::lan::best(&device.ips, &[]);
+    assert!(address.parse::<std::net::Ipv6Addr>().unwrap().is_unique_local());
+    let peer = plain_rs::infrastructure::db::DPeer::new(
+        &device.id, "Fixture", "192.0.2.1", Some(8443), device.device_type,
+    );
+    let endpoint = peer.base_url().unwrap();
+    let base = endpoint.strip_prefix("https://").unwrap();
+    assert_eq!(base, format!("[{address}]:{}", device.port));
+    println!("USB selected over saved LAN address");
+    let client = &runtime.lan.client;
+    let health = format!("https://{base}/health");
+    let response = client.get(&health).send().await.unwrap();
+    assert_eq!(response.text().await.unwrap(), "OK");
+    let socket = format!("wss://{base}/auth?cid={}", runtime.native_client_id().unwrap());
+    let ws = plain_rs::features::services::peers::status_socket::connect(&socket).await.unwrap();
+    drop(ws);
+    let result = client.post(format!("https://{base}/graphql")).send().await.unwrap();
+    assert_eq!(result.status().as_u16(), 401);
+    let index = client.get(format!("https://{base}/")).send().await.unwrap();
+    let html = index.text().await.unwrap();
+    let asset = html.split("src=\"/assets/").nth(1).unwrap().split('"').next().unwrap();
+    assert!(asset.ends_with(".js") && !asset.contains('/'));
+    let js = client.get(format!("https://{base}/assets/{asset}")).send().await.unwrap();
+    assert!(js.status().is_success());
+    let bytes = js.bytes().await.unwrap();
+    assert!(!bytes.is_empty());
+    println!("USB entry SHA256 {}", plain_libs::crypto::hash::sha256_reader(&bytes[..]).unwrap());
     assert!(sessions.cancel(|lease| lease.owner == scope.id()));
     wait_for_usb_release(&sessions)
         .await
         .expect("USB lease released after port close");
+    assert!(plain_rs::infrastructure::transport::lan::best(&device.ips, &[]).is_empty());
+    assert!(client.get(health).send().await.is_err());
+    assert_eq!(peer.base_url().unwrap(), "https://192.0.2.1:8443");
     core.stop_core().await;
 }
 

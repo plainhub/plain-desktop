@@ -114,6 +114,16 @@ pub async fn usb_connect(
         .map_err(str::to_owned)
 }
 
+pub(crate) fn connect_selected(sessions: UsbSessions, core: Arc<ContentServer>, id: u64) {
+    tauri::async_runtime::spawn(async move {
+        let scope = NativeRequestScope::default();
+        match connect_for_scope(sessions, core, scope, id).await {
+            Ok(_) => log::info!("USB transport connected"),
+            Err(error) => log::warn!("USB connection failed: {error}"),
+        }
+    });
+}
+
 async fn connect_for_scope(
     sessions: UsbSessions,
     core: Arc<ContentServer>,

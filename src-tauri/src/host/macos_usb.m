@@ -94,8 +94,24 @@ void *plain_usb_open_device(uint64_t id) {
     @autoreleasepool {
         io_service_t entry = device_with_id(id);
         if (!entry) return NULL;
-        IOUSBHostDevice *device = [[IOUSBHostDevice alloc] initWithIOService:entry
-            options:IOUSBHostObjectInitOptionsNone queue:nil error:NULL interestHandler:nil];
+        NSError *error = nil;
+        IOUSBHostObject *device = [[IOUSBHostDevice alloc] initWithIOService:entry
+            options:IOUSBHostObjectInitOptionsNone queue:nil error:&error interestHandler:nil];
+        // Composite drivers can own the device while an interface still exposes endpoint zero.
+        if (!device && error.code == kIOReturnExclusiveAccess) {
+            io_iterator_t children;
+            if (IORegistryEntryGetChildIterator(entry, kIOServicePlane, &children) == KERN_SUCCESS) {
+                io_service_t child;
+                while (!device && (child = IOIteratorNext(children))) {
+                    if (IOObjectConformsTo(child, "IOUSBHostInterface")) {
+                        device = [[IOUSBHostInterface alloc] initWithIOService:child
+                            options:IOUSBHostObjectInitOptionsNone queue:nil error:NULL interestHandler:nil];
+                    }
+                    IOObjectRelease(child);
+                }
+                IOObjectRelease(children);
+            }
+        }
         IOObjectRelease(entry);
         return (__bridge_retained void *)device;
     }
@@ -103,7 +119,7 @@ void *plain_usb_open_device(uint64_t id) {
 
 void plain_usb_close_device(void *raw) {
     @autoreleasepool {
-        IOUSBHostDevice *device = (__bridge_transfer IOUSBHostDevice *)raw;
+        IOUSBHostObject *device = (__bridge_transfer IOUSBHostObject *)raw;
         [device destroy];
     }
 }
@@ -111,7 +127,7 @@ void plain_usb_close_device(void *raw) {
 int32_t plain_usb_control(void *raw, bool input, uint8_t request, uint16_t index,
                           uint8_t *bytes, uint16_t length) {
     @autoreleasepool {
-        IOUSBHostDevice *device = (__bridge IOUSBHostDevice *)raw;
+        IOUSBHostObject *device = (__bridge IOUSBHostObject *)raw;
         IOUSBDeviceRequest setup = { .bmRequestType = input ? 0xc0 : 0x40,
             .bRequest = request, .wIndex = index, .wLength = length };
         NSMutableData *data = length ? [NSMutableData dataWithBytes:bytes length:length] : nil;

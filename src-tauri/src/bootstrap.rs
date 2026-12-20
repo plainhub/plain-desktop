@@ -418,6 +418,12 @@ pub(crate) fn finish_startup(
     }) {
         panic!("start the public listener failed: {error}");
     }
+    #[cfg(target_os = "macos")]
+    if let Some(value) = std::env::var_os("PLAINAPP_USB_DEVICE") {
+        let id = value.to_str().ok_or("Invalid USB registry ID")?.parse::<u64>()?;
+        let sessions = app.state::<crate::commands::native::usb::UsbSessions>();
+        crate::commands::native::usb::connect_selected(sessions.inner().clone(), core, id);
+    }
 
     Ok(())
 }
