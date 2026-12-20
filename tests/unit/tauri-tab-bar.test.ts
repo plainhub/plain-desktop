@@ -1,3 +1,6 @@
+import DeviceTransportIcon from '@/components/DeviceTransportIcon.vue'
+import iconSource from '@/components/DeviceTransportIcon.vue?raw'
+import { usbPeerId } from '@/lib/device/usb-route'
 import { Capability } from '@/lib/data'
 import { afterEach, expect, it, vi } from 'vitest'
 import * as Vue from 'vue'
@@ -55,6 +58,7 @@ function compileRender(source: string, filename: string) {
   })
   return new Function('Vue', template.code)(Vue)
 }
+DeviceTransportIcon.render = compileRender(iconSource, 'DeviceTransportIcon.vue')
 TauriTabBar.render = compileRender(source, 'TauriTabBar.vue')
 WindowsWindowControls.render = compileRender(controlsSource, 'WindowsWindowControls.vue')
 
@@ -82,7 +86,7 @@ const renderer = createRenderer<Node, Node>({
   nextSibling: child => child.parent?.children[child.parent.children.indexOf(child) + 1] ?? null,
   patchProp: (target, key, _, value) => {
     if (key === 'onClick') target.onClick = value
-    if (key === 'title') target.title = value
+    if (key === 'title' || key === 'aria-label') target.title = value
   },
 })
 
@@ -91,6 +95,7 @@ function descendants(root: Node): Node[] {
 }
 
 afterEach(() => {
+  usbPeerId.value = null
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.resetAllMocks()
@@ -133,6 +138,15 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
 
     expect(localRow()?.children.map(child => child.text)).toEqual(['Local workstation', 'device_discovery.local'])
     expect(descendants(root).some(item => item.text === 'Remote device')).toBe(true)
+    const icons = () => descendants(root).filter(item => item.title === 'USB')
+    expect(icons()).toHaveLength(0)
+    usbPeerId.value = '706c6169-8ed4-8fb1-b534-79c532096b42'
+    await nextTick()
+    expect(icons()).toHaveLength(1)
+    expect(icons()[0].parent?.children.some(child => child.text === 'Remote device')).toBe(true)
+    usbPeerId.value = null
+    await nextTick()
+    expect(icons()).toHaveLength(0)
     expect(fixture.native).toHaveBeenCalledTimes(peerId ? 1 : 0)
     expect(fixture.addresses).not.toHaveBeenCalled()
     expect(fixture.current).not.toHaveBeenCalled()

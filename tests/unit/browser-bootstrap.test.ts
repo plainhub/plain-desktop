@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 const io = vi.hoisted(() => ({
   ensureBrowserClientId: vi.fn().mockReturnValue(false),
   mount: vi.fn(),
+  watchDeviceRoute: vi.fn(),
 }))
 
 vi.mock('vue', () => ({
@@ -22,6 +23,7 @@ vi.mock('@/hooks/device', () => ({ getIsPhone: () => false, getIsTablet: () => f
 vi.mock('@/lib/api/api', () => ({}))
 vi.mock('@/lib/prefs/core', () => ({}))
 vi.mock('@/lib/device/client-id', () => io)
+vi.mock('@/lib/device/usb-route', () => io)
 vi.mock('@/lib/device/login-peers', () => ({}))
 vi.mock('@/lib/app-menu', () => ({}))
 vi.mock('@/lib/file-drop', () => ({}))
@@ -42,6 +44,7 @@ it('mounts the router at the original URL after initializing a browser identity'
   await bootstrapFullApp()
 
   expect(io.ensureBrowserClientId).toHaveBeenCalledOnce()
+  expect(io.watchDeviceRoute).not.toHaveBeenCalled()
   expect(io.mount).toHaveBeenCalledExactlyOnceWith('#app')
   expect(replace).not.toHaveBeenCalled()
 })

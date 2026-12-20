@@ -56,7 +56,29 @@ impl OnlineClientCallbacks {
 }
 
 #[derive(Default)]
+pub(crate) struct DeviceRoute {
+    peer: Option<String>,
+    views: HashMap<String, (u64, Channel<Value>)>,
+}
+
+impl DeviceRoute {
+    #[cfg(target_os = "macos")]
+    pub(super) fn update(&mut self, peer: Option<String>) {
+        self.peer = peer;
+        let value = plain_libs::serde_json::json!(self.peer);
+        self.views.retain(|_, (_, channel)| send(channel, &value));
+    }
+
+    pub(super) fn register(&mut self, label: String, id: u64, channel: Channel<Value>) {
+        if send(&channel, &plain_libs::serde_json::json!(self.peer)) {
+            self.views.insert(label, (id, channel));
+        }
+    }
+}
+
+#[derive(Default)]
 pub struct HostCallbacks {
+    pub(crate) route: std::sync::Arc<Mutex<DeviceRoute>>,
     next_id: AtomicU64,
     login: Mutex<HashMap<String, LoginCallbacks>>,
     notifications: Mutex<HashMap<String, (u64, Channel<Value>)>>,
@@ -83,6 +105,7 @@ impl HostCallbacks {
         self.notifications.lock().unwrap().remove(label);
         self.http_status.lock().unwrap().remove(label);
         self.clipboard.lock().unwrap().remove(label);
+        self.route.lock().unwrap().views.remove(label);
         self.network.lock().unwrap().remove(label);
         self.online_clients.lock().unwrap().views.remove(label);
     }
@@ -274,8 +297,13 @@ pub fn native_register_network_changes(
     window: WebviewWindow,
     callbacks: State<'_, HostCallbacks>,
     channel: Channel<Value>,
+    device_route: Option<bool>,
 ) -> u64 {
     let id = callbacks.id();
+    if device_route == Some(true) {
+        callbacks.route.lock().unwrap().register(window.label().into(), id, channel);
+        return id;
+    }
     callbacks
         .network
         .lock()
@@ -290,6 +318,9 @@ pub fn native_unregister_network_changes(
     callbacks: State<'_, HostCallbacks>,
     id: u64,
 ) {
+    callbacks.route.lock().unwrap().views.retain(|label, (entry, _)| {
+        label != window.label() || *entry != id
+    });
     let mut active = callbacks.network.lock().unwrap();
     if active
         .get(window.label())

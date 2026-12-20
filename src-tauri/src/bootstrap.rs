@@ -69,7 +69,9 @@ pub fn run() {
         .manage(startup)
         .setup(|app| {
             #[cfg(target_os = "macos")]
-            app.manage(crate::commands::native::usb::UsbSessions::default());
+            app.manage(crate::commands::native::usb::UsbSessions::new(
+                app.state::<crate::commands::native::callbacks::HostCallbacks>().route.clone(),
+            ));
             #[cfg(target_os = "linux")]
             app.manage(crate::host::clipboard::LinuxClipboard::new());
 

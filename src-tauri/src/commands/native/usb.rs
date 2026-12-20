@@ -1,4 +1,4 @@
-use super::views::NativeViews;
+use super::{callbacks::DeviceRoute, views::NativeViews};
 use crate::host::usb::{self, Port};
 use plain_libs::utils::uuid::Uuid;
 use plain_rs::infrastructure::host::request_scope::NativeRequestScope;
@@ -12,7 +12,10 @@ use tauri::{State, WebviewWindow};
 use tokio::sync::watch;
 
 #[derive(Clone, Default)]
-pub struct UsbSessions(Arc<Mutex<Option<Lease>>>);
+pub struct UsbSessions {
+    lease: Arc<Mutex<Option<Lease>>>,
+    route: Arc<Mutex<DeviceRoute>>,
+}
 
 struct Lease {
     owner: String,
@@ -21,11 +24,15 @@ struct Lease {
 }
 
 impl UsbSessions {
+    pub(crate) fn new(route: Arc<Mutex<DeviceRoute>>) -> Self {
+        Self { lease: Default::default(), route }
+    }
+
     fn reserve(
         &self,
         scope: &NativeRequestScope,
     ) -> Result<(Uuid, watch::Receiver<bool>), &'static str> {
-        let mut lease = self.0.lock().unwrap();
+        let mut lease = self.lease.lock().unwrap();
         if scope.is_closed() {
             return Err("usb_canceled");
         }
@@ -43,7 +50,7 @@ impl UsbSessions {
     }
 
     fn cancel(&self, matches: impl FnOnce(&Lease) -> bool) -> bool {
-        let state = self.0.lock().unwrap();
+        let state = self.lease.lock().unwrap();
         let Some(entry) = state.as_ref().filter(|entry| matches(entry)) else {
             return false;
         };
@@ -52,7 +59,7 @@ impl UsbSessions {
     }
 
     fn finished(&self, generation: Uuid) {
-        let mut state = self.0.lock().unwrap();
+        let mut state = self.lease.lock().unwrap();
         if state
             .as_ref()
             .is_some_and(|entry| entry.generation == generation)
@@ -176,10 +183,18 @@ async fn connect_for_scope(
                 let _ = closed.wait_for(|done| *done).await;
                 return Err(error);
             }
+            let client_id = peer.client_id();
+            if plain_rs::infrastructure::transport::connector::virtual_address(client_id)
+                .and_then(plain_libs::protocols::network::registered)
+                .is_some()
+            {
+                sessions.route.lock().unwrap().update(Some(client_id.to_owned()));
+            }
             let connections = sessions.clone();
             tokio::spawn(async move {
                 let _ = closed.wait_for(|done| *done).await;
                 drop(peer);
+                connections.route.lock().unwrap().update(None);
                 connections.finished(generation);
             });
             Ok(UsbDevice::from(device))
