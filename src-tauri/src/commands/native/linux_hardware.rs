@@ -36,6 +36,8 @@ pub(super) fn available() -> bool {
     context.connect(None).is_ok()
 }
 
+const CAMERA_BYTES: usize = WIDTH * HEIGHT * 3;
+
 enum Frames {
     Speaker(Arc<CaptureContext>),
     Microphone(Mutex<VecDeque<u8>>),
@@ -50,7 +52,8 @@ pub(super) struct Device {
 impl Device {
     pub(super) fn open(kind: HardwareType) -> Result<Self, String> {
         let frames = Arc::new(match kind {
-            HardwareType::Camera => Frames::Camera(Mutex::default()),
+            // PipeWire can request a buffer before the first phone frame arrives.
+            HardwareType::Camera => Frames::Camera(Mutex::new(vec![0; CAMERA_BYTES])),
             HardwareType::Microphone => Frames::Microphone(Mutex::default()),
             HardwareType::Speaker => return Err("Expected a phone input".into()),
         });
@@ -227,7 +230,7 @@ fn run(
                 Property::new(spa::sys::SPA_PARAM_BUFFERS_blocks, Value::Int(1)),
                 Property::new(
                     spa::sys::SPA_PARAM_BUFFERS_size,
-                    Value::Int((WIDTH * HEIGHT * 3) as i32),
+                    Value::Int(CAMERA_BYTES as i32),
                 ),
                 Property::new(
                     spa::sys::SPA_PARAM_BUFFERS_stride,
