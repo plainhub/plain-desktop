@@ -44,7 +44,7 @@
             {{ $t('load_failed', { name: current?.name }) }}
           </div>
           <div v-if="current && isVideo(current.name)" v-show="!status.loading && !status.loadError" class="v-video-wrapper" @click.self="onBackdropClick">
-            <video v-if="videoLoad" v-bind="videoLoad" ref="video" controls :src="current.playbackUrl || current.src"
+            <video v-if="videoLoad" v-bind="videoLoad" ref="video" controls :src="currentUrl"
               @error="videoLoad && $event.currentTarget === video && onError($event)"
               @playing="videoLoad && $event.currentTarget === video && onPlaying()" @pause="videoLoad && $event.currentTarget === video && onPause()"
               @volumechange="onVolumeChange" />
@@ -178,7 +178,7 @@ const {
 const { zoomIn, zoomOut, rotateLeft, rotateRight, resize, onDblclick, onWheel } =
   useLightboxTransform(imgWrapperState, imgState, status)
 
-const { imgSrc, videoLoad, closeDialog, changeIndex, onNext, onPrev } =
+const { imgSrc, currentUrl, videoLoad, closeDialog, changeIndex, onNext, onPrev } =
   useLightboxNavigation(tempStore, imgIndex, current, imgWrapperState, status, toRef(props, 'loop'), emit as (event: string, ...args: any[]) => void, imageViewQuality)
 
 const miniPlayer = computed(() => tempStore.lightbox.miniPlayer)

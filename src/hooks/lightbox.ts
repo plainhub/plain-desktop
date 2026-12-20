@@ -6,7 +6,6 @@ import { useImage, useMouse, useTouch } from '@/components/lightbox/utils/hooks'
 import type { ISource, IImgWrapperState, IStatus, IndexChangeActions } from '@/components/lightbox/types'
 import { isVideo, isImage, isSvg, isHeic, fileNameError } from '@/lib/file'
 import { ensurePlayableVideoUrl } from '@/lib/video-codec'
-import { resolveFileUrlByPath } from '@/lib/api/file'
 import { createNativeResourceOwner, isNativeResourceUrl, type NativeResourceOwner } from '@/hooks/native-resource-url'
 import { useTempStore } from '@/stores/temp'
 import { storeToRefs } from 'pinia'
@@ -18,7 +17,7 @@ import { mediaRemovalActions, type IItemTagsUpdatedEvent, type IFileDeletedEvent
 import emitter from '@/plugins/eventbus'
 import { useMediaPlayHistory } from './media-play-history'
 import { useRename } from '@/hooks/files'
-import { download, getFileName } from '@/lib/api/file'
+import { download, getFileName, getFileUrlByPath, resolveFileUrlByPath } from '@/lib/api/file'
 import { useDeleteMediaItem } from '@/hooks/media'
 import { DataType } from '@/lib/data'
 import { deleteFilesGQL, initMutation } from '@/lib/api/mutation'
@@ -284,9 +283,17 @@ export function useLightboxNavigation(
   }
 
   const displayUrl = (source: ISource) => {
-    if (!isImage(source.name) || !usesImagePreview(source, imageViewQuality.value)) return source.src
-    if (isNativeResourceUrl(source.src)) return bindings.get(source)?.preview
-    return source.src + '&size=LG'
+    const { path, type } = source
+    const feature = type === DataType.IMAGE ? 'IMAGES' : type === DataType.VIDEO ? 'VIDEOS' : undefined
+    let url = source.playbackUrl || source.src
+    if (!__IS_TAURI__ && feature && source.fileId && !source.trashed && !source.transcoded && path.startsWith('/') &&
+        tempStore.urlTokenKey && tempStore.app.access.includes('FILES') && tempStore.app.access.includes(feature)) {
+      url = getFileUrlByPath(tempStore.urlTokenKey, path)
+      if (source.data?.updatedAt) url += '&v=' + encodeURIComponent(source.data.updatedAt)
+    }
+    if (!isImage(source.name) || !usesImagePreview(source, imageViewQuality.value)) return url
+    if (isNativeResourceUrl(url)) return bindings.get(source)?.preview
+    return url + '&size=LG'
   }
 
   const resolveDisplayUrl = async (source: ISource) => {
@@ -510,13 +517,14 @@ export function useLightboxNavigation(
   }
 
   const imgSrc = ref<string>()
-  watch([current, imageViewQuality], async ([source], previous, onCleanup) => {
+  const currentUrl = computed(() => current.value && displayUrl(current.value))
+  watch([current, currentUrl], async ([source, display], previous, onCleanup) => {
     let active = true
     onCleanup(() => { active = false })
     if (source !== previous[0]) imgSrc.value = undefined
     if (!source || !isImage(source.name)) return
     try {
-      const url = await resolveDisplayUrl(source)
+      const url = display ?? await resolveDisplayUrl(source)
       if (active && tempStore.lightbox.sources[imgIndex.value] === source) {
         status.loadError = false
         if (source === previous[0] && imgSrc.value !== url && tempStore.lightbox.visible) {
@@ -573,7 +581,7 @@ export function useLightboxNavigation(
     changeIndex(newIndex, ['on-prev', 'on-prev-click'])
   }
 
-  return { imgSrc, videoLoad, reset, closeDialog, changeIndex, onNext, onPrev }
+  return { imgSrc, currentUrl, videoLoad, reset, closeDialog, changeIndex, onNext, onPrev }
 }
 
 export function useLightboxFileActions(
