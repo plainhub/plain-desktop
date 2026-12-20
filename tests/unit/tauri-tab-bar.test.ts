@@ -142,8 +142,17 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
     expect(icons()).toHaveLength(0)
     usbPeerId.value = '706c6169-8ed4-8fb1-b534-79c532096b42'
     await nextTick()
-    expect(icons()).toHaveLength(1)
-    expect(icons()[0].parent?.children.some(child => child.text === 'Remote device')).toBe(true)
+    expect(icons()).toHaveLength(peerId ? 2 : 1)
+    expect(icons().every(icon => icon.parent?.children.some(child => child.text === 'Remote device'))).toBe(true)
+    toggleMenu()
+    await nextTick()
+    expect(icons()).toHaveLength(peerId ? 1 : 0)
+    usbPeerId.value = 'other'
+    await nextTick()
+    expect(icons()).toHaveLength(0)
+    usbPeerId.value = peerId || null
+    await nextTick()
+    expect(icons()).toHaveLength(peerId ? 1 : 0)
     usbPeerId.value = null
     await nextTick()
     expect(icons()).toHaveLength(0)
@@ -152,12 +161,11 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
     expect(fixture.current).not.toHaveBeenCalled()
 
     if (peerId) {
-      toggleMenu()
-      await nextTick()
       fixture.native.mockResolvedValue({ data: { app: { deviceName: 'Renamed workstation' } } })
       toggleMenu()
       await new Promise<void>(resolve => setImmediate(resolve))
     } else {
+      toggleMenu()
       fixture.store.app.deviceName = 'Renamed workstation'
       await nextTick()
     }
