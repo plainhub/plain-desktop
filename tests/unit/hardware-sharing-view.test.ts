@@ -29,6 +29,8 @@ const fixture = vi.hoisted(() => ({
   soundSettings: vi.fn(),
   cameraSettings: vi.fn(),
   installer: vi.fn(),
+  openCable: vi.fn(),
+  revealCable: vi.fn(),
 }))
 vi.mock('@/lib/api/mutation', () => ({ requestAccessGQL: 'requestAccess', initMutation: () => ({ loading: false }) }))
 vi.mock('@/lib/api/peer-client', () => ({ gqlFetchPeer: fixture.request }))
@@ -115,13 +117,21 @@ vi.mock('@/views/home/hardware-sharing', () => ({
   readInputStatus: fixture.inputs,
   activateCamera: fixture.activate,
   openDriverPackage: fixture.installer,
+  openCableSetup: fixture.openCable,
+  revealCablePackage: fixture.revealCable,
 }))
 
 import * as hardware from '@/views/home/hardware-sharing'
 import View from '@/views/home/HardwareSharingCard.vue'
+import HardwareGuide from '@/views/home/HardwareGuide.vue'
+
+clientTemplate(HardwareGuide, 'src/views/home/HardwareGuide.vue')
 
 clientTemplate(RequestAccessButton, 'src/components/RequestAccessButton.vue')
 clientTemplate(DeviceSelect, 'src/components/DeviceSelect.vue')
+
+const helpIcon = (root: Parameters<typeof nodes>[0]) =>
+  nodes(root).find(n => n.tag === 'button' && n.props['aria-label'] === 'hardware_help')!
 
 const soundIcons = (root: Parameters<typeof nodes>[0]) =>
   nodes(root).filter(n => n.tag === 'button' && n.props['aria-label'] === 'hardware_open_sound_settings')
@@ -372,9 +382,9 @@ it.each(['settings', 'sink', 'loopback'])('connects phone inputs independently a
     expect(fixture.startAudio).toHaveBeenCalledWith('input', 'input', 'CAMERA')
     expect(content(page.root)).not.toContain('hardware_select_camera')
     if (routing !== 'loopback') {
-      click(buttons('hardware_help')[0])
+      click(routing === 'settings' ? buttons('hardware_help')[0] : helpIcon(page.root))
       await flush()
-      expect(content(page.root)).toContain('hardware_select_camera')
+      expect(content(page.root)).toContain(routing === 'settings' ? 'hardware_select_camera' : 'hardware_linux_camera')
       expect(content(page.root).includes('hardware_uninstall_help')).toBe(routing === 'settings')
       const links = nodes(page.root).filter(n => n.tag === 'a' && content(n) === 'hardware_sound_settings')
       expect(links).toHaveLength(routing === 'settings' ? 2 : 0)
@@ -389,7 +399,24 @@ it.each(['settings', 'sink', 'loopback'])('connects phone inputs independently a
       await flush()
       expect(content(page.root)).not.toContain('hardware_select_camera')
     } else {
+      click(helpIcon(page.root))
+      await flush()
+      expect(content(page.root)).toContain('hardware_windows_microphone')
+      expect(content(page.root)).toContain('hardware_cable_setup')
       expect(content(page.root)).not.toContain('hardware_select_system_input')
+      expect(content(page.root)).not.toContain('hardware_uninstall_help')
+      expect(buttons('hardware_cable_show')).toHaveLength(0)
+      fixture.openCable.mockRejectedValueOnce(new Error('Unavailable'))
+      expect(content(page.root)).not.toContain('VB-CABLE')
+      expect(content(page.root)).not.toContain('Windows')
+      click(buttons('hardware_install_component')[0])
+      await flush()
+      expect(fixture.openCable).toHaveBeenCalledOnce()
+      click(buttons('hardware_cable_show')[0])
+      await flush()
+      expect(fixture.revealCable).toHaveBeenCalledOnce()
+      click(buttons('close')[0])
+      await flush()
       expect(buttons('hardware_unavailable')).toHaveLength(0)
     }
     const flip = () => nodes(page.root).filter(n => n.tag === 'button' && n.props['aria-label'] === 'hardware_flip_camera')
@@ -797,14 +824,14 @@ it('shows a PipeWire routing hint only until the phone sink starts streaming', a
     await flush()
     fixture.events?.({ ...session, status: 'ACTIVE' })
     await flush()
-    expect(content(page.root)).toContain('hardware_select_system_output')
-    expect(button('hardware_select_system_output')).toBeUndefined()
+    expect(content(page.root)).toContain('hardware_linux_speaker')
+    expect(button('hardware_linux_speaker')).toBeUndefined()
     expect(button('hardware_open_sound_settings')).toBeUndefined()
     expect(button('hardware_uninstall_microphone')).toBeUndefined()
     fixture.readOutput.mockResolvedValue({ output: 'selected' })
     window.dispatchEvent(new Event('focus'))
     await flush()
-    expect(content(page.root)).not.toContain('hardware_select_system_output')
+    expect(content(page.root)).not.toContain('hardware_linux_speaker')
     expect(nodes(page.root).some(node => node.props.class?.includes('session active'))).toBe(true)
   } finally {
     page.unmount()
@@ -1123,4 +1150,111 @@ it('retains offline devices, rechecks them on return and drops revoked devices i
     expect(fetch).toHaveBeenCalledTimes(3)
     expect(page.text()).toContain('Returning')
   } finally { page.close() }
+})
+
+it.each([
+  ['ready', true],
+  ['output', false],
+  ['ready', false],
+] as const)('shows the actual Windows microphone for cable=%s, usesCable=%s', async (cable, usesCable) => {
+  vi.stubGlobal('window', new EventTarget())
+  const status = { routing: 'loopback', speaker: 'installed', microphone: 'installed', camera: 'ready', cable }
+  fixture.inputs.mockResolvedValue({ ...status, usesCable: cable === 'ready' })
+  fixture.startAudio.mockClear()
+  fixture.start.mockImplementation(async (id, type) => ({ id, type, status: 'READY' }))
+  const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
+  const buttons = (name: string) => nodes(page.root).filter(node => node.tag === 'button' && content(node).trim() === name)
+  const expected = usesCable ? 'hardware_cable_record' : 'hardware_windows_microphone'
+  const other = usesCable ? 'hardware_windows_microphone' : 'hardware_cable_record'
+  try {
+    await flush()
+    expect(nodes(page.root).some(node => node.tag === 'input' && node.props.type === 'checkbox')).toBe(false)
+    expect(content(page.root).includes('hardware_cable_conflict')).toBe(cable === 'output')
+    click(buttons('Mic phone')[0])
+    await flush()
+    fixture.inputs.mockResolvedValue({ ...status, usesCable })
+    click(buttons('connect')[1])
+    await flush()
+    expect(fixture.startAudio).toHaveBeenCalledWith('mic', 'mic', 'MICROPHONE')
+    expect(content(page.root)).toContain(expected)
+    expect(content(page.root)).not.toContain(other)
+    click(helpIcon(page.root))
+    await flush()
+    expect(content(page.root).split(expected)).toHaveLength(3)
+    expect(content(page.root)).not.toContain(other)
+  } finally {
+    page.unmount()
+    fixture.inputs.mockRestore()
+    vi.unstubAllGlobals()
+  }
+})
+
+it.each([
+  ['missing', false, 'hardware_install_component'],
+  ['ready', true, 'hardware_update_driver'],
+] as const)('verifies Windows microphone setup for %s, update=%s before allowing Connect', async (cable, microphoneUpdateAvailable, action) => {
+  vi.stubGlobal('window', new EventTarget())
+  const status = { routing: 'loopback', speaker: 'installed', microphone: 'installed', camera: 'ready', cable, microphoneUpdateAvailable }
+  fixture.inputs.mockResolvedValue(status)
+  fixture.openCable.mockReset()
+  fixture.installer.mockClear()
+  fixture.start.mockClear()
+  const page = renderView(clientTemplate(View, 'src/views/home/HardwareSharingCard.vue'))
+  const buttons = (name: string) => nodes(page.root).filter(node => node.tag === 'button' && content(node).trim() === name)
+  try {
+    await flush()
+    click(buttons('Mic phone')[0])
+    await flush()
+    expect(buttons(action)).toHaveLength(1)
+    if (cable === 'missing') {
+      click(helpIcon(page.root))
+      await flush()
+      const section = nodes(page.root).find(node => node.tag === 'section' && node.children.some(child => child.tag === 'h3' && content(child).includes('hardware_microphone')))
+      expect(content(section!)).toContain('hardware_cable_setup')
+      expect(content(section!)).toContain('hardware_install_component')
+      click(buttons('close')[0])
+      await flush()
+    }
+    expect(buttons('connect')).toHaveLength(2)
+    expect(fixture.openCable).not.toHaveBeenCalled()
+    fixture.openCable.mockRejectedValueOnce('DRIVER_UNVERIFIED')
+    click(buttons(action)[0])
+    await flush()
+    expect(content(page.root)).toContain('hardware_audio_failed')
+    expect(buttons('connect')).toHaveLength(2)
+    // Even a successful exit with no device or the old version must be retriable.
+    click(buttons(action)[0])
+    await flush()
+    expect(content(page.root)).toContain('hardware_audio_failed')
+    expect(buttons('connect')).toHaveLength(2)
+    const unverifiable = { ...status, cable: 'ready', cableVerified: false, microphoneUpdateAvailable: false }
+    fixture.inputs.mockResolvedValue(unverifiable)
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    expect(buttons('connect')).toHaveLength(2)
+    fixture.inputs.mockResolvedValue(status)
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    let finish!: () => void
+    fixture.openCable.mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve }))
+    click(buttons(action)[0])
+    click(buttons(action)[0])
+    await flush()
+    expect(buttons(action)[0].props.disabled).toBe(true)
+    expect(fixture.openCable).toHaveBeenCalledTimes(3)
+    const ready = { ...status, cable: 'ready', cableVerified: true, microphoneUpdateAvailable: false, usesCable: true }
+    fixture.inputs.mockResolvedValue(ready)
+    finish()
+    await flush()
+    expect(buttons(action)).toHaveLength(0)
+    expect(content(page.root)).not.toContain('hardware_audio_failed')
+    expect(buttons('connect')).toHaveLength(3)
+    expect(fixture.installer).not.toHaveBeenCalled()
+    expect(fixture.start).not.toHaveBeenCalled()
+  } finally {
+    page.unmount()
+    fixture.inputs.mockRestore()
+    fixture.openCable.mockReset()
+    vi.unstubAllGlobals()
+  }
 })

@@ -35,3 +35,7 @@ mod windows_camera;
 
 #[cfg(target_os = "macos")]
 pub mod usb;
+
+#[cfg(all(test, not(target_os = "windows")))]
+#[path = "windows_hardware/driver.rs"]
+mod windows_driver_tests;

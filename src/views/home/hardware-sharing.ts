@@ -1,5 +1,5 @@
 import { resolveResource } from '@tauri-apps/api/path'
-import { openUrl } from '@/lib/tauri-plugins'
+import { openUrl, revealItemInDir } from '@/lib/tauri-plugins'
 import type { SpeakerOutput } from './speaker-state'
 import { Channel, invoke } from '@/lib/api/native-invoke'
 import { readHardwareTarget, type HardwareType } from '@/lib/api/hardware'
@@ -62,6 +62,9 @@ export const openSoundSettings = (routing?: InputStatus['routing']) => openUrl(r
 type DriverState = 'missing' | 'ready' | 'installed' | 'inUse' | 'updating' | 'unavailable'
 export interface InputStatus {
   routing: 'settings' | 'sink' | 'loopback'
+  usesCable?: boolean
+  cableVerified?: boolean
+  cable?: 'ready' | 'output' | 'missing'
   speaker: DriverState
   speakerUpdateAvailable: boolean
   microphone: DriverState
@@ -78,4 +81,10 @@ export async function openDriverPackage(kind: 'SPEAKER' | 'MICROPHONE', uninstal
   const name = kind === 'SPEAKER' ? 'Speaker' : 'Microphone'
   const path = await resolveResource(`${uninstall ? 'Uninstall-' : ''}PlainApp-${name}.pkg`)
   await invoke<void>('plugin:opener|open_path', { path })
+}
+
+export const openCableSetup = () => invoke<void>('native_cable_setup')
+
+export async function revealCablePackage() {
+  await revealItemInDir(await resolveResource('VBCABLE_Driver_Pack46.zip'))
 }

@@ -1,6 +1,8 @@
 ; NSIS is 32-bit. Use the native registrar for the x64 DirectShow filters.
 !define INPUT_DLL "${__FILEDIR__}\target\windows-input\PlainAppInput.dll"
 !define CAMERA_DLL "${__FILEDIR__}\target\windows-input\PlainAppCamera.dll"
+!define CABLE_ARCHIVE "${__FILEDIR__}\target\windows-input\VBCABLE_Driver_Pack46.zip"
+!define CABLE_NOTICE "${__FILEDIR__}\windows-audio\VB-CABLE.txt"
 !define CAMERA_DIR "$PROGRAMFILES64\PlainApp Camera (EXE)"
 !define CAMERA_CLASS "Software\Classes\CLSID\{78028EE5-A7BA-4287-8E70-91E4F9BC4C6D}"
 
@@ -20,6 +22,8 @@
 
 !macro NSIS_HOOK_POSTINSTALL
   SetOutPath "$INSTDIR"
+  File "${CABLE_ARCHIVE}"
+  File "${CABLE_NOTICE}"
   File "${INPUT_DLL}"
   !insertmacro RegisterInput microphone ""
   !insertmacro RegisterInput camera-user ""
@@ -43,6 +47,8 @@
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
+  Delete "$INSTDIR\VBCABLE_Driver_Pack46.zip"
+  Delete "$INSTDIR\VB-CABLE.txt"
   SetRegView 64
   DeleteRegKey HKLM "${CAMERA_CLASS}"
   SetRegView lastused

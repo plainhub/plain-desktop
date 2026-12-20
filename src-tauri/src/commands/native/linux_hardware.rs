@@ -191,11 +191,16 @@ fn run(
         Frames::Camera(_) => ("PlainApp Camera", "Video/Source", "Video"),
     };
     let sink = matches!(*frames, Frames::Speaker(_));
+    let node = match &*frames {
+        Frames::Speaker(_) => super::speaker::SINK_NAME,
+        Frames::Microphone(_) => super::speaker::SOURCE_NAME,
+        Frames::Camera(_) => name,
+    };
     let stream = pw::stream::StreamBox::new(
         &core,
         name,
         properties! {
-            "media.class" => class, "media.type" => media, "node.name" => if sink { super::speaker::SINK_NAME } else { name },
+            "media.class" => class, "media.type" => media, "node.name" => node,
             "node.description" => name, "node.virtual" => "true",
         },
     )?;

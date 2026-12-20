@@ -68,6 +68,12 @@ function Set-LegacyMicrophone($Dll) {
 }
 
 function Assert-Inputs($Kind, $Dir) {
+    $archive = Join-Path $Dir 'VBCABLE_Driver_Pack46.zip'
+    if ((Get-FileHash $archive).Hash -ne 'bc44e8974191a5a2427d6c979e2dab08dbb09925f3f435dfa2f0ba3e45b6eb90' -or
+        !(Test-Path (Join-Path $Dir 'VB-CABLE.txt'))) { throw "Invalid VB-CABLE package in $Kind" }
+    $audioTest = "$PSScriptRoot/../tests/unit/windows-input/audio-setup.ps1"
+    & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -File $audioTest -ResourceDirectory $Dir
+    if ($LASTEXITCODE -ne 0) { throw "Windows audio setup tests failed for $Kind" }
     $dll = Join-Path $Dir 'PlainAppInput.dll'
     Assert-Filter $machine $mic $audio $dll
     Assert-Filter $(if ($Kind -eq 'msi') { $machine } else { $user }) $camera $video $dll

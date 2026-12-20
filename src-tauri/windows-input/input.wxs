@@ -2,6 +2,10 @@
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Fragment>
     <DirectoryRef Id="INSTALLDIR">
+      <Component Id="PlainAppCablePackage" Guid="1FF447BE-2266-4DDC-8552-9AFA46D632CF" Win64="yes">
+        <File Id="VBCablePackage" Source="$(sys.SOURCEFILEDIR)..\target\windows-input\VBCABLE_Driver_Pack46.zip" KeyPath="yes" />
+        <File Id="VBCableNotice" Source="$(sys.SOURCEFILEDIR)..\windows-audio\VB-CABLE.txt" />
+      </Component>
       <Component Id="PlainAppInput" Guid="C7C3A05E-A56A-49E6-9C91-87EEA8651EAC" Win64="yes">
         <!-- MSI invokes DllRegisterServer and DllUnregisterServer for this file. -->
         <File Id="PlainAppInputDll" Source="$(sys.SOURCEFILEDIR)..\target\windows-input\PlainAppInput.dll"

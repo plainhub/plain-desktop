@@ -161,6 +161,7 @@ declare module 'vue' {
     FullscreenButton: typeof import('./src/components/FullscreenButton.vue')['default']
     GlobalSearchSidebar: typeof import('./src/views/search/GlobalSearchSidebar.vue')['default']
     GlobalSearchView: typeof import('./src/views/search/GlobalSearchView.vue')['default']
+    HardwareGuide: typeof import('./src/views/home/HardwareGuide.vue')['default']
     HardwareSharingCard: typeof import('./src/views/home/HardwareSharingCard.vue')['default']
     HeaderActions: typeof import('./src/components/HeaderActions.vue')['default']
     HeaderSearch: typeof import('./src/components/HeaderSearch.vue')['default']

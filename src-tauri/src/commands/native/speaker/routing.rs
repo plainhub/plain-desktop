@@ -58,24 +58,49 @@ pub(in crate::commands::native) const SINK_NAME: &str = "plainapp_speaker";
 
 #[cfg(target_os = "linux")]
 pub(super) fn connect() -> Option<impl Drop> {
+    select_default(SINK_NAME, "get-default-sink", "set-default-sink")
+}
+
+#[cfg(target_os = "linux")]
+pub(in crate::commands::native) const SOURCE_NAME: &str = "plainapp_microphone";
+
+#[cfg(target_os = "linux")]
+pub(in crate::commands::native) fn connect_microphone() -> Option<impl Drop> {
+    select_default(SOURCE_NAME, "get-default-source", "set-default-source")
+}
+
+#[cfg(target_os = "linux")]
+fn select_default(
+    target: &str,
+    get: &'static str,
+    set: &'static str,
+) -> Option<impl Drop + Send + 'static> {
     use std::process::Command;
-    // PipeWire's PulseAudio server exposes the node name as its sink ID.
+    // PipeWire's PulseAudio server exposes the node name as its device ID.
     // A native-only PipeWire session can still use the system device picker.
     switch(
-        SINK_NAME.to_owned(),
-        || {
-            let result = Command::new("pactl")
-                .arg("get-default-sink")
-                .output()
-                .ok()?;
+        target.to_owned(),
+        move || {
+            let result = Command::new("pactl").arg(get).output().ok()?;
             let name = String::from_utf8(result.stdout).ok()?.trim().to_owned();
             (result.status.success() && !name.is_empty()).then_some(name)
         },
-        |id| {
-            Command::new("pactl")
-                .args(["set-default-sink", id])
-                .output()
-                .is_ok_and(|result| result.status.success())
+        move |id| {
+            // The PulseAudio compatibility server can see a new node slightly
+            // later than PipeWire. Only retry while publishing our own node.
+            for attempt in 0..5 {
+                let Ok(result) = Command::new("pactl").args([set, id]).output() else {
+                    return false;
+                };
+                if result.status.success() {
+                    return true;
+                }
+                if (id != SOURCE_NAME && id != SINK_NAME) || attempt == 4 {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(40));
+            }
+            false
         },
     )
 }

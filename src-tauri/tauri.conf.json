@@ -57,7 +57,7 @@
     "windows": {
       "wix": {
         "fragmentPaths": ["windows-input/input.wxs"],
-        "componentRefs": ["PlainAppInput", "PlainAppCamera"]
+        "componentRefs": ["PlainAppInput", "PlainAppCamera", "PlainAppCablePackage"]
       },
       "nsis": {
         "installMode": "perMachine",

@@ -417,6 +417,7 @@ function createHardwareSharing() {
       }
       if (row.session?.status !== 'ACTIVE') row.session = created
       await startStream(id, created.id, row.kind)
+      if (row === microphone && inputs.value?.routing === 'loopback') await refreshInputs()
       if (row.kind === 'SPEAKER') await refreshOutput()
     } catch (cause) {
       if (created) {
@@ -430,6 +431,9 @@ function createHardwareSharing() {
         inputs.value.camera = 'notDetected'
       } else if (error === 'CAMERA_START_FAILED') {
         row.error = t('hardware_camera_start_failed')
+      } else if (error === 'CABLE_UNAVAILABLE') {
+        row.error = t('hardware_cable_conflict')
+        void refreshInputs()
       } else if (error === 'MICROPHONE_OPEN_FAILED') {
         row.error = t('hardware_microphone_open_failed')
       } else {

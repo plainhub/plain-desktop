@@ -1,0 +1,10 @@
+VB-CABLE by VB-Audio Software
+https://www.vb-cable.com/
+VB-CABLE is donationware. Contributions are welcome.
+Terms and distribution conditions: https://vb-audio.com/Services/licensing.htm
+
+The unmodified VB-CABLE package is optional and separate from PlainApp.
+Read readme.txt in the archive before installation. Extract all files,
+run VBCABLE_Setup_x64.exe as administrator and restart Windows.
+If already installed, keep your existing installation.
+Removing PlainApp does not remove the shared audio driver.

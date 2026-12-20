@@ -8,8 +8,10 @@ mod desktop {
     #[cfg(target_os = "macos")]
     use plain_server::native::hardware::CaptureFrame;
     use plain_server::server::ContentServer;
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
     use platform::Device;
+    #[cfg(target_os = "windows")]
+    pub(crate) use platform::shutdown_microphone;
     #[cfg(target_os = "macos")]
     use std::ffi::c_void;
     use std::sync::{Arc, Mutex};
@@ -93,6 +95,8 @@ mod desktop {
     }
 
     struct Active {
+        #[cfg(target_os = "windows")]
+        uses_cable: bool,
         owner: String,
         cancel: Option<oneshot::Sender<()>>,
     }
@@ -172,6 +176,12 @@ mod desktop {
     #[serde(rename_all = "camelCase")]
     pub struct InputStatus {
         routing: &'static str,
+        #[cfg(target_os = "windows")]
+        cable: &'static str,
+        #[cfg(target_os = "windows")]
+        uses_cable: bool,
+        #[cfg(target_os = "windows")]
+        cable_verified: bool,
         speaker: Driver,
         speaker_update_available: bool,
         microphone: Driver,
@@ -265,8 +275,21 @@ mod desktop {
 
     #[cfg(not(target_os = "macos"))]
     #[tauri::command]
-    pub async fn native_input_status() -> Result<InputStatus, String> {
+    pub async fn native_input_status(
+        inputs: State<'_, Inputs>,
+    ) -> Result<InputStatus, String> {
+        #[cfg(target_os = "linux")]
+        let _ = inputs;
         let (speaker, microphone, camera) = platform::capabilities();
+        #[cfg(target_os = "windows")]
+        let cable = platform::cable_status();
+        #[cfg(target_os = "windows")]
+        let uses_cable = inputs.microphone.lock().unwrap().as_ref()
+            .map_or(cable == "ready", |active| active.uses_cable);
+        #[cfg(target_os = "windows")]
+        let microphone = microphone || uses_cable;
+        #[cfg(target_os = "windows")]
+        let (microphone_update_available, cable_verified) = platform::cable_driver_status(cable);
         let driver = |available| {
             if available {
                 Driver::Installed
@@ -276,8 +299,17 @@ mod desktop {
         };
         Ok(InputStatus {
             routing: platform::ROUTING,
+            #[cfg(target_os = "windows")]
+            cable,
+            #[cfg(target_os = "windows")]
+            uses_cable,
             speaker: driver(speaker),
             speaker_update_available: false,
+            #[cfg(target_os = "windows")]
+            microphone_update_available,
+            #[cfg(target_os = "windows")]
+            cable_verified,
+            #[cfg(target_os = "linux")]
             microphone_update_available: false,
             microphone: driver(microphone),
             camera: if camera {
@@ -292,6 +324,16 @@ mod desktop {
     pub fn native_camera_activate() -> Result<(), String> {
         Err("UNSUPPORTED".into())
     }
+    #[tauri::command]
+    pub async fn native_cable_setup() -> Result<(), String> {
+        #[cfg(not(target_os = "windows"))]
+        return Err("UNSUPPORTED".into());
+        #[cfg(target_os = "windows")]
+        tokio::task::spawn_blocking(platform::open_cable_setup)
+            .await
+            .map_err(|error| error.to_string())?
+    }
+
     #[tauri::command]
     pub async fn native_input_start(
         window: WebviewWindow,
@@ -311,8 +353,13 @@ mod desktop {
             if current.is_some() {
                 return Err("System input is already in use".into());
             }
+            #[cfg(target_os = "windows")]
+            let (device, uses_cable) = platform::open_input(kind)?;
+            #[cfg(not(target_os = "windows"))]
             let device = Device::open(kind)?;
             *current = Some(Active {
+                #[cfg(target_os = "windows")]
+                uses_cable,
                 owner: scope.id().to_owned(),
                 cancel: Some(cancel),
             });
@@ -352,6 +399,13 @@ mod desktop {
                         if let Some(reply) = reply.take() {let _ = reply.send(Ok(()));}
                     }
                 }
+                // Keep the source alive until its previous default has been restored.
+                #[cfg(target_os = "linux")]
+                let _route = if kind == HardwareType::Microphone {
+                    super::super::speaker::connect_microphone()
+                } else {
+                    None
+                };
                 stream.await.map_err(|error| error.to_string())
             };
             let outcome = tokio::select! {

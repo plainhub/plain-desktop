@@ -1,3 +1,6 @@
+mod cable;
+mod driver;
+pub(crate) use cable::shutdown_microphone;
 use super::{speaker::CaptureContext, windows_camera::Camera, windows_microphone};
 use plain_rs::features::services::hardware_sharing::HardwareType;
 use plain_server::native::hardware::CaptureFrame;
@@ -48,14 +51,72 @@ fn take_string(value: PWSTR) -> String {
     }
 }
 
-fn friendly_name(device: &IMMDevice) -> WinResult<String> {
+fn property(
+    device: &IMMDevice,
+    key: &windows::Win32::Foundation::PROPERTYKEY,
+) -> WinResult<String> {
     unsafe {
         let store = device.OpenPropertyStore(STGM_READ)?;
-        let mut value = store.GetValue(&PKEY_Device_FriendlyName)?;
+        let mut value = store.GetValue(key)?;
         let name = PropVariantToStringAlloc(&value);
         let _ = PropVariantClear(&mut value);
         name.map(take_string)
     }
+}
+
+pub(super) fn open_cable_setup() -> Result<(), String> {
+    use std::{os::windows::process::CommandExt, process::Command, sync::Mutex};
+    static SETUP: Mutex<()> = Mutex::new(());
+    let _lock = SETUP.try_lock().map_err(|_| "Setup already open")?;
+    let update = match driver::inspect(cable::status() != "missing") {
+        driver::Action::Current => return Ok(()),
+        driver::Action::Update => true,
+        driver::Action::Install => false,
+        driver::Action::Unknown => return Err("DRIVER_UNVERIFIED".into()),
+    };
+    let app = std::env::current_exe().map_err(|e| e.to_string())?;
+    let root = std::env::var_os("SystemRoot").ok_or("Windows directory unavailable")?;
+    let shell =
+        std::path::PathBuf::from(root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+    let defaults = cable::SetupDefaults::snapshot();
+    let status = Command::new(shell)
+        .env("PLAINAPP_DRIVER_ACTION", if update { "update" } else { "install" })
+        .env(
+            "PLAINAPP_RESOURCE_DIR",
+            app.parent().ok_or("Missing app directory")?,
+        )
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            include_str!("../../../windows-audio/open-setup.ps1"),
+        ])
+        .creation_flags(0x08000000) // CREATE_NO_WINDOW
+        .status()
+        .map_err(|e| e.to_string())?;
+    // PnP can publish the recording and playback devices after setup exits.
+    let verified = driver::verified(
+        status.success(),
+        || driver::inspect(cable::status() != "missing"),
+        || std::thread::sleep(Duration::from_millis(500)),
+    );
+    defaults.restore();
+    if verified {
+        Ok(())
+    } else if status.code() == Some(2) {
+        Err("Setup did not start".into())
+    } else {
+        Err("DRIVER_UNVERIFIED".into())
+    }
+}
+
+pub(super) fn cable_driver_status(status: &str) -> (bool, bool) {
+    let action = driver::inspect(status != "missing");
+    (action == driver::Action::Update, action == driver::Action::Current)
+}
+
+pub(super) fn cable_status() -> &'static str {
+    cable::status()
 }
 
 pub(super) fn capabilities() -> (bool, bool, bool) {
@@ -93,10 +154,23 @@ pub(super) struct Device {
     written: std::sync::Mutex<mpsc::Receiver<()>>,
     worker: Option<std::thread::JoinHandle<Result<(), String>>>,
 }
+// Recheck when connecting: the default output may have changed while the
+// device picker was open. Never send a microphone to both devices.
+pub(super) fn open_input(kind: HardwareType) -> Result<(Device, bool), String> {
+    if kind == HardwareType::Microphone && cable::status() == "ready" {
+        match Device::open(kind, true) {
+            Ok(device) => return Ok((device, true)),
+            Err(error) if !windows_microphone::installed() => return Err(error),
+            Err(_) => {}
+        }
+    }
+    Device::open(kind, false).map(|device| (device, false))
+}
+
 impl Device {
-    pub(super) fn open(kind: HardwareType) -> Result<Self, String> {
+    fn open(kind: HardwareType, cable_mic: bool) -> Result<Self, String> {
         let id = match kind {
-            HardwareType::Microphone if windows_microphone::installed() => MIC,
+            HardwareType::Microphone if cable_mic || windows_microphone::installed() => MIC,
             HardwareType::Microphone => return Err("System input unavailable".into()),
             HardwareType::Camera => CAMERA,
             HardwareType::Speaker => return Err("Expected a phone input".into()),
@@ -105,6 +179,18 @@ impl Device {
         let (done, written) = mpsc::sync_channel(1);
         let worker = super::input::start_worker(move |ready| {
             with_com(|| unsafe {
+                if cable_mic && kind == HardwareType::Microphone {
+                    let mut mic = cable::Microphone::open()?;
+                    if ready.send(()).is_ok() {
+                        for packet in rx {
+                            mic.write(&packet.data)?;
+                            if done.send(()).is_err() {
+                                break;
+                            }
+                        }
+                    }
+                    return Ok(());
+                }
                 let stream: ISequentialStream = CoCreateInstance(&id, None, CLSCTX_INPROC_SERVER)?;
                 let mut camera = (kind == HardwareType::Camera).then(Camera::open);
                 if ready.send(()).is_err() {
@@ -126,7 +212,13 @@ impl Device {
                 }
                 Ok(())
             })
-            .map_err(|e| e.to_string())
+            .map_err(|e| {
+                if cable_mic {
+                    "CABLE_UNAVAILABLE".to_owned()
+                } else {
+                    e.to_string()
+                }
+            })
         })?;
         Ok(Self {
             tx: Some(tx),
@@ -230,7 +322,7 @@ fn capture_output(context: &CaptureContext, failures: &mut u8) -> WinResult<()> 
         )?;
         let reader: IAudioCaptureClient = audio.GetService()?;
         audio.Start()?;
-        let name = friendly_name(&device).ok();
+        let name = property(&device, &PKEY_Device_FriendlyName).ok();
         *context.source.lock().unwrap() = name;
         context.ready();
         let mut checked = Instant::now();

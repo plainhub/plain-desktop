@@ -11,7 +11,7 @@ use tokio::sync::{mpsc, oneshot, watch};
 #[cfg(any(target_os = "macos", target_os = "linux", test))]
 mod routing;
 #[cfg(target_os = "linux")]
-pub(super) use routing::SINK_NAME;
+pub(super) use routing::{SINK_NAME, SOURCE_NAME, connect_microphone};
 
 const CHANNELS: usize = 2;
 const PACKET_FRAMES: usize = 960;

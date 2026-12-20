@@ -44,7 +44,12 @@ fn handle_run_event(app: &tauri::AppHandle, event: tauri::RunEvent) {
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
-fn handle_run_event(_app: &tauri::AppHandle, _event: tauri::RunEvent) {}
+fn handle_run_event(_app: &tauri::AppHandle, _event: tauri::RunEvent) {
+    #[cfg(target_os = "windows")]
+    if let tauri::RunEvent::Exit = _event {
+        commands::native::input::shutdown_microphone();
+    }
+}
 
 /// Whether any window is (or may be) visible — an `Err` from `is_visible`
 /// counts as visible so a flaky query can never exit a live app.

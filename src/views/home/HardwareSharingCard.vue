@@ -2,13 +2,16 @@
   <section class="card hardware-sharing-card">
     <header class="card-header">
       <h2 class="card-title">{{ $t('hardware_sharing') }}</h2>
-      <VDropdown v-if="inputs && inputs.routing !== 'loopback' && rows.some(row => row.local !== 'unavailable')" v-model="menu" borderless @update:model-value="open => open && refreshInputs()">
+      <VIconButton v-if="inputs && !hasSettings" v-tooltip="$t('hardware_help')" :aria-label="$t('hardware_help')" @click="refreshInputs(); help = true">
+        <i-material-symbols:help-outline-rounded aria-hidden="true" />
+      </VIconButton>
+      <VDropdown v-if="hasSettings" v-model="menu" borderless @update:model-value="open => open && refreshInputs()">
         <template #trigger>
           <VIconButton :aria-label="$t('show_more')"><i-material-symbols:more-horiz /></VIconButton>
         </template>
         <button v-if="hasSettings" class="dropdown-item driver-action" @click="openSettings(speaker)">{{ $t('hardware_open_sound_settings') }}</button>
         <button class="dropdown-item driver-action" @click="menu = false; help = true">{{ $t('hardware_help') }}</button>
-        <button v-for="row in installed" :key="row.kind" class="dropdown-item driver-action" :disabled="!canRemove(row)" @click="setup(row, true)">
+        <button v-for="row in hasSettings ? installed : []" :key="row.kind" class="dropdown-item driver-action" :disabled="!canRemove(row)" @click="setup(row, true)">
           {{ $t(row.kind === 'SPEAKER' ? 'hardware_uninstall_speaker' : 'hardware_uninstall_microphone') }}
         </button>
       </VDropdown>
@@ -33,7 +36,7 @@
           <template v-if="!compact">
             <div v-if="row.session && row.target" class="session" :class="{ pending: row === speaker && state === 'select-output', active: !row.target.offline && (row === speaker ? state === 'playing' : row.session.status === 'ACTIVE') }">
               <span>{{ row.target.name }}</span>
-              <VIconButton v-if="((row !== camera && hasSettings) || (row === speaker && inputs?.routing === 'loopback')) && row.session.status === 'ACTIVE'" v-tooltip="$t('hardware_open_sound_settings')" :aria-label="$t('hardware_open_sound_settings')" :disabled="row.busy" @click="openSettings(row)">
+              <VIconButton v-if="((row !== camera && hasSettings) || (inputs?.routing === 'loopback' && (row === speaker || (row === microphone && inputs.usesCable)))) && row.session.status === 'ACTIVE'" v-tooltip="$t('hardware_open_sound_settings')" :aria-label="$t('hardware_open_sound_settings')" :disabled="row.busy" @click="openSettings(row)">
                 <i-material-symbols:settings-outline-rounded />
               </VIconButton>
               <VIconButton v-else-if="row === camera && nextFacing" v-tooltip="$t('hardware_flip_camera')" :aria-label="$t('hardware_flip_camera')" :disabled="row.busy" @click="flipCamera">
@@ -49,6 +52,9 @@
               {{ $t('device_discovery.open_system_settings') }}
               <i-material-symbols:open-in-new-rounded />
             </VFilledButton>
+            <VFilledButton v-else-if="row === microphone && cableAction" :disabled="installingCable" @click="installCable">
+              {{ $t(row.updateAvailable ? 'hardware_update_driver' : 'hardware_install_component') }}
+            </VFilledButton>
             <VFilledButton v-else-if="row.updateAvailable" :disabled="row.busy" @click="setup(row, false)">
               {{ $t('hardware_update_driver') }}
             </VFilledButton>
@@ -63,6 +69,15 @@
             </VFilledButton>
           </template>
         </div>
+        <template v-if="row === microphone && inputs?.routing === 'loopback' && !compact">
+          <p v-if="row.session && !row.error" class="help-text">
+            {{ $t(inputs.usesCable ? 'hardware_cable_record' : 'hardware_windows_microphone') }}
+          </p>
+          <p v-if="inputs.cable === 'output' && !row.error" class="help-text">
+            {{ $t('hardware_cable_conflict') }}
+            <button class="guide-link" @click="openSettings(microphone)">{{ $t('hardware_open_sound_settings') }}</button>
+          </p>
+        </template>
         <p v-if="row.error" class="help-text" role="alert">{{ row.error }}</p>
         <p v-else-if="row.local === 'updating'" class="help-text" role="status">{{ $t(audioFailed ? 'hardware_audio_failed' : 'hardware_audio_updating') }}</p>
         <p v-else-if="row === camera && cameraGuide" class="help-text" role="status">{{ cameraGuide }}</p>
@@ -75,39 +90,35 @@
         </I18nT>
         <p v-else-if="row === speaker && state === 'unsupported'" class="help-text" role="status">{{ $t('hardware_system_version') }}</p>
         <p v-if="row === speaker && inputs?.routing === 'loopback' && row.session?.status === 'ACTIVE' && source" class="help-text">{{ $t('hardware_audio_source') }} · {{ source }}</p>
-        <p v-if="inputs?.routing === 'sink' && row === speaker && state === 'select-output'" class="help-text">{{ $t('hardware_select_system_output', { settings: $t('hardware_sound_settings') }) }}</p>
+        <p v-if="inputs?.routing === 'sink' && row === speaker && state === 'select-output'" class="help-text">{{ $t('hardware_linux_speaker') }}</p>
       </div>
     </div>
     <p v-if="!loading && !targets.length" class="help-text">{{ $t('hardware_no_devices') }}</p>
-    <VModal v-if="help" @close="help = false">
-      <template #headline>{{ $t('hardware_sharing') }}</template>
-      <template #content>
-        <I18nT v-for="row in [speaker, microphone]" :key="row.kind" :keypath="row === speaker ? 'hardware_select_system_output' : 'hardware_select_system_input'" tag="p">
-          <template #settings>
-            <a v-if="hasSettings" class="sound-settings" :href="soundSettingsUrl" @click.prevent="openSettings(row)">{{ $t('hardware_sound_settings') }}</a>
-            <span v-else>{{ $t('hardware_sound_settings') }}</span>
-          </template>
-        </I18nT>
-        <p>{{ $t('hardware_select_camera') }}</p>
-        <p v-if="hasSettings">{{ $t('hardware_uninstall_help') }}</p>
-      </template>
-      <template #actions><VTextButton @click="help = false">{{ $t('close') }}</VTextButton></template>
-    </VModal>
+    <HardwareGuide
+      v-if="help && inputs"
+      :routing="inputs.routing"
+      :cable="inputs.cable"
+      :uses-cable="inputs.usesCable"
+      :installing="installingCable"
+      :fallback="cableFallback"
+      @settings="openSettings(speaker)"
+      @install="installCable"
+      @close="help = false"
+    />
   </section>
 </template>
 
 <script setup lang="ts">
-import { onActivated, onBeforeUnmount, onDeactivated, onMounted } from 'vue'
-import { Translation as I18nT } from 'vue-i18n'
+import { ref, computed, onActivated, onBeforeUnmount, onDeactivated, onMounted } from 'vue'
+import { Translation as I18nT, useI18n } from 'vue-i18n'
 import RequestAccessButton from '@/components/RequestAccessButton.vue'
-import VModal from '@/components/base/VModal.vue'
-import VTextButton from '@/components/base/VTextButton.vue'
+import HardwareGuide from './HardwareGuide.vue'
 import VDropdown from '@/components/base/VDropdown.vue'
 import VIconButton from '@/components/base/VIconButton.vue'
 import DeviceSelect from '@/components/DeviceSelect.vue'
 import VFilledButton from '@/components/base/VFilledButton.vue'
 import VOutlinedButton from '@/components/base/VOutlinedButton.vue'
-import { soundSettingsUrl } from './hardware-sharing'
+import { openCableSetup } from './hardware-sharing'
 import { useHardwareSharing } from './use-hardware-sharing'
 
 const {
@@ -116,6 +127,34 @@ const {
   refreshInputs, openSettings, canRemove, setup, flipCamera, disconnect, canConnect, connect, activate, leave
 } = useHardwareSharing()
 
+const { t } = useI18n()
+const installingCable = ref(false)
+const cableAction = computed(() => inputs.value?.routing === 'loopback' &&
+  (inputs.value.cable === 'missing' || inputs.value.cableVerified === false || microphone.updateAvailable || installingCable.value))
+const cableFallback = ref(false)
+async function installCable() {
+  if (installingCable.value) return
+  installingCable.value = true
+  cableFallback.value = false
+  microphone.error = ''
+  try {
+    await openCableSetup()
+  } catch (error) {
+    if (error === 'DRIVER_UNVERIFIED' || microphone.updateAvailable) {
+      microphone.error = t('hardware_audio_failed')
+    } else {
+      cableFallback.value = true
+      help.value = true
+    }
+  } finally {
+    await refreshInputs()
+    installingCable.value = false
+    if (!cableFallback.value && (!inputs.value || cableAction.value)) {
+      microphone.error = t('hardware_audio_failed')
+    }
+  }
+}
+
 onMounted(activate)
 onActivated(activate)
 onDeactivated(leave)
@@ -123,12 +162,6 @@ onBeforeUnmount(leave)
 </script>
 
 <style scoped>
-.sound-settings {
-  color: var(--md-sys-color-primary);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
 .dropdown-item.driver-action {
   width: 100%;
   border: 0;
