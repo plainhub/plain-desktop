@@ -20,6 +20,8 @@ export default {
   upload_folder: 'Télécharger un dossier',
   choose_another_folder: 'Choisir un autre dossier…',
   edit_folder_note: 'Modifier la note du dossier',
+  download_folder_requires_https: 'Le choix d’un autre dossier nécessite HTTPS.',
+  switch_to_https: 'Passer à HTTPS',
   browser_default: 'Par défaut du navigateur',
   save_to: 'Enregistrer dans',
   save_location: 'Emplacement de sauvegarde',

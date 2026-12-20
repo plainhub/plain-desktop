@@ -20,6 +20,8 @@ export default {
   upload_folder: 'Cargar carpeta',
   choose_another_folder: 'Elegir otra carpeta…',
   edit_folder_note: 'Editar nota de la carpeta',
+  download_folder_requires_https: 'Para elegir otra carpeta se necesita HTTPS.',
+  switch_to_https: 'Cambiar a HTTPS',
   browser_default: 'Predeterminado del navegador',
   save_to: 'Guardar en',
   save_location: 'Ubicación de guardado',

@@ -20,6 +20,8 @@ export default {
   upload_folder: 'フォルダーをアップロード',
   choose_another_folder: '別のフォルダーを選択…',
   edit_folder_note: 'フォルダーのメモを編集',
+  download_folder_requires_https: '別のフォルダーを選択するには HTTPS が必要です。',
+  switch_to_https: 'HTTPS に切り替える',
   browser_default: 'ブラウザーの既定値',
   save_to: '保存先',
   save_location: '保存先',

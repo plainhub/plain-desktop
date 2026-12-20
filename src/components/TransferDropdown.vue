@@ -34,9 +34,11 @@
             <i-material-symbols:edit-rounded />
           </v-icon-button>
         </div>
-        <button class="dropdown-item" @click="pickDirectory">
-          <i-material-symbols:add-rounded />{{ $t('choose_another_folder') }}
-        </button>
+        <slot name="directory-action">
+          <button class="dropdown-item" @click="pickDirectory">
+            <i-material-symbols:add-rounded />{{ $t('choose_another_folder') }}
+          </button>
+        </slot>
       </template>
       <template v-else>
         <button class="dropdown-item" @click="start('first')">

@@ -1,12 +1,24 @@
 <template>
   <TransferDropdown mode="download" :single-download="single" :loading="loading" :small="small"
-    :destination="destination" :destination-title="destinationTitle" :editable="editable" :folders="folders" :folder-titles="folderTitles"
+    :destination="destination" :destination-title="destinationTitle" :editable="canChooseDirectory || showHttpsNotice" :folders="folders" :folder-titles="folderTitles"
     :edit-folder-label="canEditFolderLabel ? editFolderNote : undefined"
-    :default-option="canEditFolderLabel ? defaultOption : undefined"
+    :default-option="canEditFolderLabel || showHttpsNotice ? defaultOption : undefined"
     @select="selectFolder" @select-default="selectDefault" @open="loadFolders"
     @first="single ? $emit('download') : $emit('download-each')" @second="$emit('download-zip')" :choose-directory="editDirectory"
     @close="$emit('close')"
   >
+    <template v-if="showHttpsNotice" #directory-action>
+      <div class="https-notice">
+        <i-material-symbols:info-outline-rounded />
+        <div>
+          {{ t('download_folder_requires_https') }}
+          <template v-if="httpsUrl">
+            <a :href="httpsUrl" rel="noreferrer">{{ t('switch_to_https') }}</a>
+            <small>{{ t('http_security_certificate') }}</small>
+          </template>
+        </div>
+      </div>
+    </template>
     <template v-if="$slots.trigger" #trigger><slot name="trigger" /></template>
     <template v-if="$slots.panel" #panel><slot name="panel" /></template>
     <template v-if="$slots.actions" #actions="actions"><slot name="actions" v-bind="actions" /></template>
@@ -15,6 +27,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { getApiBaseUrl } from '@/lib/api/api'
+import { httpsPageUrl } from '@/lib/http-security'
+import { useTempStore } from '@/stores/temp'
 import { useI18n } from 'vue-i18n'
 import TransferDropdown from '@/components/TransferDropdown.vue'
 import { openModal } from '@/components/modal'
@@ -48,7 +64,10 @@ defineEmits<{
 }>()
 
 const { t } = useI18n()
-const editable = __IS_TAURI__ || canPickDownloadDirectory
+const canChooseDirectory = __IS_TAURI__ || canPickDownloadDirectory
+const showHttpsNotice = !canChooseDirectory && window.location.protocol === 'http:'
+const route = showHttpsNotice ? useRoute() : undefined
+const httpsUrl = computed(() => route ? httpsPageUrl(new URL(getApiBaseUrl()).origin + route.fullPath, useTempStore().app.httpsPort) : '')
 const canEditFolderLabel = !__IS_TAURI__ && canPickDownloadDirectory
 const folders = computed(() => __IS_TAURI__ ? desktopDirectories.value : browserDirectories.value.map(formatBrowserDownloadDirectory))
 const folderTitles = computed(() => __IS_TAURI__ ? desktopDirectories.value : browserDirectories.value.map(formatBrowserDownloadDirectoryTitle))
@@ -78,6 +97,7 @@ async function selectFolder(index: number) {
 }
 
 async function selectDefault() {
+  if (!canPickDownloadDirectory) return
   try {
     await selectBrowserDefaultDirectory()
   } catch (error) { showActionError(error) }
@@ -106,3 +126,18 @@ function editFolderNote(index: number) {
   })
 }
 </script>
+
+<style scoped>
+.https-notice {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--md-sys-color-surface-container-high);
+  font-size: 0.8125rem;
+  line-height: 20px;
+}
+.https-notice svg { flex: none; width: 20px; height: 20px; color: var(--md-sys-color-primary); }
+.https-notice a { display: block; color: var(--md-sys-color-primary); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.https-notice small { display: block; margin-top: 8px; font-size: 0.75rem; }
+</style>

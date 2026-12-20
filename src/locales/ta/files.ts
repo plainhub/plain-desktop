@@ -20,6 +20,8 @@ export default {
   upload_folder: 'கோப்பகம் பதிவேற்று',
   choose_another_folder: 'வேறு கோப்புறையைத் தேர்வுசெய்…',
   edit_folder_note: 'கோப்புறை குறிப்பைத் திருத்து',
+  download_folder_requires_https: 'வேறு கோப்புறையைத் தேர்ந்தெடுக்க HTTPS தேவை.',
+  switch_to_https: 'HTTPS-க்கு மாறவும்',
   browser_default: 'உலாவியின் இயல்புநிலை',
   save_to: 'இங்கே சேமி',
   save_location: 'சேமிக்கும் இடம்',

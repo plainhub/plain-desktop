@@ -20,6 +20,8 @@ export default {
   upload_folder: 'Tải lên thư mục',
   choose_another_folder: 'Chọn thư mục khác…',
   edit_folder_note: 'Chỉnh sửa ghi chú thư mục',
+  download_folder_requires_https: 'Cần có HTTPS để chọn thư mục khác.',
+  switch_to_https: 'Chuyển sang HTTPS',
   browser_default: 'Mặc định của trình duyệt',
   save_to: 'Lưu vào',
   save_location: 'Vị trí lưu',

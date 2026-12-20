@@ -1,30 +1,31 @@
 <template>
-  <v-dropdown :model-value="modelValue" full-width match-trigger-width :max-height="280" @update:model-value="$emit('update:modelValue', $event)">
+  <v-dropdown
+    :model-value="modelValue && !loading && contacts.length > 0"
+    full-width
+    match-trigger-width
+    :max-height="280"
+    @update:model-value="$emit('update:modelValue', $event)"
+  >
     <template #trigger>
       <div @click.stop>
         <slot />
       </div>
     </template>
-    <div v-if="loading" class="contact-picker-loading">
-      <v-circular-progress indeterminate class="sm" />
-    </div>
-    <template v-else>
-      <template v-for="contact in contacts" :key="contact.id">
-        <div
-          v-for="(phone, pi) in contact.phoneNumbers"
-          :key="pi"
-          class="dropdown-item contact-picker-item"
-          @click="$emit('select', phone.normalizedNumber || phone.value, contact)"
-        >
-          <div class="contact-picker-info">
-            <span class="contact-picker-name">{{ getContactFullName(contact) }}</span>
-            <span v-if="contact.phoneNumbers.length > 1 && phone.type !== 'CUSTOM'" class="contact-picker-type">
-              {{ $t(`contact.phone_number_type.${phone.type}`) }}
-            </span>
-          </div>
-          <span class="contact-picker-number">{{ phone.normalizedNumber || phone.value }}</span>
+    <template v-for="contact in contacts" :key="contact.id">
+      <div
+        v-for="(phone, pi) in contact.phoneNumbers"
+        :key="pi"
+        class="dropdown-item contact-picker-item"
+        @click="$emit('select', phone.normalizedNumber || phone.value, contact)"
+      >
+        <div class="contact-picker-info">
+          <span class="contact-picker-name">{{ getContactFullName(contact) }}</span>
+          <span v-if="contact.phoneNumbers.length > 1 && phone.type !== 'CUSTOM'" class="contact-picker-type">
+            {{ $t(`contact.phone_number_type.${phone.type}`) }}
+          </span>
         </div>
-      </template>
+        <span class="contact-picker-number">{{ phone.normalizedNumber || phone.value }}</span>
+      </div>
     </template>
   </v-dropdown>
   <div v-if="selectedName" class="selected-contact-hint">
@@ -55,12 +56,6 @@ defineEmits<{
 </script>
 
 <style scoped lang="scss">
-.contact-picker-loading {
-  display: flex;
-  justify-content: center;
-  padding: 20px;
-}
-
 .contact-picker-item {
   display: flex;
   align-items: center;

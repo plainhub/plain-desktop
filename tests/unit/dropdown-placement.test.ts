@@ -103,18 +103,29 @@ it.each([false, true])('listens only while a menu is open (initially open: %s)',
   expect(listeners()).toEqual([0, 0, 0, 0, 0])
 })
 
-it('aligns the contact loading menu with the entire phone field', async () => {
+it('opens the aligned contact menu only after loading with matches', async () => {
   vi.stubGlobal('document', new EventTarget())
   vi.stubGlobal('window', Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 600 }))
   const picker = clientTemplate({ ...ContactPickerDropdown }, 'src/components/ContactPickerDropdown.vue')
-  const view = renderView(picker, { modelValue: true, contacts: [], loading: true, selectedName: '' }, {
-    VDropdown: Dropdown, VIconButton: {}, VCircularProgress: { render: () => h('span') },
+  const loading = ref(true)
+  const contacts = ref([{ id: '1', firstName: 'Example', phoneNumbers: [{ value: '333' }] }])
+  const view = renderView({ render: () => h(picker, {
+    modelValue: true, contacts: contacts.value, loading: loading.value, selectedName: '',
+  }) }, {}, {
+    VDropdown: Dropdown, VIconButton: {},
   }, element => Object.assign(element, {
     getBoundingClientRect: () => element.props.class === 'v-dropdown-trigger' ? { left: 80, right: 536, width: 456, top: 100, bottom: 156 } : { width: 64 },
     scrollHeight: 64, offsetHeight: 64, clientHeight: 64,
   }))
   try {
     await flush()
-    expect(nodes(view.portal).find(node => node.tag === 'div')?.props.style).toMatchObject({ left: '80px', width: '456px', top: '164px' })
+    const menu = () => nodes(view.portal).find(node => node.tag === 'div')
+    expect(menu()).toBeUndefined()
+    loading.value = false
+    await flush()
+    expect(menu()?.props.style).toMatchObject({ left: '80px', width: '456px', top: '164px' })
+    contacts.value = []
+    await flush()
+    expect(menu()).toBeUndefined()
   } finally { view.unmount() }
 })

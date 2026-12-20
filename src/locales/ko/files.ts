@@ -20,6 +20,8 @@ export default {
   upload_folder: '폴더 업로드',
   choose_another_folder: '다른 폴더 선택…',
   edit_folder_note: '폴더 메모 편집',
+  download_folder_requires_https: '다른 폴더를 선택하려면 HTTPS가 필요합니다.',
+  switch_to_https: 'HTTPS로 전환',
   browser_default: '브라우저 기본값',
   save_to: '저장 위치',
   save_location: '저장 위치',

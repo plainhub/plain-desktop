@@ -23,6 +23,7 @@
     >
       <template v-if="tab.id === 'home'">
         <span class="tab-title">{{ homeTabTitle }}</span>
+        <DeviceTransportIcon v-if="currentSession" :peer-id="currentSession.id" />
         <span class="tab-switch-divider" />
         <v-dropdown v-model="homeDeviceMenuOpen">
           <template #trigger>

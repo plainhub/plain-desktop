@@ -30,6 +30,7 @@ export interface IUploadItem {
 }
 
 export interface ILightBox {
+  miniPlayer?: boolean
   onNavigate?: (source?: ISource) => void
   // Asks the owning list for the next page; returns true while more items may still arrive.
   onLoadMore?: () => boolean

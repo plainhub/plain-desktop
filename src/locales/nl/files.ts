@@ -20,6 +20,8 @@ export default {
   upload_folder: 'Map uploaden',
   choose_another_folder: 'Andere map kiezen…',
   edit_folder_note: 'Mapnotitie bewerken',
+  download_folder_requires_https: 'Voor het kiezen van een andere map is HTTPS vereist.',
+  switch_to_https: 'Overschakelen naar HTTPS',
   browser_default: 'Browserstandaard',
   save_to: 'Opslaan in',
   save_location: 'Opslaglocatie',

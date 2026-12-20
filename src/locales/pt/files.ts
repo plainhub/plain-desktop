@@ -20,6 +20,8 @@ export default {
   upload_folder: 'Carregar pasta',
   choose_another_folder: 'Escolher outra pasta…',
   edit_folder_note: 'Editar nota da pasta',
+  download_folder_requires_https: 'Para escolher outra pasta, é necessário usar HTTPS.',
+  switch_to_https: 'Mudar para HTTPS',
   browser_default: 'Padrão do navegador',
   save_to: 'Salvar em',
   save_location: 'Local de salvamento',

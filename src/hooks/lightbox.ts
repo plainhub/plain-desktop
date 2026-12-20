@@ -261,6 +261,7 @@ export function useLightboxNavigation(
     element = undefined
     retireVideo = undefined
     videoLoad.value = undefined
+    tempStore.lightbox.miniPlayer = false
   }
   let generation = 0
   let stopPreloadWatch: (() => void) | undefined
