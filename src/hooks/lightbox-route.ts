@@ -66,7 +66,7 @@ export function useLightboxRoute() {
     void router.replace({ ...mediaPreviewLocation(route, next), state: { mediaPreview: router.options.history.state.mediaPreview } })
   }
   function sync(source?: ISource) {
-    if (selection.scope !== scope.value) return
+    if (selection.scope !== scope.value || !mediaPreviewId(route)) return
     if (!source) {
       if (router.options.history.state.mediaPreview) router.back()
       else void router.replace(mediaPreviewLocation(route))
@@ -83,6 +83,10 @@ export function useLightboxRoute() {
   }
   function hide() {
     if (!ownsLightbox()) return
+    if (store.lightbox.miniPlayer) {
+      store.lightbox.onLoadMore = undefined
+      return
+    }
     store.lightbox.visible = false
     store.lightbox.index = -1
   }

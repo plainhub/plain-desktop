@@ -3,7 +3,7 @@
     <div v-if="tempStore.lightbox.visible || videoLoad" v-show="tempStore.lightbox.visible" :class="{ lightbox: fullPreview, 'lightbox--phone-image': compactImage, 'mini-player': miniPlayer }" @touchmove="fullPreview && preventDefault($event)" @wheel="fullPreview && onWheel($event)">
       <div class="layout">
         <div v-if="miniPlayer" class="mini-controls">
-          <v-icon-button v-tooltip="$t('return_to_preview')" :aria-label="$t('return_to_preview')" @click="miniPlayer = false">
+          <v-icon-button v-tooltip="$t('return_to_preview')" :aria-label="$t('return_to_preview')" @click="tempStore.lightbox.miniPlayer = false">
             <i-lucide-maximize />
           </v-icon-button>
           <v-icon-button v-tooltip="$t('close')" :aria-label="$t('close')" @click="closeDialog">
@@ -20,7 +20,7 @@
           :info-visible="lightboxInfoVisible"
           @close="closeDialog"
           @download="downloadFile"
-          @minimize="miniPlayer = true"
+          @minimize="tempStore.lightbox.miniPlayer = true"
           @zoom-in="zoomIn"
           @zoom-out="zoomOut"
           @resize="resize"
@@ -135,7 +135,7 @@
 </template>
 <script setup lang="ts">
 import { isTrashedMediaPath } from '@/lib/media/trash-path'
-import { computed, inject, ref, watch, toRef, unref } from 'vue'
+import { computed, inject, toRef, unref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
 import { preventDefault } from './utils/index'
@@ -181,9 +181,8 @@ const { zoomIn, zoomOut, rotateLeft, rotateRight, resize, onDblclick, onWheel } 
 const { imgSrc, videoLoad, closeDialog, changeIndex, onNext, onPrev } =
   useLightboxNavigation(tempStore, imgIndex, current, imgWrapperState, status, toRef(props, 'loop'), emit as (event: string, ...args: any[]) => void, imageViewQuality)
 
-const miniPlayer = ref(false)
+const miniPlayer = computed(() => tempStore.lightbox.miniPlayer)
 const fullPreview = computed(() => tempStore.lightbox.visible && !miniPlayer.value)
-watch(videoLoad, () => { miniPlayer.value = false })
 
 const compactImage = computed(() => !__IS_TAURI__ && !props.popup && unref(isPhone) && fullPreview.value && isImage(current.value?.name || ''))
 

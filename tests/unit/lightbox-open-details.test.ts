@@ -99,7 +99,7 @@ function mountLightbox(phone: boolean, tablet: boolean, components: Record<strin
   const Sheet: FunctionalComponent = (_, { slots }) => h('div', [slots.default?.(), slots.footer?.()])
   const Routed = defineComponent({ setup() {
     useLightboxRoute()
-    return () => [h(KeepAlive, null, () => h(VideosView)), h(Lightbox)]
+    return () => [h(KeepAlive, null, () => router?.currentRoute.value.path === '/videos' ? h(VideosView) : h(Empty)), h(Lightbox)]
   } })
   const Shell = defineComponent({
     setup() {
@@ -111,6 +111,7 @@ function mountLightbox(phone: boolean, tablet: boolean, components: Record<strin
         provide(routeLocationKey, {
           ...router.currentRoute.value,
           get path() { return router.currentRoute.value.path },
+          get meta() { return router.currentRoute.value.meta },
           get query() { return router.currentRoute.value.query },
         })
       }
@@ -243,7 +244,7 @@ it.each([
   }
 })
 
-it('keeps the mounted video when minimizing and restoring, and unloads it on close', async () => {
+it.each(['close', 'replace'])('keeps the video while minimizing and restoring, then unloads it on %s', async action => {
   vi.stubGlobal('__IS_TAURI__', false)
   const view = mountLightbox(false, false, { LightboxHeader })
   const video = () => nodes(view.portal).find(node => node.tag === 'video')
@@ -263,8 +264,10 @@ it('keeps the mounted video when minimizing and restoring, and unloads it on clo
     expect(player.load).not.toHaveBeenCalled()
     click(button('mini_player'))
     await flush()
-    click(button('close'))
+    if (action === 'close') click(button('close'))
+    else useOpenMedia().open(0, [{ name: 'photo.png', path: '/photo.png', src: '/photo.png', size: 1, durationMs: 0 }])
     await flush()
+    expect(nodes(view.portal).some(node => node.props.class === 'lightbox')).toBe(action === 'replace')
     expect(video()).toBeUndefined()
     expect(player.load).toHaveBeenCalledOnce()
   } finally {
@@ -356,12 +359,15 @@ it('exposes both image qualities for a PhotoKit gallery item without a path exte
 })
 
 
-it('plays a PhotoKit video selected in Videos even though its asset path has no file extension', async () => {
+it('keeps an extensionless PhotoKit video mounted when navigating away from Videos in mini mode', async () => {
   vi.stubGlobal('__IS_TAURI__', false)
   fixture.playableVideoUrl.mockResolvedValueOnce({ url: '/fixture/movie-stream', transcoded: false })
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/videos', component: VideosView, meta: { group: 'videos' } }] })
+  const router = createRouter({ history: createMemoryHistory(), routes: [
+    { path: '/videos', component: VideosView, meta: { group: 'videos' } },
+    { path: '/files', component: { render: () => null } },
+  ] })
   await router.push('/videos')
-  const view = mountLightbox(false, false, {}, router)
+  const view = mountLightbox(false, false, { LightboxHeader }, router)
   fixture.store.urlTokenKey = key
   const item = {
     id: 'movie', path: 'ph://synthetic-asset/L0/001', title: 'movie.mov', size: 1000,
@@ -388,6 +394,20 @@ it('plays a PhotoKit video selected in Videos even though its asset path has no 
     reply({ data: { mediaPlayHistory: [{ mediaId: 'second', positionMs: 2100 }, { mediaId: 'movie', positionMs: 900 }] } })
     await flush()
     expect(fixture.store.lightbox.sources.map((source: ISource) => source.data.positionMs)).toEqual([900, 2100])
+    const button = (label: string) => nodes(view.portal).find(node => node.props['aria-label'] === label)!
+    click(button('mini_player'))
+    await flush()
+    await router.push('/files')
+    await flush()
+    expect(nodes(view.portal).some(node => node.props.class === 'mini-player')).toBe(true)
+    expect(nodes(view.portal).find(node => node.tag === 'video')).toBe(video)
+    click(button('return_to_preview'))
+    await flush()
+    expect(nodes(view.portal).find(node => node.tag === 'video')).toBe(video)
+    click(nodes(view.portal).find(node => String(node.props.class).includes('close-btn'))!)
+    await flush()
+    expect(router.currentRoute.value.fullPath).toBe('/files')
+    expect(nodes(view.portal).find(node => node.tag === 'video')).toBeUndefined()
   } finally {
     view.unmount()
   }
