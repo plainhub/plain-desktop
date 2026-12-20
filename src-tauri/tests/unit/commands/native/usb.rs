@@ -73,7 +73,15 @@ async fn selected_android_answers_scoped_usb_connection_probe() {
     let endpoint = peer.base_url().unwrap();
     let base = endpoint.strip_prefix("https://").unwrap();
     assert_eq!(base, format!("[{address}]:{}", device.port));
-    println!("USB selected over saved LAN address");
+    use plain_rs::infrastructure::transport::{contract::peer_graphql_urls, router::TransportType};
+    assert_eq!(peer_graphql_urls(&peer), [format!("{endpoint}/peer_graphql")]);
+    let mut without_ip = peer.clone();
+    without_ip.ip.clear();
+    without_ip.port = None;
+    let step = runtime.transport.begin(&without_ip, &[TransportType::Lan]).unwrap();
+    let ticket = step.ticket.expect("The selected phone has a network route");
+    runtime.transport.abort(&ticket);
+    assert_eq!(without_ip.base_url().as_deref(), Some(endpoint.as_str()));
     let client = &runtime.lan.client;
     let health = format!("https://{base}/health");
     let response = client.get(&health).send().await.unwrap();
@@ -99,6 +107,9 @@ async fn selected_android_answers_scoped_usb_connection_probe() {
     assert!(plain_rs::infrastructure::transport::lan::best(&device.ips, &[]).is_empty());
     assert!(client.get(health).send().await.is_err());
     assert_eq!(peer.base_url().unwrap(), "https://192.0.2.1:8443");
+    assert!(peer_graphql_urls(&without_ip).is_empty());
+    assert_eq!(peer_graphql_urls(&peer), ["https://192.0.2.1:8443/peer_graphql"]);
+    println!("Network connector selected USB with and without a saved address and released it");
     core.stop_core().await;
 }
 
