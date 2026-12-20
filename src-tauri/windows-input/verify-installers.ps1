@@ -86,7 +86,7 @@ function Assert-Inputs($Kind, $Dir) {
 
     $env:PLAINAPP_TEST_MIC_DLL = $dll
     try {
-        & $probe --ignored --exact tests::migrate_installed_microphone_for_current_user
+        & $probe --exact tests::migrate_installed_microphone_for_current_user
         if ($LASTEXITCODE -ne 0 -or (Test-Path "$user\$mic") -or (Test-Path "$user\$audio\Instance\$mic")) {
             throw 'Failed to migrate the current user microphone registration'
         }
