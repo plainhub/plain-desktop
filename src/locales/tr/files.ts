@@ -20,6 +20,8 @@ export default {
   upload_folder: 'Klasör yükle',
   choose_another_folder: 'Başka bir klasör seç…',
   edit_folder_note: 'Klasör notunu düzenle',
+  download_folder_requires_https: 'Başka bir klasör seçmek için HTTPS gerekir.',
+  switch_to_https: 'HTTPS’ye geç',
   browser_default: 'Tarayıcı varsayılanı',
   save_to: 'Kaydet',
   save_location: 'Kayıt konumu',

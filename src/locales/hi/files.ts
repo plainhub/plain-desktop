@@ -20,6 +20,8 @@ export default {
   upload_folder: 'अपलोड फोल्डर',
   choose_another_folder: 'दूसरा फ़ोल्डर चुनें…',
   edit_folder_note: 'फ़ोल्डर नोट संपादित करें',
+  download_folder_requires_https: 'दूसरा फ़ोल्डर चुनने के लिए HTTPS ज़रूरी है।',
+  switch_to_https: 'HTTPS पर जाएँ',
   browser_default: 'ब्राउज़र डिफ़ॉल्ट',
   save_to: 'यहाँ सेव करें',
   save_location: 'सेव लोकेशन',

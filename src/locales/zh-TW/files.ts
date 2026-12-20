@@ -21,6 +21,8 @@ export default {
   upload_folder: '上傳資料夾',
   choose_another_folder: '選擇其他資料夾…',
   edit_folder_note: '編輯目錄備註',
+  download_folder_requires_https: '選擇其他資料夾需要 HTTPS。',
+  switch_to_https: '切換至 HTTPS',
   browser_default: '瀏覽器預設',
   save_to: '儲存至',
   save_location: '儲存位置',

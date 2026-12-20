@@ -21,6 +21,8 @@ export default {
   upload_folder: '上传目录',
   choose_another_folder: '选择其他文件夹…',
   edit_folder_note: '编辑目录备注',
+  download_folder_requires_https: '选择其他文件夹需要 HTTPS。',
+  switch_to_https: '切换到 HTTPS',
   browser_default: '浏览器默认',
   save_to: '保存到',
   save_location: '保存位置',

@@ -20,6 +20,8 @@ export default {
   upload_folder: 'Загрузить папку',
   choose_another_folder: 'Выбрать другую папку…',
   edit_folder_note: 'Изменить заметку папки',
+  download_folder_requires_https: 'Для выбора другой папки требуется HTTPS.',
+  switch_to_https: 'Перейти на HTTPS',
   browser_default: 'По умолчанию в браузере',
   save_to: 'Сохранить в',
   save_location: 'Место сохранения',

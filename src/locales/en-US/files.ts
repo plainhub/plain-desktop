@@ -21,6 +21,8 @@ export default {
   upload_folder: 'Upload folder',
   choose_another_folder: 'Choose another folder…',
   edit_folder_note: 'Edit folder note',
+  download_folder_requires_https: 'Choosing another folder requires HTTPS.',
+  switch_to_https: 'Switch to HTTPS',
   browser_default: 'Browser default',
   save_to: 'Save to',
   save_location: 'Save location',
