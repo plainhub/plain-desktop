@@ -2,7 +2,7 @@ import { ResourcePurpose } from './aad-purpose.generated'
 import { isLocalMode } from '@/lib/device/local-mode'
 import { getCurrentDeviceHost, getCurrentDeviceBaseUrl } from '../device/current'
 import { getDeviceRequestPath } from './device-path'
-import { getDesktopClientId } from '@/lib/device/client-id'
+import { getDesktopClientId, getRemoteClientId } from '@/lib/device/client-id'
 import { isMacPlatform } from '../platform'
 import { DeviceType } from '../status'
 import { applyScheme, isLoopbackHost, isSecurePort, peerProxyPath } from '../url'
@@ -50,7 +50,8 @@ export function deviceBaseUrl(host: string): string {
 const proxyTargets = new Map<string, string>()
 
 function proxyPath(path: string, base: string): string {
-  const descriptor = JSON.stringify({ base })
+  const peerId = !_pendingLoginDevice && base === getCurrentDeviceBaseUrl() ? getRemoteClientId() : ''
+  const descriptor = JSON.stringify(peerId ? { peerId } : { base })
   let target = proxyTargets.get(descriptor)
   if (!target) {
     const key = Uint8Array.from(atob(_urlToken), byte => byte.charCodeAt(0))
