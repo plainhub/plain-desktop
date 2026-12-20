@@ -644,27 +644,29 @@ static HRESULT registerDevice(IFilterMapper2 *mapper, const Device &d, bool inst
     filter.rgPins2 = &pin;
     return mapper->RegisterFilter(d.id, d.name, nullptr, &d.category, nullptr, &filter);
 }
-// Preserve NSIS's per-user DirectShow camera registration; the microphone is machine-wide.
-struct UserClasses {
+// DirectShow must not write machine filters into a legacy per-user key through merged HKCR.
+struct FilterClasses {
     HKEY current = nullptr;
     HKEY classes = nullptr;
     bool redirected = false;
 
-    HRESULT redirect() {
-        LONG status = RegOpenCurrentUser(KEY_READ | KEY_WRITE, &current);
-        if (status) return HRESULT_FROM_WIN32(status);
-        status = RegCreateKeyExW(current, L"Software\\Classes", 0, nullptr, 0,
-                                 KEY_READ | KEY_WRITE, nullptr, &classes, nullptr);
+    HRESULT redirect(bool user) {
+        if (user) {
+            LONG status = RegOpenCurrentUser(KEY_READ | KEY_WRITE, &current);
+            if (status) return HRESULT_FROM_WIN32(status);
+        }
+        LONG status = RegCreateKeyExW(user ? current : HKEY_LOCAL_MACHINE, L"Software\\Classes", 0, nullptr, 0,
+                                      KEY_READ | KEY_WRITE, nullptr, &classes, nullptr);
         if (status) return HRESULT_FROM_WIN32(status);
         status = RegOverridePredefKey(HKEY_CLASSES_ROOT, classes);
         if (status) return HRESULT_FROM_WIN32(status);
         redirected = true;
-        return HRESULT_FROM_WIN32(RegOverridePredefKey(HKEY_LOCAL_MACHINE, current));
+        return user ? HRESULT_FROM_WIN32(RegOverridePredefKey(HKEY_LOCAL_MACHINE, current)) : S_OK;
     }
 
-    ~UserClasses() {
+    ~FilterClasses() {
         if (redirected) {
-            RegOverridePredefKey(HKEY_LOCAL_MACHINE, nullptr);
+            if (current) RegOverridePredefKey(HKEY_LOCAL_MACHINE, nullptr);
             RegOverridePredefKey(HKEY_CLASSES_ROOT, nullptr);
         }
         if (classes) RegCloseKey(classes);
@@ -684,8 +686,8 @@ static HRESULT registration(bool install, Registration mode = Registration::All)
                           reinterpret_cast<void **>(&mapper));
     if (SUCCEEDED(hr)) {
         {
-            UserClasses scope;
-            if (mode == Registration::UserCamera) hr = scope.redirect();
+            FilterClasses scope;
+            hr = scope.redirect(mode == Registration::UserCamera);
             for (const auto &d : devices) {
                 if (FAILED(hr)) break;
                 if (mode == Registration::All || d.video == (mode == Registration::UserCamera))
