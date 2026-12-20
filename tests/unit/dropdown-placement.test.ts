@@ -103,11 +103,12 @@ it.each([false, true])('listens only while a menu is open (initially open: %s)',
   expect(listeners()).toEqual([0, 0, 0, 0, 0])
 })
 
-it('aligns the contact loading menu with the entire phone field', async () => {
+it('aligns the contact loading menu and removes it when no contacts match', async () => {
   vi.stubGlobal('document', new EventTarget())
   vi.stubGlobal('window', Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 600 }))
   const picker = clientTemplate({ ...ContactPickerDropdown }, 'src/components/ContactPickerDropdown.vue')
-  const view = renderView(picker, { modelValue: true, contacts: [], loading: true, selectedName: '' }, {
+  const loading = ref(true)
+  const view = renderView({ render: () => h(picker, { modelValue: true, contacts: [], loading: loading.value, selectedName: '' }) }, {}, {
     VDropdown: Dropdown, VIconButton: {}, VCircularProgress: { render: () => h('span') },
   }, element => Object.assign(element, {
     getBoundingClientRect: () => element.props.class === 'v-dropdown-trigger' ? { left: 80, right: 536, width: 456, top: 100, bottom: 156 } : { width: 64 },
@@ -116,5 +117,8 @@ it('aligns the contact loading menu with the entire phone field', async () => {
   try {
     await flush()
     expect(nodes(view.portal).find(node => node.tag === 'div')?.props.style).toMatchObject({ left: '80px', width: '456px', top: '164px' })
+    loading.value = false
+    await flush()
+    expect(nodes(view.portal).some(node => node.tag === 'div')).toBe(false)
   } finally { view.unmount() }
 })

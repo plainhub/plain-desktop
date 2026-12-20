@@ -1,5 +1,11 @@
 <template>
-  <v-dropdown :model-value="modelValue" full-width match-trigger-width :max-height="280" @update:model-value="$emit('update:modelValue', $event)">
+  <v-dropdown
+    :model-value="modelValue && (loading || contacts.length > 0)"
+    full-width
+    match-trigger-width
+    :max-height="280"
+    @update:model-value="$emit('update:modelValue', $event)"
+  >
     <template #trigger>
       <div @click.stop>
         <slot />
