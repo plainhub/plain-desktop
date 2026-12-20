@@ -28,7 +28,6 @@
               <template #title>
                 <span>{{ selfDevice.name }}</span>
                 <i-lucide:check v-if="localMode" role="img" :aria-label="$t('device_discovery.current')" />
-                <span v-else class="status-badge on">{{ $t('device_discovery.local') }}</span>
               </template>
               <template v-if="!localMode" #end
                 ><v-icon-button :aria-label="$t('switch')" :title="$t('switch')" @click="openDevice('')"><i-lucide:arrow-left-right /></v-icon-button></template

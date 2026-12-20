@@ -132,11 +132,11 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
     expect(bar.children.filter(child => child.text === 'Update')).toHaveLength(peerId ? 0 : 1)
     if (!peerId) expect(bar.children.filter(child => child.text || child.children.length).at(-1)?.text).toBe('Update')
     const toggleMenu = () => descendants(root).find(item => item.text === 'Toggle device menu')!.onClick!()
-    const localRow = () => descendants(root).find(item => item.children.some(child => child.text === 'device_discovery.local'))
+    const localRow = () => descendants(root).find(item => item.onClick && item.children[0]?.text.endsWith(' workstation'))
     toggleMenu()
     await new Promise<void>(resolve => setImmediate(resolve))
 
-    expect(localRow()?.children.map(child => child.text)).toEqual(['Local workstation', 'device_discovery.local'])
+    expect(localRow()?.children.map(child => child.text)).toEqual(['Local workstation'])
     expect(descendants(root).some(item => item.text === 'Remote device')).toBe(true)
     const icons = () => descendants(root).filter(item => item.title === 'USB')
     expect(icons()).toHaveLength(0)
