@@ -216,6 +216,34 @@ fn run(
         .register()?;
     let bytes = format(matches!(*frames, Frames::Camera(_)), sink)?;
     let param = spa::pod::Pod::from_bytes(&bytes).ok_or("Invalid PipeWire format")?;
+    let mut params = vec![param];
+    let buffers;
+    if matches!(*frames, Frames::Camera(_)) {
+        use spa::pod::{Object, Property, Value};
+        let layout = Object {
+            type_: spa::sys::SPA_TYPE_OBJECT_ParamBuffers,
+            id: spa::sys::SPA_PARAM_Buffers,
+            properties: vec![
+                Property::new(spa::sys::SPA_PARAM_BUFFERS_blocks, Value::Int(1)),
+                Property::new(
+                    spa::sys::SPA_PARAM_BUFFERS_size,
+                    Value::Int((WIDTH * HEIGHT * 3) as i32),
+                ),
+                Property::new(
+                    spa::sys::SPA_PARAM_BUFFERS_stride,
+                    Value::Int((WIDTH * 3) as i32),
+                ),
+            ],
+        };
+        buffers = spa::pod::serialize::PodSerializer::serialize(
+            std::io::Cursor::new(Vec::new()),
+            &Value::Object(layout),
+        )
+        .map_err(|_| "PipeWire buffer encoding failed")?
+        .0
+        .into_inner();
+        params.push(spa::pod::Pod::from_bytes(&buffers).ok_or("Invalid video buffers")?);
+    }
     stream.connect(
         if sink {
             spa::utils::Direction::Input
@@ -224,7 +252,7 @@ fn run(
         },
         None,
         pw::stream::StreamFlags::MAP_BUFFERS,
-        &mut [param],
+        &mut params,
     )?;
     let start = Instant::now();
     loop {
