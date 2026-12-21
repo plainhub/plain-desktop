@@ -227,7 +227,7 @@ async fn selected_android_acknowledges_one_synthetic_paired_chat_over_usb() {
 }
 
 #[test]
-fn linux_packages_grant_local_access_only_to_android_accessories() {
+fn linux_packages_limit_usb_access_to_accessories_huawei_mtp_and_adb() {
     let config: tauri::Config =
         plain_libs::serde_json::from_str(include_str!("../../../../tauri.conf.json")).unwrap();
     let destination = std::path::Path::new("/usr/lib/udev/rules.d/70-plainapp-usb.rules");
@@ -236,8 +236,12 @@ fn linux_packages_grant_local_access_only_to_android_accessories() {
         let source = files.get(destination).expect("missing packaged USB rule");
         let rules = std::fs::read_to_string(root.join(source)).unwrap();
         assert_eq!(
-            rules.trim(),
-            r#"SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="18d1", ATTR{idProduct}=="2d00|2d01", TAG+="uaccess""#
+            rules.lines().collect::<Vec<_>>(),
+            [
+                r#"SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="18d1", ATTR{idProduct}=="2d00|2d01", TAG+="uaccess""#,
+                r#"SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="12d1", ATTR{idProduct}=="1101", ENV{ID_USB_INTERFACES}=="*:060101:*", TAG+="uaccess""#,
+                r#"SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{ID_USB_INTERFACES}=="*:ff4201:*", TAG+="uaccess""#,
+            ]
         );
     }
 }

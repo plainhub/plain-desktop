@@ -74,3 +74,26 @@ fn linux_reads_active_configuration_and_rejects_truncated_sysfs_data() {
         false
     );
 }
+
+#[test]
+fn linux_recognizes_normal_phone_interfaces_before_accessory_switch() {
+    let phone = [
+        18u8, 1, 0, 2, 0, 0, 0, 64, 0xd1, 0x12, 0x01, 0x11, 0, 1, 1, 2, 3, 1,
+    ];
+    let config = [9, 2, 32, 0, 1, 1, 0, 128, 50];
+    for (class, accepted) in [
+        ([6, 1, 1], true),
+        ([255, 66, 1], true),
+        ([255, 66, 3], false),
+        ([8, 6, 80], false),
+    ] {
+        let mut interface = [9, 4, 0, 0, 2, 0, 0, 0, 0];
+        interface[5..8].copy_from_slice(&class);
+        let data = [&phone[..], &config, &interface, &ENDPOINTS].concat();
+        assert_eq!(
+            sysfs_interface(&data, 1).map(|(accessory, _)| accessory),
+            accepted.then_some(false),
+            "{class:?}"
+        );
+    }
+}
