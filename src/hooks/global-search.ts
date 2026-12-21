@@ -2,7 +2,7 @@ import { computed, ref, shallowRef, watch, type InjectionKey, type Ref } from 'v
 import type { IApp } from '@/lib/interfaces'
 import { getDesktopClientId, getRemoteClientId } from '@/lib/device/client-id'
 import { loginPeers } from '@/lib/device/login-peers'
-import { readNativeDeviceName } from '@/lib/device/native-device-name'
+import { readNativeDevice } from '@/lib/device/native-device'
 import { getCurrentAuthToken } from '@/lib/device/current'
 import { GqlError } from '@/lib/api/gql-error'
 import { gqlFetch } from '@/lib/api/gql-client'
@@ -52,8 +52,8 @@ export function useGlobalSearch(app: Ref<IApp>, localName: () => string) {
     let active = true
     onCleanup(() => { active = false })
     try {
-      const name = await readNativeDeviceName()
-      if (active) nativeDeviceName.value = name
+      const { deviceName } = await readNativeDevice()
+      if (active) nativeDeviceName.value = deviceName
     } catch (error) {
       console.error('Failed to load local device name', error)
     }

@@ -53,7 +53,7 @@
       <span>{{ $t('header_actions.logout') }}</span>
     </div>
 
-    <div v-if="popupFeatures.length" class="popup-features">
+    <div v-if="popupFeatures.length" class="popup-grid">
       <router-link
         v-for="feat in popupFeatures"
         :key="feat.id"
@@ -259,18 +259,8 @@ function lastRoute(defaultPath: string, group: string) {
   font-size: 0.8125rem;
 }
 
-.popup-features {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 8px 8px 16px;
-}
-
 .card.popup-feature {
   justify-content: center;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 8px;
   background: color-mix(in srgb, var(--md-sys-color-secondary-container) 16%, var(--md-sys-color-surface-container));
   font-size: 0.875rem;
   font-weight: 500;

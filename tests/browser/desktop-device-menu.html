@@ -13,6 +13,24 @@
       import { useTempStore } from '@/stores/temp'
       import i18n from '@/plugins/i18n'
 
+      import { loginPeers } from '@/lib/device/login-peers'
+      import { usbPeerId } from '@/lib/device/usb-route'
+
+      window.openedDevices = []
+      window.__TAURI_INTERNALS__ = { invoke: async (command, args) => {
+        if (command !== 'open_device_window') throw new Error(command)
+        window.openedDevices.push(args.deviceId)
+      } }
+      loginPeers.value = [
+        { id: 'tablet', name: 'Zeta tablet', deviceType: 'TABLET', online: false },
+        { id: 'phone', name: 'alpha phone', deviceType: 'PHONE', online: true },
+        { id: 'laptop', name: 'Office laptop', deviceType: 'COMPUTER', online: true },
+      ]
+      usbPeerId.value = 'phone'
+      window.disconnectPhone = () => {
+        loginPeers.value[1].online = false
+        usbPeerId.value = null
+      }
       const router = createRouter({
         history: createMemoryHistory(),
         routes: ['/', '/feeds', '/notes'].map(path => ({ path, component: TauriTabBar })),
@@ -20,7 +38,7 @@
       const app = createApp(() => [h(TauriTabBar), h('output', router.currentRoute.value.fullPath)])
       app.use(createPinia()).use(router).use(i18n)
       await router.push('/feeds')
-      useTempStore().app.deviceName = 'Test device'
+      Object.assign(useTempStore().app, { deviceName: 'Test device', deviceType: 'COMPUTER' })
       const store = useMainStore()
       store.syncRouteTab('notes', 'Notes', '/notes')
       store.syncRouteTab('feeds', 'Feeds', '/feeds')

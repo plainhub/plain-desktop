@@ -263,7 +263,7 @@ it('shows the native computer name while browsing a peer without restarting a se
   const name = Promise.withResolvers<{ data: { app: { deviceName: string } } }>()
   const result = { data: { items: [doc], total: 1 } }
   transport.current.mockResolvedValueOnce({ data: { app } }).mockResolvedValueOnce(result)
-  transport.local.mockImplementation((query: string) => query === 'query { app { deviceName } }'
+  transport.local.mockImplementation((query: string) => query === 'query { app { deviceName deviceType } }'
     ? name.promise
     : Promise.resolve(query === appGQL ? { data: { app } } : result))
   const search = scope.run(() => useGlobalSearch(ref({ ...current, clientId: peer.id }), () => 'Local'))!

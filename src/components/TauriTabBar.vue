@@ -27,20 +27,27 @@
               <span class="tab-switch"><i-material-symbols:keyboard-arrow-down-rounded /></span>
             </button>
           </template>
-          <div class="dropdown-item" @click="switchToSession('')">
-            <span>{{ localDeviceName }}</span>
-          </div>
-          <div
-            v-for="session in switchableSessions"
-            :key="session.id"
-            class="dropdown-item"
-            @click="switchToSession(session.id)"
-          >
-            <span>{{ session.name || peerHost(session) }}</span>
-            <DeviceTransportIcon :peer-id="session.id" />
-          </div>
-          <div class="dropdown-item" @click="openNearbyDevices">
-            {{ $t('manage_devices') }}
+          <div class="device-menu">
+            <div class="card-header">
+              <strong>{{ $t('device_discovery.change_device') }}</strong>
+              <v-text-button @click="openNearbyDevices">{{ $t('manage_devices') }}</v-text-button>
+            </div>
+            <div class="popup-grid">
+              <button
+                v-for="device in devices"
+                :key="device.id"
+                class="card device-option"
+                type="button"
+                :title="device.name"
+                :aria-current="device.id === currentDeviceId"
+                @click="switchToSession(device.id)"
+              >
+                <PeerIcon :device-type="device.deviceType" :online="device.online" />
+                <span class="device-name">{{ device.name || $t('this_device') }}</span>
+                <v-check-circle v-if="device.id === currentDeviceId" checked />
+                <span v-if="device.id === usbPeerId" class="usb-label">USB</span>
+              </button>
+            </div>
           </div>
         </v-dropdown>
         <div
@@ -81,7 +88,8 @@ import { storeToRefs } from 'pinia'
 import { pushModal } from '@/components/modal'
 import NearbyView from '@/views/chat/NearbyView.vue'
 import i18n from '@/plugins/i18n'
-import { readNativeDeviceName } from '@/lib/device/native-device-name'
+import { readNativeDevice, type NativeDevice } from '@/lib/device/native-device'
+import { usbPeerId } from '@/lib/device/usb-route'
 import { isLocalMode } from '@/lib/device/local-mode'
 import DesktopUpdateButton from '@/views/about/DesktopUpdateButton.vue'
 import { Capability } from '@/lib/data'
@@ -97,10 +105,9 @@ const mainStore = useMainStore()
 const { app } = storeToRefs(useTempStore())
 const homeDeviceMenuOpen = ref(false)
 const localMode = isLocalMode()
-const nativeDeviceName = ref('')
-const localDeviceName = computed(() => localMode ? app.value?.deviceName : nativeDeviceName.value)
-
-const currentSession = computed(() => findLoginPeer(getRemoteClientId()))
+const nativeDevice = ref<NativeDevice>()
+const currentDeviceId = getRemoteClientId()
+const currentSession = computed(() => findLoginPeer(currentDeviceId))
 
 const homeTabTitle = computed(() => {
   const session = currentSession.value
@@ -111,7 +118,16 @@ const homeTabTitle = computed(() => {
   )
 })
 
-const switchableSessions = computed(() => sortByName(loginPeers.value, (p) => p.name))
+const devices = computed(() => {
+  const local = localMode ? app.value : nativeDevice.value
+  const peers = loginPeers.value.map(peer => ({
+    id: peer.id, name: peer.name || peerHost(peer), deviceType: peer.deviceType, online: peer.online,
+  }))
+  return sortByName([
+    ...peers,
+    { id: '', name: local?.deviceName ?? '', deviceType: local?.deviceType, online: true },
+  ], device => device.name)
+})
 
 onMounted(() => {
   window.addEventListener('tauri-open-tab', handleOpenTab)
@@ -176,10 +192,10 @@ watch(homeDeviceMenuOpen, async (open, _, onCleanup) => {
   let active = true
   onCleanup(() => { active = false })
   try {
-    const name = await readNativeDeviceName()
-    if (active) nativeDeviceName.value = name
+    const device = await readNativeDevice()
+    if (active) nativeDevice.value = device
   } catch (error) {
-    console.error('Failed to load local device name', error)
+    console.error('Failed to load local device', error)
   }
 })
 
@@ -331,6 +347,9 @@ function refreshPage() {
 .tab-title {
   font-size: 12px;
   font-weight: 500;
+}
+
+.tab-title, .device-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -382,15 +401,47 @@ function refreshPage() {
   }
 }
 
-.dropdown-divider {
-  height: 1px;
-  margin: 4px 0;
-  background: var(--md-sys-color-outline-variant);
+.device-menu {
+  width: min(384px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 8px 4px 0;
+  background: var(--md-sys-color-surface);
+  -webkit-app-region: no-drag;
+
+  .card-header {
+    align-items: center;
+    padding-inline: 16px 8px;
+    font-size: 1.125rem;
+  }
+
+  .v-text-button { color: var(--md-sys-color-on-surface-variant); }
 }
 
-:deep(.dropdown-item),
-:deep(.dropdown-divider) {
-  -webkit-app-region: no-drag;
+.card.device-option {
+  flex-direction: row;
+  min-height: 64px;
+  border: 0;
+  background: var(--md-sys-color-surface-container-low);
+  font: inherit;
+  font-size: .9375rem;
+  cursor: pointer;
+
+  &:hover { background: var(--md-sys-color-surface-container-high); }
+
+  .peer-icon { font-size: 24px; }
+  .peer-icon, .check-circle { flex: none; }
+  .device-name { text-align: start; }
+}
+
+.usb-label {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: .6875rem;
 }
 
 .tab-spacer {

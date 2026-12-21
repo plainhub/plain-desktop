@@ -1,3 +1,8 @@
+import { clientTemplate } from '../helpers/vue-node-renderer'
+import PeerIcon from '@/components/PeerIcon.vue'
+import NearbyView from '@/views/chat/NearbyView.vue'
+import VTextButton from '@/components/base/VTextButton.vue'
+import VCheckCircle from '@/components/base/VCheckCircle.vue'
 import DeviceTransportIcon from '@/components/DeviceTransportIcon.vue'
 import iconSource from '@/components/DeviceTransportIcon.vue?raw'
 import { usbPeerId } from '@/lib/device/usb-route'
@@ -22,6 +27,7 @@ const fixture = vi.hoisted(() => ({
     close: vi.fn(),
   },
   push: vi.fn(),
+  pushModal: vi.fn(),
   setActiveTab: vi.fn(),
   native: vi.fn(),
   current: vi.fn(),
@@ -35,13 +41,13 @@ vi.mock('pinia', async () => ({ storeToRefs: (await import('vue')).toRefs }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => fixture.store }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({ tabs: [{ id: 'home', path: '/' }, { id: 'feeds', title: 'Feeds', path: '/feeds' }], activeTabId: 'home', setActiveTab: fixture.setActiveTab }) }))
 vi.mock('@/lib/device/login-peers', async () => {
-  const peers = [{ id: '706c6169-8ed4-8fb1-b534-79c532096b42', name: 'Remote device' }]
+  const peers = [{ id: '706c6169-8ed4-8fb1-b534-79c532096b42', name: 'Remote device', deviceType: 'PHONE', online: true }]
   return { loginPeers: (await import('vue')).ref(peers), findLoginPeer: (id: string) => peers.find(peer => peer.id === id) }
 })
 vi.mock('@/lib/api/gql-client', () => ({ nativeGqlFetch: fixture.native, gqlFetch: fixture.current }))
 vi.mock('@/lib/api/local-server', () => ({ readLocalAddresses: fixture.addresses }))
 vi.mock('@/plugins/i18n', () => ({ default: {} }))
-vi.mock('@/components/modal', () => ({ pushModal: vi.fn() }))
+vi.mock('@/components/modal', () => ({ pushModal: fixture.pushModal }))
 vi.mock('@/components/contextmenu', () => ({ contextmenu: vi.fn() }))
 vi.mock('@/views/chat/NearbyView.vue', () => ({ default: {} }))
 
@@ -109,13 +115,17 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
   vi.stubGlobal('window', Object.assign(new EventTarget(), { location: { pathname: peerId ? `/${peerId}/` : '/' } }))
   vi.spyOn(console, 'error').mockImplementation(() => {})
   fixture.store = reactive({ app: { deviceName: peerId ? 'Remote device' : 'Local workstation', capabilities: [Capability.APP_UPDATES] } })
-  fixture.native.mockResolvedValue({ data: { app: { deviceName: 'Local workstation' } } })
-  fixture.current.mockResolvedValue({ data: { app: { deviceName: 'Local workstation' } } })
+  fixture.native.mockResolvedValue({ data: { app: { deviceName: 'Local workstation', deviceType: 'COMPUTER' } } })
+  fixture.current.mockResolvedValue({ data: { app: { deviceName: 'Local workstation', deviceType: 'COMPUTER' } } })
   fixture.addresses.mockRejectedValue(new Error('Addresses unavailable'))
 
   const app = renderer.createApp(TauriTabBar)
   app.provide(ssrContextKey, { modules: new Set() })
   app.config.globalProperties.$t = (key: string) => key
+  app.component('PeerIcon', clientTemplate(PeerIcon, 'src/components/PeerIcon.vue'))
+  app.component('DeviceTypeIcon', (props: any) => h('svg', { title: props.deviceType }))
+  app.component('VCheckCircle', clientTemplate(VCheckCircle, 'src/components/base/VCheckCircle.vue'))
+  app.component('VTextButton', clientTemplate(VTextButton, 'src/components/base/VTextButton.vue'))
   app.component('VDropdown', defineComponent({
     inheritAttrs: false,
     props: { modelValue: Boolean },
@@ -143,13 +153,18 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
       expect(fixture.setActiveTab).not.toHaveBeenCalled()
       expect(fixture.push).not.toHaveBeenCalled()
     }
-    const localRow = () => descendants(root).find(item => item.onClick && item.children[0]?.text.endsWith(' workstation'))
+    const options = () => descendants(root).filter(item => item.className === 'card device-option')
+    const localRow = () => options().find(item => item.title?.endsWith(' workstation'))
     toggleMenu()
     await new Promise<void>(resolve => setImmediate(resolve))
 
-    expect(localRow()?.children.map(child => child.text)).toEqual(['Local workstation'])
+    expect(options().map(item => item.title)).toEqual(['Local workstation', 'Remote device'])
+    const checked = options().filter(option => descendants(option).some(item => item.className === 'check-circle checked'))
+    expect(checked.map(item => item.title)).toEqual([fixture.store.app.deviceName])
+    expect(descendants(root).some(item => item.className === 'login-badge')).toBe(false)
+    expect(descendants(root).filter(item => item.className === 'online-dot')).toHaveLength(2)
     expect(descendants(root).some(item => item.text === 'Remote device')).toBe(true)
-    const icons = () => descendants(root).filter(item => item.title === 'USB')
+    const icons = () => descendants(root).filter(item => item.title === 'USB' || item.text === 'USB')
     expect(icons()).toHaveLength(0)
     usbPeerId.value = '706c6169-8ed4-8fb1-b534-79c532096b42'
     await nextTick()
@@ -180,7 +195,12 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
       fixture.store.app.deviceName = 'Renamed workstation'
       await nextTick()
     }
-    expect(localRow()?.children[0]?.text).toBe('Renamed workstation')
+    expect(localRow()?.title).toBe('Renamed workstation')
+    expect(options().map(item => item.title)).toEqual(['Remote device', 'Renamed workstation'])
+    descendants(root).find(item => item.className === 'v-text-button')!.onClick!()
+    await nextTick()
+    expect(fixture.pushModal).toHaveBeenCalledExactlyOnceWith(NearbyView)
+    expect(options()).toHaveLength(0)
   } finally {
     app.unmount()
   }
