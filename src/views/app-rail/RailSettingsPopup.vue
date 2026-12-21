@@ -58,7 +58,7 @@
         v-for="feat in popupFeatures"
         :key="feat.id"
         :to="lastRoute(feat.defaultPath, feat.group)"
-        class="card popup-feature"
+        class="card interactive-card popup-feature"
         @click="open = false"
       >
         <component :is="feat.icon" class="feature-icon" />
@@ -261,7 +261,6 @@ function lastRoute(defaultPath: string, group: string) {
 
 .card.popup-feature {
   justify-content: center;
-  background: color-mix(in srgb, var(--md-sys-color-secondary-container) 16%, var(--md-sys-color-surface-container));
   font-size: 0.875rem;
   font-weight: 500;
   text-align: center;
@@ -271,10 +270,6 @@ function lastRoute(defaultPath: string, group: string) {
     width: 24px;
     height: 24px;
     color: var(--md-sys-color-primary);
-  }
-
-  &:hover {
-    background: var(--md-sys-color-primary-container);
   }
 }
 

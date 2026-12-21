@@ -153,7 +153,7 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
       expect(fixture.setActiveTab).not.toHaveBeenCalled()
       expect(fixture.push).not.toHaveBeenCalled()
     }
-    const options = () => descendants(root).filter(item => item.className === 'card device-option')
+    const options = () => descendants(root).filter(item => item.className?.split(' ').includes('device-option'))
     const localRow = () => options().find(item => item.title?.endsWith(' workstation'))
     toggleMenu()
     await new Promise<void>(resolve => setImmediate(resolve))

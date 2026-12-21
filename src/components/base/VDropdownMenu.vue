@@ -94,7 +94,6 @@ watch(menuRef, (menu, _, onCleanup) => {
   background: var(--md-sys-color-surface-container);
   border-radius: var(--pl-shape-l);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14), 0 8px 24px rgba(0, 0, 0, 0.08);
-  padding: 4px;
   z-index: 1000;
   white-space: nowrap;
   overflow: hidden;

@@ -56,6 +56,21 @@
   background: var(--md-sys-color-surface-container-highest);
 }
 
+.interactive-card {
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container-low);
+
+  &:not(:disabled):hover,
+  &.dragging {
+    background: var(--md-sys-color-surface-container-high);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: -2px;
+  }
+}
+
 .card-body {
   flex: 1 1 auto;
 }

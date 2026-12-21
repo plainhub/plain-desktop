@@ -9,6 +9,8 @@
       import { createPinia } from 'pinia'
       import { createMemoryHistory, createRouter } from 'vue-router'
       import TauriTabBar from '@/components/TauriTabBar.vue'
+      import RailSettingsPopup from '@/views/app-rail/RailSettingsPopup.vue'
+      import SettingsCustomizeUIView from '@/views/settings/SettingsCustomizeUIView.vue'
       import { useMainStore } from '@/stores/main'
       import { useTempStore } from '@/stores/temp'
       import i18n from '@/plugins/i18n'
@@ -18,6 +20,11 @@
 
       window.openedDevices = []
       window.__TAURI_INTERNALS__ = { invoke: async (command, args) => {
+        if (command === 'native_device_identity') return { clientId: 'desktop-device-menu' }
+        if (command === 'native_view_scope') return 'desktop-device-menu'
+        if (command === 'native_graphql' && args.body.query.includes('deviceStatus')) {
+          return { data: { deviceStatus: { batteryLevel: null } } }
+        }
         if (command !== 'open_device_window') throw new Error(command)
         window.openedDevices.push(args.deviceId)
       } }
@@ -35,7 +42,11 @@
         history: createMemoryHistory(),
         routes: ['/', '/feeds', '/notes'].map(path => ({ path, component: TauriTabBar })),
       })
-      const app = createApp(() => [h(TauriTabBar), h('output', router.currentRoute.value.fullPath)])
+      const app = createApp(() => [
+        h(TauriTabBar), h('output', router.currentRoute.value.fullPath),
+        h('div', { id: 'rail-settings' }, h(RailSettingsPopup)),
+        h(SettingsCustomizeUIView),
+      ])
       app.use(createPinia()).use(router).use(i18n)
       await router.push('/feeds')
       Object.assign(useTempStore().app, { deviceName: 'Test device', deviceType: 'COMPUTER' })

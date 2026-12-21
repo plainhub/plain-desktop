@@ -36,7 +36,7 @@
               <button
                 v-for="device in devices"
                 :key="device.id"
-                class="card device-option"
+                class="card interactive-card device-option"
                 type="button"
                 :title="device.name"
                 :aria-current="device.id === currentDeviceId"
@@ -410,12 +410,9 @@ function refreshPage() {
   flex-direction: row;
   min-height: 64px;
   border: 0;
-  background: var(--md-sys-color-surface-container-low);
   font: inherit;
   font-size: .9375rem;
   cursor: pointer;
-
-  &:hover { background: var(--md-sys-color-surface-container-high); }
 
   .peer-icon { font-size: 24px; }
   .peer-icon, .check-circle { flex: none; }

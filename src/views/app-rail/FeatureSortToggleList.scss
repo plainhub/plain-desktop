@@ -17,8 +17,6 @@ h3 { margin: 0 0 8px; font-size: 1rem; }
   gap: 8px;
   padding: 0 8px;
   min-height: 40px;
-  border-radius: 12px;
-  background: var(--md-sys-color-surface-container-low);
 }
 
 .feature-row {
@@ -27,7 +25,6 @@ h3 { margin: 0 0 8px; font-size: 1rem; }
   transition: transform .2s ease;
   &.dragging {
     cursor: grabbing;
-    background: var(--md-sys-color-surface-container-high);
     box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
   }
 }
@@ -41,6 +38,9 @@ h3 { margin: 0 0 8px; font-size: 1rem; }
 button {
   border: 0;
   cursor: pointer;
+}
+
+.feature-row button {
   color: var(--md-sys-color-on-surface-variant);
   background: transparent;
   padding: 8px;

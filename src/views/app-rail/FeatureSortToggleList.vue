@@ -13,7 +13,7 @@
           <div
             v-for="(item, idx) in enabled"
             :key="item.id"
-            class="feature-row"
+            class="interactive-card feature-row"
             :class="{ dragging: fromIndex === idx }"
             :style="itemStyle(idx)"
             @pointerdown="start($event, idx)"
@@ -36,6 +36,7 @@
             <button
               v-for="item in remaining"
               :key="item.id"
+              class="interactive-card"
               type="button"
               :aria-label="[$t('add'), $t(item.titleKey)].join(' ')"
               @click="ids = [...ids, item.id]"
