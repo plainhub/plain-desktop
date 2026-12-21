@@ -75,13 +75,6 @@
       <span>{{ $t('header_actions.logout') }}</span>
     </div>
 
-    <div class="popup-divider"></div>
-
-    <router-link to="/settings" class="dropdown-item" @click="open = false">
-      <i-lucide:settings-2 class="feature-icon" />
-      <span>{{ $t('settings') }}</span>
-    </router-link>
-
     <template v-if="popupFeatures.length">
       <div class="popup-divider"></div>
       <router-link

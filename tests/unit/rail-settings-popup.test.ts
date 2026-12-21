@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { h, ref } from 'vue'
 import RailSettingsPopup from '@/views/app-rail/RailSettingsPopup.vue'
 import NearbyView from '@/views/chat/NearbyView.vue'
 import { click, clientTemplate, nodes, renderView } from '../helpers/vue-node-renderer'
@@ -32,9 +32,10 @@ it('opens Nearby Devices from the settings popup on an HTTP web origin', () => {
     const view = renderView(clientTemplate(RailSettingsPopup, 'src/views/app-rail/RailSettingsPopup.vue'), {}, {
       'v-dropdown': { inheritAttrs: false, setup: (_: unknown, { slots }: { slots: { default: () => unknown } }) => slots.default },
       'v-icon-button': stub,
-      'router-link': stub,
+      'router-link': { render: () => h('a') },
     })
     try {
+      expect(nodes(view.root).some(node => node.props.to === '/settings')).toBe(false)
       const button = nodes(view.root).find(node => node.props['aria-label'] === 'device_discovery.change_device')
       expect(button).toBeDefined()
       click(button!)

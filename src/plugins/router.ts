@@ -10,6 +10,8 @@ import { findLoginPeer } from '@/lib/device/login-peers'
 import { getRemoteClientId } from '@/lib/device/client-id'
 import { deviceRouteBase } from '@/lib/device/route'
 
+const HomeSidebar = () => import('@/views/home/HomeSidebar.vue')
+
 const router = createRouter({
   strict: true,
   history: createWebHistory(deviceRouteBase() || undefined),
@@ -31,6 +33,7 @@ const router = createRouter({
           path: '',
           components: {
             default: () => import('@/views/home/HomeView.vue'),
+            LeftSidebar: HomeSidebar,
           },
           meta: { group: 'home' },
         },
@@ -240,73 +243,73 @@ const router = createRouter({
           beforeEnter: () => isLocalMode() || '/settings/device-info',
           components: {
             default: () => import('@/views/settings/SettingsBasicView.vue'),
-            LeftSidebar: () => import('@/views/settings/SettingsSidebar.vue'),
+            LeftSidebar: HomeSidebar,
           },
-          meta: { group: 'settings' },
+          meta: { group: 'home' },
         },
         {
           path: 'settings/prefs',
           components: {
             default: () => import('@/views/developer/DeveloperPrefsView.vue'),
-            LeftSidebar: () => import('@/views/settings/SettingsSidebar.vue'),
+            LeftSidebar: HomeSidebar,
           },
-          meta: { group: 'settings', requiresDeveloperMode: true },
+          meta: { group: 'home', requiresDeveloperMode: true },
         },
         {
           path: 'settings/database',
           components: {
             default: () => import('@/views/developer/DeveloperDatabaseView.vue'),
-            LeftSidebar: () => import('@/views/settings/SettingsSidebar.vue'),
+            LeftSidebar: HomeSidebar,
           },
-          meta: { group: 'settings', requiresDeveloperMode: true },
+          meta: { group: 'home', requiresDeveloperMode: true },
         },
         {
           path: 'settings/sessions',
           components: {
             default: () => import('@/views/settings/SettingsSessionsView.vue'),
-            LeftSidebar: () => import('@/views/settings/SettingsSidebar.vue'),
+            LeftSidebar: HomeSidebar,
           },
-          meta: { group: 'settings' },
+          meta: { group: 'home' },
         },
         {
           path: 'settings/events',
           components: {
             default: () => import('@/views/settings/SettingsEventsView.vue'),
-            LeftSidebar: () => import('@/views/settings/SettingsSidebar.vue'),
+            LeftSidebar: HomeSidebar,
           },
-          meta: { group: 'settings' },
+          meta: { group: 'home' },
         },
         {
           path: 'settings/logs',
           components: {
             default: () => import('@/views/developer/DeveloperLogsView.vue'),
-            LeftSidebar: () => import('@/views/settings/SettingsSidebar.vue'),
+            LeftSidebar: HomeSidebar,
           },
-          meta: { group: 'settings' },
+          meta: { group: 'home' },
         },
         {
           path: 'settings/device-info',
           components: {
             default: () => import('@/views/device-info/DeviceInfoView.vue'),
-            LeftSidebar: () => import('@/views/settings/SettingsSidebar.vue'),
+            LeftSidebar: HomeSidebar,
           },
-          meta: { group: 'settings' },
+          meta: { group: 'home' },
         },
         {
           path: 'settings/excluded-dirs',
           components: {
             default: () => import('@/views/settings/SettingsExcludedDirsView.vue'),
-            LeftSidebar: () => import('@/views/settings/SettingsSidebar.vue'),
+            LeftSidebar: HomeSidebar,
           },
-          meta: { group: 'settings' },
+          meta: { group: 'home' },
         },
         {
           path: 'settings/customize-ui',
           components: {
             default: () => import('@/views/settings/SettingsCustomizeUIView.vue'),
-            LeftSidebar: () => import('@/views/settings/SettingsSidebar.vue'),
+            LeftSidebar: HomeSidebar,
           },
-          meta: { group: 'settings' },
+          meta: { group: 'home' },
         },
         {
           path: 'image-editor',

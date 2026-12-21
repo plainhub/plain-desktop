@@ -8,7 +8,7 @@ it.each([
   { group: 'screen_mirror', ready: false, pageSearch: false, visible: false },
   { group: 'screen_mirror', ready: true, pageSearch: false, visible: false },
   { group: 'terminal', ready: true, pageSearch: false, visible: true },
-  { group: 'settings', ready: true, pageSearch: false, visible: true },
+  { group: 'home', ready: true, pageSearch: false, visible: true },
   { group: 'files', ready: true, pageSearch: true, visible: true },
 ])('header search visibility on $group (ready=$ready)', ({ group, ready, pageSearch, visible }) => {
   const route = { meta: { group } }
