@@ -236,11 +236,10 @@ const router = createRouter({
         },
         {
           path: 'settings',
-          redirect: () => isLocalMode() ? '/settings/basic' : '/settings/device-info',
+          redirect: '/settings/basic',
         },
         {
           path: 'settings/basic',
-          beforeEnter: () => isLocalMode() || '/settings/device-info',
           components: {
             default: () => import('@/views/settings/SettingsBasicView.vue'),
             LeftSidebar: HomeSidebar,
@@ -297,11 +296,7 @@ const router = createRouter({
         },
         {
           path: 'settings/excluded-dirs',
-          components: {
-            default: () => import('@/views/settings/SettingsExcludedDirsView.vue'),
-            LeftSidebar: HomeSidebar,
-          },
-          meta: { group: 'home' },
+          redirect: '/settings/basic',
         },
         {
           path: 'settings/customize-ui',

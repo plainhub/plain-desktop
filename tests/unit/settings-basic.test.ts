@@ -9,6 +9,7 @@ import DeveloperLogsView from '@/views/developer/DeveloperLogsView.vue'
 const mock = vi.hoisted(() => ({
   local: true, request: vi.fn(), invoke: vi.fn(), open: vi.fn(), pushModal: vi.fn(), clearLogs: vi.fn(),
 }))
+vi.mock('@/views/settings/MediaExcludedDirs.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => mock.local }))
 vi.mock('@/lib/api/gql-client', () => ({ bindGraphqlClient: () => mock.request }))
 vi.mock('@/lib/api/native-invoke', () => ({ invoke: mock.invoke }))
@@ -55,6 +56,18 @@ beforeEach(() => {
   mock.invoke.mockResolvedValue(true)
   mock.open.mockResolvedValue('/test/archive.zip')
   mock.pushModal.mockResolvedValue(undefined)
+})
+
+it('skips cache queries and local actions on a remote device', async () => {
+  mock.local = false
+  const { view, unmount } = mount()
+  try {
+    await view.backup()
+    await view.pickRestore()
+    expect(mock.request).not.toHaveBeenCalled()
+    expect(mock.invoke).not.toHaveBeenCalled()
+    expect(mock.open).not.toHaveBeenCalled()
+  } finally { unmount() }
 })
 
 it('does not stage if the picker is canceled, and stages only after confirmation', async () => {

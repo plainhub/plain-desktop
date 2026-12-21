@@ -3,8 +3,7 @@ import * as Vue from 'vue'
 import { createRenderer, h, nextTick, reactive, ssrContextKey } from 'vue'
 import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 
-const fixture = vi.hoisted(() => ({ target: null as any, local: false }))
-vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => fixture.local }))
+const fixture = vi.hoisted(() => ({ target: null as any }))
 vi.mock('@/views/home/HomeDeviceHeader.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => fixture.target }))
 vi.mock('@/plugins/router', () => ({
@@ -69,17 +68,14 @@ it('shows logs regardless of developer mode and preserves database and prefs gat
       fixture.target.app.debug = debug
       await nextTick()
       const visible = titles(root)
-      expect(visible[0]).toBe('page_title.home')
+      expect(visible.slice(0, 2)).toEqual(['page_title.home', 'basic_settings.title'])
       expect(visible).toContain('device_info')
       expect(visible).toContain('events')
       for (const entry of ['developer.prefs', 'developer.database']) {
         expect(visible.includes(entry)).toBe(enabled)
       }
       expect(visible).toContain('developer.logs')
-      expect(visible).not.toContain('basic_settings.title')
+      expect(visible).not.toContain('media_exclusions.title')
     }
   } finally { app.unmount() }
-  fixture.local = true
-  const { app: localApp, root: localRoot } = mountSidebar()
-  try { expect(titles(localRoot).slice(0, 2)).toEqual(['page_title.home', 'basic_settings.title']) } finally { localApp.unmount(); fixture.local = false }
 })

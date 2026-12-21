@@ -8,7 +8,7 @@
         <SidebarListItem :title="$t('page_title.home')" :active="activeSection === 'home'" @click="router.push('/')">
           <template #start><i-lucide:home /></template>
         </SidebarListItem>
-        <SidebarListItem v-if="local" :title="$t('basic_settings.title')" :active="activeSection === 'basic'" @click="router.push('/settings/basic')">
+        <SidebarListItem :title="$t('basic_settings.title')" :active="activeSection === 'basic'" @click="router.push('/settings/basic')">
           <template #start><i-lucide:settings-2 /></template>
         </SidebarListItem>
         <SidebarListItem :title="$t('events')" :active="activeSection === 'events'" @click="router.push('/settings/events')">
@@ -39,9 +39,6 @@
             <i-lucide:scroll-text />
           </template>
         </SidebarListItem>
-        <SidebarListItem :title="$t('media_exclusions.title')" :active="activeSection === 'excluded-dirs'" @click="router.push('/settings/excluded-dirs')">
-          <template #start><i-lucide:folder /></template>
-        </SidebarListItem>
         <SidebarListItem :title="$t('customize_ui')" :active="activeSection === 'customize-ui'" @click="router.push('/settings/customize-ui')">
           <template #start>
             <i-lucide:layout-list />
@@ -54,17 +51,11 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { isLocalMode } from '@/lib/device/local-mode'
 import router from '@/plugins/router'
 import { useTempStore } from '@/stores/temp'
 import HomeDeviceHeader from './HomeDeviceHeader.vue'
 
 const tempStore = useTempStore()
-
-const local = computed(() => {
-  void router.currentRoute.value
-  return isLocalMode()
-})
 
 const activeSection = computed(() => {
   const path = router.currentRoute.value.path

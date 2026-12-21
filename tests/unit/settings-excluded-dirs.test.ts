@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { h, reactive } from 'vue'
-import View from '@/views/settings/SettingsExcludedDirsView.vue'
+import View from '@/views/settings/MediaExcludedDirs.vue'
 import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 const mock = vi.hoisted(() => ({ values: null as any, set: vi.fn(), preload: vi.fn(), picker: vi.fn() }))
@@ -19,7 +19,7 @@ function mount(paths: string[] = [], loadError?: Error) {
   if (loadError) mock.preload.mockRejectedValueOnce(loadError)
   mock.values = reactive({ media_excluded_dirs: paths })
   mock.set.mockImplementation(async (key: string, paths: string[]) => { mock.values[key] = paths })
-  const view = renderView(clientTemplate(View, 'src/views/settings/SettingsExcludedDirsView.vue'), {}, { VIconButton: Button, VTextButton: Button })
+  const view = renderView(clientTemplate(View, 'src/views/settings/MediaExcludedDirs.vue'), {}, { VOutlinedButton: Button, VTextButton: Button })
   mounted.push(view.unmount)
   return view.root
 }
@@ -28,12 +28,13 @@ it('adds and removes device media exclusions through preferences without index o
   const root = mount(['/hidden'])
   await flush()
   expect(content(root)).toContain('/hidden')
+  expect(nodes(root).some(node => node.tag === 'strong' && content(node) === 'hidden')).toBe(true)
   mock.picker.mockResolvedValueOnce('/another')
   click(nodes(root).find(node => node.tag === 'button' && content(node) === 'file_index.add_directory')!)
   await flush()
   expect(mock.set).toHaveBeenLastCalledWith('media_excluded_dirs', ['/hidden', '/another'])
   expect(content(root)).toContain('/another')
-  click(nodes(root).find(node => node.tag === 'button' && node.props['aria-label'] === 'remove')!)
+  click(nodes(root).find(node => node.tag === 'button' && content(node) === 'remove')!)
   await flush()
   expect(mock.set).toHaveBeenLastCalledWith('media_excluded_dirs', ['/another'])
 })
@@ -42,7 +43,7 @@ it('keeps saved directories visible on failure and shows the error', async () =>
   const root = mount(['/hidden'])
   await flush()
   mock.set.mockRejectedValueOnce(new Error('Write refused'))
-  click(nodes(root).find(node => node.tag === 'button' && node.props['aria-label'] === 'remove')!)
+  click(nodes(root).find(node => node.tag === 'button' && content(node) === 'remove')!)
   await flush()
   expect(content(root)).toContain('/hidden')
   expect(nodes(root).find(node => node.props.role === 'alert')?.text).toBe('Write refused')
