@@ -1,5 +1,4 @@
 export default {
-  search_hint: '검색...',
   keywords: '키워드',
   search: '검색',
   search_key_hidden: '숨김',
@@ -22,7 +21,8 @@ export default {
   search_no_results: '결과 없음',
   global_search: '전체 검색',
   global_search_results: '검색 결과 ({count})',
-  global_search_all_devices: '모든 기기',
+  global_search_scope: '검색 범위',
+  global_search_deselect_all: '전체 선택 해제',
   global_search_devices: '기기: {count}',
   global_search_enter_query: '검색어를 입력하세요',
   global_search_select_devices: '기기를 하나 이상 선택하세요',

@@ -1,6 +1,8 @@
 <template>
   <div ref="rootRef" class="token-field" :class="{ focused: isFocused }" @mousedown="onMouseDownRoot">
-    <slot name="start" />
+    <v-icon-button v-tooltip="$t('search')" :aria-label="$t('search')" @mousedown.stop @click.prevent.stop="emitEnter">
+      <i-material-symbols:search-rounded />
+    </v-icon-button>
     <div
       ref="editableRef"
       class="editable"
@@ -15,9 +17,7 @@
       @input="onInput"
     ></div>
 
-    <button v-tooltip="$t('search')" class="btn-icon trailing" @click.prevent.stop="emitEnter">
-      <i-material-symbols:search-rounded />
-    </button>
+    <slot />
 
     <div v-if="menuLevel !== 'none'" class="dropdown" @mousedown.prevent>
       <template v-if="menuLevel === 'key'">
@@ -97,7 +97,6 @@
       </template>
     </div>
 
-    <div class="outline"></div>
   </div>
 </template>
 

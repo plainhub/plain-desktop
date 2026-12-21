@@ -1,5 +1,4 @@
 export default {
-  search_hint: 'Cerca...',
   keywords: 'Parole chiave',
   search: 'Cerca',
   search_key_hidden: 'Nascosto',
@@ -22,7 +21,8 @@ export default {
   search_no_results: 'Nessun risultato',
   global_search: 'Ricerca globale',
   global_search_results: 'Risultati di ricerca ({count})',
-  global_search_all_devices: 'Tutti i dispositivi',
+  global_search_scope: 'Ambito di ricerca',
+  global_search_deselect_all: 'Deseleziona tutto',
   global_search_devices: 'Dispositivi: {count}',
   global_search_enter_query: 'Inserisci una parola chiave',
   global_search_select_devices: 'Seleziona almeno un dispositivo',

@@ -1,47 +1,23 @@
 .token-field {
   position: relative;
   display: flex;
-  align-items: stretch;
-  width: 100%;
+  align-items: center;
+  box-sizing: border-box;
   height: 44px;
+  padding-inline: 8px 4px;
   border-radius: 999px;
+  background: var(--md-sys-color-surface);
 
- .outline {
-    position: absolute;
-    inset: 0;
-    border: 1px solid var(--md-sys-color-outline);
-    border-radius: inherit;
-    pointer-events: none;
+  &.focused, .btn-icon:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
   }
 
-  &.focused .outline {
-    border-color: var(--md-sys-color-primary);
-    border-width: 2px;
-  }
-
-  .leading,
-  .trailing {
-    flex-shrink: 0;
-    margin-block: auto;
-  }
-
-  .leading {
-    margin-inline-start: 4px;
-  }
-
-  .trailing {
-    margin-inline-end: 6px;
-    margin-inline-start: 6px;
-  }
-
-  .leading + .editable {
-    padding-inline-start: 8px;
-  }
+  > .btn-icon { flex: none; }
 
   .editable {
     flex: 1;
     min-width: 0;
-    padding: 4px 8px 4px 16px;
+    padding: 4px 8px;
     display: block;
     outline: none;
     font-size: 14px;

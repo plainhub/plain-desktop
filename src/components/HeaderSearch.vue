@@ -4,7 +4,6 @@
     <TokenSearchField
       ref="inputRef"
       :key="String(globalSearch)"
-      class="header-search-field"
       :text="globalSearch ? globalText : text"
       :tokens="globalSearch ? [] : uiTokens"
       enter-submits
@@ -18,9 +17,7 @@
       @history:delete="deleteHistoryItem"
       @history:clear="clearHistoryForPage"
     >
-      <template v-if="globalSearch || (enableGlobalSearch && (globalOnly || !hasPageFilters))" #start>
-        <slot name="start" />
-      </template>
+      <slot v-if="globalSearch || (enableGlobalSearch && (globalOnly || !hasPageFilters))" />
     </TokenSearchField>
   </div>
 </template>
@@ -40,7 +37,6 @@ const props = withDefaults(
     globalKeyword?: string
     globalOnly?: boolean
     enableGlobalSearch?: boolean
-    placeholder?: string
     enableSlashFocus?: boolean
     targetPath?: string
     syncRouteQ?: boolean
@@ -57,7 +53,6 @@ const props = withDefaults(
   {
     kind: 'global',
     globalKeyword: '',
-    placeholder: '',
     enableSlashFocus: true,
     targetPath: '',
     syncRouteQ: true,
@@ -102,9 +97,5 @@ defineExpose({ focus: () => inputRef.value?.focus() })
 <style lang="scss" scoped>
 .header-search {
   min-width: min(520px, 46vw);
-}
-
-.header-search :deep(.header-search-field) {
-  width: 100%;
 }
 </style>

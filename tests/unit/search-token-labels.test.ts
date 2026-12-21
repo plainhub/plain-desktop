@@ -80,3 +80,18 @@ it('uses current option labels across pages, without changing the raw search val
     expect(extractTokensAndText(editable).tokens).toEqual([{ key: 'feed_id', value: 'feed-1' }])
   } finally { view.unmount() }
 })
+
+it('closes file filters when the search scope dropdown opens', () => {
+  vi.stubGlobal('document', new EventTarget())
+  let search!: ReturnType<typeof useTokenSearch>
+  const view = renderView({ setup() {
+    search = useTokenSearch({ text: '', tokens: [], enterSubmits: true, keyOptions: ['file_size'], valueOptions: {} }, vi.fn())
+    return () => null
+  } })
+  try {
+    search.onFocus()
+    expect(search.menuLevel.value).toBe('key')
+    document.dispatchEvent(new Event('dropdown-toggle'))
+    expect(search.menuLevel.value).toBe('none')
+  } finally { view.unmount() }
+})

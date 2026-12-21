@@ -1,5 +1,4 @@
 export default {
-  search_hint: 'Zoeken...',
   keywords: 'Sleutelwoorden',
   search: 'Zoeken',
   search_key_hidden: 'Verborgen',
@@ -22,7 +21,8 @@ export default {
   search_no_results: 'Geen resultaten',
   global_search: 'Globaal zoeken',
   global_search_results: 'Zoekresultaten ({count})',
-  global_search_all_devices: 'Alle apparaten',
+  global_search_scope: 'Zoekbereik',
+  global_search_deselect_all: 'Alles deselecteren',
   global_search_devices: 'Apparaten: {count}',
   global_search_enter_query: 'Voer een zoekterm in',
   global_search_select_devices: 'Selecteer ten minste één apparaat',

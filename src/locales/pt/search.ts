@@ -1,5 +1,4 @@
 export default {
-  search_hint: 'Pesquisar...',
   keywords: 'Palavras-chave',
   search: 'Pesquisar',
   search_key_hidden: 'Oculto',
@@ -22,7 +21,8 @@ export default {
   search_no_results: 'Nenhum resultado',
   global_search: 'Pesquisa global',
   global_search_results: 'Resultados da pesquisa ({count})',
-  global_search_all_devices: 'Todos os dispositivos',
+  global_search_scope: 'Escopo da pesquisa',
+  global_search_deselect_all: 'Desmarcar tudo',
   global_search_devices: 'Dispositivos: {count}',
   global_search_enter_query: 'Introduza uma palavra-chave',
   global_search_select_devices: 'Selecione pelo menos um dispositivo',

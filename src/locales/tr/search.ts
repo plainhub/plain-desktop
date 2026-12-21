@@ -1,5 +1,4 @@
 export default {
-  search_hint: 'Ara…',
   keywords: 'Anahtar kelimeler',
   search: 'Ara',
   search_key_hidden: 'Gizli',
@@ -22,7 +21,8 @@ export default {
   search_no_results: 'Sonuç yok',
   global_search: 'Genel arama',
   global_search_results: 'Arama sonuçları ({count})',
-  global_search_all_devices: 'Tüm cihazlar',
+  global_search_scope: 'Arama kapsamı',
+  global_search_deselect_all: 'Tüm seçimleri kaldır',
   global_search_devices: 'Cihazlar: {count}',
   global_search_enter_query: 'Aramak için bir anahtar kelime girin',
   global_search_select_devices: 'En az bir cihaz seçin',

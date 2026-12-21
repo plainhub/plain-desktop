@@ -1,5 +1,4 @@
 export default {
-  search_hint: 'اكتب / للبحث',
   keywords: 'الكلمات المفتاحية',
   search: 'بحث',
   search_key_hidden: 'مخفي',
@@ -22,7 +21,8 @@ export default {
   search_no_results: 'لا توجد نتائج',
   global_search: 'بحث شامل',
   global_search_results: 'نتائج البحث ({count})',
-  global_search_all_devices: 'جميع الأجهزة',
+  global_search_scope: 'نطاق البحث',
+  global_search_deselect_all: 'إلغاء تحديد الكل',
   global_search_devices: 'الأجهزة: {count}',
   global_search_enter_query: 'أدخل كلمة للبحث',
   global_search_select_devices: 'حدّد جهازًا واحدًا على الأقل',

@@ -402,18 +402,7 @@ function refreshPage() {
 }
 
 .device-menu {
-  width: min(384px, calc(100vw - 32px));
-  box-sizing: border-box;
-  padding: 8px 4px 0;
-  background: var(--md-sys-color-surface);
   -webkit-app-region: no-drag;
-
-  .card-header {
-    align-items: center;
-    padding-inline: 16px 8px;
-    font-size: 1.125rem;
-  }
-
   .v-text-button { color: var(--md-sys-color-on-surface-variant); }
 }
 

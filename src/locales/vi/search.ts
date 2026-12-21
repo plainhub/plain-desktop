@@ -1,5 +1,4 @@
 export default {
-  search_hint: 'Tìm kiếm…',
   keywords: 'Từ khóa',
   search: 'Tìm kiếm',
   search_key_hidden: 'Ẩn',
@@ -22,7 +21,8 @@ export default {
   search_no_results: 'Không có kết quả',
   global_search: 'Tìm kiếm toàn cục',
   global_search_results: 'Kết quả tìm kiếm ({count})',
-  global_search_all_devices: 'Tất cả thiết bị',
+  global_search_scope: 'Phạm vi tìm kiếm',
+  global_search_deselect_all: 'Bỏ chọn tất cả',
   global_search_devices: 'Thiết bị: {count}',
   global_search_enter_query: 'Nhập từ khóa để tìm kiếm',
   global_search_select_devices: 'Chọn ít nhất một thiết bị',

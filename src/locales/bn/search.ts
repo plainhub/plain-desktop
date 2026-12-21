@@ -1,5 +1,4 @@
 export default {
-  search_hint: 'অনুসন্ধান করুন…',
   keywords: 'কীওয়ার্ডস',
   search: 'অনুসন্ধান',
   search_key_hidden: 'লুকানো',
@@ -22,7 +21,8 @@ export default {
   search_no_results: 'কোন ফলাফল নেই',
   global_search: 'সকল ডিভাইসে অনুসন্ধান',
   global_search_results: 'অনুসন্ধানের ফলাফল ({count})',
-  global_search_all_devices: 'সব ডিভাইস',
+  global_search_scope: 'অনুসন্ধানের পরিসর',
+  global_search_deselect_all: 'সব নির্বাচন বাতিল করুন',
   global_search_devices: 'ডিভাইস: {count}',
   global_search_enter_query: 'অনুসন্ধানের জন্য শব্দ লিখুন',
   global_search_select_devices: 'অন্তত একটি ডিভাইস নির্বাচন করুন',

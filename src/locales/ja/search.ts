@@ -1,5 +1,4 @@
 export default {
-  search_hint: '検索...',
   keywords: 'キーワード',
   search: '検索',
   search_key_hidden: '非表示',
@@ -22,7 +21,8 @@ export default {
   search_no_results: '結果なし',
   global_search: 'グローバル検索',
   global_search_results: '検索結果（{count}）',
-  global_search_all_devices: 'すべてのデバイス',
+  global_search_scope: '検索範囲',
+  global_search_deselect_all: 'すべて解除',
   global_search_devices: 'デバイス：{count}',
   global_search_enter_query: '検索キーワードを入力',
   global_search_select_devices: 'デバイスを1台以上選択',

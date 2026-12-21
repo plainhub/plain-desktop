@@ -1,5 +1,4 @@
 export default {
-  search_hint: '搜尋…',
   keywords: '關鍵字',
   search: '搜尋',
   search_key_hidden: '隱藏',
@@ -22,7 +21,8 @@ export default {
   search_no_results: '沒有結果',
   global_search: '全域搜尋',
   global_search_results: '搜尋結果（{count}）',
-  global_search_all_devices: '所有裝置',
+  global_search_scope: '搜尋範圍',
+  global_search_deselect_all: '取消全選',
   global_search_devices: '{count} 台裝置',
   global_search_enter_query: '輸入關鍵字開始搜尋',
   global_search_select_devices: '請至少選擇一台裝置',

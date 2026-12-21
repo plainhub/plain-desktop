@@ -1,5 +1,4 @@
 export default {
-  search_hint: 'தேட…',
   keywords: 'சொல்கள்',
   search: 'தேடு',
   search_key_hidden: 'மறைக்கப்பட்டது',
@@ -22,7 +21,8 @@ export default {
   search_no_results: 'முடிவுகள் இல்லை',
   global_search: 'பொதுத் தேடல்',
   global_search_results: 'தேடல் முடிவுகள் ({count})',
-  global_search_all_devices: 'அனைத்து சாதனங்களும்',
+  global_search_scope: 'தேடல் வரம்பு',
+  global_search_deselect_all: 'அனைத்து தேர்வுகளையும் நீக்கு',
   global_search_devices: 'சாதனங்கள்: {count}',
   global_search_enter_query: 'தேட ஒரு சொல்லை உள்ளிடவும்',
   global_search_select_devices: 'குறைந்தது ஒரு சாதனத்தைத் தேர்ந்தெடுக்கவும்',

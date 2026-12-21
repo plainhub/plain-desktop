@@ -1,5 +1,4 @@
 export default {
-  search_hint: 'Type / to search',
   keywords: 'Keywords',
   search: 'Search',
   search_key_hidden: 'Hidden',
@@ -22,7 +21,8 @@ export default {
   search_no_results: 'No results',
   global_search: 'Global search',
   global_search_results: 'Search results ({count})',
-  global_search_all_devices: 'All devices',
+  global_search_scope: 'Search scope',
+  global_search_deselect_all: 'Deselect all',
   global_search_devices: 'Devices: {count}',
   global_search_enter_query: 'Enter a keyword to search',
   global_search_select_devices: 'Select at least one device',

@@ -217,10 +217,7 @@ export function useTokenSearch(
   function onBlur() { isFocused.value = false; emit('blur'); nextTick(() => syncOut()) }
 
   function onMouseDownRoot(e: MouseEvent) {
-    if (isFocused.value && menuLevel.value === 'none' && keyItems.value.length > 0) {
-      const target = e.target as HTMLElement | null
-      if (!target?.closest?.('button.trailing')) openKeyMenu()
-    }
+    if (isFocused.value && menuLevel.value === 'none' && keyItems.value.length > 0) openKeyMenu()
     if (editableRef.value && e.target === editableRef.value) nextTick(() => setCaretAtEnd(editableRef.value!))
   }
 
@@ -247,8 +244,15 @@ export function useTokenSearch(
     nextTick(() => renderFromProps())
   }, { deep: true })
 
-  onMounted(() => { renderFromProps(); document.addEventListener('mousedown', onDocumentMouseDown, { capture: true }) })
-  onUnmounted(() => { document.removeEventListener('mousedown', onDocumentMouseDown, { capture: true } as any) })
+  onMounted(() => {
+    renderFromProps()
+    document.addEventListener('mousedown', onDocumentMouseDown, true)
+    document.addEventListener('dropdown-toggle', closeMenu)
+  })
+  onUnmounted(() => {
+    document.removeEventListener('mousedown', onDocumentMouseDown, true)
+    document.removeEventListener('dropdown-toggle', closeMenu)
+  })
 
   return {
     rootRef, editableRef, isFocused, menuLevel, selectedKey, selectedKeyLabel,

@@ -23,7 +23,6 @@ type Kind = 'global' | 'media' | 'files'
 
 export function useHeaderSearch(props: {
   kind: Kind
-  placeholder: string
   enableSlashFocus: boolean
   targetPath: string
   syncRouteQ: boolean
@@ -70,7 +69,7 @@ export function useHeaderSearch(props: {
     return false
   })
 
-  const resolvedPlaceholder = computed(() => props.placeholder || t(showFilesFilters.value ? (filesLocalFilter.parent || filesLocalFilter.rootPath ? 'directory_search_hint' : 'index_search_hint') : 'search_hint'))
+  const resolvedPlaceholder = computed(() => t(showFilesFilters.value ? (filesLocalFilter.parent || filesLocalFilter.rootPath ? 'directory_search_hint' : 'index_search_hint') : 'search'))
 
   // Data fetching
   const libraries = useMediaFacets()

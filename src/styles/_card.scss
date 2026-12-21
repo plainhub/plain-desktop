@@ -1,3 +1,16 @@
+.device-menu {
+  width: min(384px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 8px 4px 0;
+  background: var(--md-sys-color-surface);
+
+  .card-header {
+    align-items: center;
+    padding-inline: 16px 8px;
+    font-size: 1.125rem;
+  }
+}
+
 .popup-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

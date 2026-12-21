@@ -1,5 +1,4 @@
 export default {
-  search_hint: 'Поиск...',
   keywords: 'Ключевые слова',
   search: 'Поиск',
   search_key_hidden: 'Скрытое',
@@ -22,7 +21,8 @@ export default {
   search_no_results: 'Нет результатов',
   global_search: 'Глобальный поиск',
   global_search_results: 'Результаты поиска ({count})',
-  global_search_all_devices: 'Все устройства',
+  global_search_scope: 'Область поиска',
+  global_search_deselect_all: 'Снять выделение',
   global_search_devices: 'Устройства: {count}',
   global_search_enter_query: 'Введите поисковый запрос',
   global_search_select_devices: 'Выберите хотя бы одно устройство',

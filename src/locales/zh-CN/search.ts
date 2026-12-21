@@ -1,5 +1,4 @@
 export default {
-  search_hint: '输入 / 搜索',
   keywords: '关键字',
   search: '搜索',
   search_key_hidden: '隐藏',
@@ -22,7 +21,8 @@ export default {
   search_no_results: '没有结果',
   global_search: '全局搜索',
   global_search_results: '搜索结果（{count}）',
-  global_search_all_devices: '全部设备',
+  global_search_scope: '搜索范围',
+  global_search_deselect_all: '取消全选',
   global_search_devices: '{count} 台设备',
   global_search_enter_query: '输入关键词开始搜索',
   global_search_select_devices: '请至少选择一台设备',

@@ -1,5 +1,4 @@
 export default {
-  search_hint: 'सर्च…',
   keywords: 'कीवर्ड्स',
   search: 'सर्च',
   search_key_hidden: 'छिपा हुआ',
@@ -22,7 +21,8 @@ export default {
   search_no_results: 'कोई परिणाम नहीं',
   global_search: 'सभी डिवाइस में खोजें',
   global_search_results: 'खोज परिणाम ({count})',
-  global_search_all_devices: 'सभी डिवाइस',
+  global_search_scope: 'खोज का दायरा',
+  global_search_deselect_all: 'सभी का चयन हटाएँ',
   global_search_devices: 'डिवाइस: {count}',
   global_search_enter_query: 'खोजने के लिए शब्द लिखें',
   global_search_select_devices: 'कम से कम एक डिवाइस चुनें',

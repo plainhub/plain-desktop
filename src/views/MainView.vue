@@ -26,8 +26,8 @@
           <HeaderSearch
             v-if="route.meta.group !== 'screen_mirror' && route.meta.group !== 'camera' && (showHeaderSearch || appReady)"
             :global-search="globalSearch" :global-keyword="globalKeyword" :global-only="globalSearchOnly" :enable-global-search="enableGlobalSearch"
-            :placeholder="$route.meta.group === 'files' ? '' : $t('search')" @global-search="submitGlobalSearch">
-            <template #start><SearchDeviceDropdown :search="search" /></template>
+            @global-search="submitGlobalSearch">
+            <SearchDeviceDropdown :search="search" />
           </HeaderSearch>
         </section>
       </header>
