@@ -3,7 +3,9 @@ use super::*;
 fn device(id: u64, location: u32, accessory: bool, serial: &[u8]) -> Device {
     Device {
         id,
-        location,
+        location: location.to_string(),
+        #[cfg(not(target_os = "macos"))]
+        address: Default::default(),
         accessory,
         name: "USB device".into(),
         serial: (!serial.is_empty()).then(|| serial.to_vec()),
@@ -98,4 +100,49 @@ fn startup_prefers_one_accessory_and_rejects_ambiguous_devices() {
     phones.push(device(3, 3, true, b"c"));
     assert_eq!(Selection::default().next(&phones), None);
     assert_eq!(Selection::default().next(&[device(4, 4, false, b"")]), None);
+}
+
+#[test]
+fn accessory_negotiation_stops_on_unsupported_version_or_failed_control() {
+    for version in [0u16, 1, 2, 3] {
+        let mut calls = Vec::new();
+        let result = switch(|input, code, index, data| {
+            calls.push((input, code, index));
+            if input {
+                data.copy_from_slice(&version.to_le_bytes())
+            }
+            Ok(())
+        });
+        assert_eq!(calls[0], (true, 51, 0));
+        if matches!(version, 1 | 2) {
+            assert!(result.is_ok());
+            assert_eq!(
+                calls[1..],
+                [
+                    (false, 52, 0),
+                    (false, 52, 1),
+                    (false, 52, 2),
+                    (false, 52, 3),
+                    (false, 53, 0)
+                ]
+            );
+        } else {
+            assert_eq!(result, Err("usb_accessory_unsupported"));
+            assert_eq!(calls.len(), 1);
+        }
+    }
+    let mut attempts = 0;
+    assert_eq!(
+        switch(|input, _, _, data| {
+            attempts += 1;
+            if input {
+                data.copy_from_slice(&[2, 0]);
+                Ok(())
+            } else {
+                Err("transfer failed")
+            }
+        }),
+        Err("transfer failed")
+    );
+    assert_eq!(attempts, 2);
 }

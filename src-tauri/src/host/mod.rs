@@ -5,5 +5,4 @@ pub(crate) mod ble;
 #[cfg(target_os = "linux")]
 pub(crate) mod webview;
 
-#[cfg(target_os = "macos")]
 pub(crate) mod usb;

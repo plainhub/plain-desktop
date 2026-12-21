@@ -62,7 +62,6 @@ pub(crate) struct DeviceRoute {
 }
 
 impl DeviceRoute {
-    #[cfg(target_os = "macos")]
     pub(super) fn update(&mut self, peer: Option<String>) {
         self.peer = peer;
         let value = plain_libs::serde_json::json!(self.peer);

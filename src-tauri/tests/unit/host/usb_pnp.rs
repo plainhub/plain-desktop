@@ -1,0 +1,18 @@
+use super::*;
+
+fn ids(value: &str) -> Vec<u8> {
+    value.encode_utf16().flat_map(u16::to_le_bytes).collect()
+}
+
+#[test]
+fn windows_matches_the_physical_phone_across_composite_interfaces() {
+    let adb = ids("USB\\MS_COMP_WINUSB\0USB\\Class_ff&SubClass_42&Prot_01\0\0");
+    let aoa = ids("USB\\Class_ff&SubClass_ff&Prot_00\0\0");
+    let before = r"USB\VID_1234&PID_0101\fixture";
+    let after = r"USB\VID_18D1&PID_2D01\fixture";
+    assert_eq!(phone(before, &adb), Some((false, b"fixture".to_vec())));
+    assert_eq!(phone(after, &aoa), Some((true, b"fixture".to_vec())));
+    assert!(phone(after, &adb).is_none());
+    assert!(phone(before, &aoa).is_none());
+    assert!(phone(r"USB\VID_1234&PID_0101\", &adb).is_none());
+}

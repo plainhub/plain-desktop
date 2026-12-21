@@ -29,9 +29,9 @@ fn closed_scope_cannot_reserve_usb() {
 
 fn selected_usb_device() -> u64 {
     std::env::var("PLAIN_USB_SMOKE_DEVICE")
-        .expect("explicitly select a Mac IORegistry device ID")
+        .expect("select the expected USB attachment ID")
         .parse()
-        .expect("decimal IORegistry device ID")
+        .expect("decimal USB attachment ID")
 }
 
 async fn wait_for_usb_release(sessions: &UsbSessions, seconds: u64) -> Result<(), tokio::time::error::Elapsed> {
@@ -166,7 +166,7 @@ async fn selected_android_answers_scoped_usb_connection_probe() {
 }
 
 #[tokio::test]
-#[ignore = "requires a stopped, explicitly authorized Mac test profile paired with the selected Android"]
+#[ignore = "requires a stopped, explicitly authorized desktop test profile paired with the selected Android"]
 async fn selected_android_acknowledges_one_synthetic_paired_chat_over_usb() {
     use plain_libs::serde_json::{self, json};
 
@@ -174,10 +174,10 @@ async fn selected_android_acknowledges_one_synthetic_paired_chat_over_usb() {
     let target = std::env::var("PLAIN_USB_SMOKE_PEER").expect("existing approved paired clientId");
     assert!(plain_rs::features::client_identity::parse(&target).is_some());
     let profile: std::path::PathBuf = std::env::var_os("PLAIN_USB_SMOKE_DATA")
-        .expect("explicitly select the stopped Mac test profile")
+        .expect("explicitly select the stopped desktop test profile")
         .into();
     let cache: std::path::PathBuf = std::env::var_os("PLAIN_USB_SMOKE_CACHE")
-        .expect("explicitly select the Mac test profile cache")
+        .expect("explicitly select the desktop test profile cache")
         .into();
     assert!(profile.is_absolute() && profile.join("plain.db").is_file());
     assert!(cache.is_absolute());

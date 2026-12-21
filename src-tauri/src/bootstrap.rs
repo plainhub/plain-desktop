@@ -68,7 +68,6 @@ pub fn run() {
         .manage(crate::commands::native::uploads::UploadWriters::default())
         .manage(startup)
         .setup(|app| {
-            #[cfg(target_os = "macos")]
             app.manage(crate::commands::native::usb::UsbSessions::new(
                 app.state::<crate::commands::native::callbacks::HostCallbacks>().route.clone(),
             ));
@@ -421,7 +420,6 @@ pub(crate) fn finish_startup(
     }) {
         panic!("start the public listener failed: {error}");
     }
-    #[cfg(target_os = "macos")]
     {
         let id = std::env::var("PLAINAPP_USB_DEVICE").ok()
             .map(|value| value.parse::<u64>()).transpose()?;

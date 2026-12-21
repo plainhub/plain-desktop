@@ -1,4 +1,6 @@
-use super::{callbacks::DeviceRoute, views::NativeViews};
+use super::callbacks::DeviceRoute;
+#[cfg(target_os = "macos")]
+use super::views::NativeViews;
 use crate::host::usb::{self, Port};
 use plain_libs::utils::uuid::Uuid;
 use plain_rs::infrastructure::host::request_scope::NativeRequestScope;
@@ -8,6 +10,7 @@ use std::{
     io::ErrorKind,
     sync::{Arc, Mutex},
 };
+#[cfg(target_os = "macos")]
 use tauri::{State, WebviewWindow};
 use tokio::sync::watch;
 
@@ -19,6 +22,7 @@ pub struct UsbSessions {
 }
 
 struct Lease {
+    #[cfg(any(test, target_os = "macos"))]
     owner: String,
     generation: Uuid,
     stop: watch::Sender<bool>,
@@ -57,6 +61,7 @@ impl UsbSessions {
         let generation = Uuid::new_v4();
         let (stop, canceled) = watch::channel(false);
         *lease = Some(Lease {
+            #[cfg(any(test, target_os = "macos"))]
             owner: scope.id().into(),
             generation,
             stop,
@@ -100,6 +105,7 @@ impl From<usb::Device> for UsbDevice {
     }
 }
 
+#[cfg(target_os = "macos")]
 #[tauri::command]
 pub async fn usb_list_devices(
     window: WebviewWindow,
@@ -119,6 +125,7 @@ pub async fn usb_list_devices(
     .map_err(str::to_owned)
 }
 
+#[cfg(target_os = "macos")]
 #[tauri::command]
 pub async fn usb_connect(
     window: WebviewWindow,
@@ -257,6 +264,7 @@ async fn connect_for_scope(
     .unwrap_or(Err("usb_worker_failed"))
 }
 
+#[cfg(target_os = "macos")]
 #[tauri::command]
 pub async fn usb_disconnect(
     window: WebviewWindow,

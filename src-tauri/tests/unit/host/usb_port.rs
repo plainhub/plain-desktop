@@ -20,3 +20,11 @@ async fn accepted_transfer_keeps_completion_until_flushed() {
     assert_eq!(result.unwrap(), [1, 2, 3]);
     assert!(pending.is_none());
 }
+
+#[test]
+fn bulk_completion_rejects_partial_writes_and_overruns() {
+    assert_eq!(complete(true, vec![1, 2, 0], 2).unwrap(), [1, 2]);
+    assert!(complete(true, vec![0; 16], 17).is_err());
+    assert!(complete(false, vec![1, 2], 1).is_err());
+    assert!(complete(false, vec![1, 2], 2).unwrap().is_empty());
+}

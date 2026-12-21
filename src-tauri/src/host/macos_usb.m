@@ -15,21 +15,16 @@ static NSString *string(io_service_t entry, CFStringRef key) {
     return [value isKindOfClass:NSString.class] ? value : nil;
 }
 
-static bool accessory_interface(io_service_t interface) {
-    return IOObjectConformsTo(interface, "IOUSBHostInterface") &&
-        number(interface, CFSTR("bInterfaceClass")).intValue == 255 &&
-        number(interface, CFSTR("bInterfaceSubClass")).intValue == 255 &&
-        [number(interface, CFSTR("bInterfaceProtocol")) isEqualToNumber:@0];
-}
+extern bool plain_usb_accessory(uint16_t vendor, uint16_t product);
+extern bool plain_usb_interface(bool accessory, uint8_t cls, uint8_t sub, uint8_t protocol);
 
-static bool phone_interface(io_service_t interface) {
+static bool matches_interface(io_service_t interface, bool accessory) {
     if (!IOObjectConformsTo(interface, "IOUSBHostInterface")) return false;
-    int cls = number(interface, CFSTR("bInterfaceClass")).intValue;
-    int sub = number(interface, CFSTR("bInterfaceSubClass")).intValue;
-    int protocol = number(interface, CFSTR("bInterfaceProtocol")).intValue;
-    // PTP/MTP or ADB.
-    return (cls == 6 && sub == 1 && protocol == 1) ||
-        (cls == 255 && sub == 66 && protocol == 1);
+    NSNumber *protocol = number(interface, CFSTR("bInterfaceProtocol"));
+    return protocol && plain_usb_interface(accessory,
+        number(interface, CFSTR("bInterfaceClass")).unsignedCharValue,
+        number(interface, CFSTR("bInterfaceSubClass")).unsignedCharValue,
+        protocol.unsignedCharValue);
 }
 
 static void interfaces_matched(void *context, io_iterator_t iterator) {
@@ -37,7 +32,7 @@ static void interfaces_matched(void *context, io_iterator_t iterator) {
         bool found = false;
         io_service_t interface;
         while ((interface = IOIteratorNext(iterator))) {
-            found |= phone_interface(interface) || accessory_interface(interface);
+            found |= matches_interface(interface, false) || matches_interface(interface, true);
             IOObjectRelease(interface);
         }
         if (found) ((void (*)(void))context)();
@@ -61,12 +56,12 @@ bool plain_usb_watch(void (*attached)(void)) {
     return true;
 }
 
-static io_service_t find_interface(io_service_t device, bool (*matches)(io_service_t)) {
+static io_service_t find_interface(io_service_t device, bool accessory) {
     io_iterator_t children;
     if (IORegistryEntryGetChildIterator(device, kIOServicePlane, &children)) return 0;
     io_service_t child;
     while ((child = IOIteratorNext(children))) {
-        if (matches(child)) break;
+        if (matches_interface(child, accessory)) break;
         IOObjectRelease(child);
     }
     IOObjectRelease(children);
@@ -74,9 +69,8 @@ static io_service_t find_interface(io_service_t device, bool (*matches)(io_servi
 }
 
 static bool accessory_device(io_service_t entry) {
-    int product = number(entry, CFSTR("idProduct")).intValue;
-    return number(entry, CFSTR("idVendor")).intValue == 0x18d1 &&
-        (product == 0x2d00 || product == 0x2d01);
+    return plain_usb_accessory(number(entry, CFSTR("idVendor")).unsignedShortValue,
+        number(entry, CFSTR("idProduct")).unsignedShortValue);
 }
 
 static io_service_t device_with_id(uint64_t id) {
@@ -103,7 +97,7 @@ int32_t plain_usb_each_device(void *context, UsbDeviceVisitor visit) {
                 uint32_t location = number(entry, CFSTR("locationID")).unsignedIntValue;
                 bool accessory = accessory_device(entry);
                 if (name.length && location && !IORegistryEntryGetRegistryEntryID(entry, &id)) {
-                    io_service_t interface = find_interface(entry, accessory ? accessory_interface : phone_interface);
+                    io_service_t interface = find_interface(entry, accessory);
                     if (interface) {
                         IOObjectRelease(interface);
                         NSString *serial = string(entry, CFSTR("USB Serial Number"));
@@ -184,7 +178,7 @@ void *plain_usb_open_port(uint64_t id, uint16_t *outputPacketSize) {
     @autoreleasepool {
         io_service_t entry = device_with_id(id);
         if (!entry) return NULL;
-        io_service_t child = accessory_device(entry) ? find_interface(entry, accessory_interface) : 0;
+        io_service_t child = accessory_device(entry) ? find_interface(entry, true) : 0;
         IOObjectRelease(entry);
         if (!child) return NULL;
         PlainUsbPort *port = [PlainUsbPort new];
