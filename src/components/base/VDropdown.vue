@@ -8,7 +8,6 @@
         v-if="modelValue"
         ref="menuRef"
         class="v-dropdown-portal dropdown-menu is-open"
-        :class="{ borderless }"
         :style="style ?? { maxHeight: `${maxHeight}px` }"
       >
         <slot />
@@ -23,7 +22,6 @@ import type { CSSProperties, PropType } from 'vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
-  borderless: { type: Boolean, default: false },
   maxHeight: { type: Number, default: 400 },
   // Make the container block-level (full parent width)
   fullWidth: { type: Boolean, default: false },
@@ -136,14 +134,11 @@ watch(menuRef, (menu, _, onCleanup) => {
   width: max-content;
   max-width: calc(100vw - 32px);
   background-color: var(--md-sys-color-surface-container);
-  border-radius: 4px;
+  border-radius: var(--pl-shape-l);
   box-shadow: rgba(0, 0, 0, 0.2) 0px 2px 6px 0px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
   z-index: 9999;
   white-space: normal;
   overflow-wrap: anywhere;
-
-  &.borderless { border: 0; }
 
   > :where(button.dropdown-item) {
     border: 0;

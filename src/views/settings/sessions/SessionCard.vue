@@ -1,7 +1,7 @@
 <template>
   <article class="card session-card">
     <header>
-      <RawDataPopup :data="entry" borderless>
+      <RawDataPopup :data="entry">
         <template #trigger="{ open }">
           <v-icon-button :aria-label="$t('session_management.view_raw')" :aria-expanded="open" aria-haspopup="dialog">
             <i-material-symbols:key-rounded v-if="entry.type === 'API_TOKEN'" />

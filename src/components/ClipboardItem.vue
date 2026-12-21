@@ -3,7 +3,7 @@
     <div class="quick-item-main">
       <div class="row1">
         <span class="clip-time" v-tooltip="formatDateTimeFull(createdAt)">
-          <RawDataPopup :data="item" borderless>
+          <RawDataPopup :data="item">
             <template #trigger="{ open, close }">
               <button type="button" class="clip-time-button" aria-haspopup="dialog" :aria-expanded="open" @keydown.esc.stop="close">
                 <time :datetime="createdAt">{{ formatTimeAgo(createdAt) }}</time>

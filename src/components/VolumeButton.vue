@@ -1,5 +1,5 @@
 <template>
-  <v-dropdown v-model="open" :borderless="borderless">
+  <v-dropdown v-model="open">
     <template #trigger>
       <button v-tooltip="label" :aria-label="label" class="btn-icon" @click.prevent>
         <i-material-symbols:volume-off-rounded v-if="modelValue === 0" />
@@ -25,7 +25,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-defineProps<{ modelValue: number; label: string; borderless?: boolean }>()
+defineProps<{ modelValue: number; label: string }>()
 defineEmits<{ (e: 'update:modelValue', v: number): void }>()
 
 const open = ref(false)

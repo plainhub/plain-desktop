@@ -43,7 +43,7 @@
           <button class="btn-icon" :aria-label="$t('play_next')" :disabled="!queueTotal" @click="playNext">
             <i-material-symbols:skip-next-outline-rounded />
           </button>
-          <VolumeButton v-if="visible" :model-value="volume" :label="$t('audio_volume')" borderless @update:model-value="setVolume" />
+          <VolumeButton v-if="visible" :model-value="volume" :label="$t('audio_volume')" @update:model-value="setVolume" />
         </div>
       </div>
       <div class="tabs">

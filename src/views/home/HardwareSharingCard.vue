@@ -5,7 +5,7 @@
       <VIconButton v-if="inputs && !hasSettings" v-tooltip="$t('hardware_help')" :aria-label="$t('hardware_help')" @click="refreshInputs(); help = true">
         <i-material-symbols:help-outline-rounded aria-hidden="true" />
       </VIconButton>
-      <VDropdown v-if="hasSettings" v-model="menu" borderless @update:model-value="open => open && refreshInputs()">
+      <VDropdown v-if="hasSettings" v-model="menu" @update:model-value="open => open && refreshInputs()">
         <template #trigger>
           <VIconButton :aria-label="$t('show_more')"><i-material-symbols:more-horiz /></VIconButton>
         </template>

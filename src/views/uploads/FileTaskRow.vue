@@ -6,7 +6,7 @@
       <span class="title" :title="summary.title">{{ summary.title }}</span>
     </strong>
     <div class="line">
-      <RawDataPopup :data="task" borderless>
+      <RawDataPopup :data="task">
         <template #trigger="{ open, close }">
           <span class="subtitle" role="button" tabindex="0" :aria-label="`${detail} (${rawLabel})`" :aria-expanded="open" aria-haspopup="dialog"
             @keydown.enter.stop.prevent="trigger?.click()" @keydown.space.stop.prevent="trigger?.click()" @keydown.esc.stop="close" ref="trigger">{{ detail }}</span>

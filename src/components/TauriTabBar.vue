@@ -308,7 +308,7 @@ function refreshPage() {
   border: none;
   font: inherit;
   color: var(--md-sys-color-on-surface);
-  box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant);
+  border-radius: var(--pl-shape-l);
   margin-inline-end: 4px;
 }
 

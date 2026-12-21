@@ -1,7 +1,7 @@
 <template>
   <article class="storage-card" :class="{ unavailable: !volume.isAvailable }">
     <header>
-      <RawDataPopup :data="volume" borderless>
+      <RawDataPopup :data="volume">
         <i-lucide:hard-drive class="volume-icon" />
       </RawDataPopup>
       <h3>{{ title }}</h3>

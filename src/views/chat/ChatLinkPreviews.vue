@@ -6,7 +6,6 @@
     <v-dropdown
       v-if="part.href && /^https?:\/\//i.test(part.href)"
       class="preview-trigger"
-      borderless
       :model-value="active === index"
       @update:model-value="toggle(index, $event)"
     >
@@ -20,7 +19,7 @@
           <img v-if="src && !large" :src="src" class="preview-small-icon" alt="" @error="failed = src" />
           <i-lucide:globe v-else />
           <span>{{ preview?.domain || url.split('/')[2] }}</span>
-          <v-dropdown v-model="more" nested borderless>
+          <v-dropdown v-model="more" nested>
             <template #trigger>
               <v-icon-button type="button" :aria-label="$t('actions')" :aria-expanded="more" :loading="savingUrls.has(url)">
                 <i-material-symbols:more-horiz />

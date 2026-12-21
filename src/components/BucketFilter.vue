@@ -11,7 +11,7 @@
       v-for="{ item, title, canRename } in sortedBuckets" :key="item.id" :title="title" :active="item.id === selected" :class="{ 'has-thumb': showThumb }"
       @click="view(mainStore, item.id)">
       <template v-if="showThumb" #start>
-        <RawDataPopup v-if="props.type === DataType.IMAGE" :data="item" borderless>
+        <RawDataPopup v-if="props.type === DataType.IMAGE" :data="item">
           <template #trigger="{ open }">
             <button type="button" class="bucket-thumb-trigger" :aria-label="`${$t('session_management.view_raw')}: ${title}`" :aria-expanded="open">
               <BucketThumb size="XS" :items="item.coverItems" />

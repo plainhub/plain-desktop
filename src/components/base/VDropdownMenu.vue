@@ -92,12 +92,12 @@ watch(menuRef, (menu, _, onCleanup) => {
   display: none;
   position: fixed;
   background: var(--md-sys-color-surface-container);
-  border-radius: 8px;
+  border-radius: var(--pl-shape-l);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14), 0 8px 24px rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(0, 0, 0, 0.06);
   padding: 4px;
   z-index: 1000;
   white-space: nowrap;
+  overflow: hidden;
   min-width: 120px;
   max-width: 300px;
   opacity: 0;

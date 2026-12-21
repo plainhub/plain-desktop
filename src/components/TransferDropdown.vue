@@ -1,5 +1,5 @@
 <template>
-  <v-dropdown ref="dropdown" v-model="visible" borderless>
+  <v-dropdown ref="dropdown" v-model="visible">
     <template #trigger>
       <slot name="trigger">
         <v-icon-button v-tooltip="$t(mode)" :aria-label="$t(mode)" :class="{ sm: small }" :loading="loading">

@@ -6,8 +6,9 @@
       </v-icon-button>
     </template>
 
-    <div v-if="batteryLevel != null" class="top-app-bar">
-      <div class="actions">
+    <div class="theme-row">
+      <theme-changer />
+      <div v-if="batteryLevel != null" class="popup-battery">
         <svg class="popup-battery-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="1" y="6.5" width="18" height="11" rx="2" ry="2" />
           <line x1="23" y1="10" x2="23" y2="14" />
@@ -15,10 +16,6 @@
         </svg>
         <span class="popup-battery-pct">{{ batteryLevel }}%</span>
       </div>
-    </div>
-
-    <div class="theme-row">
-      <theme-changer />
     </div>
 
     <div
@@ -56,19 +53,18 @@
       <span>{{ $t('header_actions.logout') }}</span>
     </div>
 
-    <template v-if="popupFeatures.length">
-      <div class="popup-divider"></div>
+    <div v-if="popupFeatures.length" class="popup-features">
       <router-link
         v-for="feat in popupFeatures"
         :key="feat.id"
         :to="lastRoute(feat.defaultPath, feat.group)"
-        class="dropdown-item"
+        class="card popup-feature"
         @click="open = false"
       >
         <component :is="feat.icon" class="feature-icon" />
         <span>{{ $t(feat.titleKey) }}</span>
       </router-link>
-    </template>
+    </div>
 
     <div v-if="showAbout" class="dropdown-item" @click="openAbout">
       <i-lucide:info class="feature-icon" />
@@ -215,8 +211,41 @@ function lastRoute(defaultPath: string, group: string) {
 </script>
 
 <style lang="scss" scoped>
-.top-app-bar {
-  width: 300px;
+.theme-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: min(256px, 100vw - 32px);
+  padding: 16px 16px 8px;
+
+  .theme-changer {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  :deep(.button-group) {
+    display: flex;
+    height: 44px;
+    padding: 4px;
+    gap: 4px;
+
+    button {
+      padding: 0;
+    }
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+}
+
+.popup-battery {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .popup-battery-svg {
@@ -230,17 +259,32 @@ function lastRoute(defaultPath: string, group: string) {
   font-size: 0.8125rem;
 }
 
-.popup-divider {
-  height: 1px;
-  background: var(--md-sys-color-outline-variant);
-  margin: 4px 0;
+.popup-features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 8px 16px;
 }
 
-.theme-row {
-  padding: 4px 0 8px;
+.card.popup-feature {
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 8px;
+  background: color-mix(in srgb, var(--md-sys-color-secondary-container) 16%, var(--md-sys-color-surface-container));
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
 
-  :deep(.theme-changer) {
-    margin: 0 16px;
+  .feature-icon {
+    width: 24px;
+    height: 24px;
+    color: var(--md-sys-color-primary);
+  }
+
+  &:hover {
+    background: var(--md-sys-color-primary-container);
   }
 }
 
@@ -249,8 +293,8 @@ function lastRoute(defaultPath: string, group: string) {
 
   .feature-icon-end {
     margin-left: auto;
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     color: var(--md-sys-color-on-surface-variant);
   }
 
@@ -264,7 +308,7 @@ function lastRoute(defaultPath: string, group: string) {
 <style lang="scss">
 .language-menu {
   background: var(--md-sys-color-surface-container);
-  border-radius: 8px;
+  border-radius: var(--pl-shape-l);
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
   padding: 4px 0;
   max-height: 320px;

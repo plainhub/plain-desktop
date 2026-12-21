@@ -1,5 +1,5 @@
 <template>
-  <v-dropdown v-model="isOpen" class="v-select" :borderless="filled" :full-width="fullWidth" :match-trigger-width="fullWidth">
+  <v-dropdown v-model="isOpen" class="v-select" :full-width="fullWidth" :match-trigger-width="fullWidth">
     <template #trigger>
       <button
         :class="['v-select-trigger', `v-select-trigger--${size}`, { 'v-select-trigger--full-width': fullWidth, 'v-select-trigger--filled': filled }]"

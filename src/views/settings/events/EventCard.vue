@@ -3,7 +3,7 @@
     <time class="subtle nowrap" :datetime="entry.createdAt"><span v-tooltip="formatDateTimeFull(entry.createdAt)">{{ formatTime(entry.createdAt) }}</span></time>
     <span class="event-dot subtle" :class="{ 'event-error': failed }" aria-hidden="true" />
     <div class="event-content">
-      <RawDataPopup :data="entry" :label="$t(`event_type.${entry.type}`)" borderless focus-on-open @escape="titleElement?.focus()">
+      <RawDataPopup :data="entry" :label="$t(`event_type.${entry.type}`)" focus-on-open @escape="titleElement?.focus()">
         <template #trigger="{ open }">
           <h2><span ref="titleElement" role="button" tabindex="0" :aria-expanded="open" aria-haspopup="dialog" @keydown.enter.prevent="titleElement?.click()" @keydown.space.prevent="titleElement?.click()">{{ $t(`event_type.${entry.type}`) }}</span></h2>
         </template>

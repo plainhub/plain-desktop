@@ -11,7 +11,7 @@ import { clientTemplate, renderView, nodes, content, fire, flush } from '../help
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: { developerMode: true } }) }))
 vi.mock('@/lib/format', () => ({ formatFileSize: (value: number) => String(value), formatDateTime: (value: string) => value }))
 vi.mock('@/components/base/VDropdown.vue', () => ({ default: {
-  props: { modelValue: Boolean, borderless: Boolean }, emits: ['update:modelValue'],
+  props: { modelValue: Boolean }, emits: ['update:modelValue'],
   setup(props: any, { emit, slots }: any) { return () => h('div', [h('div', { onClick: () => emit('update:modelValue', !props.modelValue) }, slots.trigger?.()), props.modelValue ? slots.default?.() : null]) },
 } }))
 clientTemplate(RawDataPopup, 'src/components/RawDataPopup.vue')
