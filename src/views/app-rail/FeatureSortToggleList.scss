@@ -1,27 +1,18 @@
-.feature-panel {
+.card.feature-panel {
   min-width: 0;
-  padding: 16px;
   background: var(--md-sys-color-surface);
   border-radius: 16px;
 }
 
-h2 { margin: 0; font-size: 1.25rem; }
+.card-title { margin: 0; text-transform: none; }
 p { margin: 8px 0 24px; color: var(--md-sys-color-on-surface-variant); font-size: .875rem; }
 h3 { margin: 0 0 8px; font-size: 1rem; }
-.features-list + h3 { margin-top: 24px; }
+.main-list + h3 { margin-top: 24px; }
 .panel-body { display: flex; align-items: flex-start; gap: 16px; }
 .feature-groups { flex: 1; min-width: 0; }
 
-.rail-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 16px;
-  border-radius: 12px;
-  background: var(--md-sys-color-surface-container);
-}
+.rail-preview { gap: 24px; }
 
-.features-list { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
 .feature-row, .available-features button {
   display: flex;
   align-items: center;
@@ -43,7 +34,8 @@ h3 { margin: 0 0 8px; font-size: 1rem; }
   }
 }
 
-.feat-icon, .grip, .plus { width: 20px; height: 20px; flex: none; color: var(--md-sys-color-primary); }
+.feat-icon, .grip { width: 20px; height: 20px; flex: none; }
+.feat-icon, .plus { color: var(--md-sys-color-primary); }
 .grip { color: var(--md-sys-color-outline); }
 .feat-name { flex: 1; font-size: .875rem; font-weight: 500; text-align: start; color: var(--md-sys-color-on-surface); }
 .feature-row .feat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -65,5 +57,5 @@ button {
   gap: 8px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
   button { min-height: 48px; overflow-wrap: anywhere; }
-  .plus { box-sizing: border-box; padding: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--md-sys-color-surface-container-high); }
+  .plus { flex: none; box-sizing: border-box; padding: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--md-sys-color-surface-container-high); }
 }

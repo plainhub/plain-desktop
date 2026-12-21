@@ -38,7 +38,5 @@ const homeIds = computed({
   background: var(--md-sys-color-surface-container);
   gap: 16px;
   padding: 16px;
-  flex: 1;
-  overflow-y: auto;
 }
 </style>

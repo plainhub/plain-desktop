@@ -1,15 +1,15 @@
 <template>
-  <section class="feature-panel">
-    <h2>{{ $t(sidebar ? 'customize_ui_tab_sidebar' : 'customize_ui_tab_home') }}</h2>
+  <section class="card feature-panel">
+    <h2 class="card-title">{{ $t(sidebar ? 'customize_ui_tab_sidebar' : 'customize_ui_tab_home') }}</h2>
     <p>{{ $t(sidebar ? 'drag_to_reorder' : 'drag_to_reorder_cards') }}</p>
     <div class="panel-body">
-      <div v-if="sidebar" class="rail-preview" aria-hidden="true">
+      <div v-if="sidebar" class="card rail-preview" aria-hidden="true">
         <component :is="item.icon" v-for="item in enabled" :key="item.id" class="feat-icon" />
         <i-lucide:settings-2 class="feat-icon" />
       </div>
       <div class="feature-groups">
         <h3 v-if="sidebar">{{ $t('customize_ui_pinned') }}</h3>
-        <div ref="listEl" class="features-list">
+        <div ref="listEl" class="main-list">
           <div
             v-for="(item, idx) in enabled"
             :key="item.id"
