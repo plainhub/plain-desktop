@@ -34,7 +34,7 @@
     </div>
 
     <DocActionButtons
-      v-if="!readOnly && filter && app && trashLoading && restoreLoading && trash && restore && deleteItem"
+      v-if="!readOnly && filter && trashLoading && restoreLoading && trash && restore && deleteItem"
       :item="item"
       :filter="filter"
       :data-type="dataType"
@@ -53,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import type { IDoc, IFilter, IApp, IBucket, ITag } from '@/lib/interfaces'
+import type { IDoc, IFilter, IBucket, ITag } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
 import { formatFileSize, formatDateTimeFull, formatTimeAgo } from '@/lib/format'
 import { getFileName } from '@/lib/api/file'
@@ -71,7 +71,6 @@ withDefaults(defineProps<{
   shiftEffectingIds?: string[]
   shouldSelect?: boolean
   filter?: IFilter
-  app?: IApp
   dataType?: DataType
   tags?: ITag[]
   trashLoading?: (query: string) => boolean

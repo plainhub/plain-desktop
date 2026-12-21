@@ -3,7 +3,7 @@ import * as Vue from 'vue'
 import { createRenderer, h, ref, ssrContextKey } from 'vue'
 import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 import { DataType } from '@/lib/data'
-import type { IApp, IDoc } from '@/lib/interfaces'
+import type { IDoc } from '@/lib/interfaces'
 import { openWindow } from '@/lib/api/tauri-window'
 import { setUrlToken } from '@/lib/api/api'
 import { openUrl } from '@/lib/browser'
@@ -123,7 +123,7 @@ it.each([
       const { openFile } = useDocsActions(ref([item]), ref(null), vi.fn())
       return () => h(DocListItem, {
         item, index: 0, selectedIds: [], shiftEffectingIds: [], shouldSelect: false,
-        filter: { tagIds: [] }, app: {} as IApp, dataType: DataType.DOC, tags: [],
+        filter: { tagIds: [] }, dataType: DataType.DOC, tags: [],
         trashLoading: () => false, restoreLoading: () => false, trash: vi.fn(), restore: vi.fn(),
         deleteItem: vi.fn(), bucketsMap: {}, viewBucket: vi.fn(), handleMouseOver: vi.fn(),
         handleItemClick: (_event, _item, _index, open) => open(),
