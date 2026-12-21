@@ -46,10 +46,16 @@
     },
     "linux": {
       "deb": {
+        "files": {
+          "/usr/lib/udev/rules.d/70-plainapp-usb.rules": "linux/70-plainapp-usb.rules"
+        },
         "depends": ["libpipewire-0.3-0"],
         "recommends": ["pipewire", "pipewire-pulse", "pulseaudio-utils"]
       },
       "rpm": {
+        "files": {
+          "/usr/lib/udev/rules.d/70-plainapp-usb.rules": "linux/70-plainapp-usb.rules"
+        },
         "depends": ["pipewire-libs"],
         "recommends": ["pipewire", "pipewire-pulseaudio", "pulseaudio-utils"]
       }
