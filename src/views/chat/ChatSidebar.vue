@@ -11,35 +11,28 @@
   </Teleport>
   <left-sidebar>
     <template #body>
-      <ul class="nav local-chat-nav">
+      <ul class="nav">
         <SidebarLocalListItem
           :active="currentChatId === 'peer:local'" :title="$t('page_title.local_chat')"
           :subtitle="getLatestChatPreview('peer:local')" :time="getLatestChatCreatedAt('peer:local')"
           @click="openChat('peer:local')" />
-      </ul>
-
-      <template v-if="loading">
-        <div class="sidebar-loading">
-          <v-circular-progress indeterminate class="sm" />
-        </div>
-      </template>
-      <template v-else>
-        <ul v-if="channels.length > 0" class="nav channel-nav">
+        <template v-if="!loading">
           <SidebarChannelListItem
             v-for="channel in channels" :key="channel.id" :channel="channel"
             :active="isChannelActive(channel.id)" :subtitle="getLatestChatPreview(`channel:${channel.id}`)"
             :time="getLatestChatCreatedAt(`channel:${channel.id}`)"
             @click="openChat(getChannelChatRouteId(channel.id))"
             @info="openInfo(`channel:${channel.id}`)" />
-        </ul>
-        <ul v-if="allPeers.length > 0" class="nav peer-nav">
           <SidebarPeerListItem
             v-for="peer in allPeers" :key="peer.id" :peer="peer" :active="isPeerActive(peer.id)"
             :online="!!peer.online" :subtitle="getLatestChatPreview(`peer:${peer.id}`) || peer.ip"
             :time="getLatestChatCreatedAt(`peer:${peer.id}`)" @click="openChat(getPeerChatRouteId(peer.id))"
             @info="openInfo(`peer:${peer.id}`)" />
-        </ul>
-      </template>
+        </template>
+      </ul>
+      <div v-if="loading" class="sidebar-loading">
+        <v-circular-progress indeterminate class="sm" />
+      </div>
     </template>
   </left-sidebar>
 </template>
@@ -147,13 +140,9 @@ onDeactivated(() => { isActive.value = false })
 </script>
 
 <style lang="scss" scoped>
-.local-chat-nav + .peer-nav {
-  margin-block-start: 8px;
-}
-
-.local-chat-nav + .channel-nav,
-.channel-nav + .peer-nav {
-  margin-block-start: 4px;
+.nav,
+.nav > li {
+  gap: 8px;
 }
 
 .sidebar-loading {

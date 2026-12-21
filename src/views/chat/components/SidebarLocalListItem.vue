@@ -73,13 +73,3 @@ async function doClear() {
   chatStore.fetchLatestChatItems()
 }
 </script>
-
-<style lang="scss" scoped>
-.icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-}
-</style>
