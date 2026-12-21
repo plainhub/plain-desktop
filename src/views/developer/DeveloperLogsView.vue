@@ -1,7 +1,4 @@
 <template>
-  <Teleport v-if="isActive && local" to="#header-start-slot" defer>
-    <h2 class="local-logs-title">{{ $t('developer.logs') }}</h2>
-  </Teleport>
   <Teleport v-if="isActive" to="#header-end-slot" defer>
     <v-outlined-button v-if="local" :disabled="sharing" :loading="sharing" @click="shareLogs">
       <i-material-symbols:upload-rounded />{{ $t('basic_settings.share_logs') }}…
@@ -267,7 +264,6 @@ onUnmounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.local-logs-title { margin: 0; font-size: 1rem; white-space: nowrap; }
 .clear-local-logs { color: var(--md-sys-color-error); }
 .log-viewer-wrap {
   flex: 1;

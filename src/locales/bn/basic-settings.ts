@@ -1,7 +1,6 @@
 export default {
   basic_settings: {
     title: "সাধারণ সেটিংস",
-    local: "এই কম্পিউটার",
     backup_restore: "ব্যাকআপ ও পুনরুদ্ধার",
     backup_title: "PlainApp ডেটার ব্যাকআপ নিন",
     backup_desc: "ডেটাবেস, সেটিংস ও অ্যাপের ডেটা ZIP ফাইলে রাখা হবে। অ্যাপের ডেটা ফোল্ডারের বাইরের ফাইল এতে থাকবে না।",

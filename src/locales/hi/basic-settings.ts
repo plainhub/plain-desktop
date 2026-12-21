@@ -1,7 +1,6 @@
 export default {
   basic_settings: {
     title: "बुनियादी सेटिंग",
-    local: "यह कंप्यूटर",
     backup_restore: "बैकअप और बहाली",
     backup_title: "PlainApp डेटा का बैकअप लें",
     backup_desc: "डेटाबेस, सेटिंग और ऐप डेटा को ZIP में सहेजें। ऐप के डेटा फ़ोल्डर के बाहर की फ़ाइलें शामिल नहीं हैं।",

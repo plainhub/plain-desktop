@@ -15,7 +15,7 @@
       <router-link
         v-else
         v-tooltip="$t('page_title.home')"
-        to="/"
+        :to="lastRoute('/', 'home')"
         class="rail-item"
         :aria-label="$t('page_title.home')"
       >

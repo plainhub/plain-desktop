@@ -1,7 +1,6 @@
 export default {
   basic_settings: {
     title: "Grundeinstellungen",
-    local: "Dieser Computer",
     backup_restore: "Sichern und wiederherstellen",
     backup_title: "PlainApp-Daten sichern",
     backup_desc: "Speichert Datenbank, Einstellungen und App-Daten als ZIP. Externe Dateien sind nicht enthalten.",

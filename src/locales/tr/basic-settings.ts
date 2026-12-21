@@ -1,7 +1,6 @@
 export default {
   basic_settings: {
     title: "Temel ayarlar",
-    local: "Bu bilgisayar",
     backup_restore: "Yedekleme ve geri yükleme",
     backup_title: "PlainApp verilerini yedekle",
     backup_desc: "Veritabanını, ayarları ve uygulama verilerini ZIP olarak kaydeder. Harici dosyaları içermez.",

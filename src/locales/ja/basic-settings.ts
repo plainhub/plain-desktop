@@ -1,7 +1,6 @@
 export default {
   basic_settings: {
     title: "基本設定",
-    local: "このコンピューター",
     backup_restore: "バックアップと復元",
     backup_title: "PlainApp のデータをバックアップ",
     backup_desc: "データベース、設定、アプリのデータを ZIP に保存します。アプリのデータフォルダー外のファイルは含まれません。",

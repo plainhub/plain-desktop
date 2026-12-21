@@ -1,7 +1,6 @@
 export default {
   basic_settings: {
     title: "기본 설정",
-    local: "이 컴퓨터",
     backup_restore: "백업 및 복원",
     backup_title: "PlainApp 데이터 백업",
     backup_desc: "데이터베이스, 설정, 앱 데이터를 ZIP으로 저장합니다. 앱 데이터 폴더 밖의 파일은 포함되지 않습니다.",

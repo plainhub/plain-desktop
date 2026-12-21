@@ -1,7 +1,6 @@
 export default {
   basic_settings: {
     title: "Cài đặt cơ bản",
-    local: "Máy này",
     backup_restore: "Sao lưu và khôi phục",
     backup_title: "Sao lưu dữ liệu PlainApp",
     backup_desc: "Lưu cơ sở dữ liệu, cài đặt và dữ liệu ứng dụng vào tệp ZIP. Không bao gồm tệp bên ngoài thư mục dữ liệu ứng dụng.",

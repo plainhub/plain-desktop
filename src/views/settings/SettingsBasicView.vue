@@ -1,9 +1,5 @@
 <template>
   <div class="basic-settings">
-    <header class="section-head">
-      <h2>{{ $t('basic_settings.title') }}</h2>
-      <span class="local-label">{{ $t('basic_settings.local') }}</span>
-    </header>
     <section class="settings-group">
       <h3>{{ $t('basic_settings.backup_restore') }}</h3>
       <div class="card">
@@ -131,12 +127,9 @@ function clearCache() {
 
 <style scoped>
 .basic-settings { flex: 1; overflow-y: auto; padding: 24px; }
-.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 24px; }
-h2, h3, p { margin: 0; }
-h2 { font-size: 1.25rem; }
+h3, p { margin: 0; }
 h3, p { color: var(--md-sys-color-on-surface-variant); font-size: .875rem; }
 h3 { margin-bottom: 8px; }
-.local-label { border-radius: 999px; padding: 4px 8px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); font-size: .875rem; }
 .settings-group + .settings-group { margin-top: 24px; }
 .card { padding: 0; margin: 0; background: var(--md-sys-color-surface-container-low); }
 .settings-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 16px; }

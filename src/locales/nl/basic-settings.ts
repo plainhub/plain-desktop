@@ -1,7 +1,6 @@
 export default {
   basic_settings: {
     title: "Basisinstellingen",
-    local: "Deze computer",
     backup_restore: "Back-up en herstel",
     backup_title: "Maak een back-up van PlainApp",
     backup_desc: "Slaat de database, instellingen en appgegevens op in een ZIP. Externe bestanden zijn niet inbegrepen.",

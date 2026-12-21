@@ -1,7 +1,6 @@
 export default {
   basic_settings: {
     title: "Definições básicas",
-    local: "Este computador",
     backup_restore: "Cópia de segurança e restauro",
     backup_title: "Fazer uma cópia do PlainApp",
     backup_desc: "Guarda a base de dados, as definições e os dados da aplicação num ZIP. Não inclui ficheiros externos.",

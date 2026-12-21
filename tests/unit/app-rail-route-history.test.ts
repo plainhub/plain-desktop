@@ -9,7 +9,7 @@ vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: fixture.device }) 
 vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }))
 vi.mock('vue-router', () => ({ useRouter: () => ({
   currentRoute: fixture.route, afterEach: () => vi.fn(),
-  resolve: (path: string) => ({ meta: { group: path.split('/')[1].split('?')[0] } }),
+  resolve: (path: string) => ({ meta: { group: path.startsWith('/settings/') ? 'home' : path.split('/')[1].split('?')[0] } }),
 }) }))
 vi.mock('@/views/app-rail/RailSettingsPopup.vue', () => ({ default: { render: () => null } }))
 const RouterLink = { props: ['to'], setup: (props: { to: string }, { slots }: any) => () => h('a', { href: props.to }, slots.default?.()) }
@@ -49,5 +49,23 @@ it('renders the existing Terminal route at its selected sidebar position only wi
     fixture.device.value = { capabilities: [] }
     await nextTick()
     expect(entries().map(node => node.props.href)).toEqual(['/files/recent'])
+  } finally { view.unmount() }
+})
+
+it('returns Home to the last settings section with its query and ignores unrelated routes', async () => {
+  fixture.device = ref({ capabilities: [] })
+  fixture.store = reactive({ railFeatures: ['FILES'], lastRoutes: { home: '/files/recent' } })
+  const files = { path: '/files/recent', fullPath: '/files/recent', meta: { group: 'files' } }
+  fixture.route = ref(files)
+  const view = renderView(clientTemplate(AppRail, 'src/views/app-rail/AppRail.vue'), {}, { RouterLink })
+  const home = () => nodes(view.root).find(node => node.props['aria-label'] === 'page_title.home')!
+  try {
+    expect(home().props.href).toBe('/')
+    fixture.route.value = { path: '/settings/events', fullPath: '/settings/events?q=sync', meta: { group: 'home' } }
+    await nextTick()
+    expect(home().tag).toBe('button')
+    fixture.route.value = files
+    await nextTick()
+    expect(home().props.href).toBe('/settings/events?q=sync')
   } finally { view.unmount() }
 })

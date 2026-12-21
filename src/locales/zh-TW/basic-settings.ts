@@ -1,7 +1,6 @@
 export default {
   basic_settings: {
     title: "基本設定",
-    local: "本機",
     backup_restore: "備份與還原",
     backup_title: "備份 PlainApp 資料",
     backup_desc: "將資料庫、設定和應用程式資料儲存為 ZIP，不包含應用程式資料目錄以外的檔案。",

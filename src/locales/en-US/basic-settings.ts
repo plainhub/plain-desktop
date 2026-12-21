@@ -1,7 +1,6 @@
 export default {
   basic_settings: {
     title: "Basic settings",
-    local: "This computer",
     backup_restore: "Backup and restore",
     backup_title: "Back up PlainApp data",
     backup_desc: "Save the database, settings, and app data as a ZIP. Files outside PlainApp’s data folder are not included.",
