@@ -15,7 +15,7 @@ use tokio::sync::watch;
 pub struct UsbSessions {
     lease: Arc<Mutex<Option<Lease>>>,
     route: Arc<Mutex<DeviceRoute>>,
-    selection: Arc<Mutex<Option<usb::Selection>>>,
+    selection: Arc<Mutex<usb::Selection>>,
 }
 
 struct Lease {
@@ -30,6 +30,17 @@ impl UsbSessions {
             route,
             ..Self::default()
         }
+    }
+
+    async fn next_attachment(&self) -> Result<Option<u64>, &'static str> {
+        usb::ATTACHED.notified().await;
+        if self.lease.lock().unwrap().is_some() {
+            return Ok(None);
+        }
+        let devices = tokio::task::spawn_blocking(usb::devices)
+            .await
+            .map_err(|_| "usb_worker_failed")??;
+        Ok(self.selection.lock().unwrap().next(&devices))
     }
 
     fn reserve(
@@ -121,12 +132,12 @@ pub async fn usb_connect(
     let id = device_id
         .parse::<u64>()
         .map_err(|_| "usb_device_unavailable")?;
-    connect_for_scope(usb.inner().clone(), core.inner().clone(), scope, id)
+    connect_for_scope(usb.inner().clone(), core.inner().clone(), scope, id, true)
         .await
         .map_err(str::to_owned)
 }
 
-pub(crate) fn watch_selected(
+pub(crate) fn watch_devices(
     sessions: UsbSessions,
     core: Arc<ContentServer>,
     initial: Option<u64>,
@@ -136,31 +147,25 @@ pub(crate) fn watch_selected(
     }
     tauri::async_runtime::spawn(async move {
         let scope = NativeRequestScope::default();
-        let mut next = initial;
+        let mut initial = initial;
         loop {
-            if let Some(id) = next.take() {
-                match connect_for_scope(sessions.clone(), core.clone(), scope.clone(), id).await {
-                    Ok(_) => log::info!("USB transport connected"),
-                    Err(error) => log::warn!("USB connection failed: {error}"),
-                }
-            }
-            usb::ATTACHED.notified().await;
-            if sessions.lease.lock().unwrap().is_some()
-                || sessions.selection.lock().unwrap().is_none()
-            {
-                continue;
-            }
-            match tokio::task::spawn_blocking(usb::devices).await {
-                Ok(Ok(devices)) => {
-                    next = sessions
-                        .selection
-                        .lock()
-                        .unwrap()
-                        .as_mut()
-                        .and_then(|selected| selected.next(&devices));
-                }
-                Ok(Err(error)) => log::warn!("USB enumeration failed: {error}"),
-                Err(error) => log::warn!("USB worker failed: {error}"),
+            let (id, explicit) = match initial.take() {
+                Some(id) => (id, true),
+                None => match sessions.next_attachment().await {
+                    Ok(Some(id)) => (id, false),
+                    Ok(None) => continue,
+                    Err(error) => {
+                        log::warn!("USB enumeration failed: {error}");
+                        continue;
+                    }
+                },
+            };
+            let result = connect_for_scope(
+                sessions.clone(), core.clone(), scope.clone(), id, explicit,
+            ).await;
+            match result {
+                Ok(_) => log::info!("USB transport connected"),
+                Err(error) => log::warn!("USB connection failed: {error}"),
             }
         }
     });
@@ -171,6 +176,7 @@ async fn connect_for_scope(
     core: Arc<ContentServer>,
     scope: NativeRequestScope,
     id: u64,
+    explicit: bool,
 ) -> Result<UsbDevice, &'static str> {
     let (generation, mut canceled) = sessions.reserve(&scope)?;
     tokio::spawn(async move {
@@ -192,7 +198,7 @@ async fn connect_for_scope(
             })
             .await
             .map_err(|_| "usb_worker_failed")??;
-            *sessions.selection.lock().unwrap() = Some(usb::Selection::new(&device));
+            sessions.selection.lock().unwrap().opened(&device, explicit);
             let peer = core
                 .connect_usb_host(port, canceled.clone())
                 .await

@@ -426,7 +426,7 @@ pub(crate) fn finish_startup(
         let id = std::env::var("PLAINAPP_USB_DEVICE").ok()
             .map(|value| value.parse::<u64>()).transpose()?;
         let sessions = app.state::<crate::commands::native::usb::UsbSessions>();
-        crate::commands::native::usb::watch_selected(sessions.inner().clone(), core, id);
+        crate::commands::native::usb::watch_devices(sessions.inner().clone(), core, id);
     }
 
     Ok(())

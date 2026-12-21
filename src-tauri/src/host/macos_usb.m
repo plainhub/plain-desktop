@@ -27,7 +27,7 @@ static bool phone_interface(io_service_t interface) {
     int cls = number(interface, CFSTR("bInterfaceClass")).intValue;
     int sub = number(interface, CFSTR("bInterfaceSubClass")).intValue;
     int protocol = number(interface, CFSTR("bInterfaceProtocol")).intValue;
-    // PTP/MTP or ADB. AOA support is negotiated only after explicit selection.
+    // PTP/MTP or ADB.
     return (cls == 6 && sub == 1 && protocol == 1) ||
         (cls == 255 && sub == 66 && protocol == 1);
 }

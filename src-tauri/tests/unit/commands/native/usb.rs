@@ -34,13 +34,49 @@ fn selected_usb_device() -> u64 {
         .expect("decimal IORegistry device ID")
 }
 
-async fn wait_for_usb_release(sessions: &UsbSessions) -> Result<(), tokio::time::error::Elapsed> {
-    tokio::time::timeout(std::time::Duration::from_secs(5), async {
+async fn wait_for_usb_release(sessions: &UsbSessions, seconds: u64) -> Result<(), tokio::time::error::Elapsed> {
+    tokio::time::timeout(std::time::Duration::from_secs(seconds), async {
         while sessions.lease.lock().unwrap().is_some() {
             tokio::time::sleep(std::time::Duration::from_millis(20)).await;
         }
     })
     .await
+}
+
+#[tokio::test]
+#[ignore = "requires a USB phone and an operator to unplug it after the health check"]
+async fn automatic_usb_attachment_and_physical_release() {
+    let expected = selected_usb_device();
+    let sessions = UsbSessions::default();
+    assert!(usb::watch_interfaces());
+    let id = tokio::time::timeout(std::time::Duration::from_secs(5), sessions.next_attachment())
+        .await.unwrap().unwrap().expect("a single unambiguous phone");
+    assert_eq!(id, expected);
+    println!("Automatic USB selection matched the expected phone");
+    let root = plain_libs::temporary::tempdir().unwrap();
+    let core = Arc::new(
+        ContentServer::open_with_cache(&root.path().join("data"), &root.path().join("cache"))
+            .unwrap(),
+    );
+    let (cert, key) = plain_libs::tls::generate_pem(&["localhost".into()]).unwrap();
+    core.start_public(0, 0, cert, key).await.unwrap();
+    let scope = NativeRequestScope::default();
+    connect_for_scope(sessions.clone(), core.clone(), scope, id, false).await.unwrap();
+    let runtime = core.runtime();
+    let snapshot = runtime.nearby_devices.snapshot();
+    let [device] = snapshot.devices.as_slice() else { panic!("expected one USB peer") };
+    let peer = plain_rs::infrastructure::db::DPeer::new(
+        &device.id, "Fixture", "192.0.2.1", Some(8443), device.device_type,
+    );
+    let endpoint = peer.base_url().unwrap();
+    assert!(endpoint.starts_with("https://[fd"));
+    let response = runtime.lan.client.get(format!("{endpoint}/health")).send().await.unwrap();
+    assert_eq!(response.text().await.unwrap(), "OK");
+    println!("USB health passed. Unplug the phone now.");
+    wait_for_usb_release(&sessions, 120).await.expect("physical disconnect");
+    assert_eq!(peer.base_url().unwrap(), "https://192.0.2.1:8443");
+    println!("USB released and saved network route restored");
+    core.stop_core().await;
 }
 
 #[tokio::test]
@@ -67,7 +103,7 @@ async fn selected_android_answers_scoped_usb_connection_probe() {
     let initial = route();
     assert_eq!(initial.try_recv().unwrap(), None);
     let scope = NativeRequestScope::default();
-    let connected = connect_for_scope(sessions.clone(), core.clone(), scope.clone(), id)
+    let connected = connect_for_scope(sessions.clone(), core.clone(), scope.clone(), id, true)
         .await
         .expect("Android answered the PUSB handshake and unauthenticated /init");
     assert!(!connected.id.is_empty());
@@ -115,7 +151,7 @@ async fn selected_android_answers_scoped_usb_connection_probe() {
     assert!(!bytes.is_empty());
     println!("USB entry SHA256 {}", plain_libs::crypto::hash::sha256_reader(&bytes[..]).unwrap());
     assert!(sessions.cancel(|lease| lease.owner == scope.id()));
-    wait_for_usb_release(&sessions)
+    wait_for_usb_release(&sessions, 5)
         .await
         .expect("USB lease released after port close");
     assert!(plain_rs::infrastructure::transport::lan::best(&device.ips, &[]).is_empty());
@@ -150,7 +186,7 @@ async fn selected_android_acknowledges_one_synthetic_paired_chat_over_usb() {
     let scope = NativeRequestScope::default();
     let sessions = UsbSessions::default();
     let result = async {
-        connect_for_scope(sessions.clone(), core.clone(), scope.clone(), device_id).await?;
+        connect_for_scope(sessions.clone(), core.clone(), scope.clone(), device_id, true).await?;
         let executor = core.native_graphql().map_err(|_| "native_graphql_unavailable")?;
         let id = plain_rs::features::record_id::generate();
         let marker = format!("USB delivery test {id}");
@@ -184,7 +220,7 @@ async fn selected_android_acknowledges_one_synthetic_paired_chat_over_usb() {
     }
     .await;
     scope.close();
-    let released = wait_for_usb_release(&sessions).await;
+    let released = wait_for_usb_release(&sessions, 5).await;
     core.stop_core().await;
     released.expect("USB lease released after scoped close");
     result.expect("paired Android acknowledged the single synthetic chat");

@@ -80,28 +80,36 @@ pub(crate) fn watch_interfaces() -> bool {
     unsafe { plain_usb_watch(attached) }
 }
 
+#[derive(Default)]
 pub(crate) struct Selection {
-    serial: Option<Vec<u8>>,
-    last_id: u64,
+    observed: Vec<u64>,
+    selected: Option<Vec<u8>>,
 }
 
 impl Selection {
-    pub fn new(device: &Device) -> Self {
-        Self {
-            serial: device.serial.clone(),
-            last_id: device.id,
+    pub fn opened(&mut self, device: &Device, explicit: bool) {
+        if explicit {
+            self.selected = device.serial.clone();
         }
+        self.observed.push(device.id);
     }
 
     pub fn next(&mut self, list: &[Device]) -> Option<u64> {
-        let serial = self.serial.as_ref()?;
-        let mut matches = list.iter().filter(|d| d.serial.as_ref() == Some(serial));
-        let id = matches.next()?.id;
-        if self.last_id == id || matches.next().is_some() {
-            return None;
+        let previous = std::mem::replace(&mut self.observed, list.iter().map(|d| d.id).collect());
+        let mut fresh = list.iter().filter(|device| {
+            let Some(serial) = &device.serial else {
+                return false;
+            };
+            !previous.contains(&device.id)
+                && self.selected.as_ref().is_none_or(|selected| selected == serial)
+                && !list.iter().any(|other| other.id != device.id && other.serial == device.serial)
+        });
+        let mut accessories = fresh.clone().filter(|d| d.accessory);
+        if let Some(device) = accessories.next() {
+            return accessories.next().is_none().then_some(device.id);
         }
-        self.last_id = id;
-        Some(id)
+        let device = fresh.next()?;
+        fresh.next().is_none().then_some(device.id)
     }
 }
 
