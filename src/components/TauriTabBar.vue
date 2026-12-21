@@ -309,7 +309,19 @@ function refreshPage() {
   font: inherit;
   color: var(--md-sys-color-on-surface);
   border-radius: var(--pl-shape-l);
-  margin-inline-end: 4px;
+  margin-inline-end: 8px;
+  padding-inline: 16px 8px;
+  gap: 8px;
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: 0 2px 4px rgba(27, 28, 70, 0.1);
+
+  :where(html.dark) & {
+    background: var(--md-sys-color-surface-dim);
+  }
+
+  &:hover {
+    background: var(--md-sys-color-surface-container-high);
+  }
 }
 
 .tab-item.home .tab-title {
@@ -362,13 +374,11 @@ function refreshPage() {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  opacity: 0.75;
-  transition: background 0.12s, opacity 0.12s;
+  color: var(--md-sys-color-primary);
+  transition: background 0.12s;
 
   &:hover {
-    opacity: 1;
     background: var(--md-sys-color-surface-variant);
-    color: var(--md-sys-color-primary);
   }
 }
 
