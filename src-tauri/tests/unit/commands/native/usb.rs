@@ -245,3 +245,32 @@ fn linux_packages_limit_usb_access_to_accessories_huawei_mtp_and_adb() {
         );
     }
 }
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+#[ignore = "requires an attached Android accessory with the phone service paused"]
+async fn pending_usb_handshake_survives_a_phone_not_reading_the_first_write() {
+    let root = plain_libs::temporary::tempdir().unwrap();
+    let core = Arc::new(
+        ContentServer::open_with_cache(&root.path().join("data"), &root.path().join("cache"))
+            .unwrap(),
+    );
+    let sessions = UsbSessions::default();
+    let scope = NativeRequestScope::default();
+    let connection = connect_for_scope(
+        sessions.clone(), core.clone(), scope.clone(), selected_usb_device(), false,
+    );
+    let mut connection = std::pin::pin!(connection);
+    use std::time::Duration;
+    use tokio::time::timeout;
+    match timeout(Duration::from_secs(14), &mut connection).await {
+        Err(_) => {}
+        Ok(Ok(_)) => panic!("phone service must remain paused"),
+        Ok(Err(error)) => panic!("USB handshake terminated early: {error}"),
+    }
+    scope.close();
+    let result = timeout(Duration::from_secs(3), connection).await.unwrap();
+    assert_eq!(result.err(), Some("usb_canceled"));
+    assert!(sessions.lease.lock().unwrap().is_none());
+    core.stop_core().await;
+}

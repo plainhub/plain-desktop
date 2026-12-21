@@ -166,6 +166,7 @@ int32_t plain_usb_control(void *raw, bool input, uint8_t request, uint16_t index
 @property (strong) IOUSBHostInterface *interface;
 @property (strong) IOUSBHostPipe *input;
 @property (strong) IOUSBHostPipe *output;
+@property (nonatomic) NSTimeInterval writeTimeout;
 @end
 @implementation PlainUsbPort
 - (void)dealloc {
@@ -219,7 +220,10 @@ bool plain_usb_submit(void *raw, bool input, const uint8_t *bytes, uint32_t leng
         IOUSBHostPipe *pipe = input ? port.input : port.output;
         NSMutableData *data = input ? [NSMutableData dataWithLength:length]
                                     : [NSMutableData dataWithBytes:bytes length:length];
-        return [pipe enqueueIORequestWithData:data completionTimeout:input ? 0 : 12 error:NULL
+        // Android may wait for user authorization before reading the first handshake packet.
+        NSTimeInterval timeout = input ? 0 : port.writeTimeout;
+        if (!input) port.writeTimeout = 12;
+        return [pipe enqueueIORequestWithData:data completionTimeout:timeout error:NULL
             completionHandler:^(IOReturn status, NSUInteger count) {
                 if (status == KERN_SUCCESS && (count > length || (!input && count != length))) {
                     status = kIOReturnUnderrun;
