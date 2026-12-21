@@ -135,8 +135,14 @@ pub struct SpeakerOutputStatus {
 
 #[cfg(target_os = "macos")]
 #[tauri::command]
-pub fn native_speaker_status() -> Result<SpeakerOutputStatus, String> {
-    let state = unsafe { plain_speaker_macos_state() };
+pub async fn native_speaker_status() -> Result<SpeakerOutputStatus, String> {
+    let state = tokio::task::spawn_blocking(|| {
+        #[cfg(test)]
+        tests::record_probe_thread();
+        unsafe { plain_speaker_macos_state() }
+    })
+    .await
+    .map_err(|error| error.to_string())?;
     if state & 1 == 0 {
         return Err("UNSUPPORTED".into());
     }

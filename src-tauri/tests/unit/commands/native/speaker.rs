@@ -1,6 +1,23 @@
 use super::*;
 
 #[cfg(target_os = "macos")]
+static PROBE_THREAD: Mutex<Option<std::thread::ThreadId>> = Mutex::new(None);
+
+#[cfg(target_os = "macos")]
+pub(super) fn record_probe_thread() {
+    *PROBE_THREAD.lock().unwrap() = Some(std::thread::current().id());
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn speaker_status_queries_core_audio_off_the_calling_thread() {
+    let caller = std::thread::current().id();
+    let result = native_speaker_status().await;
+    assert_ne!(PROBE_THREAD.lock().unwrap().unwrap(), caller);
+    assert!(result.is_ok() || result.err().as_deref() == Some("UNSUPPORTED"));
+}
+
+#[cfg(target_os = "macos")]
 #[test]
 fn capture_queue_retains_consecutive_full_periods_without_a_consumer() {
     let (tx, mut rx) = mpsc::channel(CAPTURE_QUEUE_PACKETS);

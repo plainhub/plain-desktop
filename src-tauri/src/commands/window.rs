@@ -78,6 +78,7 @@ pub fn reopen_main_window(app: &AppHandle) {
     }
     let label = format!("window-{}", plain_libs::utils::dbtime::now_millis_or_zero());
     let builder = tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::App("/".into()))
+        .background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Throttle)
         .incognito(crate::startup_options::private_webview(app))
         .title("")
         .min_inner_size(900.0, 600.0)

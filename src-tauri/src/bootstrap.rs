@@ -12,7 +12,14 @@ use std::{path::Path, sync::Arc};
 use tauri::Manager;
 
 pub(crate) fn application_context() -> tauri::Context<tauri::Wry> {
-    tauri::generate_context!()
+    let context = tauri::generate_context!();
+    #[cfg(target_os = "macos")]
+    let mut context: tauri::Context<tauri::Wry> = context;
+    #[cfg(target_os = "macos")]
+    if let Some(main) = context.config_mut().app.windows.iter_mut().find(|w| w.label == "main") {
+        main.background_throttling = Some(tauri::utils::config::BackgroundThrottlingPolicy::Throttle);
+    }
+    context
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
