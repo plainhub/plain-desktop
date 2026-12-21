@@ -1,3 +1,4 @@
+import { compile } from 'sass'
 import { getEventListeners } from 'node:events'
 import { afterEach, expect, it, vi } from 'vitest'
 import { h, ref, toRaw } from 'vue'
@@ -78,6 +79,21 @@ it.each([
   } finally {
     unmount()
   }
+})
+
+it('applies the raised dark menu background to the open dropdown portal', async () => {
+  vi.stubGlobal('document', new EventTarget())
+  vi.stubGlobal('window', Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 600 }))
+  const view = renderView(Dropdown, { modelValue: true }, {}, element => Object.assign(element, {
+    getBoundingClientRect: () => ({ left: 16, right: 48, top: 16, bottom: 48, width: 32 }),
+  }))
+  try {
+    await flush()
+    const menu = nodes(view.portal).find(node => node.tag === 'div')!
+    const css = compile('src/styles/_base.scss').css
+    expect(menu.props.class.split(' ')).toContain('dropdown-menu')
+    expect(css).toMatch(/\.dark \.dropdown-menu[^{]*\{\s*background-color: var\(--md-sys-color-surface-container-highest\)/)
+  } finally { view.unmount() }
 })
 
 it.each([false, true])('listens only while a menu is open (initially open: %s)', async initiallyOpen => {

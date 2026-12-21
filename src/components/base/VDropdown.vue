@@ -133,7 +133,6 @@ watch(menuRef, (menu, _, onCleanup) => {
   box-sizing: border-box;
   width: max-content;
   max-width: calc(100vw - 32px);
-  background-color: var(--md-sys-color-surface-container);
   border-radius: var(--pl-shape-l);
   box-shadow: rgba(0, 0, 0, 0.2) 0px 2px 6px 0px;
   z-index: 9999;

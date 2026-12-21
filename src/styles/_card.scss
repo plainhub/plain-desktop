@@ -1,8 +1,11 @@
+.dropdown-menu:has(> .device-menu) {
+  background-color: var(--md-sys-color-surface);
+}
+
 .device-menu {
   width: min(384px, calc(100vw - 32px));
   box-sizing: border-box;
   padding: 8px 4px 0;
-  background: var(--md-sys-color-surface);
 
   .card-header {
     align-items: center;

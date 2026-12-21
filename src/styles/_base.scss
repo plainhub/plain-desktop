@@ -215,6 +215,15 @@ pre {
   min-height: 0;
 }
 
+.dropdown-menu,
+.v-dropdown-menu {
+  background-color: var(--md-sys-color-surface-container);
+
+  :root.dark & {
+    background-color: var(--md-sys-color-surface-container-highest);
+  }
+}
+
 .dropdown-item {
   padding: 8px 16px;
   cursor: pointer;
