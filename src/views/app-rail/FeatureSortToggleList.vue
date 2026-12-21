@@ -1,5 +1,5 @@
 <template>
-  <section class="card feature-panel">
+  <section class="feature-panel">
     <h2 class="card-title">{{ $t(sidebar ? 'customize_ui_tab_sidebar' : 'customize_ui_tab_home') }}</h2>
     <p>{{ $t(sidebar ? 'drag_to_reorder' : 'drag_to_reorder_cards') }}</p>
     <div class="panel-body">

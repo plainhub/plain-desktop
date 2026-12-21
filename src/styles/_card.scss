@@ -1,4 +1,19 @@
-.card {
+.card-grid {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.card-grid, .card {
+  background: var(--md-sys-color-surface-container);
+}
+
+.card-grid > section {
+  min-width: 0;
+  background: var(--md-sys-color-surface);
+}
+
+.card-grid > section, .card {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -7,11 +22,11 @@
   border-radius: 12px;
   padding: 16px;
   box-sizing: border-box;
-  background: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface);
-  &.selected {
-    background: var(--md-sys-color-surface-container-highest);
-  }
+}
+
+.card.selected {
+  background: var(--md-sys-color-surface-container-highest);
 }
 
 .card-body {

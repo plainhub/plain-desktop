@@ -1,5 +1,5 @@
 <template>
-  <div class="scroll-content customize-ui">
+  <div class="scroll-content card-grid customize-ui">
     <FeatureSortToggleList v-model="sidebarIds" sidebar :features="sidebarFeatures" />
     <FeatureSortToggleList v-model="homeIds" :features="homeFeatures" />
   </div>
@@ -32,11 +32,6 @@ const homeIds = computed({
 
 <style scoped>
 .customize-ui {
-  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
-  align-content: start;
-  background: var(--md-sys-color-surface-container);
-  gap: 16px;
-  padding: 16px;
 }
 </style>
