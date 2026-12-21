@@ -391,6 +391,12 @@ export default {
   customize_ui_tab_sidebar: 'Seitenleiste',
   customize_ui_tab_home: 'Startseite',
   drag_to_reorder: 'Zum Neuanordnen ziehen',
+  drag_to_reorder_cards: 'Karten zum Sortieren ziehen',
+  customize_ui_pinned: 'Angeheftet',
+  customize_ui_menu: 'Menü',
+  move_to_menu: 'Ins Menü verschieben',
+  customize_ui_hidden: 'Ausgeblendet',
+  hide: 'Ausblenden',
   developer: {
     storage: 'Speicher',
     prefs: 'Preferences',

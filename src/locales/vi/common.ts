@@ -388,6 +388,12 @@ export default {
   customize_ui_tab_sidebar: 'Thanh bên',
   customize_ui_tab_home: 'Trang chủ',
   drag_to_reorder: 'Kéo để sắp xếp lại',
+  drag_to_reorder_cards: 'Kéo để sắp xếp lại thẻ',
+  customize_ui_pinned: 'Đã ghim',
+  customize_ui_menu: 'Menu',
+  move_to_menu: 'Chuyển vào menu',
+  customize_ui_hidden: 'Đã ẩn',
+  hide: 'Ẩn',
   developer: {
     storage: 'Bộ nhớ',
     prefs: 'Preferences',

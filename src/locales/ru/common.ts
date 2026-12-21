@@ -388,6 +388,12 @@ export default {
   customize_ui_tab_sidebar: 'Боковая панель',
   customize_ui_tab_home: 'Главная',
   drag_to_reorder: 'Перетащите для изменения порядка',
+  drag_to_reorder_cards: 'Перетащите карточки для изменения порядка',
+  customize_ui_pinned: 'Закреплённые',
+  customize_ui_menu: 'Меню',
+  move_to_menu: 'В меню',
+  customize_ui_hidden: 'Скрытые',
+  hide: 'Скрыть',
   developer: {
     storage: 'Хранилище',
     prefs: 'Preferences',

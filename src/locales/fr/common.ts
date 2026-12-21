@@ -392,6 +392,12 @@ export default {
   customize_ui_tab_sidebar: 'Barre latérale',
   customize_ui_tab_home: 'Accueil',
   drag_to_reorder: 'Faire glisser pour réorganiser',
+  drag_to_reorder_cards: 'Faites glisser les cartes pour les réorganiser',
+  customize_ui_pinned: 'Épinglés',
+  customize_ui_menu: 'Menu',
+  move_to_menu: 'Déplacer vers le menu',
+  customize_ui_hidden: 'Masqués',
+  hide: 'Masquer',
   developer: {
     storage: 'Stockage',
     prefs: 'Preferences',

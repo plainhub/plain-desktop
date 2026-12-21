@@ -390,6 +390,12 @@ export default {
   customize_ui_tab_sidebar: '側邊欄',
   customize_ui_tab_home: '首頁',
   drag_to_reorder: '拖曳以重新排序',
+  drag_to_reorder_cards: '拖曳以調整卡片順序',
+  customize_ui_pinned: '已固定',
+  customize_ui_menu: '選單',
+  move_to_menu: '移至選單',
+  customize_ui_hidden: '已隱藏',
+  hide: '隱藏',
   developer: {
     storage: '儲存',
     prefs: '偏好設定',

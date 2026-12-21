@@ -388,6 +388,12 @@ export default {
   customize_ui_tab_sidebar: 'Kenar çubuğu',
   customize_ui_tab_home: 'Ana sayfa',
   drag_to_reorder: 'Sürükleyerek yeniden sırala',
+  drag_to_reorder_cards: 'Kartları sıralamak için sürükleyin',
+  customize_ui_pinned: 'Sabitlenenler',
+  customize_ui_menu: 'Menü',
+  move_to_menu: 'Menüye taşı',
+  customize_ui_hidden: 'Gizlenenler',
+  hide: 'Gizle',
   developer: {
     storage: 'Depolama',
     prefs: 'Preferences',

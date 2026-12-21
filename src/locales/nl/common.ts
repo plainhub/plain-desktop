@@ -388,6 +388,12 @@ export default {
   customize_ui_tab_sidebar: 'Zijbalk',
   customize_ui_tab_home: 'Startpagina',
   drag_to_reorder: 'Slepen om te herschikken',
+  drag_to_reorder_cards: 'Sleep om kaarten te rangschikken',
+  customize_ui_pinned: 'Vastgemaakt',
+  customize_ui_menu: 'Menu',
+  move_to_menu: 'Naar menu verplaatsen',
+  customize_ui_hidden: 'Verborgen',
+  hide: 'Verbergen',
   developer: {
     storage: 'Opslag',
     prefs: 'Preferences',

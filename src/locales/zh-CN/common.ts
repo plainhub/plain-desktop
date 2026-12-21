@@ -467,7 +467,12 @@ export default {
   customize_ui: '自定义界面',
   customize_ui_tab_sidebar: '侧边栏',
   customize_ui_tab_home: '首页',
-  drag_to_reorder: '拖拽排序',
+  drag_to_reorder: '拖动调整顺序',
+  drag_to_reorder_cards: '拖动调整卡片顺序',
+  customize_ui_pinned: '已固定',
+  customize_ui_menu: '菜单',
+  move_to_menu: '移到菜单',
+  customize_ui_hidden: '已隐藏',
   home: {
     connect_device: '连接设备',
     connect_device_desc: '连接手机以访问文件、媒体等内容。',

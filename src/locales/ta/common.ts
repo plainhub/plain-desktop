@@ -390,6 +390,12 @@ export default {
   customize_ui_tab_sidebar: 'பக்கப்பட்டி',
   customize_ui_tab_home: 'முகப்பு',
   drag_to_reorder: 'மீளமைக்க இழுக்கவும்',
+  drag_to_reorder_cards: 'அட்டைகளை வரிசைப்படுத்த இழுக்கவும்',
+  customize_ui_pinned: 'பின் செய்தவை',
+  customize_ui_menu: 'மெனு',
+  move_to_menu: 'மெனுவுக்கு நகர்த்து',
+  customize_ui_hidden: 'மறைக்கப்பட்டவை',
+  hide: 'மறை',
   developer: {
     storage: 'சேமிப்பு',
     prefs: 'Preferences',

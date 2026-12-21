@@ -392,6 +392,12 @@ export default {
   customize_ui_tab_sidebar: 'সাইডবার',
   customize_ui_tab_home: 'হোম',
   drag_to_reorder: 'পুনঃক্রমিত করতে ড্র্যাগ করুন',
+  drag_to_reorder_cards: 'কার্ডের ক্রম বদলাতে টেনে আনুন',
+  customize_ui_pinned: 'পিন করা',
+  customize_ui_menu: 'মেনু',
+  move_to_menu: 'মেনুতে সরান',
+  customize_ui_hidden: 'লুকানো',
+  hide: 'লুকান',
   developer: {
     storage: 'স্টোরেজ',
     prefs: 'Preferences',

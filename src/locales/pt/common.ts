@@ -389,6 +389,12 @@ export default {
   customize_ui_tab_sidebar: 'Barra lateral',
   customize_ui_tab_home: 'Início',
   drag_to_reorder: 'Arrastar para reordenar',
+  drag_to_reorder_cards: 'Arraste para reordenar os cartões',
+  customize_ui_pinned: 'Fixados',
+  customize_ui_menu: 'Menu',
+  move_to_menu: 'Mover para o menu',
+  customize_ui_hidden: 'Ocultos',
+  hide: 'Ocultar',
   developer: {
     storage: 'Armazenamento',
     prefs: 'Preferences',

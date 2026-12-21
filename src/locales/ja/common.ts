@@ -388,6 +388,12 @@ export default {
   customize_ui_tab_sidebar: 'サイドバー',
   customize_ui_tab_home: 'ホーム',
   drag_to_reorder: '並べ替えるにはドラッグ',
+  drag_to_reorder_cards: 'ドラッグしてカードを並べ替え',
+  customize_ui_pinned: '固定済み',
+  customize_ui_menu: 'メニュー',
+  move_to_menu: 'メニューに移動',
+  customize_ui_hidden: '非表示のカード',
+  hide: '非表示',
   developer: {
     storage: 'ストレージ',
     prefs: 'Preferences',

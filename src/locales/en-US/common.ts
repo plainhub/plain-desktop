@@ -476,6 +476,11 @@ export default {
   customize_ui_tab_sidebar: 'Sidebar',
   customize_ui_tab_home: 'Home',
   drag_to_reorder: 'Drag to reorder',
+  drag_to_reorder_cards: 'Drag to reorder cards',
+  customize_ui_pinned: 'Pinned',
+  customize_ui_menu: 'Menu',
+  move_to_menu: 'Move to menu',
+  customize_ui_hidden: 'Hidden',
   home: {
     connect_device: 'Connect Device',
     connect_device_desc: 'Connect your phone to access files, media, and more.',

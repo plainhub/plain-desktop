@@ -392,6 +392,12 @@ export default {
   customize_ui_tab_sidebar: 'Barra laterale',
   customize_ui_tab_home: 'Home',
   drag_to_reorder: 'Trascina per riordinare',
+  drag_to_reorder_cards: 'Trascina per riordinare le schede',
+  customize_ui_pinned: 'Fissati',
+  customize_ui_menu: 'Menu',
+  move_to_menu: 'Sposta nel menu',
+  customize_ui_hidden: 'Nascosti',
+  hide: 'Nascondi',
   developer: {
     storage: 'Archiviazione',
     prefs: 'Preferences',

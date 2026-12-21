@@ -388,6 +388,12 @@ export default {
   customize_ui_tab_sidebar: '사이드바',
   customize_ui_tab_home: '홈',
   drag_to_reorder: '드래그하여 재정렬',
+  drag_to_reorder_cards: '드래그하여 카드 순서 변경',
+  customize_ui_pinned: '고정됨',
+  customize_ui_menu: '메뉴',
+  move_to_menu: '메뉴로 이동',
+  customize_ui_hidden: '숨겨진 카드',
+  hide: '숨기기',
   developer: {
     storage: '저장소',
     prefs: 'Preferences',

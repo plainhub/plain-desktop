@@ -1,82 +1,85 @@
 <template>
-  <div ref="listEl" class="features-list">
-    <div class="drag-hint">
-      {{ $t('drag_to_reorder') }}
+  <section class="feature-panel">
+    <h2>{{ $t(sidebar ? 'customize_ui_tab_sidebar' : 'customize_ui_tab_home') }}</h2>
+    <p>{{ $t(sidebar ? 'drag_to_reorder' : 'drag_to_reorder_cards') }}</p>
+    <div class="panel-body">
+      <div v-if="sidebar" class="rail-preview" aria-hidden="true">
+        <component :is="item.icon" v-for="item in enabled" :key="item.id" class="feat-icon" />
+        <i-lucide:settings-2 class="feat-icon" />
+      </div>
+      <div class="feature-groups">
+        <h3 v-if="sidebar">{{ $t('customize_ui_pinned') }}</h3>
+        <div ref="listEl" class="features-list">
+          <div
+            v-for="(item, idx) in enabled"
+            :key="item.id"
+            class="feature-row"
+            :class="{ dragging: fromIndex === idx }"
+            :style="itemStyle(idx)"
+            @pointerdown="start($event, idx)"
+          >
+            <i-lucide-grip-vertical class="grip" />
+            <component :is="item.icon" class="feat-icon" />
+            <span class="feat-name" :title="$t(item.titleKey)">{{ $t(item.titleKey) }}</span>
+            <button
+              type="button"
+              :disabled="enabled.length === 1"
+              :aria-label="[$t(action), $t(item.titleKey)].join(' ')"
+              @pointerdown.stop
+              @click="ids = ids.filter(id => id !== item.id)"
+            >{{ $t(action) }}</button>
+          </div>
+        </div>
+        <template v-if="remaining.length">
+          <h3>{{ $t(sidebar ? 'customize_ui_menu' : 'customize_ui_hidden') }}</h3>
+          <div class="available-features">
+            <button
+              v-for="item in remaining"
+              :key="item.id"
+              type="button"
+              :aria-label="[$t('add'), $t(item.titleKey)].join(' ')"
+              @click="ids = [...ids, item.id]"
+            >
+              <component :is="item.icon" class="feat-icon" />
+              <span class="feat-name">{{ $t(item.titleKey) }}</span>
+              <i-lucide:plus class="plus" />
+            </button>
+          </div>
+        </template>
+      </div>
     </div>
-
-    <div
-      v-for="(item, idx) in displayList"
-      :key="item.feature.id"
-      class="feature-row"
-      :class="{ enabled: item.enabled, dragging: fromIndex === idx }"
-      :style="itemStyle(idx)"
-      @pointerdown="item.enabled && start($event, idx)"
-    >
-      <div class="feat-order">{{ item.enabled ? idx + 1 : '—' }}</div>
-      <component :is="item.feature.icon" class="feat-icon" />
-      <span class="feat-name">{{ $t(item.feature.titleKey) }}</span>
-      <v-switch :label="$t(item.feature.titleKey)" :checked="item.enabled" :disabled="item.enabled && enabledIds.length === 1" @change="toggle(item.feature.id)" />
-    </div>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">
 import type { AppFeatureType } from '@/lib/app-feature.generated'
-import { computed, ref, type Component } from 'vue'
+import type { Feature } from './features'
+import { computed, ref } from 'vue'
 import { useDragSort } from '@/hooks/use-drag-sort'
 
-interface CustomizableFeature {
-  id: AppFeatureType
-  icon: Component
-  titleKey: string
-}
-
 const props = defineProps<{
-  features: CustomizableFeature[]
-  modelValue: AppFeatureType[]
+  sidebar?: boolean
+  features: Pick<Feature, 'id' | 'icon' | 'titleKey'>[]
 }>()
-
-const emit = defineEmits<{
-  'update:modelValue': [ids: AppFeatureType[]]
-}>()
-
-const enabledIds = computed({
-  get: () => props.modelValue.filter((id) => props.features.some((f) => f.id === id)),
-  set: (ids: AppFeatureType[]) => emit('update:modelValue', ids),
+const ids = defineModel<AppFeatureType[]>({ required: true })
+const action = computed(() => props.sidebar ? 'move_to_menu' : 'hide')
+const enabled = computed(() => {
+  const byId = new Map(props.features.map(item => [item.id, item]))
+  return ids.value.map(id => byId.get(id)!)
 })
-
-const displayList = computed(() => {
-  const featureMap = new Map(props.features.map((feature) => [feature.id, feature]))
-  const enabled = enabledIds.value
-    .map((id) => featureMap.get(id))
-    .filter((feature): feature is CustomizableFeature => !!feature)
-    .map((feature) => ({ feature, enabled: true }))
-  const disabled = props.features
-    .filter((feature) => !enabledIds.value.includes(feature.id))
-    .map((feature) => ({ feature, enabled: false }))
-  return [...enabled, ...disabled]
-})
-
+const remaining = computed(() => props.features.filter(item => !ids.value.includes(item.id)))
 const listEl = ref<HTMLElement>()
-
 const { fromIndex, itemStyle, start } = useDragSort({
   containerRef: listEl,
   itemSelector: '.feature-row',
   onEnd(from, to) {
-    if (to >= enabledIds.value.length) return
-    const ids = [...enabledIds.value]
-    const [moved] = ids.splice(from, 1)
+    const order = [...ids.value]
+    const [moved] = order.splice(from, 1)
     if (!moved) return
-    ids.splice(to, 0, moved)
-    enabledIds.value = ids
+    order.splice(to, 0, moved)
+    ids.value = order
   },
 })
-
-function toggle(id: AppFeatureType) {
-  enabledIds.value = enabledIds.value.includes(id)
-    ? enabledIds.value.filter((value) => value !== id)
-    : [...enabledIds.value, id]
-}
 </script>
 
 <style lang="scss" scoped src="./FeatureSortToggleList.scss"></style>

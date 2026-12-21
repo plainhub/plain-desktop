@@ -389,6 +389,12 @@ export default {
   customize_ui_tab_sidebar: 'साइडबार',
   customize_ui_tab_home: 'होम',
   drag_to_reorder: 'पुनःक्रमित करने के लिए खींचें',
+  drag_to_reorder_cards: 'कार्ड का क्रम बदलने के लिए खींचें',
+  customize_ui_pinned: 'पिन किए गए',
+  customize_ui_menu: 'मेन्यू',
+  move_to_menu: 'मेन्यू में ले जाएँ',
+  customize_ui_hidden: 'छिपाए गए',
+  hide: 'छिपाएँ',
   developer: {
     storage: 'स्टोरेज',
     prefs: 'Preferences',

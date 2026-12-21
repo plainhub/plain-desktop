@@ -472,6 +472,11 @@ export default {
   customize_ui_tab_sidebar: 'الشريط الجانبي',
   customize_ui_tab_home: 'الرئيسية',
   drag_to_reorder: 'اسحب لإعادة الترتيب',
+  drag_to_reorder_cards: 'اسحب لإعادة ترتيب البطاقات',
+  customize_ui_pinned: 'المثبتة',
+  customize_ui_menu: 'القائمة',
+  move_to_menu: 'نقل إلى القائمة',
+  customize_ui_hidden: 'المخفية',
   home: {
     connect_device: 'الاتصال بجهاز',
     connect_device_desc: 'اتصل بهاتفك للوصول إلى الملفات والوسائط والمزيد.',
