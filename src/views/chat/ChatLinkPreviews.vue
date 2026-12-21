@@ -28,7 +28,6 @@
             </template>
             <button type="button" class="dropdown-item" @click.stop="addBookmark(url)">{{ $t('add_to_bookmarks') }}</button>
           </v-dropdown>
-          <v-icon-button type="button" :aria-label="$t('close_preview')" @click="active = -1"><i-lucide:x /></v-icon-button>
         </div>
         <button type="button" class="preview-content" @click="openUrl(url)">
           <img v-if="src && large" :src="src" class="preview-image" alt="" @error="failed = src" />
