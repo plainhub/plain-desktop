@@ -43,7 +43,7 @@ it('keeps the gear menu free of device actions and the device name', () => {
   } finally { vi.unstubAllGlobals() }
 })
 
-it.each([true, false])('edits the device name and opens the device picker in the Home header (desktop=%s)', async desktop => {
+it.each([true, false])('edits the device name and offers the Home header picker only on web (desktop=%s)', async desktop => {
   vi.stubGlobal('__IS_TAURI__', desktop)
   const view = renderView(clientTemplate(HomeDeviceHeader, 'src/views/home/HomeDeviceHeader.vue'))
   try {
@@ -56,8 +56,13 @@ it.each([true, false])('edits the device name and opens the device picker in the
     options.done('New name')
     await nextTick()
     expect(content(view.root)).toBe('New name')
-    click(action('device_discovery.change_device'))
-    expect(pushModal).toHaveBeenLastCalledWith(NearbyView, { origin: !desktop })
+    const picker = action('device_discovery.change_device')
+    if (desktop) {
+      expect(picker).toBeUndefined()
+    } else {
+      click(picker)
+      expect(pushModal).toHaveBeenLastCalledWith(NearbyView, { origin: true })
+    }
   } finally {
     view.unmount()
     vi.unstubAllGlobals()
