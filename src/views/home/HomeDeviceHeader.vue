@@ -3,17 +3,18 @@
     <span class="device-name">{{ app.deviceName || currentSession?.name || $t('my_phone') }}</span>
     <button
       v-tooltip="$t('edit')"
-      class="switch-device-btn"
+      class="device-action"
       :aria-label="$t('edit')"
       @click="editDeviceName"
     >
       <i-lucide:pencil />
     </button>
     <button
+      v-if="!isTauri"
       v-tooltip="$t('device_discovery.change_device')"
-      class="switch-device-btn"
+      class="device-action"
       :aria-label="$t('device_discovery.change_device')"
-      @click="openNearbyDevices"
+      @click="pushModal(NearbyView, { origin: true })"
     >
       <i-lucide:arrow-left-right />
     </button>
@@ -33,13 +34,10 @@ import NearbyView from '@/views/chat/NearbyView.vue'
 import EditValueModal from '@/components/EditValueModal.vue'
 import { initMutation, updateDeviceNameGQL } from '@/lib/api/mutation'
 
+const isTauri = __IS_TAURI__
 const { t } = useI18n()
 const { app } = storeToRefs(useTempStore())
 const currentSession = computed(() => findLoginPeer(getRemoteClientId()))
-
-function openNearbyDevices() {
-  pushModal(NearbyView, { origin: !__IS_TAURI__ })
-}
 
 function editDeviceName() {
   openModal(EditValueModal, {
@@ -75,7 +73,7 @@ function editDeviceName() {
   text-overflow: ellipsis;
 }
 
-.switch-device-btn {
+.device-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
