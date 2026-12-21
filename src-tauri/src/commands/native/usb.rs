@@ -78,13 +78,12 @@ impl UsbSessions {
         true
     }
 
-    fn finished(&self, generation: Uuid) {
+    fn finished(&self, generation: Uuid, connected: Option<u64>) {
         let mut state = self.lease.lock().unwrap();
-        if state
-            .as_ref()
-            .is_some_and(|entry| entry.generation == generation)
-        {
-            state.take();
+        if let Some(lease) = state.take_if(|lease| lease.generation == generation) {
+            if let Some(id) = connected.filter(|_| !*lease.stop.borrow()) {
+                self.selection.lock().unwrap().lost(id);
+            }
             usb::ATTACHED.notify_one();
         }
     }
@@ -248,7 +247,7 @@ async fn connect_for_scope(
                 let _ = closed.wait_for(|done| *done).await;
                 drop(peer);
                 connections.route.lock().unwrap().update(None);
-                connections.finished(generation);
+                connections.finished(generation, Some(device.id));
                 log::info!("USB transport released");
             });
             Ok(UsbDevice::from(device))
@@ -256,7 +255,7 @@ async fn connect_for_scope(
         .await;
         if result.is_err() {
             watcher.abort();
-            sessions.finished(generation);
+            sessions.finished(generation, None);
         }
         result
     })

@@ -12,7 +12,7 @@ fn only_the_scoped_window_can_cancel_and_an_opening_port_stays_reserved() {
     assert!(state.cancel(|lease| lease.owner == owner.id()));
     assert!(*canceled.borrow());
     assert!(state.reserve(&other).is_err());
-    state.finished(generation);
+    state.finished(generation, None);
     let (_, second) = state.reserve(&other).unwrap();
     assert!(!state.cancel(|lease| lease.generation == generation));
     assert!(!*second.borrow());
@@ -272,5 +272,47 @@ async fn pending_usb_handshake_survives_a_phone_not_reading_the_first_write() {
     let result = timeout(Duration::from_secs(3), connection).await.unwrap();
     assert_eq!(result.err(), Some("usb_canceled"));
     assert!(sessions.lease.lock().unwrap().is_none());
+    core.stop_core().await;
+}
+
+#[tokio::test]
+#[ignore = "requires one responsive USB accessory"]
+async fn automatic_usb_recovers_a_lost_session_but_respects_disconnect() {
+    use std::time::Duration;
+    use tokio::time::timeout;
+
+    let expected = selected_usb_device();
+    let sessions = UsbSessions::default();
+    let root = plain_libs::temporary::tempdir().unwrap();
+    let core = Arc::new(
+        ContentServer::open_with_cache(&root.path().join("data"), &root.path().join("cache"))
+            .unwrap(),
+    );
+    let scope = NativeRequestScope::default();
+    let (cert, key) = plain_libs::tls::generate_pem(&["localhost".into()]).unwrap();
+    assert!(usb::watch_interfaces());
+    for attempt in 0..2 {
+        core.start_public(0, 0, cert.clone(), key.clone()).await.unwrap();
+        let next = timeout(Duration::from_secs(5), sessions.next_attachment()).await.unwrap().unwrap();
+        assert_eq!(next, Some(expected), "lost USB session must select the same attachment");
+        connect_for_scope(sessions.clone(), core.clone(), scope.clone(), expected, false)
+            .await.unwrap();
+        let snapshot = core.runtime().nearby_devices.snapshot();
+        let [phone] = snapshot.devices.as_slice() else { panic!("expected one USB peer") };
+        let peer = plain_rs::infrastructure::db::DPeer::new(
+            &phone.id, "Fixture", "192.0.2.1", Some(8443), phone.device_type,
+        );
+        let url = peer.base_url().unwrap();
+        assert!(url.starts_with("https://[fd"));
+        let response = core.runtime().lan.client.get(format!("{url}/health")).send().await.unwrap();
+        assert_eq!(response.text().await.unwrap(), "OK");
+        if attempt == 0 {
+            core.stop_public().await;
+        } else {
+            assert!(sessions.cancel(|lease| lease.owner == scope.id()));
+        }
+        wait_for_usb_release(&sessions, 5).await.unwrap();
+    }
+    assert_eq!(sessions.next_attachment().await.unwrap(), None);
     core.stop_core().await;
 }

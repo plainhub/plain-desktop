@@ -41,6 +41,10 @@ impl Selection {
         self.observed.push(device.id);
     }
 
+    pub fn lost(&mut self, id: u64) {
+        self.observed.retain(|observed| *observed != id);
+    }
+
     pub fn next(&mut self, list: &[Device]) -> Option<u64> {
         let previous = std::mem::replace(&mut self.observed, list.iter().map(|d| d.id).collect());
         let mut fresh = list.iter().filter(|device| {
