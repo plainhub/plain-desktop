@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" class="tauri">
+  <head><meta charset="utf-8"><title>Desktop device menu</title></head>
+  <body>
+    <div id="fixture"></div>
+    <script type="module">
+      import '@/styles/main.scss'
+      import { createApp, h } from 'vue'
+      import { createPinia } from 'pinia'
+      import { createMemoryHistory, createRouter } from 'vue-router'
+      import TauriTabBar from '@/components/TauriTabBar.vue'
+      import { useMainStore } from '@/stores/main'
+      import { useTempStore } from '@/stores/temp'
+      import i18n from '@/plugins/i18n'
+
+      const router = createRouter({
+        history: createMemoryHistory(),
+        routes: ['/', '/feeds', '/notes'].map(path => ({ path, component: TauriTabBar })),
+      })
+      const app = createApp(() => [h(TauriTabBar), h('output', router.currentRoute.value.fullPath)])
+      app.use(createPinia()).use(router).use(i18n)
+      await router.push('/feeds')
+      useTempStore().app.deviceName = 'Test device'
+      const store = useMainStore()
+      store.syncRouteTab('notes', 'Notes', '/notes')
+      store.syncRouteTab('feeds', 'Feeds', '/feeds')
+      app.mount('#fixture')
+    </script>
+  </body>
+</html>

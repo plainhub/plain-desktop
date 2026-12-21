@@ -27,6 +27,7 @@ const props = defineProps({
   maxHeight: { type: Number, default: 400 },
   // Make the container block-level (full parent width)
   fullWidth: { type: Boolean, default: false },
+  alignLeft: Boolean,
   matchTriggerWidth: { type: Boolean, default: false },
 })
 
@@ -51,7 +52,8 @@ function computePosition(anchor: HTMLElement, menu: HTMLElement) {
   const spaceAbove = trigger.top - TRIGGER_GAP - EDGE_MARGIN
   const menuHeight = Math.min(menu.scrollHeight + menu.offsetHeight - menu.clientHeight, props.maxHeight)
   const openBelow = spaceBelow >= menuHeight || spaceBelow >= spaceAbove
-  const left = Math.max(EDGE_MARGIN, Math.min(trigger.right - width, innerWidth - width - EDGE_MARGIN))
+  const preferredLeft = props.alignLeft ? trigger.left : trigger.right - width
+  const left = Math.max(EDGE_MARGIN, Math.min(preferredLeft, innerWidth - width - EDGE_MARGIN))
 
   style.value = {
     visibility: 'visible',

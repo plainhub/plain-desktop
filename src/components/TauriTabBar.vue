@@ -13,22 +13,19 @@
     </div>
 
     <div class="tabs-row" :data-tauri-drag-region="windows ? '' : null">
-    <div
-      v-for="tab in mainStore.tabs"
-      :key="tab.id"
-      class="tab-item"
-      :class="{ active: tab.id === mainStore.activeTabId, home: tab.id === 'home' }"
-      @click="activateTab(tab)"
-      @contextmenu="onTabContextMenu($event, tab)"
-    >
-      <template v-if="tab.id === 'home'">
-        <span class="tab-title">{{ homeTabTitle }}</span>
-        <DeviceTransportIcon v-if="currentSession" :peer-id="currentSession.id" />
-        <span class="tab-switch-divider" />
-        <v-dropdown v-model="homeDeviceMenuOpen">
+      <template v-for="tab in mainStore.tabs" :key="tab.id">
+        <v-dropdown v-if="tab.id === 'home'" v-model="homeDeviceMenuOpen" align-left>
           <template #trigger>
-            <button class="tab-switch" :title="$t('device_discovery.change_device')">
-              <i-material-symbols:keyboard-arrow-down-rounded />
+            <button
+              class="tab-item home"
+              :class="{ active: tab.id === mainStore.activeTabId }"
+              :title="$t('device_discovery.change_device')"
+              :aria-expanded="homeDeviceMenuOpen"
+              @contextmenu="onTabContextMenu($event, tab)"
+            >
+              <span class="tab-title">{{ homeTabTitle }}</span>
+              <DeviceTransportIcon v-if="currentSession" :peer-id="currentSession.id" />
+              <span class="tab-switch"><i-material-symbols:keyboard-arrow-down-rounded /></span>
             </button>
           </template>
           <div class="dropdown-item" @click="switchToSession('')">
@@ -47,14 +44,19 @@
             {{ $t('manage_devices') }}
           </div>
         </v-dropdown>
+        <div
+          v-else
+          class="tab-item"
+          :class="{ active: tab.id === mainStore.activeTabId }"
+          @click="activateTab(tab)"
+          @contextmenu="onTabContextMenu($event, tab)"
+        >
+          <span class="tab-title">{{ tab.title }}</span>
+          <button v-if="tab.closeable" class="tab-close" @click.stop="closeTab(tab.id)">
+            <i-material-symbols:close-small-rounded />
+          </button>
+        </div>
       </template>
-      <template v-else>
-        <span class="tab-title">{{ tab.title }}</span>
-      </template>
-      <button v-if="tab.closeable" class="tab-close" @click.stop="closeTab(tab.id)">
-        <i-material-symbols:close-small-rounded />
-      </button>
-    </div>
     </div>
 
     <div class="tab-spacer" data-tauri-drag-region />
@@ -279,6 +281,7 @@ function refreshPage() {
 }
 
 .tab-item {
+  background: transparent;
   -webkit-app-region: no-drag;
   display: flex;
   align-items: center;
@@ -303,6 +306,8 @@ function refreshPage() {
 }
 
 .tab-item.home {
+  border: none;
+  font: inherit;
   color: var(--md-sys-color-on-surface);
   box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant);
   margin-inline-end: 4px;
@@ -355,18 +360,13 @@ function refreshPage() {
 }
 
 .tab-switch {
-  -webkit-app-region: no-drag;
+  display: inline-flex;
   width: 16px;
   height: 16px;
-  border: none;
-  background: transparent;
-  border-radius: 50%;
-  color: inherit;
-  display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  padding: 0;
-  cursor: pointer;
+  border-radius: 50%;
   opacity: 0.75;
   transition: background 0.12s, opacity 0.12s;
 
@@ -375,13 +375,6 @@ function refreshPage() {
     background: var(--md-sys-color-surface-variant);
     color: var(--md-sys-color-primary);
   }
-}
-
-.tab-switch-divider {
-  width: 1px;
-  height: 12px;
-  background: var(--md-sys-color-outline-variant);
-  flex-shrink: 0;
 }
 
 .dropdown-divider {

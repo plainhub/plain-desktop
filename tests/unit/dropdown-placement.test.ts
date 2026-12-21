@@ -11,15 +11,17 @@ afterEach(() => vi.unstubAllGlobals())
 
 it.each([
   { name: 'prefers below despite room beside and more room above', left: 400, top: 370, expected: { left: '232px', top: '410px' } },
+  { name: 'aligns the menu with the trigger left edge', alignLeft: true, left: 400, top: 100, expected: { left: '400px', top: '140px' } },
+  { name: 'keeps a left-aligned menu inside the viewport', alignLeft: true, left: 700, top: 100, expected: { left: '584px', top: '140px' } },
   { name: 'flips above near the bottom', left: 400, top: 540, expected: { left: '232px', bottom: '68px', maxHeight: '400px' } },
   { name: 'clamps at the left edge', left: 24, top: 100, expected: { left: '16px', top: '140px' } },
   { name: 'clamps at the right edge', left: 760, top: 100, expected: { left: '584px', top: '140px' } },
-])('$name', async ({ left, top, expected }) => {
+])('$name', async ({ alignLeft, left, top, expected }) => {
   vi.stubGlobal('document', new EventTarget())
   vi.stubGlobal('window', Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 600 }))
   const open = ref(false)
   const { root, portal, unmount } = renderView({
-    render: () => h(Dropdown, { modelValue: open.value, 'onUpdate:modelValue': (value: boolean) => { open.value = value } }, {
+    render: () => h(Dropdown, { alignLeft, modelValue: open.value, 'onUpdate:modelValue': (value: boolean) => { open.value = value } }, {
       trigger: () => h('button', 'Actions'),
       default: () => h('button', 'Add to Bookmarks'),
     }),
