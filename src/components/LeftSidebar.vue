@@ -1,5 +1,5 @@
 <template>
-  <aside class="sidebar layout-panel" :class="{ mini: isCollapsed }" :inert="isCollapsed" :style="{ width: mainStore.sidebarWidth + 'px' }">
+  <aside class="sidebar layout-panel" :class="{ mini: isCollapsed }" :inert="isCollapsed" :style="{ '--sidebar-width': mainStore.sidebarWidth + 'px' }">
     <div class="sidebar-body" @click="handleMenuClick">
       <slot name="body" />
     </div>
@@ -30,12 +30,8 @@ function handleMenuClick(event: MouseEvent) {
 }
 
 const { resizeWidth } = useLeftSidebarResize(
-  160,
-  () => {
-    return mainStore.sidebarWidth
-  },
-  (width: number) => {
-    mainStore.sidebarWidth = width
-  }
+  240,
+  () => mainStore.sidebarWidth,
+  width => { mainStore.sidebarWidth = width },
 )
 </script>

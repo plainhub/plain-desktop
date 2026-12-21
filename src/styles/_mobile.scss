@@ -22,7 +22,7 @@
   }
 
   // Sidebar overlay behavior like Android Drawer Menu
-  .sidebar {
+  .page-content > .sidebar {
     position: fixed !important;
     top: var(--pl-top-app-bar-height) !important;
     left: 0 !important;
@@ -30,7 +30,7 @@
     width: 280px !important;
     z-index: 999 !important;
     transform: translateX(-100%) !important;
-    transition: transform 0.3s ease !important;
+    transition: transform var(--sidebar-duration) ease;
     box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1) !important;
     background: var(--md-sys-color-surface-container) !important;
     
@@ -61,7 +61,7 @@
     z-index: 998 !important;
     opacity: 0 !important;
     visibility: hidden !important;
-    transition: opacity 0.3s ease, visibility 0.3s ease !important;
+    transition: opacity var(--sidebar-duration) ease, visibility var(--sidebar-duration) ease;
     
     &.visible {
       opacity: 1 !important;

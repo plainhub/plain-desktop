@@ -1,3 +1,7 @@
+import { createPinia, setActivePinia } from 'pinia'
+import LeftSidebar from '@/components/LeftSidebar.vue'
+import { useMainStore } from '@/stores/main'
+import { clientTemplate, renderView, flush } from '../helpers/vue-node-renderer'
 import { expect, it, vi } from 'vitest'
 import { useLeftSidebarResize, useRightSidebarResize } from '@/hooks/sidebar'
 
@@ -49,4 +53,22 @@ it.each(['blur', 'release outside'])('ends a right sidebar drag on %s', reason =
     target.dispatchEvent(new Event('mouseup'))
     vi.unstubAllGlobals()
   }
+})
+
+it('keeps the shared sidebar at its layout width while collapsing', async () => {
+  setActivePinia(createPinia())
+  const store = useMainStore()
+  const view = renderView(clientTemplate(LeftSidebar, 'src/components/LeftSidebar.vue'))
+  try {
+    const panel = view.root.children[0]!
+    expect(store.sidebarWidth).toBe(240)
+    store.miniSidebar = true
+    await flush()
+    expect(panel.props.inert).toBe(true)
+    expect(panel.props.style['--sidebar-width']).toBe('240px')
+    store.miniSidebar = false
+    await flush()
+    expect(panel.props.inert).toBe(false)
+    expect(panel.props.style['--sidebar-width']).toBe('240px')
+  } finally { view.unmount() }
 })

@@ -343,24 +343,36 @@
   grid-area: page-content;
   min-height: 0;
 
-  .sidebar {
-    min-width: 240px;
+  --sidebar-duration: 200ms;
+
+  @media (prefers-reduced-motion: reduce) {
+    --sidebar-duration: 0ms;
+  }
+
+  @media (width > 768px) {
+    overflow-x: clip;
+
+    > .sidebar {
+      --panel-width: min(100%, var(--sidebar-width));
+      width: var(--panel-width);
+      transition: margin-inline-start var(--sidebar-duration) ease;
+
+      &.mini {
+        margin-inline-start: calc(-1 * var(--panel-width));
+      }
+    }
+  }
+
+  > .sidebar {
     box-sizing: border-box;
     overflow-y: auto;
     overflow-x: hidden;
     padding-inline-end: 16px;
-    transition: width 0.3s ease;
     position: relative;
 
     .sidebar-body {
       padding-inline-start: 8px;
       padding-block-end: 40px;
-    }
-
-    &.mini {
-      width: 0 !important;
-      min-width: 0 !important;
-      padding: 0;
     }
   }
 
