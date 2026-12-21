@@ -32,6 +32,7 @@ it('keeps the gear menu free of device actions and the device name', () => {
   try {
     const view = renderView(clientTemplate(RailSettingsPopup, 'src/views/app-rail/RailSettingsPopup.vue'), {}, {
       'v-dropdown': { inheritAttrs: false, setup: (_: unknown, { slots }: { slots: { default: () => unknown } }) => slots.default },
+      'v-dropdown-menu': stub,
       'v-icon-button': stub,
       'router-link': { render: () => h('a') },
     })

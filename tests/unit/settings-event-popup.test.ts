@@ -1,26 +1,18 @@
 import RawDataPopup from '@/components/RawDataPopup.vue'
-import { readFileSync } from 'node:fs'
 import { afterEach, expect, it, vi } from 'vitest'
-import * as Vue from 'vue'
 import { createRenderer, nextTick, ssrContextKey } from 'vue'
-import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc'
-import { transpile } from 'typescript'
 import EventCard from '@/views/settings/events/EventCard.vue'
 import VDropdown from '@/components/base/VDropdown.vue'
 import type { EventRecord } from '@/views/settings/events/api'
 import messages from '@/locales/en-US/events'
-import { content } from '../helpers/vue-node-renderer'
+import { clientTemplate, content } from '../helpers/vue-node-renderer'
 
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: { developerMode: true } }) }))
 vi.mock('@/lib/format', () => ({ formatTime: () => '23:24', formatDateTimeFull: (value: string) => `Full ${value}` }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => messages[key as keyof typeof messages] ?? key }) }))
-for (const [component, path] of [[RawDataPopup, 'components/RawDataPopup.vue'], [EventCard, 'views/settings/events/EventCard.vue'], [VDropdown, 'components/base/VDropdown.vue']] as const) {
-  const { descriptor } = parse(readFileSync(new URL(`../../src/${path}`, import.meta.url), 'utf8'))
-  const template = compileTemplate({ source: descriptor.template!.content, filename: path, id: path,
-    compilerOptions: { mode: 'function', prefixIdentifiers: true, bindingMetadata: compileScript(descriptor, { id: path }).bindings } })
-  if (template.errors.length) throw new Error(template.errors.join('\n'))
-  component.render = new Function('Vue', transpile(template.code))(Vue)
-}
+clientTemplate(RawDataPopup, 'src/components/RawDataPopup.vue')
+clientTemplate(EventCard, 'src/views/settings/events/EventCard.vue')
+clientTemplate(VDropdown, 'src/components/base/VDropdown.vue')
 
 type Element = { tag: string; props: Record<string, any>; children: Element[]; parent?: Element; text?: string; focus: ReturnType<typeof vi.fn>; getBoundingClientRect: () => { top: number; bottom: number; left: number; right: number; width: number; height: number }; contains: (target: Element) => boolean }
 function node(tag: string): Element {

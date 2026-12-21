@@ -19,6 +19,7 @@
     </div>
 
     <div
+      :id="languageAnchor"
       class="dropdown-item language-trigger"
       :class="{ open: languageOpen }"
       @mouseenter="openLanguage"
@@ -27,25 +28,15 @@
       <i-lucide:globe class="feature-icon" />
       <span>{{ $t('header_actions.language') }}</span>
       <i-lucide:chevron-right class="feature-icon-end" />
-      <teleport to="body">
+      <v-dropdown-menu v-model="languageOpen" :anchor="languageAnchor" side>
         <div
-          v-if="languageOpen"
-          class="language-menu"
-          :style="languageMenuStyle"
-          @mouseenter="cancelCloseLanguage"
-          @mouseleave="scheduleCloseLanguage"
-        >
-          <div
-            v-for="lang in availableLocales"
-            :key="lang.code"
-            class="dropdown-item language-item"
-            :class="{ selected: lang.code === locale }"
-            @click="onLangClick(lang.code)"
-          >
-            <span>{{ lang.name }}</span>
-          </div>
-        </div>
-      </teleport>
+          v-for="lang in availableLocales"
+          :key="lang.code"
+          class="dropdown-item"
+          :class="{ selected: lang.code === locale }"
+          @click="onLangClick(lang.code)"
+        >{{ lang.name }}</div>
+      </v-dropdown-menu>
     </div>
 
     <div v-if="!isTauri" class="dropdown-item" @click="logout">
@@ -74,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick, onUnmounted, watch } from 'vue'
+import { ref, computed, useId, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTempStore } from '@/stores/temp'
 import { useMainStore } from '@/stores/main'
@@ -107,72 +98,27 @@ const { refetch: refetchDeviceStatus } = initQuery({
   },
   document: deviceStatusGQL,
 })
-watch(open, (v) => { if (v) void refetchDeviceStatus() })
-
+const languageAnchor = useId()
 const languageOpen = ref(false)
-const languageTriggerRef = ref<HTMLElement | null>(null)
-const languageMenuStyle = ref<Record<string, string>>({ position: 'fixed', visibility: 'hidden' })
-let closeTimer: ReturnType<typeof setTimeout> | null = null
+let closeTimer: ReturnType<typeof setTimeout> | undefined
 
-function positionLanguageMenu() {
-  const trigger = languageTriggerRef.value
-  if (!trigger) return
-  const rect = trigger.getBoundingClientRect()
-  const MENU_WIDTH = 240
-  const GAP = 4
-  const ITEM_HEIGHT = 40
-  const MENU_PADDING = 8
-  const MENU_MAX_HEIGHT = 320
-  const VIEWPORT_MARGIN = 8
-  const vh = window.innerHeight
-  const estimatedMenuHeight = Math.min(
-    MENU_MAX_HEIGHT,
-    availableLocales.value.length * ITEM_HEIGHT + MENU_PADDING,
-  )
-  const left = Math.min(window.innerWidth - MENU_WIDTH - VIEWPORT_MARGIN, rect.right + GAP)
-  let top
-  if (rect.top + estimatedMenuHeight + VIEWPORT_MARGIN <= vh) {
-    top = rect.top
-  } else {
-    top = Math.max(VIEWPORT_MARGIN, rect.bottom - estimatedMenuHeight)
-  }
-  languageMenuStyle.value = {
-    position: 'fixed',
-    top: `${top}px`,
-    left: `${Math.max(VIEWPORT_MARGIN, left)}px`,
-    width: `${MENU_WIDTH}px`,
-    visibility: 'visible',
-    zIndex: '10000',
-  }
-}
+watch(open, (visible) => {
+  if (visible) void refetchDeviceStatus()
+  else languageOpen.value = false
+})
 
-function openLanguage(e: MouseEvent) {
-  if (closeTimer) {
-    clearTimeout(closeTimer)
-    closeTimer = null
-  }
-  languageTriggerRef.value = e.currentTarget as HTMLElement
+function openLanguage() {
+  clearTimeout(closeTimer)
   languageOpen.value = true
-  void nextTick(() => positionLanguageMenu())
 }
 
 function scheduleCloseLanguage() {
-  if (closeTimer) clearTimeout(closeTimer)
-  closeTimer = setTimeout(() => {
-    languageOpen.value = false
-    closeTimer = null
-  }, 120)
+  closeTimer = setTimeout(() => { languageOpen.value = false }, 120)
 }
 
-function cancelCloseLanguage() {
-  if (closeTimer) {
-    clearTimeout(closeTimer)
-    closeTimer = null
-  }
-}
+onUnmounted(() => clearTimeout(closeTimer))
 
 function onLangClick(code: string) {
-  languageOpen.value = false
   open.value = false
   void handleLocaleSwitch(code)
 }
@@ -182,10 +128,6 @@ async function logout() {
   open.value = false
   await logoutSession()
 }
-
-onUnmounted(() => {
-  if (closeTimer) clearTimeout(closeTimer)
-})
 
 const popupFeatures = computed<Feature[]>(() => {
   const available = getAvailableFeatures(app.value?.capabilities)
@@ -288,19 +230,4 @@ function lastRoute(defaultPath: string, group: string) {
   }
 }
 
-</style>
-
-<style lang="scss">
-.language-menu {
-  background: var(--md-sys-color-surface-container);
-  border-radius: var(--pl-shape-l);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
-  padding: 4px 0;
-  max-height: 320px;
-  overflow-y: auto;
-
-  .dropdown-item.language-item {
-    padding: 8px 16px;
-  }
-}
 </style>

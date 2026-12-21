@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import * as Vue from 'vue'
+import VDropdownMenu from '@/components/base/VDropdownMenu.vue'
 import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc'
 import { transpile } from 'typescript'
 
@@ -7,6 +8,7 @@ export const ModalShell = { setup(_: unknown, { slots }: any) { return () => Vue
 export const CopyButton = { props: { text: { type: String, required: true } }, render: () => Vue.h('button', 'copy') }
 
 export function clientTemplate(component: any, filename: string) {
+  if (filename.endsWith('/VDropdown.vue')) clientTemplate(VDropdownMenu, 'src/components/base/VDropdownMenu.vue')
   const { descriptor } = parse(readFileSync(new URL(`../../${filename}`, import.meta.url), 'utf8'))
   const { code, errors } = compileTemplate({
     source: descriptor.template!.content, filename, id: filename,

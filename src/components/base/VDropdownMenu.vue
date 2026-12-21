@@ -1,110 +1,114 @@
 <template>
-  <Teleport to="body">
-    <div v-if="modelValue" ref="menuRef" class="v-dropdown-menu is-open" @click.stop>
-      <slot></slot>
+  <Teleport to="body" :disabled="nested || side">
+    <div
+      v-if="modelValue"
+      ref="menuRef"
+      class="is-open"
+      :class="[external ? 'v-dropdown-menu' : 'v-dropdown-portal dropdown-menu', { side }]"
+      :style="style"
+      @click="external && $event.stopPropagation()"
+    >
+      <slot />
     </div>
   </Teleport>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, nextTick, ref, watch, watchPostEffect, type CSSProperties } from 'vue'
 
-const props = defineProps({
-  modelValue: { type: Boolean, default: false },
-  anchor: { type: String, required: true },
-})
-
-const emit = defineEmits(['update:modelValue'])
-
-const SPACING = 8
-const MIN_WIDTH = 120
-const MIN_HEIGHT = 80
+const props = withDefaults(defineProps<{
+  modelValue: boolean
+  anchor: string | HTMLElement | null
+  anchorRect?: () => Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom' | 'width'>
+  alignLeft?: boolean
+  matchTriggerWidth?: boolean
+  maxHeight?: number
+  nested?: boolean
+  side?: boolean
+}>(), { maxHeight: 400 })
+const emit = defineEmits(['update:modelValue', 'opened'])
+const external = computed(() => typeof props.anchor === 'string')
 const menuRef = ref<HTMLElement | null>(null)
+const style = ref<CSSProperties>()
+const gap = 8
+
+function anchorElement() {
+  return typeof props.anchor === 'string' ? document.getElementById(props.anchor) : props.anchor
+}
 
 function positionMenu() {
-  const menuElement = menuRef.value
-  if (!menuElement) return
-  const anchor = document.getElementById(props.anchor)
-  if (!anchor) return
-  const rect = anchor.getBoundingClientRect()
-
-  const { innerWidth, innerHeight } = window
-
-  const menuWidth = menuElement.offsetWidth || MIN_WIDTH
-  const menuHeight = menuElement.offsetHeight || MIN_HEIGHT
-
-  let top = rect.bottom + SPACING
-  let left = rect.left
-
-  if (left + menuWidth > innerWidth) {
-    left = rect.right - menuWidth
-  }
-  left = Math.max(SPACING, left)
-
-  if (top + menuHeight > innerHeight) {
-    top = rect.top - menuHeight - SPACING
-    if (top < SPACING) {
-      top = SPACING
-      menuElement.style.maxHeight = `${innerHeight - 16}px`
-      menuElement.style.overflowY = 'auto'
-    }
-  }
-
-  menuElement.style.top = `${top}px`
-  menuElement.style.left = `${left}px`
-
-  menuElement.style.opacity = '1'
-  menuElement.style.visibility = 'visible'
-}
-
-function handleOutsideClick(event: MouseEvent) {
   const menu = menuRef.value
-  if (!menu) return
-  const target = event.target as Node
-  if (!menu.contains(target) && !document.getElementById(props.anchor)?.contains(target)) {
-    emit('update:modelValue', false)
+  if (!menu) { style.value = undefined; return }
+  const anchor = anchorElement()
+  if (!anchor) return
+  const rect = props.anchorRect?.() ?? anchor.getBoundingClientRect()
+  const { innerWidth, innerHeight } = window
+  const margin = external.value ? 8 : 16
+  const width = props.matchTriggerWidth ? Math.min(rect.width, innerWidth - 2 * margin) : menu.getBoundingClientRect().width
+  const height = menu.offsetHeight
+  let left = props.alignLeft || external.value ? rect.left : rect.right - width
+  const position: CSSProperties = { visibility: 'visible' }
+  if (props.matchTriggerWidth) position.width = width + 'px'
+
+  if (props.side) {
+    left = rect.right + 4
+    if (left + width > innerWidth - margin && rect.left >= width + 4 + margin) left = rect.left - width - 4
+    const top = rect.top + height <= innerHeight - margin ? rect.top : rect.bottom - height
+    position.top = Math.max(margin, Math.min(top, innerHeight - height - margin)) + 'px'
+  } else if (external.value) {
+    if (left + width > innerWidth) left = rect.right - width
+    const top = rect.bottom + gap + height <= innerHeight ? rect.bottom + gap : rect.top - height - gap
+    position.top = Math.max(margin, top) + 'px'
+  } else {
+    const below = innerHeight - rect.bottom - gap - margin
+    const above = rect.top - gap - margin
+    const contentHeight = menu.scrollHeight + height - menu.clientHeight
+    const openBelow = below >= Math.min(contentHeight, props.maxHeight) || below >= above
+    if (openBelow) position.top = rect.bottom + gap + 'px'
+    else position.bottom = innerHeight - rect.top + gap + 'px'
+    position.maxHeight = Math.max(0, Math.min(props.maxHeight, openBelow ? below : above)) + 'px'
   }
+  position.left = Math.max(margin, Math.min(left, innerWidth - width - margin)) + 'px'
+  style.value = position
 }
 
-function handleDropdownToggle(event: Event) {
-  const { detail } = event as CustomEvent
-  if (menuRef.value && (!detail?.exclude || detail.exclude !== document.getElementById(props.anchor))) {
-    emit('update:modelValue', false)
+watchPostEffect(positionMenu)
+watch([menuRef, () => props.anchor], ([menu], _, onCleanup) => {
+  if (!menu || !anchorElement()) return
+  const onClickOutside = (event: MouseEvent) => {
+    const target = event.target as Node
+    if (!menu.contains(target) && !anchorElement()?.contains(target)) emit('update:modelValue', false)
   }
-}
-
-watch(() => props.anchor, positionMenu, { flush: 'post' })
-
-watch(menuRef, (menu, _, onCleanup) => {
-  if (!menu) return
-  positionMenu()
-  document.addEventListener('click', handleOutsideClick, true)
-  document.addEventListener('dropdown-toggle', handleDropdownToggle)
+  const onDropdownToggle = (event: Event) => {
+    if ((event as CustomEvent).detail?.exclude !== anchorElement()) emit('update:modelValue', false)
+  }
+  const onAnimationEnd = (event: AnimationEvent) => {
+    if ((event.target as Element).contains(anchorElement())) positionMenu()
+  }
+  void nextTick(() => { if (menuRef.value === menu) emit('opened') })
+  document.addEventListener('click', onClickOutside, true)
+  document.addEventListener('dropdown-toggle', onDropdownToggle)
+  document.addEventListener('animationend', onAnimationEnd)
+  window.addEventListener('resize', positionMenu)
+  window.addEventListener('scroll', positionMenu, true)
   onCleanup(() => {
-    document.removeEventListener('click', handleOutsideClick, true)
-    document.removeEventListener('dropdown-toggle', handleDropdownToggle)
+    document.removeEventListener('click', onClickOutside, true)
+    document.removeEventListener('dropdown-toggle', onDropdownToggle)
+    document.removeEventListener('animationend', onAnimationEnd)
+    window.removeEventListener('resize', positionMenu)
+    window.removeEventListener('scroll', positionMenu, true)
   })
 }, { flush: 'post' })
 </script>
 
-<style lang="scss" scoped>
-.v-dropdown-menu {
-  display: none;
+<style lang="scss">
+.v-dropdown-menu, .v-dropdown-portal {
   position: fixed;
-  border-radius: var(--pl-shape-l);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14), 0 8px 24px rgba(0, 0, 0, 0.08);
-  z-index: 1000;
-  white-space: nowrap;
-  overflow: hidden;
-  min-width: 120px;
-  max-width: 300px;
-  opacity: 0;
   visibility: hidden;
-  transition: opacity 150ms ease-out;
-
-  &.is-open {
-    display: block;
-  }
+  overflow-y: auto;
+  box-sizing: border-box;
+  width: max-content;
+  border-radius: var(--pl-shape-l);
 
   &::-webkit-scrollbar { width: 6px; }
   &::-webkit-scrollbar-track { background: transparent; }
@@ -112,10 +116,45 @@ watch(menuRef, (menu, _, onCleanup) => {
     background: var(--md-sys-color-outline);
     border-radius: 3px;
   }
+}
+
+.v-dropdown-menu {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14), 0 8px 24px rgba(0, 0, 0, 0.08);
+  z-index: 1000;
+  white-space: nowrap;
+  min-width: min(120px, 100vw - 16px);
+  max-width: min(300px, 100vw - 16px);
+  max-height: calc(100vh - 16px);
+
+  &.side {
+    width: 240px;
+    max-height: min(320px, 100vh - 16px);
+    padding: 4px 0;
+    z-index: 10000;
+  }
 
   :where(html:not(.tauri)) & {
     scrollbar-width: thin;
     scrollbar-color: var(--md-sys-color-outline) transparent;
+  }
+}
+
+.v-dropdown-portal {
+  max-width: calc(100vw - 32px);
+  box-shadow: rgba(0, 0, 0, 0.2) 0px 2px 6px 0px;
+  z-index: 9999;
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  > :where(button.dropdown-item) {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+  }
+
+  .dropdown-item {
+    white-space: nowrap;
   }
 }
 </style>

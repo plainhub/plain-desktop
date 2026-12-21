@@ -6,6 +6,7 @@ import ContactPickerDropdown from '@/components/ContactPickerDropdown.vue'
 import EmojiTextField from '@/components/EmojiTextField.vue'
 import VTextField from '@/components/base/VTextField.vue'
 import VDropdown from '@/components/base/VDropdown.vue'
+import VDropdownMenu from '@/components/base/VDropdownMenu.vue'
 import { click, clientTemplate, content, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 const Dropdown = clientTemplate({ ...VDropdown }, 'src/components/base/VDropdown.vue')
@@ -186,5 +187,24 @@ it('opens the aligned contact menu only after loading with matches', async () =>
     contacts.value = []
     await flush()
     expect(menu()).toBeUndefined()
+  } finally { view.unmount() }
+})
+
+it('keeps a side menu next to its external anchor and flips it on resize', async () => {
+  const viewport = Object.assign(new EventTarget(), { innerWidth: 960, innerHeight: 600 })
+  const anchor = { getBoundingClientRect: () => ({ left: 280, right: 520, top: 480, bottom: 520 }) }
+  vi.stubGlobal('window', viewport)
+  vi.stubGlobal('document', Object.assign(new EventTarget(), { getElementById: (id: string) => id === 'languages' ? anchor : null }))
+  const view = renderView(VDropdownMenu, { modelValue: true, anchor: 'languages', side: true }, {}, element => {
+    Object.assign(element, { getBoundingClientRect: () => ({ width: 240 }), offsetHeight: 320 })
+  })
+  try {
+    await flush()
+    const menu = nodes(view.root).find(node => node.tag === 'div')!
+    expect(menu.props.style).toMatchObject({ left: '524px', top: '200px' })
+    viewport.innerWidth = 640
+    viewport.dispatchEvent(new Event('resize'))
+    await flush()
+    expect(menu.props.style).toMatchObject({ left: '36px', top: '200px' })
   } finally { view.unmount() }
 })
