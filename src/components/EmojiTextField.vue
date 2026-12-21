@@ -1,6 +1,6 @@
 <template>
   <div class="emoji-text-field">
-    <v-dropdown :model-value="menuOpen" full-width @update:model-value="menuOpen = $event">
+    <v-dropdown :model-value="menuOpen" full-width align-left :anchor-rect="caretRect" @update:model-value="menuOpen = $event">
       <div
         ref="menuRef"
         class="emoji-suggestion-list"
@@ -122,6 +122,29 @@ function updateSuggestions(value: string, caret: number) {
   activeShortcode.value = findActiveEmojiShortcode(value, caret)
   suggestions.value = activeShortcode.value ? getEmojiSuggestions(activeShortcode.value.query) : []
   activeIndex.value = 0
+}
+
+function caretRect() {
+  const input = fieldRef.value!.getInputElement()!
+  const caret = activeShortcode.value!.end
+  const style = getComputedStyle(input)
+  // Textarea selections expose character offsets only. Mirror the line wrapping to measure the caret.
+  const mirror = document.createElement('div')
+  Object.assign(mirror.style, {
+    position: 'fixed', visibility: 'hidden', left: '0', top: '0', boxSizing: 'border-box',
+    width: `${input.clientWidth}px`, padding: style.padding, font: style.font, lineHeight: style.lineHeight,
+    letterSpacing: style.letterSpacing, whiteSpace: style.whiteSpace, overflowWrap: style.overflowWrap,
+    wordBreak: style.wordBreak, tabSize: style.tabSize, direction: style.direction, textAlign: style.textAlign,
+  })
+  const marker = document.createElement('span')
+  marker.style.cssText = 'display:inline-block;vertical-align:top'
+  mirror.append(input.value.slice(0, caret), marker, input.value.slice(caret))
+  document.body.append(mirror)
+  const rect = input.getBoundingClientRect()
+  const left = rect.left + input.clientLeft + marker.offsetLeft - input.scrollLeft
+  const top = rect.top + input.clientTop + marker.offsetTop - input.scrollTop
+  mirror.remove()
+  return { left, right: left, width: 0, top, bottom: top + parseFloat(style.lineHeight) }
 }
 
 function restoreCaret(caret: number) {

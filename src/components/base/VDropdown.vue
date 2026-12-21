@@ -18,8 +18,8 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
-import type { CSSProperties } from 'vue'
+import { nextTick, ref, watch, watchPostEffect } from 'vue'
+import type { CSSProperties, PropType } from 'vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -28,6 +28,7 @@ const props = defineProps({
   // Make the container block-level (full parent width)
   fullWidth: { type: Boolean, default: false },
   alignLeft: Boolean,
+  anchorRect: Function as PropType<() => Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom' | 'width'>>,
   matchTriggerWidth: { type: Boolean, default: false },
 })
 
@@ -43,7 +44,7 @@ const style = ref<CSSProperties>()
 defineExpose({ trigger: triggerRef })
 
 function computePosition(anchor: HTMLElement, menu: HTMLElement) {
-  const trigger = anchor.getBoundingClientRect()
+  const trigger = props.anchorRect?.() ?? anchor.getBoundingClientRect()
   const { innerWidth, innerHeight } = window
   const width = props.matchTriggerWidth
     ? Math.min(trigger.width, innerWidth - 2 * EDGE_MARGIN)
@@ -71,6 +72,10 @@ function toggle() {
   emit('update:modelValue', !props.modelValue)
 }
 
+watchPostEffect(() => {
+  if (menuRef.value) computePosition(triggerRef.value!, menuRef.value)
+})
+
 watch(menuRef, (menu, _, onCleanup) => {
   if (!menu) return
   const capture = { capture: true }
@@ -87,7 +92,6 @@ watch(menuRef, (menu, _, onCleanup) => {
   const onDropdownToggle = (event: Event) => {
     if ((event as CustomEvent).detail?.exclude !== container) emit('update:modelValue', false)
   }
-  position()
   void nextTick(() => { if (menuRef.value === menu) emit('opened') })
   document.addEventListener('click', onClickOutside, capture)
   document.addEventListener('animationend', onAnimationEnd, capture)

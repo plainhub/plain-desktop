@@ -2,12 +2,53 @@ import { getEventListeners } from 'node:events'
 import { afterEach, expect, it, vi } from 'vitest'
 import { h, ref, toRaw } from 'vue'
 import ContactPickerDropdown from '@/components/ContactPickerDropdown.vue'
+import EmojiTextField from '@/components/EmojiTextField.vue'
+import VTextField from '@/components/base/VTextField.vue'
 import VDropdown from '@/components/base/VDropdown.vue'
-import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
+import { click, clientTemplate, content, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 const Dropdown = clientTemplate({ ...VDropdown }, 'src/components/base/VDropdown.vue')
 
 afterEach(() => vi.unstubAllGlobals())
+
+it('follows the caret while typing an emoji shortcode in a wide text field', async () => {
+  const marker = { style: {}, offsetLeft: 48, offsetTop: 12 }
+  const mirror = { style: {}, append() {}, remove() {} }
+  vi.stubGlobal('document', Object.assign(new EventTarget(), {
+    body: { append() {} },
+    createElement: (tag: string) => tag === 'div' ? mirror : marker,
+  }))
+  vi.stubGlobal('getComputedStyle', () => ({ lineHeight: '24px' }))
+  vi.stubGlobal('window', Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 600 }))
+  const view = renderView(clientTemplate(EmojiTextField, 'src/components/EmojiTextField.vue'), { type: 'textarea' }, {
+    VDropdown: Dropdown,
+    VTextField: clientTemplate(VTextField, 'src/components/base/VTextField.vue'),
+  }, element => Object.assign(element, {
+    clientLeft: 0, clientTop: 0, scrollLeft: 0, scrollTop: 0, clientWidth: 680,
+    getBoundingClientRect: () => element.props.class?.includes('v-dropdown-portal')
+      ? { width: 320 } : { left: 40, right: 720, top: 540, bottom: 540, width: 680 },
+    scrollHeight: 264, offsetHeight: 264, clientHeight: 264,
+  }))
+  try {
+    const input = nodes(view.root).find(node => node.tag === 'textarea')!
+    fire(input, 'onInput', { target: Object.assign(input, { value: '❤️ :', selectionStart: 4 }) })
+    await flush()
+    expect(content(view.portal)).toContain(':thumbsup:')
+    const menu = () => nodes(view.portal).find(node => node.tag === 'div')?.props.style
+    expect(menu()).toMatchObject({ left: '88px', bottom: '56px' })
+    marker.offsetLeft = 64
+    fire(input, 'onInput', { target: Object.assign(input, { value: '❤️ :he', selectionStart: 6 }) })
+    await flush()
+    expect(menu()).toMatchObject({ left: '104px', bottom: '56px' })
+    marker.offsetLeft = 640
+    marker.offsetTop = 60
+    fire(input, 'onClick', { target: Object.assign(input, { selectionStart: 4, scrollTop: 24 }) })
+    await flush()
+    expect(menu()).toMatchObject({ left: '464px', bottom: '32px' })
+  } finally {
+    view.unmount()
+  }
+})
 
 it.each([
   { name: 'prefers below despite room beside and more room above', left: 400, top: 370, expected: { left: '232px', top: '410px' } },
