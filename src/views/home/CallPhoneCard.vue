@@ -1,32 +1,30 @@
 <template>
   <div class="card phone-card">
-    <div class="card-content">
-      <h2 class="card-title">{{ $t('call_phone') }}</h2>
-      <ContactPickerDropdown
-        v-model="showContactPicker"
-        :contacts="filteredContacts"
-        :loading="contactsLoading"
-        :selected-name="selectedContactName"
-        @select="selectContactNumber"
-        @clear="clearSelectedContact"
+    <h2 class="card-title">{{ $t('call_phone') }}</h2>
+    <ContactPickerDropdown
+      v-model="showContactPicker"
+      :contacts="filteredContacts"
+      :loading="contactsLoading"
+      :selected-name="selectedContactName"
+      @select="selectContactNumber"
+      @clear="clearSelectedContact"
+    >
+      <v-text-field
+        v-model="callNumber"
+        type="tel"
+        :label="$t('phone_number')"
+        @input="onNumberInput"
+        @focus="onNumberFocus"
+        @keyup.enter.prevent="onEnter"
       >
-        <v-text-field
-          v-model="callNumber"
-          type="tel"
-          :label="$t('phone_number')"
-          @input="onNumberInput"
-          @focus="onNumberFocus"
-          @keyup.enter.prevent="onEnter"
-        >
-          <template #trailing-icon>
-            <v-filled-button type="button" class="field-action" :disabled="!canCall" @click.stop="callPhone">
-              <i-material-symbols:call-outline-rounded aria-hidden="true" />
-              {{ $t('call') }}
-            </v-filled-button>
-          </template>
-        </v-text-field>
-      </ContactPickerDropdown>
-    </div>
+        <template #trailing-icon>
+          <v-filled-button type="button" class="field-action" :disabled="!canCall" @click.stop="callPhone">
+            <i-material-symbols:call-outline-rounded aria-hidden="true" />
+            {{ $t('call') }}
+          </v-filled-button>
+        </template>
+      </v-text-field>
+    </ContactPickerDropdown>
   </div>
 </template>
 
@@ -49,17 +47,5 @@ function onEnter(event: KeyboardEvent) {
 .phone-card {
   grid-column: span 2;
   min-height: 144px;
-
-  .card-content {
-    text-align: left;
-
-    .card-title {
-      font-size: 1rem;
-      font-weight: 500;
-      margin: 0 0 16px 0;
-      text-transform: none;
-      color: var(--md-sys-color-on-surface);
-    }
-  }
 }
 </style>

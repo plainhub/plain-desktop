@@ -1,7 +1,7 @@
 <template>
   <div class="basic-settings">
     <section class="settings-group">
-      <h3>{{ $t('basic_settings.backup_restore') }}</h3>
+      <h3 class="section-title">{{ $t('basic_settings.backup_restore') }}</h3>
       <div class="card">
         <div class="settings-row">
           <i-lucide:database />
@@ -16,7 +16,7 @@
       </div>
     </section>
     <section class="settings-group">
-      <h3>{{ $t('basic_settings.storage') }}</h3>
+      <h3 class="section-title">{{ $t('basic_settings.storage') }}</h3>
       <div class="card settings-row">
         <i-lucide:trash-2 />
         <div><strong>{{ $t('basic_settings.cache') }}<template v-if="size !== undefined"> · {{ formatFileSize(size) }}</template></strong><p>{{ $t(cacheConfirming ? 'basic_settings.confirm_clear_cache' : 'basic_settings.cache_desc') }}</p></div>
@@ -127,9 +127,7 @@ function clearCache() {
 
 <style scoped>
 .basic-settings { flex: 1; overflow-y: auto; padding: 24px; }
-h3, p { margin: 0; }
-h3, p { color: var(--md-sys-color-on-surface-variant); font-size: .875rem; }
-h3 { margin-bottom: 8px; }
+p { margin: 0; color: var(--md-sys-color-on-surface-variant); font-size: .875rem; }
 .settings-group + .settings-group { margin-top: 24px; }
 .card { padding: 0; margin: 0; background: var(--md-sys-color-surface-container-low); }
 .settings-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 16px; }
