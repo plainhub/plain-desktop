@@ -114,7 +114,6 @@ export function useFilesActions(opts: UseFilesActionsOptions) {
   const addToFavoritesClick = (item: IFile) => {
     if (!item.isDir) return
     addFavoriteFolderMutation({ rootPath: rootDir.value, fullPath: item.path })
-      .then(result => { if (result) toast(t('added')) })
   }
 
   return {

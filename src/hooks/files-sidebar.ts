@@ -9,7 +9,6 @@ import { useSearch } from '@/hooks/files'
 import { decodeBase64, encodeBase64 } from '@/lib/strutil'
 import { useI18n } from 'vue-i18n'
 import { initMutation, removeFavoriteFolderGQL, setFavoriteFolderAliasGQL, setVolumeNameGQL } from '@/lib/api/mutation'
-import toast from '@/components/toaster'
 import emitter from '@/plugins/eventbus'
 import { useVolumes, useFavoriteFolders } from '@/hooks/files'
 import { DriveType } from '@/lib/status'
@@ -66,7 +65,6 @@ export function useFilesSidebar() {
 
   function removeFavoriteFolder(item: LinkItem) {
     removeFavoriteFolderMutation({ fullPath: item.fullPath })
-      .then(result => { if (result) toast(t('removed')) })
   }
 
   function openSetFavoriteAlias() {
