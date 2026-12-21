@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { createSSRApp, h } from 'vue'
-import { renderToString } from 'vue/server-renderer'
+import { h } from 'vue'
 import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
+import { addLinksToURLs } from '@/lib/strutil'
 import VIconButton from '@/components/base/VIconButton.vue'
 
 const fixture = vi.hoisted(() => ({
@@ -31,77 +31,99 @@ const dropdown = {
     ])
   },
 }
-afterEach(() => { vi.clearAllMocks() })
-const props = (images: (string | null)[]) => ({ data: { content: {
-  __typename: 'ChatMessageContent',
-  linkPreviews: images.map((image, i) => ({
+
+afterEach(() => {
+  vi.clearAllMocks()
+  vi.unstubAllGlobals()
+})
+
+function view(images: (string | null)[]) {
+  vi.stubGlobal('window', new EventTarget())
+  const previews = images.map((image, i) => ({
     url: `https://example.invalid/${i}`, domain: 'example.invalid', title: `Fixture ${i}`, description: null,
     image, imageWidth: i === 0 ? 200 : 30, imageHeight: i === 0 ? 200 : 30,
-  })),
-} } })
-const view = (images: (string | null)[]) => {
-  const app = createSSRApp(ChatLinkPreviews, props(images))
-  app.component('VDropdown', dropdown)
-  app.component('VIconButton', VIconButton)
-  app.config.globalProperties.$t = (key: string) => key
-  return renderToString(app)
-}
-
-it('shows an authorized local reference in large and small cards', async () => {
-  const html = await view(['fid:' + 'a'.repeat(64), 'fid:' + 'b'.repeat(64)])
-  expect(html).toContain('class="preview-image"')
-  expect(html).toContain('class="preview-small-icon"')
-  expect(html).toContain('/fs?id=local-fid%3A' + 'a'.repeat(64))
-  expect(html).toContain('/fs?id=local-fid%3A' + 'b'.repeat(64))
-  expect(fixture.resource).toHaveBeenCalledTimes(2)
-})
-
-it('does not load nullable, external or filesystem paths', async () => {
-  const html = await view([null, 'https://tracker.invalid/pixel.svg', '/private/non-public.png'])
-  expect(html).not.toContain('<img')
-  expect(html).not.toContain('tracker.invalid')
-  expect(html).not.toContain('/private/')
-  expect(fixture.resource).not.toHaveBeenCalled()
-  expect(html).toContain('Fixture 0')
-})
-
-it('saves only the selected preview as an ungrouped bookmark without opening its link', async () => {
+  }))
+  const text = '<b>\n' + previews.map(p => p.url).join(' and ') + ' https://unfetched.invalid/'
   const component = clientTemplate({ ...ChatLinkPreviews }, 'src/views/chat/ChatLinkPreviews.vue')
-  const { root, unmount } = renderView(component, props([null, null]), {
+  const { root, unmount } = renderView(component, { text, previews }, {
     VDropdown: dropdown,
     VIconButton: clientTemplate({ ...VIconButton }, 'src/components/base/VIconButton.vue'),
     VCircularProgress: { render: () => h('span', { 'data-spinner': true }) },
   })
+  const all = () => nodes(root)
+  const open = async (index: number) => {
+    click(all().filter(el => el.props['aria-label'] === 'preview')[index]!.parent!)
+    await flush()
+  }
+  const button = (label: string) => all().find(el => el.props['aria-label'] === label)!
+  return { root, all, open, button, unmount }
+}
+
+it('keeps links clickable without fetching images until the corresponding eye opens', async () => {
+  const { root, all, open, button, unmount } = view(['fid:' + 'a'.repeat(64), 'fid:' + 'b'.repeat(64)])
+  try {
+    expect(all().filter(el => el.tag === 'a').map(el => el.props.href)).toEqual(['https://example.invalid/0', 'https://example.invalid/1', 'https://unfetched.invalid/'])
+    expect(all().filter(el => el.props['aria-label'] === 'preview')).toHaveLength(3)
+    expect(content(root)).not.toContain('Fixture')
+    expect(fixture.resource).not.toHaveBeenCalled()
+    await open(0)
+    expect(all().find(el => el.props.class === 'preview-image')?.props.src).toBe('/fs?id=local-fid%3A' + 'a'.repeat(64))
+    expect(content(root)).toContain('Fixture 0')
+    expect(fixture.resource).toHaveBeenCalledOnce()
+    await open(1)
+    expect(content(root)).not.toContain('Fixture 0')
+    expect(all().find(el => el.props.class === 'preview-small-icon')?.props.src).toBe('/fs?id=local-fid%3A' + 'b'.repeat(64))
+    click(button('close_preview'))
+    await flush()
+    expect(content(root)).not.toContain('Fixture')
+    await open(2)
+    expect(button('actions')).toBeDefined()
+    window.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }))
+    await flush()
+    expect(button('actions')).toBeUndefined()
+  } finally { unmount() }
+})
+
+it('does not load nullable, external or filesystem images even when opened', async () => {
+  const { all, open, unmount } = view([null, 'https://tracker.invalid/pixel.svg', '/private/non-public.png'])
+  try {
+    for (const index of [0, 1, 2]) {
+      await open(index)
+      expect(all().some(el => el.tag === 'img')).toBe(false)
+    }
+    expect(fixture.resource).not.toHaveBeenCalled()
+  } finally { unmount() }
+})
+
+it('saves the selected link once without opening it and keeps the preview usable', async () => {
+  const { all, open, button, unmount } = view([null, null])
   try {
     let finishSaving!: (value: unknown) => void
     fixture.mutate.mockReturnValueOnce(new Promise(resolve => { finishSaving = resolve }))
-    const triggers = nodes(root).filter(element => element.props['data-trigger'])
-    const actionButtons = nodes(root).filter(element => element.props['aria-label'] === 'actions')
-    expect(triggers).toHaveLength(2)
-    click(triggers[1]!)
+    await open(1)
+    const trigger = button('actions').parent!
+    expect(trigger.props['data-trigger']).toBe(true)
+    click(trigger)
     await flush()
-    expect(fixture.mutate).not.toHaveBeenCalled()
-    const action = nodes(root).find(element => element.tag === 'button' && content(element) === 'add_to_bookmarks')!
-    const stopPropagation = vi.fn()
-    action.props.onClick({ stopPropagation })
-    await flush()
-    expect(stopPropagation).toHaveBeenCalledOnce()
-    expect(actionButtons.map(button => button.props.disabled)).toEqual([false, true])
-    expect(triggers.map(trigger => nodes(trigger).some(element => element.props['data-spinner']))).toEqual([false, true])
+    const action = all().find(el => content(el) === 'add_to_bookmarks' && el.tag === 'button')!
+    expect(action.props.class).toBe('dropdown-item')
     click(action)
+    click(action)
+    await flush()
+    expect(button('actions').props.disabled).toBe(true)
     expect(fixture.mutate).toHaveBeenCalledExactlyOnceWith({ urls: ['https://example.invalid/1'], groupId: null })
     expect(fixture.openUrl).not.toHaveBeenCalled()
-    expect(nodes(root).some(element => element.tag === 'button' && content(element) === 'add_to_bookmarks')).toBe(false)
     finishSaving(undefined)
     await flush()
-    expect(actionButtons.map(button => button.props.disabled)).toEqual([false, false])
-    click(triggers[1]!)
-    await flush()
-    expect(nodes(root).some(element => element.tag === 'button' && content(element) === 'add_to_bookmarks')).toBe(true)
-    const cards = nodes(root).filter(element => element.props.class === 'link-preview-item')
-    click(cards[1]!)
+    expect(button('actions').props.disabled).toBe(false)
+    click(all().find(el => el.props.class === 'preview-content')!)
     expect(fixture.openUrl).toHaveBeenCalledExactlyOnceWith('https://example.invalid/1')
-  } finally {
-    unmount()
-  }
+  } finally { unmount() }
+})
+
+it('preserves escaped text, line breaks, mail links and whole URLs in other messages', () => {
+  const email = ['sample', 'example.test'].join('@')
+  expect(addLinksToURLs(`<b>\n${email} https://example.invalid/x?a=1&b=2`)).toBe(
+    `&#60;b&#62;<br /><a href="mailto:${email}">${email}</a> <a href="https://example.invalid/x?a=1&#38;b=2" target="_blank">https://example.invalid/x?a=1&#38;b=2</a>`
+  )
 })

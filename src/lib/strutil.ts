@@ -67,25 +67,38 @@ export function decodeBase64(str: string): string {
 }
 
 const URL_REGEX = /(\b(((https?|ftp):\/\/)|www.)[A-Z0-9+&@#\/%?=~_|!:,.;-]*[-A-Z0-9+&@#\/%=~_|])/gim
-const EMAIL_REGEX = /(\w+@[a-zA-Z_]+?\.[a-zA-Z]{2,6})/gim
+const EMAIL_OR_BREAK = /\w+@[a-zA-Z_]+?\.[a-zA-Z]{2,6}|\n\r?/gi
+
+export function splitLinks(text: string) {
+  const parts: { text: string; href?: string; email?: boolean }[] = []
+  let offset = 0
+  const appendText = (end: number) => {
+    let start = offset
+    for (const match of text.slice(start, end).matchAll(EMAIL_OR_BREAK)) {
+      const index = offset + match.index
+      if (start < index) parts.push({ text: text.slice(start, index) })
+      const value = match[0]
+      parts.push(value.startsWith('\n') ? { text: '\n' } : { text: value, href: 'mailto:' + value, email: true })
+      start = index + value.length
+    }
+    if (start < end) parts.push({ text: text.slice(start, end) })
+  }
+  for (const match of text.matchAll(URL_REGEX)) {
+    appendText(match.index)
+    parts.push({ text: match[0], href: match[0] })
+    offset = match.index + match[0].length
+  }
+  appendText(text.length)
+  return parts
+}
 
 export function addLinksToURLs(text: string) {
-  const placeholders: string[] = []
-  const placeholder = (i: number) => `\x00P${i}\x00`
-  let staged = text.replace(URL_REGEX, (match) => {
-    const i = placeholders.length
-    const encoded = encodeHTML(match)
-    placeholders.push(`<a href="${encoded}" target="_blank">${encoded}</a>`)
-    return placeholder(i)
-  })
-  staged = staged.replace(EMAIL_REGEX, (match) => {
-    const i = placeholders.length
-    placeholders.push(`<a href="mailto:${match}">${match}</a>`)
-    return placeholder(i)
-  })
-  staged = encodeHTML(staged)
-  staged = staged.replace(/\x00P(\d+)\x00/g, (_, i: string) => placeholders[Number(i)])
-  return staged.replace(/\n\r?/g, '<br />')
+  return splitLinks(text).map(part => {
+    if (part.text === '\n') return '<br />'
+    const encoded = encodeHTML(part.text)
+    if (part.email) return `<a href="mailto:${encoded}">${encoded}</a>`
+    return part.href ? `<a href="${encoded}" target="_blank">${encoded}</a>` : encoded
+  }).join('')
 }
 
 export function encodeHTML(html: string) {

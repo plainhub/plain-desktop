@@ -3,7 +3,7 @@
     <div ref="triggerRef" class="v-dropdown-trigger" @click.prevent.stop="toggle">
       <slot name="trigger" />
     </div>
-    <teleport to="body">
+    <teleport to="body" :disabled="nested">
       <div
         v-if="modelValue"
         ref="menuRef"
@@ -28,6 +28,7 @@ const props = defineProps({
   // Make the container block-level (full parent width)
   fullWidth: { type: Boolean, default: false },
   alignLeft: Boolean,
+  nested: Boolean,
   anchorRect: Function as PropType<() => Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom' | 'width'>>,
   matchTriggerWidth: { type: Boolean, default: false },
 })
@@ -66,7 +67,7 @@ function computePosition(anchor: HTMLElement, menu: HTMLElement) {
 }
 
 function toggle() {
-  if (!props.modelValue) {
+  if (!props.modelValue && !props.nested) {
     document.dispatchEvent(new CustomEvent('dropdown-toggle', { detail: { exclude: containerRef.value } }))
   }
   emit('update:modelValue', !props.modelValue)
@@ -143,6 +144,13 @@ watch(menuRef, (menu, _, onCleanup) => {
   overflow-wrap: anywhere;
 
   &.borderless { border: 0; }
+
+  > :where(button.dropdown-item) {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+  }
 
   .dropdown-item {
     white-space: nowrap;

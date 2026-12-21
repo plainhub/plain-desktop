@@ -1,4 +1,3 @@
-<!-- eslint-disable vue/no-v-html -->
 <template>
   <div v-if="showDate" class="chat-date">{{ formatDate(data.createdAt) }}</div>
   <div ref="itemRef" class="chat-item" :class="{ self: isSelf }" @contextmenu="onContextMenu">
@@ -46,8 +45,7 @@
       <template v-if="data.content.__typename === 'ChatMessageContent'">
         <div v-if="data.content.text">
           <ChatMarkdown v-if="data.content.format === 'MARKDOWN'" :text="data.content.text" />
-          <pre v-else v-html="addLinksToURLs(data.content.text)"></pre>
-          <ChatLinkPreviews v-if="data.content.format === 'PLAIN' && data.content.linkPreviews.length" :data="data" />
+          <pre v-else><ChatLinkPreviews :text="data.content.text" :previews="data.content.linkPreviews" /></pre>
         </div>
         <ChatImages v-if="hasImages" :data="data" :download-info="downloadInfo" :peer="peer" @download-action="forwardDownloadAction" />
         <ChatFiles v-if="hasFiles" :data="data" :download-info="downloadInfo" :peer="peer" @download-action="forwardDownloadAction" />
@@ -62,7 +60,6 @@ import RawDataPopup from '@/components/RawDataPopup.vue'
 import { ref, computed, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatTime, formatDateTimeFull, formatDate } from '@/lib/format'
-import { addLinksToURLs } from '@/lib/strutil'
 import { selectedTextWithin } from '@/lib/dom'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import ILucideCopy from '~icons/lucide/copy'
