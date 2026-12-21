@@ -31,6 +31,7 @@ const external = computed(() => typeof props.anchor === 'string')
 const menuRef = ref<HTMLElement | null>(null)
 const style = ref<CSSProperties>()
 const gap = 8
+const capture = { capture: true }
 
 function anchorElement() {
   return typeof props.anchor === 'string' ? document.getElementById(props.anchor) : props.anchor
@@ -86,17 +87,17 @@ watch([menuRef, () => props.anchor], ([menu], _, onCleanup) => {
     if ((event.target as Element).contains(anchorElement())) positionMenu()
   }
   void nextTick(() => { if (menuRef.value === menu) emit('opened') })
-  document.addEventListener('click', onClickOutside, true)
+  document.addEventListener('click', onClickOutside, capture)
   document.addEventListener('dropdown-toggle', onDropdownToggle)
   document.addEventListener('animationend', onAnimationEnd)
   window.addEventListener('resize', positionMenu)
-  window.addEventListener('scroll', positionMenu, true)
+  window.addEventListener('scroll', positionMenu, capture)
   onCleanup(() => {
-    document.removeEventListener('click', onClickOutside, true)
+    document.removeEventListener('click', onClickOutside, capture)
     document.removeEventListener('dropdown-toggle', onDropdownToggle)
     document.removeEventListener('animationend', onAnimationEnd)
     window.removeEventListener('resize', positionMenu)
-    window.removeEventListener('scroll', positionMenu, true)
+    window.removeEventListener('scroll', positionMenu, capture)
   })
 }, { flush: 'post' })
 </script>
