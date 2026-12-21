@@ -1,16 +1,17 @@
 import { expect, it, vi } from 'vitest'
-import { h, ref } from 'vue'
+import { h, nextTick, ref } from 'vue'
+import HomeDeviceHeader from '@/views/home/HomeDeviceHeader.vue'
 import RailSettingsPopup from '@/views/app-rail/RailSettingsPopup.vue'
 import NearbyView from '@/views/chat/NearbyView.vue'
-import { click, clientTemplate, nodes, renderView } from '../helpers/vue-node-renderer'
+import { click, clientTemplate, content, nodes, renderView } from '../helpers/vue-node-renderer'
 
-const { pushModal } = vi.hoisted(() => ({ pushModal: vi.fn() }))
+const { pushModal, openModal } = vi.hoisted(() => ({ pushModal: vi.fn(), openModal: vi.fn() }))
 const stub = () => null
-vi.mock('@/components/modal', () => ({ pushModal, openModal: vi.fn() }))
+vi.mock('@/components/modal', () => ({ pushModal, openModal }))
 vi.mock('@/views/chat/NearbyView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/components/ThemeChanger.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/components/EditValueModal.vue', () => ({ default: { render: () => null } }))
-vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({}) }) }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ deviceName: 'Test tablet' }) }) }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({ railFeatures: [] }) }))
 vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }))
 vi.mock('vue-router', () => ({ useRouter: vi.fn() }))
@@ -25,7 +26,7 @@ vi.mock('@/composables/useLocaleSwitch', () => ({ useLocaleSwitch: () => ({ loca
 vi.mock('@/lib/api/mutation', () => ({ initMutation: vi.fn(), updateDeviceNameGQL: 'rename' }))
 vi.mock('@/lib/api/query', () => ({ initQuery: () => ({ refetch: vi.fn() }), deviceStatusGQL: 'status' }))
 
-it('opens Nearby Devices from the settings popup on an HTTP web origin', () => {
+it('keeps the gear menu free of device actions and the device name', () => {
   vi.stubGlobal('__IS_TAURI__', false)
   vi.stubGlobal('window', { location: new URL('http://plain.test:8080') })
   try {
@@ -36,10 +37,29 @@ it('opens Nearby Devices from the settings popup on an HTTP web origin', () => {
     })
     try {
       expect(nodes(view.root).some(node => node.props.to === '/settings')).toBe(false)
-      const button = nodes(view.root).find(node => node.props['aria-label'] === 'device_discovery.change_device')
-      expect(button).toBeDefined()
-      click(button!)
-      expect(pushModal).toHaveBeenCalledExactlyOnceWith(NearbyView, { origin: true })
+      expect(content(view.root)).not.toContain('Test tablet')
+      expect(nodes(view.root).some(node => ['edit', 'device_discovery.change_device'].includes(node.props['aria-label']))).toBe(false)
     } finally { view.unmount() }
   } finally { vi.unstubAllGlobals() }
+})
+
+it.each([true, false])('edits the device name and opens the device picker in the Home header (desktop=%s)', async desktop => {
+  vi.stubGlobal('__IS_TAURI__', desktop)
+  const view = renderView(clientTemplate(HomeDeviceHeader, 'src/views/home/HomeDeviceHeader.vue'))
+  try {
+    expect(content(view.root)).toBe('Test tablet')
+    const action = (label: string) => nodes(view.root).find(node => node.props['aria-label'] === label)!
+    click(action('edit'))
+    const options = openModal.mock.lastCall![1]
+    expect(options.value).toBe('Test tablet')
+    expect(options.getVariables('New name')).toEqual({ name: 'New name' })
+    options.done('New name')
+    await nextTick()
+    expect(content(view.root)).toBe('New name')
+    click(action('device_discovery.change_device'))
+    expect(pushModal).toHaveBeenLastCalledWith(NearbyView, { origin: !desktop })
+  } finally {
+    view.unmount()
+    vi.unstubAllGlobals()
+  }
 })

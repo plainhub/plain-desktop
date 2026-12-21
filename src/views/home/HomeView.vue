@@ -1,10 +1,4 @@
 <template>
-  <Teleport v-if="isActive" to="#header-start-slot" defer>
-    <h1 class="home-title">
-      <span class="device-name">{{ app.deviceName }}</span>
-      <slot />
-    </h1>
-  </Teleport>
   <div class="home-sections">
     <HomeSection v-for="group in groups" :key="group.id" :group="group.id" :title="$t(group.titleKey)">
       <template v-for="item in group.items" :key="item.id">
@@ -28,9 +22,7 @@
 
 <script setup lang="ts">
 import { formatFileSize } from '@/lib/format'
-import { computed, onActivated, onDeactivated, ref } from 'vue'
-import { storeToRefs } from 'pinia'
-import { useTempStore } from '@/stores/temp'
+import { computed } from 'vue'
 import { buildQuery } from '@/lib/search'
 import { encodeBase64 } from '@/lib/strutil'
 import { DriveType } from '@/lib/status'
@@ -43,11 +35,6 @@ import HardwareSharingCard from './HardwareSharingCard.vue'
 import FeatureCard from './FeatureCard.vue'
 import FileIndexCard from './file-index/FileIndexCard.vue'
 import RemoteAccessCard from './remote-access/RemoteAccessCard.vue'
-
-const { app } = storeToRefs(useTempStore())
-const isActive = ref(false)
-onActivated(() => { isActive.value = true })
-onDeactivated(() => { isActive.value = false })
 
 const { storageVolumes, storage } = useHomeData()
 

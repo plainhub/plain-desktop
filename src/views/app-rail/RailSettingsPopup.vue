@@ -6,27 +6,8 @@
       </v-icon-button>
     </template>
 
-    <div class="top-app-bar">
-      <div class="title">
-        <span>{{ app.deviceName || currentSession?.name || $t('my_phone') }}</span>
-        <button
-          v-tooltip="$t('edit')"
-          class="switch-device-btn"
-          :aria-label="$t('edit')"
-          @click="editDeviceName"
-        >
-          <i-lucide:pencil />
-        </button>
-        <button
-          v-tooltip="$t('device_discovery.change_device')"
-          class="switch-device-btn"
-          :aria-label="$t('device_discovery.change_device')"
-          @click="openNearbyDevices"
-        >
-          <i-lucide:arrow-left-right />
-        </button>
-      </div>
-      <div v-if="batteryLevel != null" class="actions">
+    <div v-if="batteryLevel != null" class="top-app-bar">
+      <div class="actions">
         <svg class="popup-battery-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="1" y="6.5" width="18" height="11" rx="2" ry="2" />
           <line x1="23" y1="10" x2="23" y2="14" />
@@ -97,32 +78,21 @@
 </template>
 
 <script setup lang="ts">
-import { showActionError } from '@/hooks/show-action-error'
 import { ref, computed, nextTick, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useI18n } from 'vue-i18n'
 import { useTempStore } from '@/stores/temp'
 import { useMainStore } from '@/stores/main'
-import { findLoginPeer } from '@/lib/device/login-peers'
-import { getRemoteClientId } from '@/lib/device/client-id'
 import { storeToRefs } from 'pinia'
-import { pushModal, openModal } from '@/components/modal'
 import { getAvailableFeatures, type Feature } from './features'
 import { isMacPlatform } from '@/lib/platform'
 import { openAboutWindow } from '@/lib/api/tauri-window'
 import { useBrowserLogout } from '@/composables/useBrowserLogout'
 import { useLocaleSwitch } from '@/composables/useLocaleSwitch'
 import ThemeChanger from '@/components/ThemeChanger.vue'
-import NearbyView from '@/views/chat/NearbyView.vue'
-import EditValueModal from '@/components/EditValueModal.vue'
-import { initMutation, updateDeviceNameGQL } from '@/lib/api/mutation'
 import { initQuery, deviceStatusGQL } from '@/lib/api/query'
-
-const { t } = useI18n()
 
 const { app } = storeToRefs(useTempStore())
 const store = useMainStore()
-const currentSession = computed(() => findLoginPeer(getRemoteClientId()))
 const router = useRouter()
 const open = ref(false)
 const isTauri = __IS_TAURI__
@@ -226,31 +196,9 @@ const popupFeatures = computed<Feature[]>(() => {
   return available.filter((f) => !store.railFeatures.includes(f.id))
 })
 
-function openNearbyDevices() {
-  open.value = false
-  pushModal(NearbyView, { origin: !isTauri })
-}
-
 function openAbout() {
   open.value = false
   void openAboutWindow()
-}
-
-function editDeviceName() {
-  open.value = false
-  openModal(EditValueModal, {
-    title: t('device_name'),
-    placeholder: t('device_name'),
-    value: app.value?.deviceName ?? currentSession.value?.name ?? '',
-    mutation: () =>
-      initMutation({
-        document: updateDeviceNameGQL,
-      }, showActionError),
-    getVariables: (value: string) => ({ name: value }),
-    done: (value: string) => {
-      if (app.value) app.value.deviceName = value
-    },
-  })
 }
 
 function lastRoute(defaultPath: string, group: string) {
@@ -269,36 +217,6 @@ function lastRoute(defaultPath: string, group: string) {
 <style lang="scss" scoped>
 .top-app-bar {
   width: 300px;
-}
-
-.top-app-bar .title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.switch-device-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
-  cursor: pointer;
-
-  svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  &:hover {
-    background: color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent);
-    color: var(--md-sys-color-primary);
-  }
 }
 
 .popup-battery-svg {

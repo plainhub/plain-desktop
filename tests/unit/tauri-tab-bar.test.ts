@@ -30,10 +30,10 @@ const fixture = vi.hoisted(() => ({
 
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => fixture.win }))
 vi.mock('@/views/about/DesktopUpdateButton.vue', () => ({ default: { render: () => h('button', 'Update') } }))
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: fixture.push }), useRoute: () => ({ meta: {}, fullPath: '/feeds' }) }))
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: fixture.push }), useRoute: () => ({ meta: {}, fullPath: '/' }) }))
 vi.mock('pinia', async () => ({ storeToRefs: (await import('vue')).toRefs }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => fixture.store }))
-vi.mock('@/stores/main', () => ({ useMainStore: () => ({ tabs: [{ id: 'home', path: '/' }, { id: 'feeds', title: 'Feeds', path: '/feeds' }], activeTabId: 'feeds', setActiveTab: fixture.setActiveTab }) }))
+vi.mock('@/stores/main', () => ({ useMainStore: () => ({ tabs: [{ id: 'home', path: '/' }, { id: 'feeds', title: 'Feeds', path: '/feeds' }], activeTabId: 'home', setActiveTab: fixture.setActiveTab }) }))
 vi.mock('@/lib/device/login-peers', async () => {
   const peers = [{ id: '706c6169-8ed4-8fb1-b534-79c532096b42', name: 'Remote device' }]
   return { loginPeers: (await import('vue')).ref(peers), findLoginPeer: (id: string) => peers.find(peer => peer.id === id) }
@@ -64,7 +64,7 @@ DeviceTransportIcon.render = compileRender(iconSource, 'DeviceTransportIcon.vue'
 TauriTabBar.render = compileRender(source, 'TauriTabBar.vue')
 WindowsWindowControls.render = compileRender(controlsSource, 'WindowsWindowControls.vue')
 
-type Node = { text: string; children: Node[]; parent?: Node; title?: string; onClick?: () => void }
+type Node = { className?: string; text: string; children: Node[]; parent?: Node; title?: string; onClick?: () => void }
 const node = (text = ''): Node => ({ text, children: [] })
 function remove(child: Node) {
   const siblings = child.parent?.children
@@ -87,6 +87,7 @@ const renderer = createRenderer<Node, Node>({
   parentNode: child => child.parent ?? null,
   nextSibling: child => child.parent?.children[child.parent.children.indexOf(child) + 1] ?? null,
   patchProp: (target, key, _, value) => {
+    if (key === 'class') target.className = value
     if (key === 'onClick') target.onClick = value
     if (key === 'title' || key === 'aria-label') target.title = value
   },
@@ -133,6 +134,8 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
     const bar = root.children[0]
     expect(bar.children.filter(child => child.text === 'Update')).toHaveLength(peerId ? 0 : 1)
     if (!peerId) expect(bar.children.filter(child => child.text || child.children.length).at(-1)?.text).toBe('Update')
+    const selector = descendants(root).find(item => item.title === 'device_discovery.change_device')!
+    expect(selector.className?.split(' ')).not.toContain('active')
     const toggleMenu = () => {
       let target = descendants(root).find(item => item.text === fixture.store.app.deviceName)
       while (target && !target.onClick) target = target.parent

@@ -5,9 +5,10 @@ import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 
 const fixture = vi.hoisted(() => ({ target: null as any, local: false }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => fixture.local }))
+vi.mock('@/views/home/HomeDeviceHeader.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => fixture.target }))
 vi.mock('@/plugins/router', () => ({
-  default: { currentRoute: { value: { path: '/settings/device-info' } } },
+  default: { currentRoute: { value: { path: '/settings/device-info', meta: { group: 'home' } } } },
 }))
 import HomeSidebar from '@/views/home/HomeSidebar.vue'
 import source from '@/views/home/HomeSidebar.vue?raw'
@@ -33,6 +34,7 @@ function remove(child: Node) {
   child.parent = undefined
 }
 const renderer = createRenderer<Node, Node>({
+  querySelector: node,
   insert(child, parent, anchor) {
     remove(child)
     child.parent = parent

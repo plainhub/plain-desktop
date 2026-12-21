@@ -107,10 +107,10 @@ it('keeps the latest navigation visible when a prior route finishes and skips qu
   } finally { view.unmount() }
 })
 
-it('shows the current device name in the home header without a demo badge', async () => {
+it('leaves the header to the shared sidebar', async () => {
   const { view } = await mount()
   try {
     await flush()
-    expect(content(view.portal)).toBe('Test tablet')
+    expect(content(view.portal)).toBe('')
   } finally { view.unmount() }
 })

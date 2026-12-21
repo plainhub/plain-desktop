@@ -166,6 +166,7 @@ declare module 'vue' {
     HardwareSharingCard: typeof import('./src/views/home/HardwareSharingCard.vue')['default']
     HeaderActions: typeof import('./src/components/HeaderActions.vue')['default']
     HeaderSearch: typeof import('./src/components/HeaderSearch.vue')['default']
+    HomeDeviceHeader: typeof import('./src/views/home/HomeDeviceHeader.vue')['default']
     HomeSection: typeof import('./src/views/home/HomeSection.vue')['default']
     HomeSidebar: typeof import('./src/views/home/HomeSidebar.vue')['default']
     HomeView: typeof import('./src/views/home/HomeView.vue')['default']

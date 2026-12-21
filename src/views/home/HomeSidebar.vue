@@ -1,4 +1,7 @@
 <template>
+  <Teleport v-if="router.currentRoute.value.meta.group === 'home'" to="#header-start-slot" defer>
+    <HomeDeviceHeader />
+  </Teleport>
   <left-sidebar>
     <template #body>
       <ul class="nav">
@@ -54,6 +57,7 @@ import { computed } from 'vue'
 import { isLocalMode } from '@/lib/device/local-mode'
 import router from '@/plugins/router'
 import { useTempStore } from '@/stores/temp'
+import HomeDeviceHeader from './HomeDeviceHeader.vue'
 
 const tempStore = useTempStore()
 

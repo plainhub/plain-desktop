@@ -18,7 +18,6 @@
           <template #trigger>
             <button
               class="tab-item home"
-              :class="{ active: tab.id === mainStore.activeTabId }"
               :title="$t('device_discovery.change_device')"
               :aria-expanded="homeDeviceMenuOpen"
               @contextmenu="onTabContextMenu($event, tab)"
@@ -311,10 +310,6 @@ function refreshPage() {
   color: var(--md-sys-color-on-surface);
   box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant);
   margin-inline-end: 4px;
-}
-
-.tab-item.home.active .tab-title {
-  color: var(--md-sys-color-primary);
 }
 
 .tab-item.home .tab-title {
