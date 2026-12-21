@@ -16,79 +16,31 @@ defineEmits<{ toggle: [event: MouseEvent] }>()
 </script>
 
 <style scoped lang="scss">
-.conversation-item {
-  margin: 0 16px 8px 16px;
-  display: grid;
-  box-sizing: border-box;
-  border-radius: 8px;
-  grid-template-areas:
-    'title'
-    'subtitle';
-  grid-template-columns: 1fr;
+.title .text,
+.subtitle :slotted(.text) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-  &:hover {
-    cursor: pointer;
-  }
+.title :slotted(.count) {
+  font-weight: 400;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-inline-start: 4px;
+  font-size: 0.875rem;
+}
 
-  .title {
-    grid-area: title;
-    display: flex;
-    align-items: center;
+.title :slotted(.time) {
+  font-size: 0.75rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
 
-    .checkbox {
-      flex-shrink: 0;
-      margin-inline-start: 4px;
-    }
+.subtitle {
+  color: var(--md-sys-color-on-surface-variant);
 
-    .text {
-      font-weight: 500;
-      flex: 1;
-      width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      margin-block: 8px;
-      margin-inline-end: 8px;
-
-      :slotted(.count) {
-        font-weight: 400;
-        color: var(--md-sys-color-on-surface-variant);
-        margin-inline-start: 4px;
-        font-size: 0.875rem;
-      }
-    }
-
-    :slotted(.time) {
-      flex-shrink: 0;
-      font-size: 0.75rem;
-      color: var(--md-sys-color-on-surface-variant);
-      margin-inline-end: 8px;
-    }
-  }
-
-  .subtitle {
-    font-size: 0.875rem;
-    grid-area: subtitle;
-    display: flex;
-    align-items: center;
-    margin-block-end: 8px;
-    margin-inline-end: 16px;
-    margin-inline-start: 4px;
-    color: var(--md-sys-color-on-surface-variant);
-
-    :slotted(.number) {
-      min-width: 40px;
-      text-align: center;
-      flex-shrink: 0;
-    }
-
-    :slotted(.text) {
-      flex: 1;
-      overflow: hidden;
-      width: 0;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+  :slotted(.text) {
+    flex: 1;
+    width: 0;
   }
 }
 </style>

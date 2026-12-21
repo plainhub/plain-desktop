@@ -1,6 +1,6 @@
 <template>
-  <LayoutPanel as="aside" v-slot="{ compact }" class="sidebar2" :class="{ 'sidebar2-full': !detail }" :style="detail ? { width: mainStore.sidebar2Width + 'px' } : undefined">
-    <slot :compact="compact" />
+  <LayoutPanel as="aside" class="sidebar2" :class="{ 'sidebar2-full': !detail }" :style="detail ? { width: mainStore.sidebar2Width + 'px' } : undefined">
+    <slot />
     <div class="sidebar-drag-indicator" @mousedown="resizeWidth"></div>
   </LayoutPanel>
 </template>

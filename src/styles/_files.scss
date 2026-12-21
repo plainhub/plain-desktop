@@ -18,10 +18,6 @@
   }
 }
 
-:is(.main-files, .app-files-list) .skeleton-item-phone {
-  margin-block-end: 8px;
-}
-
 .app-files-list .file-item {
   grid-template-columns: 48px 50px auto 80px;
   cursor: pointer;
@@ -34,7 +30,9 @@
   }
 
   .file-item {
-    margin: 0 16px 8px;
+    &.selectable-card {
+      margin: 0 16px 8px;
+    }
     grid-template-columns: var(--file-start-width, 48px) 50px minmax(0, 1fr) max-content;
     &:not(:has(> .start)) {
       --file-start-width: 16px;

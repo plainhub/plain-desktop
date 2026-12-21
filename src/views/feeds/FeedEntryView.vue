@@ -46,7 +46,8 @@ const {
     overflow-x: hidden;
     width: 0px; // fix flexbox overflow
     padding: 0 16px 0 8px;
-    .top-app-bar {
+    .top-app-bar,
+    .md-container {
       padding-inline: 0;
     }
   }

@@ -11,7 +11,7 @@
         </div>
       </div>
       <div class="subtitle">
-      <span class="number">{{ i }}</span>
+        <span class="number">{{ i }}</span>
         <div class="skeleton-text" style="width: 70%"></div>
       </div>
     </section>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>List skeletons</title></head>
+  <body>
+    <div id="fixture"></div>
+    <script type="module">
+      import '@/styles/main.scss'
+      import { createApp, h } from 'vue'
+      import { createPinia } from 'pinia'
+      import LayoutPanel from '@/components/LayoutPanel.vue'
+      import ContactsView from '@/views/contacts/ContactsView.vue'
+      import CallsView from '@/views/calls/CallsView.vue'
+      import AppsView from '@/views/apps/AppsView.vue'
+      import ConversationSkeletonList from '@/views/messages/ConversationSkeletonList.vue'
+      import FileSkeletonItem from '@/views/files/FileSkeletonItem.vue'
+      import AudioSkeletonItem from '@/views/audios/AudioSkeletonItem.vue'
+      import ImageVideoListSkeleton from '@/components/ImageVideoListSkeleton.vue'
+      import DocSkeletonItem from '@/views/docs/DocSkeletonItem.vue'
+      import '@/views/docs/DocListItem.vue'
+
+      const panel = (name, render, compactWidth) => h('div', { class: 'page-content' }, [
+        h(LayoutPanel, { as: 'main', class: 'main main-' + name, compactWidth, style: 'height: 320px' }, render),
+      ])
+      const list = (component, props, classes = '') => h('div', { class: 'main-list scroller ' + classes },
+        [1, 2].map(index => h(component, { ...props, index })))
+      const app = createApp({
+        render: () => [
+          panel('contacts', () => h(ContactsView)),
+          panel('calls', () => h(CallsView)),
+          panel('apps', () => h(AppsView)),
+          panel('messages', () => h(ConversationSkeletonList)),
+          panel('files', ({ compact }) => list(FileSkeletonItem, { isPhone: compact })),
+          panel('files', ({ compact }) => list(FileSkeletonItem, { isPhone: compact, recent: true })),
+          panel('app-files', ({ compact }) => h('div', { class: 'app-files-list' }, list(FileSkeletonItem, { isPhone: compact }))),
+          panel('media', ({ compact }) => h('div', { class: 'main-list media-list' }, h(ImageVideoListSkeleton, { limit: 2, isPhone: compact }))),
+          ...[true, false].map(showUpdatedAt => panel('audio', ({ compact }) => list(AudioSkeletonItem, { isPhone: compact, showUpdatedAt }, 'audio-list'), 640)),
+          panel('docs', () => list(DocSkeletonItem)),
+        ],
+      })
+      app.use(createPinia())
+      app.config.globalProperties.$t = key => key
+      app.directive('tooltip', {})
+      app.mount('#fixture')
+    </script>
+  </body>
+</html>

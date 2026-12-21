@@ -42,71 +42,12 @@ defineEmits<{
 }>()
 </script>
 
-<style lang="scss">
-.sidebar2-item {
-  margin: 0 16px 8px 16px;
-  display: grid;
-  box-sizing: border-box;
-  border-radius: 8px;
-  grid-template-areas:
-    'title image'
-    'subtitle image';
-  grid-template-columns: 1fr auto;
-  &:hover {
-    cursor: pointer;
-  }
-  &.read-only {
-    padding-inline: 12px;
+<style scoped lang="scss">
+.sidebar2-item.read-only {
+  padding-inline: 12px;
 
-    .subtitle {
-      margin-inline-start: 0;
-    }
-  }
-
-  .title {
-    grid-area: title;
-    display: flex;
-    .checkbox {
-      margin-inline-start: 4px;
-    }
-    .text {
-      font-weight: 500;
-      flex: 1;
-      width: 0;
-      margin-block: 8px;
-      margin-inline-end: 12px;
-      word-break: break-word;
-    }
-  }
   .subtitle {
-    font-size: 0.875rem;
-    grid-area: subtitle;
-    display: flex;
-    flex-direction: row;
-    align-items: end;
-    margin-block-end: 12px;
-    margin-inline-end: 16px;
-    margin-inline-start: 4px;
-    .number {
-      min-width: 40px;
-      text-align: center;
-    }
-    .info {
-      display: flex;
-      gap: 4px;
-      flex: 1;
-      flex-flow: wrap;
-      align-items: center;
-    }
-  }
-  .image {
-    width: 50px;
-    height: 50px;
-    grid-area: image;
-    object-fit: cover;
-    border-radius: 8px;
-    margin-block: 12px;
-    margin-inline-end: 12px;
+    margin-inline-start: 0;
   }
 }
 </style>

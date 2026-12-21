@@ -118,8 +118,9 @@
         padding: 0px !important;
       }
     }
-    .article-title {
-      padding-inline: 16px;
+    .article-title,
+    .md-container {
+      margin-inline: 16px;
     }
   }
 

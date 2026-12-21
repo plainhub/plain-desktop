@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Feed layout</title></head>
+  <body>
+    <div id="fixture" class="page-content" style="height: 100vh"></div>
+    <script type="module">
+      import '@/styles/main.scss'
+      import LayoutPanel from '@/components/LayoutPanel.vue'
+      import { createApp, h } from 'vue'
+      import { createPinia } from 'pinia'
+      import { useMainStore } from '@/stores/main'
+      import FeedsSidebar2 from '@/views/feeds/FeedsSidebar2.vue'
+      import NotesSidebar2 from '@/views/notes/NotesSidebar2.vue'
+      import FeedEntryView from '@/views/feeds/FeedEntryView.vue'
+
+      const app = createApp({
+        render: () => h(LayoutPanel, { as: 'main', class: 'main main-feed-entry' }, () => [
+          h(FeedsSidebar2), h(NotesSidebar2), h(FeedEntryView),
+        ]),
+      })
+      app.use(createPinia())
+      app.config.globalProperties.$t = key => key
+      app.directive('tooltip', {})
+      app.mount('#fixture')
+      window.setSidebarWidth = width => { useMainStore().sidebar2Width = width }
+    </script>
+  </body>
+</html>

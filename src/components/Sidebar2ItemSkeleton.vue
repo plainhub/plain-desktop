@@ -1,5 +1,5 @@
 <template>
-  <section v-if="!isPhone" class="sidebar2-item selectable-card-skeleton">
+  <section class="sidebar2-item selectable-card-skeleton">
     <div class="title">
       <div class="skeleton-checkbox checkbox"></div>
       <div class="skeleton-text text lg" style="width: 50%"></div>
@@ -14,13 +14,11 @@
       <div class="skeleton-image lg"></div>
     </div>
   </section>
-  <SkeletonItemPhone v-else title-width="70%" :subtitles="[{ width: '45%' }, { width: '30%' }, { width: '40%' }]" :action-count="3" />
 </template>
 
 <script setup lang="ts">
 interface Props {
   index: number
-  isPhone: boolean
   image?: boolean
 }
 

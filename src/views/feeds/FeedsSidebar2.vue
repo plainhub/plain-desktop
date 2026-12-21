@@ -1,5 +1,5 @@
 <template>
-  <Sidebar2 v-slot="{ compact }" :detail="!!route.params.id">
+  <Sidebar2 :detail="!!route.params.id">
     <ListTopBar
       :title="$t('page_title.feeds')"
       :total="total"
@@ -24,7 +24,7 @@
       </template>
     </ListTopBar>
     <div v-if="listLoading && items.length === 0" class="scroller">
-      <Sidebar2ItemSkeleton v-for="i in 20" :key="i" :index="i" :is-phone="compact" />
+      <Sidebar2ItemSkeleton v-for="i in 20" :key="i" :index="i" />
     </div>
     <VirtualList v-if="items.length > 0" class="scroller" :data-key="'id'" :data-sources="items" :estimate-size="100" @tobottom="loadMore">
       <template #item="{ index, item }">
