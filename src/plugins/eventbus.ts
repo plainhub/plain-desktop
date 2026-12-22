@@ -23,7 +23,6 @@ type Events = {
   notes_actioned: INotesActionedEvent
   file_deleted: IFileDeletedEvent
   file_renamed: IFileRenamedEvent
-  transfer_origin: DOMRect
   transfer_accepted: void
   toast: string
   tap_phone: string

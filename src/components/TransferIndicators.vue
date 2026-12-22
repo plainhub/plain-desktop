@@ -9,12 +9,6 @@
     <span v-if="failed" class="badge failed">!</span>
     <span v-else-if="active" :key="active" class="badge">{{ active }}</span>
     <span v-if="progress !== undefined" class="percent">{{ progress }}%</span>
-    <Teleport to="body">
-      <span ref="receipt" class="transfer-receipt" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path pathLength="1" d="M4 12l5 5L20 6" /></svg>
-        {{ t('received') }}
-      </span>
-    </Teleport>
   </span>
 </template>
 
@@ -35,7 +29,7 @@ defineProps<{ selected?: boolean }>()
 if (__IS_TAURI__) setOwnDownloadClientId(getDesktopClientId())
 
 const { t } = useI18n()
-const { target, receipt, accepted } = useTransferFeedback()
+const { target, accepted } = useTransferFeedback()
 const batches = computed(() => [...downloadBatches.values(), ...uploadBatches.values()])
 const fileJobs = useFileTaskRows(() => true)
 const transfers = computed(() => transferIndicator(batches.value))
@@ -122,25 +116,6 @@ onUnmounted(() => clearTimeout(timer))
   border-radius: 4px;
 }
 .success { color: #248654; }
-.transfer-receipt {
-  position: fixed;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 8px;
-  height: 32px;
-  border-radius: 12px;
-  background: #286d60;
-  color: white;
-  white-space: nowrap;
-  font-size: .8125rem;
-  font-weight: 550;
-  z-index: 9999;
-  pointer-events: none;
-  opacity: 0;
-  svg { width: 16px; height: 16px; }
-  path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
-}
 @keyframes reveal { from { opacity: 0; transform: scale(.84); } }
 @media (prefers-reduced-motion: reduce) {
   .badge, .task-indicator .ring, .ring :deep(.circular), .ring :deep(.path) { animation: none; transition: none; }
