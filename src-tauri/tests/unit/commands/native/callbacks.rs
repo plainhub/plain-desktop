@@ -191,9 +191,18 @@ fn http_activity_follows_server_without_registered_views() {
         callbacks.http_activity.lock().unwrap().as_ref().map(|activity| objc2::rc::Retained::as_ptr(&activity.0))
     };
     for state in ["STOPPED", "ERROR"] {
+        notify(state);
+        assert!(token().is_none());
         notify("STARTED");
         let active = token().expect("running service must be responsive in the background");
+        callbacks
+            .http_status
+            .lock()
+            .unwrap()
+            .insert("local".into(), (1, Channel::new(|_| Ok(()))));
         notify("STARTED");
+        callbacks.remove_view("local");
+        assert!(callbacks.http_status.lock().unwrap().is_empty());
         assert_eq!(token(), Some(active));
         notify(state);
         assert_eq!(token(), None);
