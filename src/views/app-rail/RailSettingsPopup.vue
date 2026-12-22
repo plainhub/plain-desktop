@@ -214,10 +214,14 @@ function lastRoute(defaultPath: string, group: string) {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: min(448px, calc(100vw - 32px));
+  width: min(256px, calc(100vw - 32px));
   padding: 8px;
   box-sizing: border-box;
   background-color: var(--md-sys-color-surface-container-lowest);
+}
+
+@media (max-width: 480px) {
+  .settings-popup { width: calc(100vw - 32px); }
 }
 
 .theme-row, .language-card, .settings-row {
