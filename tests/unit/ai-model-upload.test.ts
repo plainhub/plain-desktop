@@ -31,8 +31,8 @@ function deferred<T>() {
   const promise = new Promise<T>(done => { resolve = done })
   return { promise, resolve }
 }
-function bundle() {
-  const image = new File(['image-model'], 'image.bin', { lastModified: 100 })
+function bundle(name = 'image.bin') {
+  const image = new File(['image-model'], name, { lastModified: 100 })
   const text = new File(['text-and-tokenizer'], 'text.bin', { lastModified: 100 })
   const manifest = new File([JSON.stringify({ formatVersion: 1, files: [image, text].map(file => ({ name: file.name, size: file.size, sha256: 'ab'.repeat(32) })), image: { file: image.name }, text: { file: text.name }, tokenizer: { file: text.name } })], 'manifest.json', { lastModified: 100 })
   return { files: [manifest, text, image] as unknown as FileList, manifest, total: image.size + text.size + manifest.size }
@@ -155,25 +155,15 @@ it('ignores unrelated upload progress and stops after a failed model save', asyn
   expect(io.toast).toHaveBeenCalledWith(expect.stringContaining('save refused'), 'error')
 })
 
-it('rejects unsafe asset filenames in manifest validation', async () => {
-  const { isSafeAssetName, validateFiles } = await import('@/hooks/ai-model-upload')
-  for (const safe of ['image.onnx', 'text_model-v1.bin', 'tokenizer.json']) {
-    expect(isSafeAssetName(safe), safe).toBe(true)
-  }
-  for (const unsafe of ['<img src=x onerror=alert(1)>.onnx', '../evil.onnx', 'a b.onnx', 'sub/file.onnx', 'sub\\file.onnx', 'bad..onnx', '.', '..', 'manifest.json', '']) {
-    expect(isSafeAssetName(unsafe), unsafe).toBe(false)
-  }
-  const maliciousName = '<img src=x onerror=alert(1)>.onnx'
-  const badFile = new File(['x'], maliciousName)
-  const textFile = new File(['y'], 'text.onnx')
-  const manifest = new File([JSON.stringify({
-    formatVersion: 1,
-    files: [badFile, textFile].map(file => ({ name: file.name, size: file.size, sha256: 'ab'.repeat(32) })),
-    image: { file: maliciousName },
-    text: { file: 'text.onnx' },
-    tokenizer: { file: 'text.onnx' },
-  })], 'manifest.json')
-  expect(await validateFiles([manifest, badFile, textFile] as unknown as FileList)).toBeNull()
+it.each(['image encoder.bin', '模型.bin', 'image..v2.bin', '<img src=x>.onnx'])('uploads a single filename unchanged: %s', async name => {
+  await hook.startUpload(bundle(name).files, '/models')
+  expect(io.merge.mock.calls.map(([, args]) => args.path)).toEqual(['/models/' + name, '/models/text.bin', '/models/manifest.json'])
+})
+
+it.each(['../evil.onnx', 'sub/file.onnx', 'sub\\file.onnx', '.', '..', 'manifest.json', '', 'bad\0name'])('rejects invalid asset names before uploading: %s', async name => {
+  await hook.startUpload(bundle(name).files, '/models')
+  expect(io.invoke).not.toHaveBeenCalled()
+  expect(hook.uploadDone.value).toBe(false)
 })
 
 it('renders ProgressCard labels as escaped text without interpreting HTML', async () => {
