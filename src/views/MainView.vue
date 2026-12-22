@@ -278,7 +278,6 @@ const hasPomodoro = computed(() => quickActions.value.some((action) => action.id
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-inline-end: 8px;
   }
 
   .terminal-title {
