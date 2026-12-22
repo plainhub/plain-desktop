@@ -10,6 +10,7 @@ import { gqlFetch } from '@/lib/api/gql-client'
 interface IChatTask {
   chatId: string
   dispose: () => void
+  submission?: Promise<unknown>
 }
 
 const activeTasks = new Map<string, IChatTask>()
@@ -17,10 +18,10 @@ const activeTasks = new Map<string, IChatTask>()
 export const useTasks = () => {
   function cancel(id: string) {
     const task = activeTasks.get(id)
-    if (!task) return false
+    if (!task) return
     activeTasks.delete(id)
     task.dispose()
-    return true
+    return task
   }
 
   return {
@@ -43,10 +44,13 @@ export const useTasks = () => {
         return { type, attachment: { ...attachment, uri: 'fid:' + upload.fileHash } }
       })
       if (!onUploaded()) return
-      const res = await gqlFetch<GqlResultType<'sendChatItemsGQL'>>(sendChatItemsGQL, {
+      const task = activeTasks.get(item.id)
+      const submission = gqlFetch<GqlResultType<'sendChatItemsGQL'>>(sendChatItemsGQL, {
         id: item.id, targets: [item.toId],
         content: chatContentInput({ ...content, items }),
       }, { dedupe: false })
+      if (task) task.submission = submission
+      const res = await submission
       const sent = res.data?.sendChatItems?.[0]
       if (sent?.id !== item.id) throw new Error('sendChatItems did not confirm the message ID')
       return sent

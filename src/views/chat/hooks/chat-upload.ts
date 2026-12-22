@@ -146,9 +146,14 @@ export function useChatUpload(chatId: ComputedRef<string>, channelId: ComputedRe
     }
     if (!sent || !outgoing.has(id)) return
     tasks.cancel(id)
-    if (chatId.value === item.toId && !chatItems.value.some(row => row.id === sent.id)) {
-      chatItems.value = [...chatItems.value, normalizeChatItem(sent)]
-      scrollBottom()
+    if (chatId.value === item.toId) {
+      const stored = chatItems.value.find(row => row.id === sent.id)
+      if (!stored) {
+        chatItems.value = [...chatItems.value, normalizeChatItem(sent)]
+        scrollBottom()
+      } else if (stored.status === ChatStatus.PENDING && sent.status !== ChatStatus.PENDING) {
+        chatItems.value = chatItems.value.map(row => row.id === sent.id ? { ...row, status: sent.status, deliveryResults: sent.deliveryResults } : row)
+      }
     }
   }
 

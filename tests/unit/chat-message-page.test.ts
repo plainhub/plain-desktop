@@ -136,7 +136,12 @@ it('replaces an attachment upload with one server message when the creation even
   }
 })
 
-it.each([true, false])('displays one server message with creation event first = %s', async (eventFirst) => {
+it.each([
+  [true, true, ChatStatus.SENT],
+  [true, false, ChatStatus.SENT],
+  [true, false, ChatStatus.FAILED],
+  [false, false, ChatStatus.SENT],
+] as const)('displays one server message with creation first = %s, update = %s and status = %s', async (eventFirst, updateReceived, finalStatus) => {
   const response = Promise.withResolvers<unknown>()
   fetch.mockReset().mockImplementation((query: string) => query.includes('mutation sendChatItems')
     ? response.promise : { data: { downloads: [], chatItems: [] } })
@@ -159,18 +164,18 @@ it.each([true, false])('displays one server message with creation event first = 
     const sent = attachments.sendMessage([], 'Fixture text', 'PLAIN')
     await flush()
     item.id = attachments.messages.value[0]!.id
-    const delivered = { ...item, status: ChatStatus.SENT }
+    const delivered = { ...item, status: finalStatus }
     if (eventFirst) {
       subscriptions.messagesCreated!([item])
       await flush()
       expect(content(view.root)).toBe(ChatStatus.PENDING)
-      subscriptions.messagesUpdated!([delivered])
+      if (updateReceived) subscriptions.messagesUpdated!([delivered])
     }
     response.resolve({ data: { sendChatItems: [delivered] } })
     await sent
     if (!eventFirst) subscriptions.messagesCreated!([item])
     await flush()
-    expect(content(view.root)).toBe(ChatStatus.SENT)
+    expect(content(view.root)).toBe(finalStatus)
     expect(model.chatItems.value.map(item => item.id)).toEqual([item.id])
     expect(fetch.mock.calls.filter(([document]) => document.includes('mutation sendChatItems'))).toHaveLength(1)
 

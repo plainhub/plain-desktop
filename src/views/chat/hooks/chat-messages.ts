@@ -106,8 +106,14 @@ export function useChatMessages(chatId: ComputedRef<string>, messageId?: Compute
     return true
   }
 
-  function deleteMessage(id: string) {
-    if (!chatItems.value.some(row => row.id === id) && cancel(id)) return
+  async function deleteMessage(id: string) {
+    const stored = chatItems.value.some(row => row.id === id)
+    const task = cancel(id)
+    if (task && !stored) {
+      if (!task.submission) return
+      // The backend may have committed the message before the request failed.
+      await task.submission.catch(() => {})
+    }
     return deleteSelected([id])
   }
 

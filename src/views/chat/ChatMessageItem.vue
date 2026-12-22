@@ -129,7 +129,7 @@ function deleteEntry(divided: boolean): MenuItem {
     icon: ILucideTrash2,
     customClass: 'danger',
     divided,
-    disabled: props.deleteLoading || showSending.value,
+    disabled: props.deleteLoading,
     onClick: () => emit('delete', props.data.id),
   }
 }
