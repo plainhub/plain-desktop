@@ -1,5 +1,5 @@
 <template>
-  <Sidebar2 :detail="!!route.params.id">
+  <Sidebar2 class="card notes-list" detail>
     <ListTopBar
       :title="$t('page_title.notes')"
       :total="total"
@@ -22,13 +22,17 @@
             <i-material-symbols:delete-outline-rounded />
           </v-icon-button>
           <BulkTagDropdown :type="dataType" :tags="tags" :items="items" :selected-ids="selectedIds" :real-all-checked="realAllChecked" :q="q" />
-          <v-icon-button v-tooltip="$t('export_notes')" @click.stop="exportNotes2">
-            <i-material-symbols:export-notes-outline-rounded />
-          </v-icon-button>
+          <DownloadButton @download="exportNotes">
+            <template #trigger>
+              <v-icon-button v-tooltip="$t('export_notes')" :aria-label="$t('export_notes')">
+                <i-material-symbols:export-notes-outline-rounded />
+              </v-icon-button>
+            </template>
+          </DownloadButton>
         </template>
       </template>
       <template #actions>
-        <v-outlined-button v-if="!filter.trash" @click.prevent="create">{{ $t('create') }}</v-outlined-button>
+        <NoteCreateButton v-if="!filter.trash"><i-lucide:plus />{{ $t('create') }}</NoteCreateButton>
       </template>
     </ListTopBar>
     <div v-if="loading && items.length === 0" class="scroller">
@@ -65,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import NoteCreateButton from './NoteCreateButton.vue'
 import VirtualList from '@/components/virtualscroll'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import { formatTimeAgo, formatDateTime } from '@/lib/format'
@@ -84,7 +89,63 @@ const {
 
 const {
   deleteItems, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems,
-  exportNotes2, getQuery, trashLoading, trash, restoreLoading, restore,
-  view, viewUrl, create,
+  exportNotes, getQuery, trashLoading, trash, restoreLoading, restore,
+  view, viewUrl,
 } = useNotesActions({ items, selectedIds, realAllChecked, q, total, clearSelection, fetch })
 </script>
+
+<style lang="scss">
+.page-content :is(.main-notes, .main-note-entry).card-grid {
+  flex-direction: row;
+  --notes-gap: 8px;
+  gap: var(--notes-gap);
+  background: var(--md-sys-color-surface-container);
+  border-radius: 0;
+
+  > .card {
+    background: var(--md-sys-color-surface);
+  }
+
+  > .card + .card {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+  }
+}
+
+.notes-list {
+  flex-shrink: 0;
+  padding: 0 0 16px;
+
+  .sidebar-drag-indicator {
+    transform: translateX(var(--notes-gap));
+  }
+
+  .sidebar2-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    > .subtitle {
+      color: var(--md-sys-color-on-surface-variant);
+      align-items: start;
+      margin-block-end: 16px;
+    }
+
+    .subtitle,
+    .info {
+      min-width: 0;
+    }
+
+    .info a {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .main-notes .notes-list {
+    width: 100% !important;
+  }
+}
+</style>

@@ -1,4 +1,11 @@
 import type { ISms } from '@/lib/interfaces'
+import { buildQuery } from '@/lib/search'
+
+export function messageThreadQuery(threadId: string, archived = false) {
+  const fields = [{ name: 'thread_id', op: '', value: threadId }]
+  if (archived) fields.push({ name: 'archived', op: '', value: '1' })
+  return buildQuery(fields)
+}
 
 export function createPendingMms(
   id: string,

@@ -16,7 +16,8 @@ import {
 } from '@/lib/api/mutation'
 import { openModal } from '@/components/modal/methods'
 import EditValueModal from '@/components/EditValueModal.vue'
-import { exportBookmarksHtml, importBookmarksHtml } from '@/lib/bookmarks-format'
+import { startGeneratedDownload } from '@/lib/download-batch'
+import { bookmarksHtml, importBookmarksHtml } from '@/lib/bookmarks-format'
 import { openUrl } from '@/lib/browser'
 
 export function useBookmarkOperations() {
@@ -125,7 +126,8 @@ export function useBookmarkOperations() {
   }
 
   function doExport() {
-    exportBookmarksHtml(bmStore.bookmarks, bmStore.sortedGroups)
+    const html = bookmarksHtml(bmStore.bookmarks, bmStore.sortedGroups)
+    startGeneratedDownload(`bookmarks_${new Date().toISOString().slice(0, 10)}.html`, async () => html)
   }
 
   function doImport() {

@@ -26,22 +26,22 @@
     </template>
     <template #actions>
       <v-outlined-button @click="popModal">{{ $t('cancel') }}</v-outlined-button>
-      <v-filled-button :loading="exporting" :disabled="exporting" @click="doExport">
-        {{ $t('export') }}
-      </v-filled-button>
+      <DownloadButton @download="doExport">
+        <template #trigger>
+          <v-filled-button :loading="exporting" :disabled="exporting">{{ $t('export') }}</v-filled-button>
+        </template>
+      </DownloadButton>
     </template>
   </v-modal>
 </template>
 
 <script setup lang="ts">
 import type { PropType } from 'vue'
-import type { ISms } from '@/lib/interfaces'
 import { popModal } from '@/components/modal'
 import { formats, useExportSms } from '@/hooks/export-sms'
 
 const props = defineProps({
-  items: { type: Array as PropType<ISms[]>, default: () => [] },
-  query: { type: String as PropType<string | null>, default: null },
+  query: { type: String, required: true },
   contactName: { type: String, default: '' },
   urlTokenKey: { type: Object as PropType<Uint8Array | null>, default: null },
 })

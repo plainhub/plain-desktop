@@ -1,6 +1,6 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { exportBookmarksHtml } from '@/lib/bookmarks-format'
+import { bookmarksHtml } from '@/lib/bookmarks-format'
 import { useBookmarksStore, type Bookmark } from '@/stores/bookmarks'
 
 beforeEach(() => setActivePinia(createPinia()))
@@ -37,12 +37,7 @@ it('keeps the bookmarks of a deleted group in the ungrouped list and HTML export
   store.addBookmarks([{ ...created, groupId: 'links' }])
   store.deleteGroup('links')
   expect(store.ungroupedBookmarks).toEqual([created])
-  const capture = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:fixture')
-  vi.stubGlobal('document', { createElement: () => ({ click: vi.fn() }) })
-  try {
-    exportBookmarksHtml(store.bookmarks, store.groups)
-    const html = await (capture.mock.calls[0][0] as Blob).text()
-    expect(html).toContain('HREF="' + created.url + '"')
-    expect(html).not.toContain('<H3>')
-  } finally { capture.mockRestore(); vi.unstubAllGlobals() }
+  const html = await bookmarksHtml(store.bookmarks, store.groups).text()
+  expect(html).toContain('HREF="' + created.url + '"')
+  expect(html).not.toContain('<H3>')
 })

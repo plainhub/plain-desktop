@@ -205,18 +205,19 @@ export function buildLiveDecorations(v: EditorView): DecorationSet {
     const item = node.node.parent
     let depth = 0
     let isOrdered = false
-    let isTask = false
+    const task = item?.getChild('Task')
     for (let cur = item; cur; cur = cur.parent) {
       if (cur.name === 'BulletList' || cur.name === 'OrderedList') {
         depth++
         if (cur.name === 'OrderedList') isOrdered = true
       }
     }
-    for (let child = item?.firstChild; child; child = child.nextSibling) {
-      if (child.name === 'Task') isTask = true
+    if (task && depth === 1 && !isOrdered) {
+      addReplace(node.from, task.from)
+      return
     }
     const d = Math.min(Math.max(depth, 1), 4)
-    const kind = isTask ? 'task' : isOrdered ? 'ol' : 'ul'
+    const kind = task ? 'task' : isOrdered ? 'ol' : 'ul'
     addLine(node.from, `cm-md-list-line cm-md-${kind}-d${d}`)
     const markText = doc.sliceString(node.from, node.to)
     if (!isOrdered && (markText === '-' || markText === '*' || markText === '+')) addReplace(node.from, node.to)

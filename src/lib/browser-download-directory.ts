@@ -178,16 +178,16 @@ function createAbortError() {
 
 export async function writeFileToBrowserDirectory(
   directory: DownloadDirectory,
-  url: string,
+  source: string | Blob,
   filename: string,
   options?: { signal?: AbortSignal; onProgress?: (progress: BrowserWriteProgress) => void },
 ): Promise<number> {
   const signal = options?.signal
   const write = pendingDownload.then(async () => {
     if (signal?.aborted) throw createAbortError()
-    const response = await fetch(url, { signal })
+    const response = typeof source === 'string' ? await fetch(source, { signal }) : new Response(source)
     if (!response.ok || !response.body) throw new Error('Download failed')
-    const contentLength = Number(response.headers?.get?.('content-length') ?? 0)
+    const contentLength = typeof source === 'string' ? Number(response.headers?.get?.('content-length') ?? 0) : source.size
     const total = Number.isFinite(contentLength) && contentLength > 0 ? contentLength : 0
     const name = filename.replace(/[\\/]/g, '_')
     const dot = name.lastIndexOf('.')

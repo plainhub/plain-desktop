@@ -162,6 +162,7 @@ const router = createRouter({
         {
           path: 'notes',
           components: {
+            default: () => import('@/views/notes/NoteEmptyView.vue'),
             LeftSidebar: () => import('../views/notes/NotesSidebar.vue'),
             LeftSidebar2: () => import('@/views/notes/NotesSidebar2.vue'),
           },

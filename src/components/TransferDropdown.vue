@@ -1,5 +1,5 @@
 <template>
-  <v-dropdown v-model="visible">
+  <v-dropdown v-model="visible" :nested="nested" :full-width="nested">
     <template #trigger>
       <slot name="trigger">
         <v-icon-button v-tooltip="$t(mode)" :aria-label="$t(mode)" :class="{ sm: small }" :loading="loading">
@@ -61,7 +61,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 
-const props = defineProps<{ mode: 'upload' | 'download'; singleDownload?: boolean; destination?: string; destinationTitle?: string; folders?: string[]; folderTitles?: string[]; editable?: boolean; loading?: boolean; small?: boolean; chooseDirectory?: () => Promise<boolean>; editFolderLabel?: (index: number) => void | Promise<void>; defaultOption?: { label: string; selected: boolean } }>()
+const props = defineProps<{ nested?: boolean; mode: 'upload' | 'download'; singleDownload?: boolean; destination?: string; destinationTitle?: string; folders?: string[]; folderTitles?: string[]; editable?: boolean; loading?: boolean; small?: boolean; chooseDirectory?: () => Promise<boolean>; editFolderLabel?: (index: number) => void | Promise<void>; defaultOption?: { label: string; selected: boolean } }>()
 const emit = defineEmits<{ first: []; second: []; select: [index: number]; 'select-default': []; open: []; close: [] }>()
 const visible = ref(false)
 const directoriesOpen = ref(false)

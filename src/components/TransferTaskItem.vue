@@ -72,7 +72,7 @@ const upload = computed(() => !!stats.value)
 const failed = computed(() => props.batch.failedItems.length > 0 && props.batch.done + props.batch.failedItems.length === props.batch.totalFiles)
 const finished = computed(() => props.batch.done === props.batch.totalFiles)
 const running = computed(() => !finished.value && !failed.value ? download.value : null)
-const canPause = computed(() => !!running.value && running.value.kind !== 'browser')
+const canPause = computed(() => !!running.value && running.value.kind !== 'browser' && running.value.kind !== 'generated')
 const closeLabel = computed(() => t(running.value ? 'cancel' : 'remove'))
 const destinationAction = computed(() => {
   const path = download.value?.lastSavedPath

@@ -1,70 +1,81 @@
 <template>
   <div class="toggle-group" role="group" :aria-label="$t('editor_view')">
     <button
-      v-tooltip="$t('editor_view')"
+      v-for="item in modes"
+      :key="item.mode"
+      v-tooltip="$t(item.label)"
       class="toggle-btn"
-      :class="{ active: mode === 'editor' }"
-      :aria-label="$t('editor_view')"
-      :aria-pressed="mode === 'editor'"
+      :aria-label="$t(item.label)"
+      :aria-pressed="mode === item.mode"
       type="button"
-      @click="$emit('update:mode', 'editor')"
+      @click="$emit('update:mode', item.mode)"
     >
-      <i-lucide:pencil />
-    </button>
-    <button
-      v-tooltip="$t('markdown_source')"
-      class="toggle-btn"
-      :class="{ active: mode === 'source' }"
-      :aria-label="$t('markdown_source')"
-      :aria-pressed="mode === 'source'"
-      type="button"
-      @click="$emit('update:mode', 'source')"
-    >
-      <i-lucide:code />
-    </button>
-    <button
-      v-tooltip="$t('preview')"
-      class="toggle-btn"
-      :class="{ active: mode === 'preview' }"
-      :aria-label="$t('preview')"
-      :aria-pressed="mode === 'preview'"
-      type="button"
-      @click="$emit('update:mode', 'preview')"
-    >
-      <i-lucide:eye />
+      <span>{{ $t(item.text) }}</span>
+      <component :is="item.icon" aria-hidden="true" />
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
+import Pencil from '~icons/lucide/pencil'
+import Code from '~icons/lucide/code'
+import Eye from '~icons/lucide/eye'
 import type { ViewMode } from '@/hooks/note-edit'
 
 defineProps<{ mode: ViewMode }>()
 defineEmits<{ (e: 'update:mode', value: ViewMode): void }>()
+
+const modes = [
+  { mode: 'editor', label: 'editor_view', text: 'edit', icon: Pencil },
+  { mode: 'source', label: 'markdown_source', text: 'viewer_source', icon: Code },
+  { mode: 'preview', label: 'preview', text: 'preview', icon: Eye },
+] as const
 </script>
 
 <style scoped lang="scss">
 .toggle-group {
   display: inline-flex;
-  border-radius: 999px;
-  overflow: hidden;
-  background: var(--md-sys-color-surface-container-low);
+  border-radius: 8px;
+  padding: 4px;
+  background: var(--md-sys-color-surface-container);
 }
 
 .toggle-btn {
   border: none;
   background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
-  padding: 8px 16px;
+  color: var(--md-sys-color-on-surface);
+  padding: 0 8px;
+  border-radius: 8px;
+  height: 36px;
+  min-width: 44px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.82rem;
+  justify-content: center;
+  font-size: 0.875rem;
   cursor: pointer;
+
+  svg {
+    display: none;
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    font-weight: 600;
+  }
 }
 
-.toggle-btn.active {
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
+@container panel (max-width: 480px) {
+  .toggle-btn {
+    min-width: 32px;
+
+    span {
+      display: none;
+    }
+
+    svg {
+      display: block;
+    }
+  }
 }
 </style>

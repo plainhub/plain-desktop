@@ -6,13 +6,12 @@ import { computed, nextTick, ref, type Ref } from 'vue'
 import toast from '@/components/toaster'
 import { initLazyQuery, smsGQL, type QueryResponseContext } from '@/lib/api/query'
 import { useI18n } from 'vue-i18n'
-import { buildQuery } from '@/lib/search'
 import type { IItemTagsUpdatedEvent, IItemsTagsUpdatedEvent, ISms, ISmsConversation } from '@/lib/interfaces'
 import { useTags } from '@/hooks/tags'
 import { useContactName } from '@/hooks/contacts'
 import { DataType } from '@/lib/data'
 import emitter from '@/plugins/eventbus'
-import { createPendingMms, sortByDate } from '@/lib/message-helpers'
+import { createPendingMms, messageThreadQuery, sortByDate } from '@/lib/message-helpers'
 import { createSmsNotificationRefresh } from '@/hooks/sms-notification-refresh'
 import {
   addPendingMms,
@@ -124,9 +123,7 @@ export function useMessageThread(
   })
 
   function variables(offset: number) {
-    const fields = [{ name: 'thread_id', op: '', value: threadId.value }]
-    if (isArchived?.value) fields.push({ name: 'archived', op: '', value: '1' })
-    return { offset, limit: PAGE_SIZE, query: buildQuery(fields) }
+    return { offset, limit: PAGE_SIZE, query: messageThreadQuery(threadId.value, isArchived?.value) }
   }
 
   function fetch(force = false, preservePosition = false) {

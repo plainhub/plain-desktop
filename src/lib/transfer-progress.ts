@@ -6,18 +6,20 @@ import type { DownloadSource } from '@/lib/download-dir'
 
 export type BrowserDownloadSource = { url: string }
 
+export type GeneratedDownload = { generate: (signal: AbortSignal) => Promise<Blob> }
+
 export interface DownloadItem {
   id: number
   name: string
   size: number
-  source: DownloadSource | BrowserDownloadSource | (() => Promise<DownloadSource | BrowserDownloadSource>)
+  source: DownloadSource | BrowserDownloadSource | GeneratedDownload | (() => Promise<DownloadSource | BrowserDownloadSource>)
   bytes: number
   error: string
 }
 
 export interface DownloadBatch {
   id: string
-  kind?: 'native' | 'browser'
+  kind?: 'native' | 'browser' | 'generated'
   target?: NativeTarget
   directory: string
   label: string

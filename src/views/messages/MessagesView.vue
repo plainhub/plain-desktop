@@ -75,6 +75,7 @@ import toast from '@/components/toaster'
 import type { ChatCaptureDestination, ChatCaptureTarget } from '@/lib/screen-capture/tauri-capture-adapter'
 import { sendCapturedMms, snapshotMessageCaptureDestination } from './message-capture'
 import { initLazyQuery, smsConversationsGQL, smsConversationsWithAddressesGQL, type QueryResponseContext } from '@/lib/api/query'
+import { messageThreadQuery } from '@/lib/message-helpers'
 import { buildQuery } from '@/lib/search'
 import type { ISms, ISmsConversation } from '@/lib/interfaces'
 import { subscribeSmsSendResults, takeSmsSendResult } from '@/lib/sms-result-ledger'
@@ -149,7 +150,7 @@ function loadConversationMetadata(tid: string) {
     {
       offset: 0,
       limit: 1,
-      query: buildQuery([{ name: 'thread_id', op: '', value: tid }]),
+      query: messageThreadQuery(tid),
     },
     {
       force: true,
@@ -276,8 +277,9 @@ function trashMessage(item: ISms) {
 }
 
 function openExport() {
+  if (!threadId.value) return
   openModal(ExportSmsModal, {
-    items: [...thread.sortedItems.value],
+    query: messageThreadQuery(threadId.value, isArchived.value),
     contactName: thread.contactName.value,
     urlTokenKey: urlTokenKey.value,
   })

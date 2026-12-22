@@ -6,15 +6,13 @@ import type { INote } from '@/lib/interfaces'
 import { useDelete } from '@/hooks/list'
 import { deleteNotesGQL, initMutation, deleteNoteGQL } from '@/lib/api/mutation'
 import { exportNotesGQL } from '@/lib/api/query'
-import { gqlFetch } from '@/lib/api/gql-client'
+import { bindGraphqlClient } from '@/lib/api/gql-client'
 import { useNotesRestore, useNotesTrash } from '@/hooks/notes'
-import router, { replacePath } from '@/plugins/router'
+import { replacePath } from '@/plugins/router'
 import { useMainStore } from '@/stores/main'
 import { DataType } from '@/lib/data'
 import type { Ref } from 'vue'
-import { download } from '@/lib/api/file'
-import { useI18n } from 'vue-i18n'
-import toast from '@/components/toaster'
+import { startGeneratedDownload } from '@/lib/download-batch'
 import { ZipWriter } from '@/lib/zip-writer'
 
 interface UseNotesActionsOptions {
@@ -29,7 +27,6 @@ interface UseNotesActionsOptions {
 
 export function useNotesActions(opts: UseNotesActionsOptions) {
   const { items, selectedIds, realAllChecked, q, total, clearSelection, fetch } = opts
-  const { t } = useI18n()
   const mainStore = useMainStore()
   const dataType = DataType.NOTE
 
@@ -45,21 +42,19 @@ export function useNotesActions(opts: UseNotesActionsOptions) {
     return realAllChecked.value ? q.value : `ids:${selectedIds.value.join(',')}`
   }
 
-  async function exportNotes2() {
-    try {
-      const result = await gqlFetch<{ exportNotes: string }>(exportNotesGQL, { query: getQuery() }, { fresh: true })
+  function exportNotes() {
+    const query = getQuery()
+    const execute = bindGraphqlClient()
+    return startGeneratedDownload('notes.zip', async signal => {
+      const result = await execute<{ exportNotes: string }>(exportNotesGQL, { query })
       if (result.errors?.length) throw GqlError.fromGraphql(result.errors[0])
       const notes: INote[] = JSON.parse(result.data.exportNotes)
       const zip = new ZipWriter()
       for (const note of notes) {
         zip.addFile([`${(note.title || 'untitled').substring(0, 100)}.md`], note.content || '')
       }
-      const url = URL.createObjectURL(await zip.generate())
-      download(url, 'notes.zip')
-      setTimeout(() => URL.revokeObjectURL(url), 2000)
-    } catch (error) {
-      toast(t(error instanceof Error ? error.message : 'FAILED'), 'error')
-    }
+      return zip.generate(signal)
+    }).finished
   }
 
   const { mutate: doDeleteNote, onDone: onDeleteNoteDone } = initMutation({ document: deleteNoteGQL }, showActionError)
@@ -89,13 +84,9 @@ export function useNotesActions(opts: UseNotesActionsOptions) {
     replacePath(mainStore, viewUrl(item))
   }
 
-  function create() {
-    router.push('/notes/create')
-  }
-
   return {
     deleteItems, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, deleteItem,
-    exportNotes2, getQuery, trashLoading, trash, restoreLoading, restore,
-    view, viewUrl, create,
+    exportNotes, getQuery, trashLoading, trash, restoreLoading, restore,
+    view, viewUrl,
   }
 }

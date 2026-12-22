@@ -4,7 +4,7 @@ function escapeHtml(str: string): string {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-export function exportBookmarksHtml(bookmarks: Bookmark[], groups: BookmarkGroup[]): void {
+export function bookmarksHtml(bookmarks: Bookmark[], groups: BookmarkGroup[]): Blob {
   const lines: string[] = []
   lines.push('<!DOCTYPE NETSCAPE-Bookmark-file-1>')
   lines.push('<!-- This is an automatically generated file. -->')
@@ -29,13 +29,7 @@ export function exportBookmarksHtml(bookmarks: Bookmark[], groups: BookmarkGroup
   }
 
   lines.push('</DL><p>')
-  const blob = new Blob([lines.join('\n')], { type: 'text/html' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `bookmarks_${new Date().toISOString().slice(0, 10)}.html`
-  a.click()
-  URL.revokeObjectURL(url)
+  return new Blob([lines.join('\n')], { type: 'text/html' })
 }
 
 export function importBookmarksHtml(importContent: (content: string) => Promise<void>): void {

@@ -154,6 +154,10 @@ it('streams bytes with progress, avoids filename collisions, and cleans up parti
     { bytes: 5, total: 5 },
   ])
 
+  await mod.writeFileToBrowserDirectory(handle as any, new Blob(['generated']), 'report.txt')
+  expect(handle.files.get('report (2).txt')).toEqual(new TextEncoder().encode('generated'))
+  expect(fetch).toHaveBeenCalledTimes(1)
+
   const controller = new AbortController()
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => new Response(new ReadableStream<Uint8Array>({
     start(stream) {

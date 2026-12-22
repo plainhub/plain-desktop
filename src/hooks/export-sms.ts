@@ -3,11 +3,12 @@ import { ref, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ISms } from '@/lib/interfaces'
 import { popModal } from '@/components/modal'
-import { download, getFileUrlByPath } from '@/lib/api/file'
+import { getFileUrlByPath } from '@/lib/api/file'
 import { formatDateTime } from '@/lib/format'
-import toast from '@/components/toaster'
+import { controlDownloads, startGeneratedDownload } from '@/lib/download-batch'
 import { smsGQL } from '@/lib/api/query'
-import { gqlFetch } from '@/lib/api/gql-client'
+import { GqlError } from '@/lib/api/gql-error'
+import { bindGraphqlClient } from '@/lib/api/gql-client'
 import { ZipWriter } from '@/lib/zip-writer'
 
 export const formats = [
@@ -25,8 +26,7 @@ function escapeCSV(value: string): string {
 }
 
 export function useExportSms(props: {
-  items: ISms[]
-  query: string | null
+  query: string
   contactName: string
   urlTokenKey: Uint8Array | null
 }) {
@@ -35,9 +35,9 @@ export function useExportSms(props: {
   const selectedFormat = ref('json')
   const exporting = ref(false)
   const progressText = ref('')
-  let abortController: AbortController | null = null
+  let current: ReturnType<typeof startGeneratedDownload> | undefined
 
-  onUnmounted(() => { abortController?.abort() })
+  onUnmounted(() => { if (current) void controlDownloads(current.batch, 'cancel') })
 
   function getDirection(item: ISms): string {
     return isSent(item) ? t('sent') : t('received')
@@ -45,18 +45,24 @@ export function useExportSms(props: {
 
   function getSafeName(): string {
     return (
-      (props.contactName || (props.query !== null ? 'all_sms' : 'sms'))
+      (props.contactName || (props.query ? 'sms' : 'all_sms'))
         .replace(/[^\w\u4e00-\u9fa5\u3040-\u30ff]/g, '_')
         .replace(/_+/g, '_')
         .replace(/^_|_$/g, '') || 'sms'
     )
   }
 
-  async function loadMessages(): Promise<ISms[]> {
-    if (props.items.length > 0) return props.items
+  async function loadMessages(execute: ReturnType<typeof bindGraphqlClient>, signal: AbortSignal) {
     progressText.value = t('export_loading_messages')
-    const result = await gqlFetch<{ sms: ISms[] }>(smsGQL, { offset: 0, limit: 100000, query: props.query ?? '' })
-    return result?.data?.sms ?? []
+    const messages: ISms[] = []
+    while (true) {
+      signal.throwIfAborted()
+      const result = await execute<{ sms: ISms[]; smsCount: number }>(smsGQL, { offset: messages.length, limit: 1000, query: props.query })
+      if (result.errors?.length) throw GqlError.fromGraphql(result.errors[0])
+      const { sms, smsCount } = result.data
+      messages.push(...sms)
+      if (!sms.length || messages.length >= smsCount) return messages
+    }
   }
 
   function buildMessageContent(zip: ZipWriter, sorted: ISms[], attachmentPaths: Map<ISms, string[]>, format: string) {
@@ -129,33 +135,26 @@ export function useExportSms(props: {
 
   async function doExport() {
     if (exporting.value) return
-    const controller = new AbortController()
-    abortController = controller
-    const { signal } = controller
     const format = selectedFormat.value
+    const execute = bindGraphqlClient()
     exporting.value = true
-    try {
-      const raw = await loadMessages()
-      const sorted = [...raw].sort((a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime())
+    current = startGeneratedDownload(`${getSafeName()}_sms.zip`, async signal => {
+      const sorted = await loadMessages(execute, signal)
+      sorted.sort((a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime())
       signal.throwIfAborted()
       const zip = new ZipWriter()
       progressText.value = t('export_preparing_data')
       const attachmentPaths = await fetchAttachments(zip, sorted, signal)
       buildMessageContent(zip, sorted, attachmentPaths, format)
       progressText.value = t('export_generating_zip')
-      const content = await zip.generate(signal)
-      signal.throwIfAborted()
-      const blobUrl = URL.createObjectURL(content)
-      download(blobUrl, `${getSafeName()}_sms.zip`)
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 2000)
-      popModal()
-    } catch (err: any) {
-      if ((err as Error)?.name !== 'AbortError') toast(err?.message ?? t('FAILED'), 'error')
-    } finally {
-      abortController = null
-      exporting.value = false
-      progressText.value = ''
-    }
+      return zip.generate(signal)
+    })
+    await current.finished
+    const completed = current.batch.done || current.batch.failedItems.length
+    current = undefined
+    exporting.value = false
+    progressText.value = ''
+    if (completed) popModal()
   }
 
   return { selectedFormat, exporting, progressText, doExport }

@@ -16,6 +16,11 @@ fn desktop_ipc_permissions_match_their_local_windows() {
         "media-preview-warm",
         "media-preview-1",
     ] {
+        assert_eq!(
+            local("plugin:webview|print", window),
+            matches!(window, "main" | "window-frontend"),
+            "print access for {window}"
+        );
         assert!(local("native_view_scope", window), "{window} cannot start");
         assert!(
             local("native_graphql", window),
@@ -42,6 +47,9 @@ fn desktop_ipc_permissions_match_their_local_windows() {
     let remote = Origin::Remote {
         url: "https://example.com/".parse().unwrap(),
     };
+    for label in ["main", "window-frontend"] {
+        assert!(acl.resolve_access("plugin:webview|print", label, label, &remote).is_none());
+    }
     for command in [
         "native_view_scope",
         "native_graphql",

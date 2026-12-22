@@ -167,7 +167,8 @@ fn write_new_file_in_dir(dir: &Path, name: &str, data: &[u8]) -> Result<PathBuf,
     let name = validate_download_filename(name)?;
     std::fs::create_dir_all(dir).map_err(|error| error.to_string())?;
     let canonical_dir = std::fs::canonicalize(dir).map_err(|error| error.to_string())?;
-    let dest = canonical_dir.join(name);
+    let dest = plain_libs::utils::unique_path::unique_sibling(&canonical_dir.join(name))
+        .map_err(|error| error.to_string())?;
     if dest.parent() != Some(canonical_dir.as_path()) {
         return Err("Destination escapes download directory".to_string());
     }

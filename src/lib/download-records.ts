@@ -11,7 +11,7 @@ import { downloadBatches, type DownloadBatch } from '@/lib/transfer-progress'
 
 export interface StoredDownloadRecord {
   id: string
-  kind?: 'native' | 'browser'
+  kind?: DownloadBatch['kind']
   directory: string
   label: string
   name?: string

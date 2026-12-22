@@ -6,6 +6,7 @@
     "allow-native-view-lifecycle",
     "allow-desktop-commands",
     "core:default",
+    "core:webview:allow-print",
     "opener:default",
     "notification:default",
     "core:window:allow-toggle-maximize",

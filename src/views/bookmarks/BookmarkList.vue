@@ -34,9 +34,11 @@
           <div class="dropdown-item" @click="doImport(); addMenuVisible = false">
             {{ $t('import_bookmarks') }}
           </div>
-          <div class="dropdown-item" @click="doExport(); addMenuVisible = false">
-            {{ $t('export_bookmarks') }}
-          </div>
+          <DownloadButton nested @download="doExport(); addMenuVisible = false">
+            <template #trigger>
+              <button class="dropdown-item">{{ $t('export_bookmarks') }}</button>
+            </template>
+          </DownloadButton>
           <div class="dropdown-item danger" @click="clearAllBookmarks(); addMenuVisible = false">
             {{ $t('clear_bookmarks') }}
           </div>

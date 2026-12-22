@@ -1,6 +1,6 @@
 <!-- eslint-disable vue/no-v-html -->
 <template>
-  <div class="layout-panel note-edit-page">
+  <div class="card layout-panel note-edit-page">
     <div class="top-app-bar">
       <v-icon-button v-tooltip="$t('back')" @click.prevent="backToList">
         <i-material-symbols:arrow-back-rounded />
@@ -9,13 +9,13 @@
         <input v-model="title" class="title-input" :placeholder="$t('title')" maxlength="250" style="display: none;" />
         <span v-show="notSaved" class="state-point">*</span>
         <field-id v-if="note?.updatedAt" :id="getTime()" class="time" :raw="note" />
+        <item-tags :tags="note?.tags" :type="dataType" :only-links="true" />
       </div>
       <div class="actions">
-        <item-tags :tags="note?.tags" :type="dataType" :only-links="true" />
         <note-mode-toggle :mode="viewMode" @update:mode="setViewMode" />
         <template v-if="id">
           <TagRelationsDropdown :type="dataType" :tags="tags ?? []" :item="{ key: note?.id ?? '' }" :selected="note?.tags ?? []" />
-          <v-icon-button v-tooltip="$t('print')" @click.prevent="print">
+          <v-icon-button v-tooltip="$t('print')" :aria-label="$t('print')" @click.prevent="print">
             <i-material-symbols:print-outline-rounded />
           </v-icon-button>
         </template>
@@ -28,6 +28,7 @@
           v-model="content"
           :placeholder="$t('write_markdown')"
           :source="viewMode === 'source'"
+          :autofocus="route.params.id === 'create'"
           @paste-images="onPasteImages"
         />
         <div v-if="uploadingImage" class="upload-indicator">
@@ -41,10 +42,12 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { useNoteEdit } from '@/hooks/note-edit'
 import type MarkdownEditorVue from '@/components/MarkdownEditor.vue'
 import NoteModeToggle from '@/views/notes/NoteModeToggle.vue'
 
+const route = useRoute()
 const editorRef = ref<InstanceType<typeof MarkdownEditorVue>>()
 
 const {
@@ -60,17 +63,6 @@ async function onPasteImages(files: File[]) {
 }
 </script>
 
-<style lang="scss">
-.page-content .main-note-entry {
-  flex-direction: row;
-
-  .note-edit-page {
-    flex: 1;
-    width: 0;
-    min-width: 0;
-  }
-}
-</style>
 <style lang="scss" scoped>
 .title-input {
   flex: 1;
@@ -101,30 +93,30 @@ async function onPasteImages(files: File[]) {
   color: red;
 }
 .note-edit-page {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  height: calc(100dvh - 64px);
-  padding: 12px 16px 16px;
-  box-sizing: border-box;
+  gap: 8px;
+  height: 100%;
+  padding: 0 16px 16px;
   overflow: hidden;
+}
+.note-edit-page .top-app-bar {
+  flex-wrap: nowrap;
+  padding-inline: 0;
+
+  .title {
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .actions {
+    flex-shrink: 0;
+  }
 }
 .note-edit-container {
   flex: 1;
   min-height: 0;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: 14px;
   overflow: hidden;
-  background: var(--md-sys-color-surface);
-  &.preview {
-    border: none;
-  }
-  &.editor .editor-pane {
-    display: block;
-  }
-  &.preview .preview-pane {
-    display: block;
-  }
+}
+.editor-pane :deep(.cm-content) {
+  padding-inline: 0;
 }
 .editor-pane {
   height: 100%;
@@ -133,10 +125,22 @@ async function onPasteImages(files: File[]) {
 }
 .preview-pane {
   height: 100%;
-  padding: 20px 24px;
+  padding: 24px;
   box-sizing: border-box;
   overflow-y: auto;
   position: relative;
+
+  :deep(> ul.contains-task-list) {
+    padding-left: 0;
+
+    > li:not(.task-list-item) {
+      margin-left: 32px;
+    }
+
+    > .task-list-item > .task-list-item-checkbox {
+      margin-left: 0;
+    }
+  }
 }
 .upload-indicator {
   position: absolute;
@@ -153,10 +157,10 @@ async function onPasteImages(files: File[]) {
 }
 @container panel (max-width: 960px) {
   .note-edit-page {
-    padding: 8px 10px 10px;
+    padding: 0 8px 8px;
   }
   .preview-pane {
-    padding: 14px;
+    padding: 16px;
   }
 }
 </style>

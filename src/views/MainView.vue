@@ -43,7 +43,7 @@
         <div
           v-if="hasLeftSidebar && appReady" class="sidebar-backdrop"
           :class="{ visible: !sidebarCollapsed && isTablet }" @click="globalSearch ? searchSidebarCollapsed = true : store.miniSidebar = true"></div>
-        <LayoutPanel as="main" v-if="appReady" class="main" :class="'main-' + ($route.meta.className || 'default')">
+        <LayoutPanel as="main" v-if="appReady" class="main" :class="['main-' + ($route.meta.className || 'default'), { 'card-grid': $route.meta.group === 'notes' }]">
           <router-view v-slot="{ Component }" name="LeftSidebar2">
             <keep-alive :max="12">
               <component :is="Component" :key="getSidebar2CacheKey()" />

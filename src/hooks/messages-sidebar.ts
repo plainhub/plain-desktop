@@ -78,7 +78,7 @@ export function useMessagesSidebar() {
   function openSendSms() { openModal(SendSmsModal, { number: '', body: '' }) }
 
   function openExport() {
-    openModal(ExportSmsModal, { items: [], query: '', contactName: '', urlTokenKey: urlTokenKey.value })
+    openModal(ExportSmsModal, { query: '', contactName: '', urlTokenKey: urlTokenKey.value })
   }
 
   const isActive = ref(false)

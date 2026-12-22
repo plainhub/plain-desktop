@@ -8,15 +8,14 @@
     <Transition name="dropdown">
       <div v-if="open" class="menu">
         <p class="menu-title">{{ $t('image_editor.export_format') }}</p>
-        <button
-          v-for="f in formats"
-          :key="f.id"
-          class="menu-item"
-          @click="pick(f.id)"
-        >
-          <span class="fmt-label">{{ f.label }}</span>
-          <span class="fmt-hint">{{ f.hint }}</span>
-        </button>
+        <DownloadButton v-for="f in formats" :key="f.id" nested @download="pick(f.id)">
+          <template #trigger>
+            <button class="menu-item">
+              <span class="fmt-label">{{ f.label }}</span>
+              <span class="fmt-hint">{{ f.hint }}</span>
+            </button>
+          </template>
+        </DownloadButton>
         <div class="menu-divider" />
         <button class="menu-item" @click="copyClipboard">
           <i-lucide-clipboard class="copy-icon" />

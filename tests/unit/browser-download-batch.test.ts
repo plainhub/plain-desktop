@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
-import { controlDownloads, retryDownloads, startBrowserDownloads } from '@/lib/download-batch'
+import { controlDownloads, retryDownloads, startBrowserDownloads, startGeneratedDownload } from '@/lib/download-batch'
 import { downloadBatches, transferIndicator } from '@/lib/transfer-progress'
 import { useDownload } from '@/hooks/files'
 import { download } from '@/lib/api/file'
@@ -247,4 +247,16 @@ it('falls back to browser-native <a download> without a DownloadBatch when brows
   expect(downloadBatches.size).toBe(0)
   expect(fixture.store.quick).not.toBe('upload')
   expect(fixture.writeFile).not.toHaveBeenCalled()
+})
+
+it('writes a generated file to the authorized folder', async () => {
+  vi.stubGlobal('__IS_TAURI__', false)
+  const handle = { name: 'Chosen' }
+  const blob = new Blob(['fixture'])
+  fixture.authorize.mockResolvedValueOnce({ handle })
+  fixture.writeFile.mockResolvedValueOnce(blob.size)
+  const { batch, finished } = startGeneratedDownload('bookmarks.html', async () => blob)
+  await finished
+  expect(fixture.writeFile).toHaveBeenCalledExactlyOnceWith(handle, blob, 'bookmarks.html', expect.anything())
+  expect(batch).toMatchObject({ directory: 'Chosen', done: 1, bytes: blob.size })
 })

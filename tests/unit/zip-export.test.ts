@@ -1,6 +1,7 @@
 import { deflateSync, inflateRawSync } from 'node:zlib'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
+import { downloadBatches } from '@/lib/transfer-progress'
 import { ZipWriter } from '@/lib/zip-writer'
 
 const fixture = vi.hoisted(() => ({
@@ -19,11 +20,11 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/components/modal', () => ({ popModal: fixture.popModal }))
 vi.mock('@/components/toaster', () => ({ default: fixture.toast }))
 vi.mock('@/lib/api/file', () => ({
-  download: fixture.download,
+  saveBrowserLink: fixture.download,
   getFileUrlByPath: (_key: unknown, path: string) => `https://device.test${path}`,
 }))
 vi.mock('@/lib/api/query', async (original) => ({ ...await original<typeof import('@/lib/api/query')>(), smsGQL: 'legacy-sms-query' }))
-vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: fixture.gqlFetch }))
+vi.mock('@/lib/api/gql-client', () => ({ bindGraphqlClient: () => fixture.gqlFetch }))
 vi.mock('@/lib/prefs/appearance', () => ({ get: () => 'en-US' }))
 vi.mock('@/hooks/list', () => ({ useDelete: () => ({}) }))
 vi.mock('@/hooks/notes', () => ({ useNotesRestore: () => ({}), useNotesTrash: () => ({}) }))
@@ -61,7 +62,10 @@ async function readZip(blob: Blob) {
   return entries
 }
 
+beforeEach(() => { vi.stubGlobal('__IS_TAURI__', false) })
+
 afterEach(() => {
+  downloadBatches.clear()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   vi.clearAllMocks()
@@ -139,9 +143,9 @@ it('exports notes as compressed Markdown without overwriting duplicate titles', 
     items: ref([]), selectedIds: ref(['one', 'two']), realAllChecked: ref(false),
     q: ref(''), total: ref(2), clearSelection: vi.fn(), fetch: vi.fn(),
   })
-  await actions.exportNotes2()
+  await actions.exportNotes()
 
-  expect(fixture.gqlFetch).toHaveBeenCalledWith(exportNotesGQL, { query: 'ids:one,two' }, { fresh: true })
+  expect(fixture.gqlFetch).toHaveBeenCalledWith(exportNotesGQL, { query: 'ids:one,two' })
   expect(fixture.download).toHaveBeenCalledWith('blob:synthetic-notes', 'notes.zip')
   const entries = await readZip(blobUrl.mock.calls[0][0] as Blob)
   expect(entries.get('中文_标题.md')).toMatchObject({ method: 8, contents: Buffer.from('first') })
@@ -151,18 +155,18 @@ it('exports notes as compressed Markdown without overwriting duplicate titles', 
 it.each(['json', 'text', 'csv'])('exports old-device SMS with compressed, safe attachment paths in %s format', async (format) => {
   const paths = ['/one', '/two', '/three', '/missing']
   const names = ['../照片.jpg', '..\\照片.jpg', 'CON.txt', '../absent.txt']
-  fixture.gqlFetch.mockResolvedValue({ data: { sms: [{
+  fixture.gqlFetch.mockResolvedValue({ data: { smsCount: 1, sms: [{
     id: '../123', type: 'INBOX', sentAt: '2026-11-08T12:00:00Z', address: 'fixture', body: 'A test message',
     attachments: paths.map((path, index) => ({ path, name: names[index], contentType: 'application/octet-stream' })),
   }] } })
   const fetch = vi.fn((url: string) => Promise.resolve(url.endsWith('/missing') ? new Response(null, { status: 404 }) : new Response(url)))
   vi.stubGlobal('fetch', fetch)
   const blobUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:synthetic-export')
-  const exporter = useExportSms({ items: [], query: 'fixture-query', contactName: 'fixture', urlTokenKey: null })
+  const exporter = useExportSms({ query: 'fixture-query', contactName: 'fixture', urlTokenKey: null })
   exporter.selectedFormat.value = format
   await exporter.doExport()
 
-  expect(fixture.gqlFetch).toHaveBeenCalledWith('legacy-sms-query', { offset: 0, limit: 100000, query: 'fixture-query' })
+  expect(fixture.gqlFetch).toHaveBeenCalledWith('legacy-sms-query', { offset: 0, limit: 1000, query: 'fixture-query' })
   expect(fetch.mock.calls.map(([url]) => url)).toEqual(paths.map(path => `https://device.test${path}`))
   expect(fixture.toast).not.toHaveBeenCalled()
   expect(fixture.download).toHaveBeenCalledWith('blob:synthetic-export', 'fixture_sms.zip')
@@ -179,12 +183,12 @@ it.each(['json', 'text', 'csv'])('exports old-device SMS with compressed, safe a
 })
 
 it('cancels an attachment fetch on dismissal without downloading an archive', async () => {
-  fixture.gqlFetch.mockResolvedValue({ data: { sms: [{ id: '123', sentAt: '2026-11-08T12:00:00Z', attachments: [{ path: '/one', name: 'one' }] }] } })
+  fixture.gqlFetch.mockResolvedValue({ data: { smsCount: 1, sms: [{ id: '123', sentAt: '2026-11-08T12:00:00Z', attachments: [{ path: '/one', name: 'one' }] }] } })
   const fetch = vi.fn((_url: string, { signal }: { signal: AbortSignal }) => new Promise<Response>((_, reject) => {
     signal.addEventListener('abort', () => reject(signal.reason), { once: true })
   }))
   vi.stubGlobal('fetch', fetch)
-  const exporter = useExportSms({ items: [], query: null, contactName: '', urlTokenKey: null })
+  const exporter = useExportSms({ query: 'thread_id:101', contactName: '', urlTokenKey: null })
   const pending = exporter.doExport()
   await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
   fixture.unmount()
@@ -195,10 +199,23 @@ it('cancels an attachment fetch on dismissal without downloading an archive', as
 })
 
 it('keeps Windows parent folders out of unnamed attachment entries', async () => {
-  fixture.gqlFetch.mockResolvedValue({ data: { sms: [{ id: '42', sentAt: '2026-11-08T12:00:00Z', attachments: [{ path: 'D:\\Inbox\\photo.jpg', name: '' }] }] } })
+  fixture.gqlFetch.mockResolvedValue({ data: { smsCount: 1, sms: [{ id: '42', sentAt: '2026-11-08T12:00:00Z', attachments: [{ path: 'D:\\Inbox\\photo.jpg', name: '' }] }] } })
   vi.stubGlobal('fetch', async () => new Response('fixture'))
   const url = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:fixture')
-  await useExportSms({ items: [], query: '', contactName: '', urlTokenKey: null }).doExport()
+  await useExportSms({ query: '', contactName: '', urlTokenKey: null }).doExport()
   const entries = await readZip(url.mock.calls[0][0] as Blob)
   expect([...entries.keys()]).toContain('attachments/42/photo.jpg')
+})
+
+it('keeps the conversation filter across server-limited pages and never saves a partial ZIP on failure', async () => {
+  fixture.gqlFetch.mockResolvedValueOnce({ data: { smsCount: 2, sms: [{ id: '1' }] } })
+    .mockRejectedValueOnce(new Error('Page unavailable'))
+  const query = 'thread_id:101'
+  await useExportSms({ query, contactName: '', urlTokenKey: null }).doExport()
+  expect(fixture.gqlFetch.mock.calls.map(([, variables]) => variables)).toEqual([
+    { query, offset: 0, limit: 1000 }, { query, offset: 1, limit: 1000 },
+  ])
+  expect(fixture.download).not.toHaveBeenCalled()
+  expect([...downloadBatches.values()][0].failedItems).toMatchObject([{ error: 'Page unavailable' }])
+  expect(fixture.toast).not.toHaveBeenCalled()
 })

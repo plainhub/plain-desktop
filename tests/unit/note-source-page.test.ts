@@ -5,6 +5,8 @@ import NoteEditView from '@/views/notes/NoteEditView.vue'
 import NoteModeToggle from '@/views/notes/NoteModeToggle.vue'
 import { click, clientTemplate, nodes, renderView } from '../helpers/vue-node-renderer'
 
+vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: 'create' } }) }))
+
 vi.mock('@/hooks/note-edit', async () => {
   const { ref } = await import('vue')
   return { useNoteEdit: () => {
@@ -13,8 +15,8 @@ vi.mock('@/hooks/note-edit', async () => {
   } }
 })
 vi.mock('@/components/MarkdownEditor.vue', () => ({ default: {
-  props: ['modelValue', 'source'],
-  setup: (props: { modelValue: string; source: boolean }) => () => h('div', { class: 'test-editor', 'data-source': props.source }, props.modelValue),
+  props: { modelValue: String, source: Boolean, autofocus: Boolean },
+  setup: (props: { modelValue?: string; source: boolean; autofocus: boolean }) => () => h('div', { class: 'test-editor', 'data-source': props.source, 'data-autofocus': props.autofocus }, props.modelValue),
 } }))
 
 it('routes source mode to the same editor and displays only the selected pane', async () => {
@@ -29,6 +31,7 @@ it('routes source mode to the same editor and displays only the selected pane', 
   try {
     const editor = byClass('test-editor')
     expect(editor.props['data-source']).toBe(false)
+    expect(editor.props['data-autofocus']).toBe(true)
     expect(byClass('preview-pane').style.display).toBe('none')
     await select('markdown_source')
     expect(byClass('test-editor')).toBe(editor)

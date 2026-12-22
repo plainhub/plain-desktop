@@ -1,5 +1,5 @@
 <template>
-  <TransferDropdown mode="download" :single-download="single" :loading="loading" :small="small"
+  <TransferDropdown mode="download" :nested="nested" :single-download="single" :loading="loading" :small="small"
     :destination="destination" :destination-title="destinationTitle" :editable="canChooseDirectory || showHttpsNotice" :folders="folders" :folder-titles="folderTitles"
     :edit-folder-label="canEditFolderLabel ? editFolderNote : undefined"
     :default-option="canEditFolderLabel || showHttpsNotice ? defaultOption : undefined"
@@ -51,6 +51,7 @@ import { showActionError } from '@/hooks/show-action-error'
 import { desktopDirectories, pickDesktopDirectory, readDesktopDirectories, selectDesktopDirectory } from '@/lib/desktop-download-directories'
 
 withDefaults(defineProps<{
+  nested?: boolean
   single?: boolean
   small?: boolean
   loading?: boolean

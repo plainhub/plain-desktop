@@ -44,7 +44,7 @@
 
 <script setup lang="ts">
 import { ref, shallowRef, onMounted, onUnmounted, watch } from 'vue'
-import { EditorView, keymap, scrollPastEnd, placeholder as cmPlaceholder } from '@codemirror/view'
+import { EditorView, keymap, lineNumbers, scrollPastEnd, placeholder as cmPlaceholder } from '@codemirror/view'
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import type { SyntaxNode } from '@lezer/common'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
@@ -75,6 +75,7 @@ const props = defineProps<{
   modelValue: string
   placeholder?: string
   source?: boolean
+  autofocus?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -122,7 +123,9 @@ let isDark = document.documentElement.classList.contains('dark')
 
 function modeExtensions(): Extension[] {
   return props.source
-    ? [syntaxHighlighting(defaultHighlightStyle), EditorView.theme({
+    ? [lineNumbers(), syntaxHighlighting(defaultHighlightStyle), EditorView.theme({
+      '.cm-gutters': { backgroundColor: 'var(--md-sys-color-surface)', color: 'var(--md-sys-color-on-surface-variant)', border: 'none' },
+      '.cm-content': { maxWidth: 'none', margin: '0' },
       '.cm-scroller': { fontFamily: "'SF Mono', 'Fira Code', 'Fira Mono', Menlo, Consolas, monospace" },
     })]
     : [livePreviewPlugin, mdHighlightExtensions, keymap.of(menuKeys)]
@@ -253,6 +256,7 @@ function onEditorClick(e: MouseEvent) {
 
 onMounted(() => {
   createEditor()
+  if (props.autofocus) view.value?.focus()
   editorContainer.value?.addEventListener('scroll', onEditorScroll, true)
   editorContainer.value?.addEventListener('click', onEditorClick)
   emitter.on('color_mode_changed', colorModeChangedHandler)
@@ -546,7 +550,7 @@ defineExpose({ insertText })
   color: var(--md-sys-color-on-surface);
 }
 
-@container panel (max-width: 768px) {
+@media screen and (max-width: 768px) {
   .fmt-bar {
     display: flex;
   }

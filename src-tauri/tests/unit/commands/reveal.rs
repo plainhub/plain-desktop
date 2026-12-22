@@ -50,8 +50,10 @@ fn download_dir_write_creates_new_file_and_blocks_traversal_and_overwrites() {
     let saved = write_new_file_in_dir(&root.0, "capture.jpg", b"jpeg-bytes").unwrap();
     assert_eq!(saved.parent(), Some(std::fs::canonicalize(&root.0).unwrap().as_path()));
     assert_eq!(std::fs::read(&saved).unwrap(), b"jpeg-bytes");
-    // Must not overwrite existing file
-    assert!(write_new_file_in_dir(&root.0, "capture.jpg", b"other").is_err());
+    let next = write_new_file_in_dir(&root.0, "capture.jpg", b"other").unwrap();
+    assert_eq!(next, saved.with_file_name("capture (1).jpg"));
+    assert_eq!(std::fs::read(next).unwrap(), b"other");
+    assert_eq!(std::fs::read(saved).unwrap(), b"jpeg-bytes");
     // Must reject traversal, path separators, NUL, and special names
     for unsafe_name in [
         "",
@@ -67,6 +69,20 @@ fn download_dir_write_creates_new_file_and_blocks_traversal_and_overwrites() {
             write_new_file_in_dir(&root.0, unsafe_name, b"x").is_err(),
             "expected rejection for {unsafe_name:?}"
         );
+    }
+}
+
+#[test]
+fn repeated_note_exports_preserve_previous_downloads() {
+    let root = Directory::new();
+    let dir = std::fs::canonicalize(&root.0).unwrap();
+    let names = ["notes.zip", "notes (1).zip", "notes (2).zip"];
+    for name in names {
+        let path = write_new_file_in_dir(&root.0, "notes.zip", name.as_bytes()).unwrap();
+        assert_eq!(path, dir.join(name));
+    }
+    for name in names {
+        assert_eq!(std::fs::read(dir.join(name)).unwrap(), name.as_bytes());
     }
 }
 

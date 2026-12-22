@@ -1,3 +1,4 @@
+import { startGeneratedDownload } from '@/lib/download-batch'
 import type { Ref } from 'vue'
 import type { CanvasSize, EditorLayer, EditorRasterSource } from '@/views/image-editor/utils/types'
 import { renderEditorCanvas } from '@/views/image-editor/utils/renderer'
@@ -80,19 +81,11 @@ export function useImageEditorExport(
     const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png'
     const quality = format === 'jpeg' ? 0.92 : format === 'webp' ? 0.9 : undefined
     const ext = format === 'jpeg' ? 'jpg' : format
-    rendered.value.toBlob(
-      (blob) => {
-        if (!blob) return
-        const url = URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.download = `edited-${Date.now()}.${ext}`
-        link.href = url
-        link.click()
-        URL.revokeObjectURL(url)
-      },
-      mimeType,
-      quality
-    )
+    startGeneratedDownload(`edited-${Date.now()}.${ext}`, async () => {
+      const result = await encodeCanvas(rendered.value, mimeType, quality)
+      if (!result.ok) throw new Error(result.error)
+      return result.value
+    })
   }
 
   async function copyToClipboard() {
