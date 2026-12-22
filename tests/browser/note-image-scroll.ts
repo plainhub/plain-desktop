@@ -16,13 +16,28 @@ const imagePos = prefix.length + previous.length
 const fixture = prefix + previous + imageSource + '\n\n' + (new URLSearchParams(location.search).has('middle') ? prefix : '')
 const app = createApp({
   setup() {
-    const content = ref(fixture)
+    const short = new URLSearchParams(location.search).has('short')
+    const content = ref(short ? 'Sample' : fixture)
     const result = ref('Running')
     const mode = ref<ViewMode>('editor')
     onMounted(async () => {
       try {
         const cm = document.querySelector<HTMLElement>('.cm-editor')!
         const view = EditorView.findFromDOM(cm)!
+        if (short) {
+          const panel = cm.closest<HTMLElement>('.note-panel')!
+          const toggle = panel.querySelectorAll<HTMLButtonElement>('.toggle-btn')
+          for (let n = 0; n < 4; n++) await frame()
+          const top = toggle[1].getBoundingClientRect().top
+          for (const button of [toggle[1], toggle[0]]) {
+            button.click()
+            await nextTick()
+            for (let n = 0; n < 4; n++) await frame()
+            if (toggle[1].getBoundingClientRect().top !== top) throw new Error(`Toolbar moved by ${toggle[1].getBoundingClientRect().top - top}px`)
+          }
+          result.value = 'PASS: toolbar stayed in place'
+          return
+        }
         if (previous) view.dispatch({ selection: { anchor: prefix.length } })
         view.dispatch({ effects: EditorView.scrollIntoView(imagePos, { y: 'start', yMargin: 80 }) })
         for (let n = 0; n < 12; n++) await frame()
@@ -48,7 +63,7 @@ const app = createApp({
         if (cm.querySelector('.cm-md-h1-line')) throw new Error('Source mode keeps rendered heading styles')
         if (!getComputedStyle(view.scrollDOM).fontFamily.includes('Mono')) throw new Error('Source font is not monospace')
         if (view.state.doc.toString() !== edited || view.state.selection.main.head !== selection) throw new Error('Switching to source lost content or cursor')
-        if (Math.abs(view.coordsAtPos(imagePos)!.top - after) > 2) throw new Error('Switching source lost viewport position')
+        if (Math.abs(view.coordsAtPos(imagePos)!.top - after) > 2) throw new Error('Switching source lost viewport position ' + view.coordsAtPos(imagePos)!.top + ' vs ' + after)
         view.dispatch({ selection: { anchor: 0 } })
         for (let n = 0; n < 4; n++) await frame()
         if (cm.querySelector('.cm-md-img')) throw new Error('Source mode renders inactive image')
@@ -62,7 +77,7 @@ const app = createApp({
         result.value = `PASS: clicked source stays at ${after}px; viewport delta ${delta}px; content, cursor, editing, source mode and undo preserved`
       } catch (error) { result.value = `FAIL: ${String(error)}` }
     })
-    return () => h('div', [h('div', { role: 'status' }, result.value), h(NoteModeToggle, { mode: mode.value, 'onUpdate:mode': value => { mode.value = value } }), h('div', { style: 'height:560px' }, [h(MarkdownEditor, { source: mode.value === 'source', modelValue: content.value, 'onUpdate:modelValue': value => { content.value = value } })])])
+    return () => h('div', { class: 'note-panel', style: short ? 'height:560px;overflow:hidden' : '' }, [h('div', { role: 'status' }, result.value), h(NoteModeToggle, { mode: mode.value, 'onUpdate:mode': value => { mode.value = value } }), h('div', { style: 'height:560px' }, [h(MarkdownEditor, { source: mode.value === 'source', modelValue: content.value, 'onUpdate:modelValue': value => { content.value = value } })])])
   },
 })
 app.use(createPinia())

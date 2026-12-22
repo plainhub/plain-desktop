@@ -67,6 +67,7 @@ import {
 import { mdCodeHighlight } from '@/lib/md-code-highlight'
 import { livePreviewPlugin } from './markdown-editor/decorations'
 import { baseTheme, lightTheme, darkThemeOverride, mdHighlightExtensions } from './markdown-editor/theme'
+import { switchMode } from './markdown-editor/mode'
 import { useEditorMenu } from './markdown-editor/menu'
 import { useSelectionBar } from './markdown-editor/selection'
 
@@ -99,13 +100,7 @@ watch(() => props.source, () => {
   if (!v) return
   closeMenu()
   hideSelBar()
-  const cursor = v.state.selection.main.head
-  const caret = v.coordsAtPos(cursor)
-  const viewport = v.scrollDOM.getBoundingClientRect()
-  const scroll = caret && caret.top >= viewport.top && caret.bottom <= viewport.bottom
-    ? EditorView.scrollIntoView(cursor, { y: 'start', yMargin: caret.top - viewport.top })
-    : v.scrollSnapshot()
-  v.dispatch({ effects: [modeCompartment.reconfigure(modeExtensions()), scroll] })
+  switchMode(v, modeCompartment.reconfigure(modeExtensions()))
 })
 
 function runCmd(fn: (v: EditorView, ...args: never[]) => void, ...args: unknown[]) {
