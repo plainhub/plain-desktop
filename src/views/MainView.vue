@@ -287,6 +287,11 @@ const hasPomodoro = computed(() => quickActions.value.some((action) => action.id
     white-space: nowrap;
   }
 
+  &:has(.header-search.expanded) {
+    .start, #header-end-slot { display: none; }
+    .end { flex: 1; margin-inline-start: 8px; }
+  }
+
   #header-start-slot,
   #header-end-slot {
     display: contents;

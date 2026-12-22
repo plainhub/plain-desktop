@@ -1,12 +1,11 @@
 import { mediaPageKey } from '@/lib/media/preview-route'
-import { computed, onMounted, onUnmounted, reactive, ref, watch, type Ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useMainStore } from '@/stores/main'
 import { replacePath } from '@/plugins/router'
 import { parseQuery } from '@/lib/search'
 import { decodeBase64, encodeBase64 } from '@/lib/strutil'
-import { isEditableTarget } from '@/lib/dom'
 import type { IBucket, IFeed, IFilter, IFileFilter, ITag } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
 import { useMediaFacets } from '@/hooks/media-facets'
@@ -23,7 +22,6 @@ type Kind = 'global' | 'media' | 'files'
 
 export function useHeaderSearch(props: {
   kind: Kind
-  enableSlashFocus: boolean
   targetPath: string
   syncRouteQ: boolean
   filter?: IFilter
@@ -39,7 +37,6 @@ export function useHeaderSearch(props: {
   const mainStore = useMainStore()
   const { t } = useI18n()
 
-  const inputRef = ref<{ focus: () => void } | null>(null)
   const text = ref('')
 
   const {
@@ -171,13 +168,6 @@ export function useHeaderSearch(props: {
 
   function onFreeTextChange(v: string) { text.value = v }
 
-  // Keyboard
-  function onGlobalKeydown(event: KeyboardEvent) {
-    if (!props.enableSlashFocus || event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
-    if (isEditableTarget(event.target)) return
-    event.preventDefault(); inputRef.value?.focus()
-  }
-
   // Watchers
   watch(() => mediaPageKey(router.currentRoute.value), () => syncFromRoute(), { immediate: true })
   watch(routeGroup, (g) => {
@@ -187,11 +177,8 @@ export function useHeaderSearch(props: {
   watch(() => props.filter, (v) => { if (!v) return; copyMediaFilter(v, mediaLocalFilter); text.value = v.text ?? '' }, { immediate: true, deep: true })
   watch(() => props.fileFilter, (v) => { if (!v) return; Object.assign(filesLocalFilter, v); text.value = v.text ?? '' }, { immediate: true, deep: true })
 
-  onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
-  onUnmounted(() => window.removeEventListener('keydown', onGlobalKeydown))
-
   return {
-    inputRef, text, uiTokens, resolvedPlaceholder, keyOptions, valueOptions, hasPageFilters,
+    text, uiTokens, resolvedPlaceholder, keyOptions, valueOptions, hasPageFilters,
     onFreeTextChange, onUiTokensChange, submitFromHeader, applyHistoryQ, deleteHistoryItem, clearHistoryForPage,
   }
 }
