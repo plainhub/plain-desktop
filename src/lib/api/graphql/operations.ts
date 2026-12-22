@@ -2373,6 +2373,11 @@ export interface GqlOperations {
     result: {
       moveMediaItems: {
         affectedCount: number
+        moved: Array<{
+          sourceId: string
+          id: string
+          path: string
+        }>
       }
     }
     variables: {

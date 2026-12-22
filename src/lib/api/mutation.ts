@@ -387,6 +387,7 @@ export const moveMediaItemsGQL = `
   mutation moveMediaItems($type: MediaDataType!, $query: String!, $destDir: String!) {
     moveMediaItems(type: $type, query: $query, destDir: $destDir) {
       affectedCount
+      moved { sourceId id path }
     }
   }
 `

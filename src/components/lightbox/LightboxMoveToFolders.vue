@@ -33,11 +33,10 @@ import toast from '@/components/toaster'
 import emitter from '@/plugins/eventbus'
 import { directoryPathKey, getDirFromPath } from '@/lib/file-path'
 import { useMoveItems } from '@/hooks/media'
-import { DataType } from '@/lib/data'
 import { sortByName } from '@/lib/array'
 import BucketThumb from '@/components/BucketThumb.vue'
 import LightboxFileInfoItem from './LightboxFileInfoItem.vue'
-import type { ISource } from './types'
+import type { ISource, LightboxMove } from './types'
 
 const props = defineProps({
   current: {
@@ -46,7 +45,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['moved'])
+const emit = defineEmits<{ moved: [move: LightboxMove] }>()
 
 const { t } = useI18n()
 
@@ -76,13 +75,19 @@ async function onPick(bucket: IBucket) {
   if (!source?.data?.id || !source.type) return
   const destDir = getDirFromPath(bucket.coverItems[0]?.path ?? '')
   if (!destDir) return
-  if (moveItems(source.type, [source.data.id], false, 'ids:' + source.data.id) === undefined) return
+  const id = source.data.id
+  if (moveItems(source.type, [id], false, 'ids:' + id) === undefined) return
   busy.value = true
   const result = await doMoveItems(destDir)
   busy.value = false
   if (result == null) return
-  // The destination is only a fallback: lightbox.vue reads the stored location (collision renames included).
-  emit('moved', { id: source.data.id, destDir, bucketId: bucket.id })
+  const receipt = result.data.moveMediaItems
+  const moved = receipt.moved.find((item: { sourceId: string }) => item.sourceId === id)
+  if (!moved) {
+    toast(t('file_not_found'), 'error')
+    return
+  }
+  emit('moved', { ...moved, bucketId: bucket.id })
 }
 
 const { moveItems, doMoveItems } = useMoveItems()
@@ -97,12 +102,12 @@ const { refetch } = initQuery({
   },
   document: mediaBucketsGQL,
   variables: {
-    type: DataType.IMAGE,
+    type: props.current?.type,
   },
 })
 
 const mediaItemsActionedHandler = (event: IMediaItemsActionedEvent) => {
-  if (event.type !== DataType.IMAGE) return
+  if (event.type !== props.current?.type) return
   refetch()
 }
 

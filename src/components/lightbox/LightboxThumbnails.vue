@@ -52,7 +52,7 @@ watch([strip, () => props.index, () => props.sources.length], ([el, index]) => {
   grid-area: thumbnails;
   container-type: inline-size;
   justify-self: center;
-  width: min(100%, 320px);
+  width: min(100%, 240px);
   overflow-x: auto;
   scrollbar-width: none;
   direction: ltr;

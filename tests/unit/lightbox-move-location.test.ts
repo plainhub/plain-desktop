@@ -6,8 +6,7 @@ import Lightbox from '@/components/lightbox/lightbox.vue'
 import VIconButton from '@/components/base/VIconButton.vue'
 import type { ISource } from '@/components/lightbox/types'
 import { DataType } from '@/lib/data'
-import { gqlFetch } from '@/lib/api/gql-client'
-import { click, clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
+import { clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 vi.hoisted(() => { vi.stubGlobal('__IS_TAURI__', false); vi.stubGlobal('localStorage', { getItem: () => null, setItem() {}, removeItem() {} }); vi.stubGlobal('window', { AudioContext: class {}, addEventListener() {}, removeEventListener() {}, getSelection: () => null, location: { protocol: 'http:' } }) })
 const fixture = vi.hoisted(() => ({ store: undefined as any, main: undefined as any }))
@@ -28,16 +27,7 @@ clientTemplate(VIconButton, 'src/components/base/VIconButton.vue')
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  vi.mocked(gqlFetch).mockReset()
-  vi.mocked(gqlFetch).mockImplementation(async (_document: any, variables: any) => {
-    const id = JSON.parse(String(variables.query).slice(4))
-    const row = storedImages.get(id)
-    return { data: { images: row ? [{ id, ...row }] : [] } } as any
-  })
 })
-
-/** Where the backend stores each image, as lightbox.vue reads it back after a move. */
-const storedImages = new Map<string, { path: string; bucketId: string }>()
 
 type Moved = Record<string, unknown>
 const emitters: ((moved: Moved) => void)[] = []
@@ -80,7 +70,6 @@ function mountLightbox(phone: boolean) {
     },
   })
   emitters.length = 0
-  storedImages.clear()
   return renderView(Shell, {}, {
     LightboxInfo: phone ? Empty : moveStub('desktop-info'),
     LightboxMoveToFolders: moveStub('mobile-folders'),
@@ -128,8 +117,7 @@ for (const phone of [true, false]) {
       open(0, [only])
       await flush()
       expect(text(view, pathCls)).toBe('/storage/Camera/a.jpg')
-      storedImages.set('a', { path: '/storage/Trips/a.jpg', bucketId: 'trips' })
-      await emitMoved({ id: 'a', destDir: '/storage/Trips', bucketId: 'trips' })
+      await emitMoved({ sourceId: 'a', id: 'a', path: '/storage/Trips/a.jpg', bucketId: 'trips' })
       const stored = fixture.store.lightbox.sources[0]
       expect(stored.path).toBe('/storage/Trips/a.jpg')
       expect(stored.data.path).toBe('/storage/Trips/a.jpg')
@@ -144,8 +132,7 @@ for (const phone of [true, false]) {
     try {
       open(0, [source('a', '/storage/Camera', 'camera'), source('b', '/storage/Camera', 'camera')])
       await flush()
-      storedImages.set('a', { path: '/storage/Trips/a.jpg', bucketId: 'trips' })
-      await emitMoved({ id: 'a', destDir: '/storage/Trips', bucketId: 'trips' })
+      await emitMoved({ sourceId: 'a', id: 'a', path: '/storage/Trips/a.jpg', bucketId: 'trips' })
       // No auto-advance: the same image stays displayed, now with its new path and bucket.
       expect(text(view, pathCls)).toBe('/storage/Trips/a.jpg')
       expect(text(view, bucketCls)).toBe('trips')
@@ -171,8 +158,7 @@ it('leaves the current image alone and updates the moved image when the user nav
     await flush()
     await arrow('ArrowRight')
     expect(text(view, 'mobile-details-path')).toBe('/storage/Camera/b.jpg')
-    storedImages.set('a', { path: '/storage/Trips/a.jpg', bucketId: 'trips' })
-    await emitMoved({ id: 'a', destDir: '/storage/Trips', bucketId: 'trips' })
+    await emitMoved({ sourceId: 'a', id: 'a', path: '/storage/Trips/a.jpg', bucketId: 'trips' })
     expect(text(view, 'mobile-details-path')).toBe('/storage/Camera/b.jpg')
     expect(fixture.store.lightbox.sources[0].path).toBe('/storage/Trips/a.jpg')
   } finally { view.unmount() }
@@ -183,22 +169,24 @@ it('shows the stored name when the destination already had a file with the same 
   try {
     open(0, [source('a', '/storage/Camera', 'camera')])
     await flush()
-    storedImages.set('a', { path: '/storage/Trips/a (1).jpg', bucketId: 'trips' })
-    await emitMoved({ id: 'a', destDir: '/storage/Trips', bucketId: 'trips' })
+    await emitMoved({ sourceId: 'a', id: 'a', path: '/storage/Trips/a (1).jpg', bucketId: 'trips' })
     expect(text(view, 'mobile-details-path')).toBe('/storage/Trips/a (1).jpg')
     expect(fixture.store.lightbox.sources[0].name).toBe('a (1).jpg')
     expect(text(view, 'mobile-folders-bucket')).toBe('trips')
   } finally { view.unmount() }
 })
 
-it('falls back to the destination folder and the picked bucket when the stored location cannot be read', async () => {
-  const view = mountLightbox(true)
+it('keeps the same preview usable after consecutive moves without reopening', async () => {
+  const view = mountLightbox(false)
   try {
     open(0, [source('a', '/storage/Camera', 'camera')])
     await flush()
-    vi.mocked(gqlFetch).mockRejectedValue(new Error('offline'))
-    await emitMoved({ id: 'a', destDir: '/storage/Trips', bucketId: 'trips' })
-    expect(text(view, 'mobile-details-path')).toBe('/storage/Trips/a.jpg')
-    expect(text(view, 'mobile-folders-bucket')).toBe('trips')
+    expect(shownImage(view)).toBe('/fixture/a.jpg')
+    for (const [sourceId, id, bucketId] of [['a', 'b', 'Trips'], ['b', 'c', 'Family']]) {
+      const path = '/storage/' + bucketId + '/a (1).jpg'
+      await emitMoved({ sourceId, id, path, bucketId })
+      expect(shownImage(view)).toBe('/fixture' + path)
+      expect(fixture.store.lightbox.sources[0].data).toMatchObject({ id, path, bucketId })
+    }
   } finally { view.unmount() }
 })

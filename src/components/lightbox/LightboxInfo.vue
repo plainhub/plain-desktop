@@ -27,7 +27,7 @@
       />
 
       <LightboxMoveToFolders
-        v-if="showMoveToFolders"
+        v-if="showMoveToFolders" :key="current?.type"
         :current="current"
         @moved="$emit('moved', $event)"
       />
@@ -97,7 +97,7 @@ const { isTrashed, canTrash, canDelete, canMove } = useFileTrashState(() => prop
 const { trash } = useMediaTrash()
 const inZip = computed(() => isZipPath(props.current?.path ?? ''))
 const showMoveToFolders = computed(
-  () => canMove.value && !props.readOnly && !inZip.value && props.current?.type === DataType.IMAGE && !isTrashed.value,
+  () => canMove.value && !props.readOnly && !inZip.value && (props.current?.type === DataType.IMAGE || props.current?.type === DataType.VIDEO) && !isTrashed.value,
 )
 
 async function handleKeyDown(event: KeyboardEvent) {

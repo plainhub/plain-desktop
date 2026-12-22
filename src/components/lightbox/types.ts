@@ -1,4 +1,7 @@
 import type { DataType } from '@/lib/data'
+import type { GqlResultType } from '@/lib/api/graphql/operations'
+
+export type LightboxMove = GqlResultType<'moveMediaItemsGQL'>['moveMediaItems']['moved'][number] & { bucketId: string }
 
 export interface IImgState {
   width: number

@@ -5,7 +5,8 @@ import LightboxFileInfoItem from '@/components/lightbox/LightboxFileInfoItem.vue
 import emitter from '@/plugins/eventbus'
 import { readFileSync } from 'node:fs'
 
-const actions = vi.hoisted(() => ({ move: vi.fn() }))
+const actions = vi.hoisted(() => ({ move: vi.fn(), error: vi.fn() }))
+vi.mock('@/components/toaster', () => ({ default: actions.error }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/hooks/media', () => ({ useMoveItems: () => ({ moveItems: () => 'ids:photo', doMoveItems: actions.move }) }))
 vi.mock('@/lib/api/query', () => ({
@@ -32,11 +33,14 @@ clientTemplate(LightboxFileInfoItem, 'src/components/lightbox/LightboxFileInfoIt
 const current = { path: 'D:\\Photos\\photo.jpg', data: { id: 'photo' }, type: 'IMAGE' }
 const currentWithBucket = { path: 'D:\\Photos\\photo.jpg', data: { id: 'photo', bucketId: 'current' }, type: 'IMAGE' }
 
+const receipt = { sourceId: 'photo', id: 'moved', path: 'E:\\Trips\\photo (1).jpg' }
+const success = { data: { moveMediaItems: { affectedCount: 1, moved: [receipt] } } }
+
 beforeEach(() => {
   actions.move.mockReset()
-  actions.move.mockImplementation(async (destDir: string) => {
+  actions.move.mockImplementation(async () => {
     emitter.emit('media_items_actioned', { type: 'IMAGE', action: 'move', query: 'ids:photo' } as any)
-    return { data: { moveMediaItems: destDir } }
+    return success
   })
 })
 
@@ -122,11 +126,11 @@ it('emits moved after a successful move to another folder, and ignores double cl
     click(folder('Folder 1'))
     expect(actions.move).toHaveBeenCalledTimes(1)
     emitter.emit('media_items_actioned', { type: 'IMAGE', action: 'move', query: 'ids:photo' } as any)
-    finish({ data: {} })
+    finish(success)
     await flush()
     await flush()
     expect(moved).toHaveBeenCalledTimes(1)
-    expect(moved.mock.calls[0][0]).toEqual({ id: 'photo', destDir: 'E:\\Trips', bucketId: 'target' })
+    expect(moved.mock.calls[0][0]).toEqual({ ...receipt, bucketId: 'target' })
   } finally { view.unmount() }
 })
 
@@ -143,7 +147,7 @@ it('does not advance, or stay busy when the move fails', async () => {
     // Not busy any more: a later move can start.
     actions.move.mockImplementation(async () => {
       emitter.emit('media_items_actioned', { type: 'IMAGE', action: 'move', query: 'ids:photo' } as any)
-      return { data: {} }
+      return success
     })
     click(folder('Folder 2'))
     await flush()
@@ -197,4 +201,17 @@ it('has no transfer animation: no ghost element, animation delay, or animation s
     const source = readFileSync(file, 'utf8')
     expect(source).not.toMatch(/lightbox-move-ghost|TRANSFER_MS|playTransfer|@keyframes/)
   }
+})
+
+it('keeps the actual directory when the selected ID no longer matches a file', async () => {
+  const moved = vi.fn()
+  actions.move.mockResolvedValue({ data: { moveMediaItems: { affectedCount: 0, moved: [] } } })
+  const { view, folder } = await openFolders({ current, onMoved: moved })
+  try {
+    click(folder('Target'))
+    await flush()
+    expect(actions.error).toHaveBeenCalledWith('file_not_found', 'error')
+    expect(moved).not.toHaveBeenCalled()
+    expect(selected(view).map(folderName)).toEqual(['Source'])
+  } finally { view.unmount() }
 })

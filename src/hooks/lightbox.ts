@@ -2,7 +2,7 @@ import { showActionError } from '@/hooks/show-action-error'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 import { computed, ref, reactive, watch, onMounted, onBeforeUnmount, type Ref, type VNode } from 'vue'
 import { useImage, useMouse, useTouch } from '@/components/lightbox/utils/hooks'
-import type { ISource, IImgState, IImgWrapperState, IStatus, IndexChangeActions } from '@/components/lightbox/types'
+import type { LightboxMove, ISource, IImgState, IImgWrapperState, IStatus, IndexChangeActions } from '@/components/lightbox/types'
 import { isVideo, isImage, isSvg, isHeic, fileNameError } from '@/lib/file'
 import { ensurePlayableVideoUrl } from '@/lib/video-codec'
 import { createNativeResourceOwner, isNativeResourceUrl, type NativeResourceOwner } from '@/hooks/native-resource-url'
@@ -16,7 +16,7 @@ import { mediaRemovalActions, type IItemTagsUpdatedEvent, type IFileDeletedEvent
 import emitter from '@/plugins/eventbus'
 import { useMediaPlayHistory } from './media-play-history'
 import { useRename } from '@/hooks/files'
-import { download, getFileName, getFileUrlByPath, resolveFileUrlByPath } from '@/lib/api/file'
+import { download, getFileId, getFileName, getFileUrl, getFileUrlByPath, resolveFileUrlByPath } from '@/lib/api/file'
 import { useDeleteMediaItem } from '@/hooks/media'
 import { DataType } from '@/lib/data'
 import { deleteFilesGQL, initMutation } from '@/lib/api/mutation'
@@ -578,7 +578,23 @@ export function useLightboxNavigation(
     changeIndex(newIndex, ['on-prev', 'on-prev-click'])
   }
 
-  return { imgSrc, currentUrl, videoLoad, reset, closeDialog, changeIndex, onNext, onPrev }
+  function reloadMovedSource(source: ISource, { id, path, bucketId }: LightboxMove) {
+    release(source)
+    source.path = path
+    source.name = getFileName(path)
+    Object.assign(source.data, { id, path, bucketId })
+    if ('name' in source.data) source.data.name = source.name
+    source.fileId = getFileId(tempStore.urlTokenKey, path, id)
+    source.src = source.fileId ? getFileUrl(source.fileId) : ''
+    if ('fileId' in source.data) source.data.fileId = source.fileId
+    source.playbackUrl = undefined
+    source.transcoded = undefined
+    if (tempStore.lightbox.sources[imgIndex.value] !== source) return
+    if (element) source.data.positionMs = Math.trunc(element.currentTime * 1000)
+    return changeIndex(imgIndex.value)
+  }
+
+  return { imgSrc, currentUrl, videoLoad, reset, closeDialog, changeIndex, reloadMovedSource, onNext, onPrev }
 }
 
 export function useLightboxFileActions(
