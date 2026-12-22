@@ -188,9 +188,8 @@ function open(group: SearchGroup, hit: SearchHit) {
 .search-chat-snippet {
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .search-page-loading {

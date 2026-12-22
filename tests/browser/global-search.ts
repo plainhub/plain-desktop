@@ -29,6 +29,9 @@ const video: SearchHit = { domain: 'videos', item: { ...file, title: '旅行视�
 const document: SearchHit = { domain: 'docs', item: { ...file, title: '旅行计划.md', path: `/notes/${'an-extra-long-directory-name/'.repeat(12)}plan.md`, extension: 'md' } }
 const note: SearchHit = { domain: 'notes', item: { ...data, title: '旅行笔记' } }
 const feed: SearchHit = { domain: 'feeds', item: { ...data, title: '旅行订阅', author: '', feedId: 'travel', url: '', image: '', publishedAt: '' } }
+const chat: SearchHit = { domain: 'chat', item: { id: 'chat', createdAt: data.createdAt,
+  text: 'First line of the message.\n' + 'unbroken-message-text'.repeat(40) + '\nLast line of the message.',
+  conversation: 'Fixture chat', isLocalChat: false, path: '/chat/fixture' } }
 const collapsed = ref(false)
 const router = createRouter({
   history: createMemoryHistory(),
@@ -44,7 +47,7 @@ const domain = computed(() => searchDomains.find((kind) => kind === router.curre
 const targets = computed(() => devices.value.filter(({ id }) => selected.value.includes(id)))
 const groups = computed<SearchGroup[]>(() => targets.value.map((device) => {
   if (device.id === 'phone') return { device, status: 'offline', pages: [] }
-  const hits = device.id === 'current' ? [images[0], document, note, feed] : [images[1], video]
+  const hits = device.id === 'current' ? [images[0], document, note, feed, chat] : [images[1], video]
   return {
     device, status: 'ready',
     pages: hits.filter((hit) => domain.value === 'all' || hit.domain === domain.value)
