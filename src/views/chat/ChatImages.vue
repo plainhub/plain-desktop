@@ -1,7 +1,7 @@
 <template>
   <div class="image-container">
     <div v-for="(item, i) in sources" :key="i" class="media-item" data-ctx="media" :data-path="item.path" :data-name="item.name" @click="view(item)">
-      <img v-if="getPreview(item)" class="image-thumb" :src="getPreview(item)" onerror="this.src='/broken-image.png'" />
+      <img v-if="item.thumbnail" class="image-thumb" :src="item.thumbnail" onerror="this.src='/broken-image.png'" />
       <span class="duration">{{ isVideo(item.name) && item.durationMs > 0 ? formatDurationMs(item.durationMs) : formatFileSize(item.size) }}</span>
       <ChatDownloadOverlay v-if="item.path.startsWith('fsid:')" :download-info="downloadInfo" :ring-size="48" border-radius="6px" @action="onDownloadAction" />
     </div>
@@ -10,7 +10,7 @@
 
 <script setup lang="ts">
 import { chatAttachments } from '@/lib/chat/chat-content'
-import { chatAttachmentThumbnail } from '@/lib/api/file-action'
+import { previewThumbnail } from '@/components/lightbox/utils/thumbnail'
 import { getFileName, getFileUrl, getChatAttachmentUrl, getChatFileId } from '@/lib/api/file'
 import { isVideo } from '@/lib/file'
 import { computed } from 'vue'
@@ -33,20 +33,6 @@ function onDownloadAction(action: 'pause' | 'resume' | 'retry') {
   emit('download-action', action)
 }
 
-function getPreview(source: ISource) {
-  if (source.thumbnail) {
-    return source.thumbnail
-  }
-
-  if (source.path.startsWith('fsid:')) return chatAttachmentThumbnail(source.src)
-
-  if (source.src.startsWith('blob:')) {
-    return source.src
-  }
-
-  return `${source.src}&size=SM`
-}
-
 const sources = computed(() => {
   const data = props.data
   const files = chatAttachments(data?.content, 'IMAGE')
@@ -59,7 +45,7 @@ const sources = computed(() => {
     const src = peer && remote
       ? getChatAttachmentUrl(tempStore.urlTokenKey, peer.id, uri, isGif ? '' : '&size=LG')
       : getFileUrl(getChatFileId(tempStore.urlTokenKey, uri))
-    items.push({
+    const item: ISource = {
       path: file.uri,
       src,
       viewOriginImage: isGif,
@@ -68,7 +54,9 @@ const sources = computed(() => {
       size: file.size,
       thumbnail: file.thumbnail,
       isFromChat: true,
-    })
+    }
+    item.thumbnail = previewThumbnail(item, tempStore.urlTokenKey)
+    items.push(item)
   })
 
   return items

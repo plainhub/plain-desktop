@@ -1,9 +1,8 @@
 import { showActionError } from '@/hooks/show-action-error'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 import { computed, ref, reactive, watch, onMounted, onBeforeUnmount, type Ref, type VNode } from 'vue'
-import { on, off, isArray } from '@/components/lightbox/utils/index'
 import { useImage, useMouse, useTouch } from '@/components/lightbox/utils/hooks'
-import type { ISource, IImgWrapperState, IStatus, IndexChangeActions } from '@/components/lightbox/types'
+import type { ISource, IImgState, IImgWrapperState, IStatus, IndexChangeActions } from '@/components/lightbox/types'
 import { isVideo, isImage, isSvg, isHeic, fileNameError } from '@/lib/file'
 import { ensurePlayableVideoUrl } from '@/lib/video-codec'
 import { createNativeResourceOwner, isNativeResourceUrl, type NativeResourceOwner } from '@/hooks/native-resource-url'
@@ -24,7 +23,7 @@ import { deleteFilesGQL, initMutation } from '@/lib/api/mutation'
 import { waitForFileTask } from '@/lib/api/file-tasks'
 import EditValueModal from '@/components/EditValueModal.vue'
 
-export function useLightboxState(isPhone: boolean) {
+export function useLightboxState() {
   const tempStore = useTempStore()
   const { urlTokenKey, app } = storeToRefs(tempStore)
   const { lightboxInfoVisible, imageViewQuality } = storeToRefs(useMainStore())
@@ -41,8 +40,6 @@ export function useLightboxState(isPhone: boolean) {
     rotateDeg: 0,
     top: 0,
     left: 0,
-    initX: 0,
-    initY: 0,
     lastX: 0,
     lastY: 0,
   })
@@ -56,10 +53,9 @@ export function useLightboxState(isPhone: boolean) {
   })
 
   const imgWrapperStyle = computed(() => {
-    const mobileOffset = isPhone ? -28 : 0
     return {
       cursor: status.loadError ? 'default' : 'move',
-      top: `calc(50% + ${imgWrapperState.top}px + var(--lightbox-image-offset, ${mobileOffset}px))`,
+      top: `calc(50% + ${imgWrapperState.top}px)`,
       left: `calc(50% + ${imgWrapperState.left}px)`,
       transition: status.dragging || status.gesturing ? 'none' : '',
       transform: `translate(-50%, -50%) scale(${imgWrapperState.scale}) rotate(${imgWrapperState.rotateDeg}deg)`,
@@ -168,7 +164,8 @@ export function useLightboxTransform(
     if (Math.abs(1 - newScale) < 0.05) newScale = 1
     else if (Math.abs(imgState.maxScale - newScale) < 0.05) newScale = imgState.maxScale
     imgWrapperState.lastScale = imgWrapperState.scale
-    imgWrapperState.scale = newScale
+    if (newScale === 1) resize()
+    else imgWrapperState.scale = newScale
   }
 
   const zoomIn = () => {
@@ -500,7 +497,7 @@ export function useLightboxNavigation(
       schedulePreloads(source, adjacent)
       if (oldIndex !== newIndex) {
         if (actions) {
-          if (isArray(actions)) actions.forEach(action => emit(action, oldIndex, newIndex))
+          if (Array.isArray(actions)) actions.forEach(action => emit(action, oldIndex, newIndex))
           else emit(actions, oldIndex, newIndex)
         }
         emit('on-index-change', oldIndex, newIndex)
@@ -678,7 +675,6 @@ export function useLightboxEvents(
   current: Ref<ISource | undefined>,
   video: Ref<HTMLVideoElement | undefined>,
   status: { loading: boolean; loadError: boolean },
-  imgState: { maxScale: number },
   setImgSize: () => void,
   refetchInfo: () => void,
   closeDialog: () => void,
@@ -788,8 +784,8 @@ export function useLightboxEvents(
 
   // Lifecycle
   onMounted(() => {
-    on(window, 'keydown', onKeyPress)
-    on(window, 'resize', onWindowResize)
+    window.addEventListener('keydown', onKeyPress)
+    window.addEventListener('resize', onWindowResize)
     emitter.on('item_tags_updated', itemTagsUpdatedHandler)
     emitter.on('media_items_actioned', mediaItemsActionedHandler)
     emitter.on('file_deleted', fileDeletedHandler)
@@ -797,8 +793,8 @@ export function useLightboxEvents(
   })
 
   onBeforeUnmount(() => {
-    off(window, 'keydown', onKeyPress)
-    off(window, 'resize', onWindowResize)
+    window.removeEventListener('keydown', onKeyPress)
+    window.removeEventListener('resize', onWindowResize)
     emitter.off('item_tags_updated', itemTagsUpdatedHandler)
     emitter.off('media_items_actioned', mediaItemsActionedHandler)
     emitter.off('file_deleted', fileDeletedHandler)
@@ -810,12 +806,11 @@ export function useLightboxEvents(
 
 export function useLightboxMouseTouch(
   imgWrapperState: IImgWrapperState,
-  imgState: { width: number; height: number; naturalWidth: number; naturalHeight: number; maxScale: number },
+  imgState: IImgState,
   status: IStatus,
-  compactImage: Readonly<Ref<boolean>>,
-  onSwipe: (dx: number) => void,
+  actions: Parameters<typeof useTouch>[3],
 ) {
   const canMove = (button?: number) => button === 0
   const { onMouseDown, onMouseMove, onMouseUp } = useMouse(imgWrapperState, status, canMove)
-  return { onMouseDown, onMouseMove, onMouseUp, ...useTouch(imgState, imgWrapperState, status, () => compactImage.value, onSwipe) }
+  return { onMouseDown, onMouseMove, onMouseUp, ...useTouch(imgState, imgWrapperState, status, actions) }
 }

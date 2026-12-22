@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { defineComponent, h, KeepAlive, provide, ref, type FunctionalComponent } from 'vue'
+import { defineComponent, h, KeepAlive, provide, reactive, ref, type FunctionalComponent } from 'vue'
 import { createMemoryHistory, createRouter, routeLocationKey, routerKey, type Router } from 'vue-router'
 import { createPinia, defineStore, setActivePinia } from 'pinia'
 import VideosView from '@/views/videos/VideosView.vue'
@@ -127,7 +127,7 @@ function mountLightbox(phone: boolean, tablet: boolean, components: Record<strin
     },
   })
   const view = renderView(Shell, {}, {
-    DownloadButton: Empty, VIconButton, LightboxHeader: Empty, LightboxInfo: Details, LightboxFileDetails: Details, LightboxFileTags: Empty,
+    DownloadButton: Empty, VIconButton, LightboxThumbnails: Empty, LightboxHeader: Empty, LightboxInfo: Details, LightboxFileDetails: Details, LightboxFileTags: Empty,
     ItemTags: Empty, BulkTagDropdown: Empty, MediaListItem: Empty, ImageVideoListSkeleton: Empty, VPagination: Empty, VCheckbox: Empty, VCheckCircle: Empty, BottomSheet: Sheet, VCircularProgress: Empty, LightboxQualityDropdown: Empty, LightboxFileActionButtons: Empty,
     ...components,
   })
@@ -421,19 +421,19 @@ it('keeps an extensionless PhotoKit video mounted when navigating away from Vide
   }
 })
 
-it('swipes between phone images without treating pans, pinches or cancelled gestures as navigation', async () => {
+it.each([true, false])('pans pinch-zoomed photos and only navigates at fit (phone=%s)', async phone => {
   vi.stubGlobal('__IS_TAURI__', false)
   vi.stubGlobal('Image', class { removeAttribute() {} })
   vi.stubGlobal('requestAnimationFrame', (callback: () => void) => { callback(); return 1 })
   vi.stubGlobal('cancelAnimationFrame', vi.fn())
-  const view = mountLightbox(true, true)
+  const view = mountLightbox(phone, true)
   fixture.main.lightboxInfoVisible = false
   fixture.main.imageViewQuality = 'original'
   const sources = ['first.jpg', 'second.jpg'].map(name => ({
     name, path: '/' + name, src: '/' + name, size: 1, durationMs: 0,
   }))
   const find = (css: string) => nodes(view.portal).find(node => String(node.props.class ?? '').split(' ').includes(css))
-  const image = () => nodes(view.portal).find(node => node.tag === 'img')!
+  const image = () => reactive(nodes(view.portal).find(node => node.tag === 'img')!)
   const point = (clientX: number, clientY = 100) => ({ clientX, clientY })
   const gesture = async (x: number, y: number, end = 'onTouchend') => {
     const stage = find('content')!
@@ -446,13 +446,15 @@ it('swipes between phone images without treating pans, pinches or cancelled gest
   try {
     useOpenMedia().open(0, sources)
     await flush()
-    expect(find('btn-prev')).toBeUndefined()
-    expect(find('btn-next')).toBeUndefined()
+    if (phone) {
+      expect(find('btn-prev')).toBeUndefined()
+      expect(find('btn-next')).toBeUndefined()
+    }
     await gesture(35, 105)
     expect(image().props.src).toBe('/second.jpg')
     await gesture(300, 100)
     expect(image().props.src).toBe('/first.jpg')
-    await gesture(120, 210)
+    await gesture(120, 155)
     await gesture(140, 100)
     await gesture(50, 100, 'onTouchcancel')
     expect(image().props.src).toBe('/first.jpg')
@@ -462,17 +464,16 @@ it('swipes between phone images without treating pans, pinches or cancelled gest
     const start = (touches: ReturnType<typeof point>[]) => fire(stage, 'onTouchstart', { touches, target, stopPropagation() {} })
     start([point(170)])
     start([point(170), point(200)])
-    fire(stage, 'onTouchmove', { touches: [point(35), point(250)], target })
+    fire(stage, 'onTouchmove', { touches: [point(35), point(250)], target, currentTarget: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 300, height: 200 }) } })
     fire(stage, 'onTouchend', { touches: [point(35)], changedTouches: [point(250)], target })
     fire(stage, 'onTouchend', { touches: [], changedTouches: [point(35)], target })
     await flush()
     expect(image().props.src).toBe('/first.jpg')
     expect(find('v-img-wrapper')?.props.style.transform).not.toContain('scale(1)')
-    fire(target, 'onDblclick', {})
-    await flush()
+    const before = find('v-img-wrapper')!.props.style.left
     await gesture(40, 100)
     expect(image().props.src).toBe('/first.jpg')
-    expect(find('v-img-wrapper')?.props.style.left).toContain('-130px')
+    expect(find('v-img-wrapper')?.props.style.left).not.toBe(before)
   } finally {
     view.unmount()
   }

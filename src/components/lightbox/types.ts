@@ -2,9 +2,6 @@ import type { DataType } from '@/lib/data'
 
 export interface IImgState {
   width: number
-  height: number
-  naturalWidth: number
-  naturalHeight: number
   maxScale: number
 }
 
@@ -14,8 +11,6 @@ export interface IImgWrapperState {
   rotateDeg: number
   top: number
   left: number
-  initX: number
-  initY: number
   lastX: number
   lastY: number
 }
@@ -48,9 +43,6 @@ export interface ISource {
   data?: any // video, audio, image item
   isFromChat?: boolean // whether the source is from chat components
 }
-
-export type MouseEventHandler = (e: MouseEvent) => void
-export type TouchEventHandler = (e: TouchEvent) => void
 
 export type IndexChangeAction = 'on-prev' | 'on-next' | 'on-prev-click' | 'on-next-click'
 export type IndexChangeActions = IndexChangeAction | IndexChangeAction[]

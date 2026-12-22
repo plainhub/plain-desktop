@@ -6,12 +6,12 @@
     :data-tauri-drag-region="isTauri"
   >
     <div v-if="current.name && !popup" class="source-name">
-      <v-icon-button v-if="!isTauri" v-tooltip="$t('back')" class="close-btn" @click="$emit('close')">
+      <v-icon-button v-tooltip="$t('back')" class="close-btn" @click="$emit('close')">
         <i-material-symbols:arrow-back-rounded />
       </v-icon-button>
       <div class="name-block">
-        <span v-if="!isTauri" class="file-name">{{ current.name }}</span>
-        <span v-if="current.deviceName" class="subtle">{{ current.deviceName }}</span>
+        <span class="file-name">{{ current.name }}</span>
+        <span v-if="position || current.deviceName" class="subtle">{{ position }} {{ current.deviceName }}</span>
         <span v-if="transcoded && isVideo(current.name)" class="codec-tip">
           {{ $t('video_transcode_tip') }}
           <a :href="hevcHelpUrl" target="_blank" rel="noopener" class="codec-tip-link">{{ $t('video_transcode_help') }}</a>
@@ -20,50 +20,31 @@
     </div>
 
     <div class="actions">
-      <template v-if="!popup && isTauri">
-        <v-icon-button v-tooltip="$t('back')" class="close-btn" @click="$emit('close')">
-          <i-material-symbols:arrow-back-rounded />
-        </v-icon-button>
-        <v-icon-button v-tooltip="$t('open_in_window')" :disabled="readOnly" @click="$emit('open-in-window')">
-          <i-material-symbols:open-in-new-rounded />
-        </v-icon-button>
-      </template>
+      <v-icon-button v-if="!popup && isTauri" v-tooltip="$t('open_in_window')" :disabled="readOnly" @click="$emit('open-in-window')">
+        <i-material-symbols:open-in-new-rounded />
+      </v-icon-button>
       <DownloadButton @download="$emit('download')" />
       <v-icon-button v-if="!popup && !isTauri && isVideo(current.name)" v-tooltip="$t('mini_player')" :aria-label="$t('mini_player')" @click="$emit('minimize')">
         <i-material-symbols:picture-in-picture-alt-rounded />
       </v-icon-button>
-      <template v-if="!compact && isImage(current.name)">
-        <v-icon-button v-for="action in imageActions" :key="action.event" v-tooltip="$t(action.label)" @click="runAction(action.event)">
-          <component :is="action.icon" />
-        </v-icon-button>
-      </template>
+      <Teleport v-if="isImage(current.name)" defer to="#lightbox-tools" :disabled="!compact">
+        <div class="image-actions">
+          <v-icon-button v-for="action in imageActions" :key="action.event" v-tooltip="$t(action.label)" :aria-label="$t(action.label)" @click="emit(action.event)">
+            <component :is="action.icon" />
+          </v-icon-button>
+        </div>
+      </Teleport>
     </div>
-
-    <v-dropdown v-if="compact" v-model="menuOpen">
-      <template #trigger>
-        <v-icon-button :aria-label="$t('actions')" :aria-expanded="menuOpen">
-          <i-material-symbols:more-horiz />
-        </v-icon-button>
-      </template>
-      <button v-for="action in imageActions" :key="action.event" type="button" class="dropdown-item lightbox-menu-item" @click="runAction(action.event)">
-        <component :is="action.icon" class="dropdown-item-icon" />
-        {{ $t(action.label) }}
-      </button>
-      <button type="button" class="dropdown-item lightbox-menu-item" @click="runAction('toggle-info')">
-        <i-lucide:info class="dropdown-item-icon" />
-        {{ $t(infoVisible ? 'hide_info' : 'show_info') }}
-      </button>
-    </v-dropdown>
-    <v-icon-button v-else v-tooltip="infoVisible ? $t('hide_info') : $t('show_info')" class="info-btn" @click="$emit('toggle-info')">
-      <i-lucide:panel-right-close v-if="infoVisible" />
+    <v-icon-button v-tooltip="infoVisible ? $t('hide_info') : $t('show_info')" :aria-label="$t(infoVisible ? 'hide_info' : 'show_info')" class="info-btn" @click="$emit('toggle-info')">
+      <i-lucide:info v-if="compact" />
+      <i-lucide:panel-right-close v-else-if="infoVisible" />
       <i-lucide:panel-right-open v-else />
     </v-icon-button>
   </header>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import VDropdown from '@/components/base/VDropdown.vue'
+import { computed } from 'vue'
 import Edit from '~icons/material-symbols/edit-rounded'
 import ZoomIn from '~icons/material-symbols/zoom-in-rounded'
 import ZoomOut from '~icons/material-symbols/zoom-out-rounded'
@@ -81,21 +62,20 @@ const props = withDefaults(
     current: ISource | undefined
     popup?: boolean
     compact?: boolean
+    position?: string
     readOnly?: boolean
     transcoded?: boolean
     infoVisible?: boolean
   }>(),
   {
     infoVisible: false,
+    position: '',
   },
 )
 const emit = defineEmits([
   'close', 'download', 'minimize', 'zoom-in', 'zoom-out', 'resize',
   'rotate-left', 'rotate-right', 'toggle-info', 'open-in-window', 'edit-image',
 ])
-const menuOpen = ref(false)
-watch(() => [props.current, props.compact], () => { menuOpen.value = false })
-
 const imageActions = computed(() => ([
   { event: 'edit-image', label: 'edit_image', icon: Edit },
   { event: 'zoom-in', label: 'zoom_in', icon: ZoomIn },
@@ -104,18 +84,13 @@ const imageActions = computed(() => ([
   { event: 'rotate-left', label: 'rotate_left', icon: RotateLeft },
   { event: 'rotate-right', label: 'rotate_right', icon: RotateRight },
 ] as const).filter(action => !props.readOnly || action.event !== 'edit-image'))
-type ImageAction = (typeof imageActions.value)[number]['event']
-function runAction(event: ImageAction | 'toggle-info') {
-  menuOpen.value = false
-  emit(event)
-}
 </script>
 
 <style lang="scss" scoped>
 .toolbar {
   display: flex;
   flex-direction: row;
-  padding: 8px 12px;
+  padding: 8px 16px;
   align-items: center;
   background: var(--md-sys-color-surface);
   z-index: 1;
@@ -141,14 +116,21 @@ function runAction(event: ImageAction | 'toggle-info') {
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 2px;
     }
 
+    .subtle,
     .file-name {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-size: 14px;
+    }
+
+    .file-name {
+      font-weight: 600;
+    }
+
+    .subtle {
+      font-size: 12px;
     }
 
     .codec-tip {
@@ -173,11 +155,7 @@ function runAction(event: ImageAction | 'toggle-info') {
   }
 
   .actions {
-    display: flex;
-    align-items: center;
     flex-shrink: 0;
-    flex-wrap: wrap;
-    gap: 4px;
   }
 
   &.toolbar--popup {
@@ -191,19 +169,39 @@ function runAction(event: ImageAction | 'toggle-info') {
 
   &.toolbar--compact {
     padding: 4px 8px;
+  }
 
-    :deep(.btn-icon) {
-      width: 44px;
-      height: 44px;
+  &:has(.image-actions):not(.toolbar--popup) {
+    .source-name {
+      max-width: calc(50% - 112px);
+    }
+
+    .actions {
+      flex: 1 0 auto;
     }
   }
 }
-/* Use normal buttons in the shared dropdown without native button chrome. */
-.lightbox-menu-item {
-  width: 100%;
-  min-height: 44px;
-  border: 0;
-  background: transparent;
-  color: inherit;
+
+.actions,
+.image-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.image-actions {
+  justify-content: space-evenly;
+  margin-inline-end: auto;
+
+  .toolbar:not(.toolbar--popup) & {
+    order: -1;
+  }
+}
+
+.toolbar--compact :deep(.btn-icon),
+#lightbox-tools .image-actions :deep(.btn-icon) {
+  width: 44px;
+  height: 44px;
+  flex-basis: 44px;
 }
 </style>

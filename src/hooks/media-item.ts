@@ -1,5 +1,5 @@
 import { computed, inject, type InjectionKey, type Ref, type ShallowUnwrapRef } from 'vue'
-import { getFileUrl } from '@/lib/api/file'
+import { mediaThumbUrl } from '@/lib/file'
 import type { useSelectable } from '@/hooks/list'
 import type { useMediaSelectionActions } from '@/hooks/media-selection'
 import type { useMediaDownload } from '@/hooks/media-download'
@@ -41,7 +41,7 @@ export function useMediaItem(props: { item: MediaItem | IAudioWithFileId; index:
     video: computed(() => catalog.dataType === DataType.VIDEO && 'durationMs' in props.item ? props.item : undefined),
     selection,
     view,
-    thumbnail: computed(() => getFileUrl(props.item.fileId, '&size=SM&v=' + encodeURIComponent(props.item.updatedAt))),
+    thumbnail: computed(() => mediaThumbUrl(props.item.fileId, props.item.updatedAt)),
     selected,
     selecting,
     checked: computed(() => selecting.value ? selection.shouldSelect : selected.value),

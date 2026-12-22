@@ -85,7 +85,7 @@ function mountLightbox(phone: boolean) {
     LightboxInfo: phone ? Empty : moveStub('desktop-info'),
     LightboxMoveToFolders: moveStub('mobile-folders'),
     LightboxFileDetails: moveStub('mobile-details'),
-    LightboxHeader: Empty, VIconButton, LightboxFileTags: Empty, BottomSheet: Sheet, VCircularProgress: Empty, LightboxQualityDropdown: Empty, LightboxFileActionButtons: Empty,
+    LightboxThumbnails: Empty, LightboxHeader: Empty, VIconButton, LightboxFileTags: Empty, BottomSheet: Sheet, VCircularProgress: Empty, LightboxQualityDropdown: Empty, LightboxFileActionButtons: Empty,
   })
 }
 

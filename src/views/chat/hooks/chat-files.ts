@@ -1,5 +1,5 @@
 import { chatAttachments } from '@/lib/chat/chat-content'
-import { chatAttachmentThumbnail } from '@/lib/api/file-action'
+import { previewThumbnail } from '@/components/lightbox/utils/thumbnail'
 import { isLocalMode } from '@/lib/device/local-mode'
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
@@ -50,9 +50,7 @@ export function useChatFiles(props: { data: any; downloadInfo: any; peer: { id: 
 
   function getThumb(item: ISource) {
     if (isImage(item.name) || isVideo(item.name)) {
-      if (item.thumbnail) return item.thumbnail
-      if (item.path.startsWith('fsid:')) return chatAttachmentThumbnail(item.src)
-      return item.src.startsWith('blob:') ? item.src : `${item.src}&size=SM`
+      return previewThumbnail(item, urlTokenKey.value)
     }
     const ext = item.extension
     if (ext && !iconErrors.value.includes(item.name)) return `/ficons/${ext}.svg`

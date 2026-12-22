@@ -1,30 +1,18 @@
-import { reactive, ref } from 'vue'
+import { onBeforeUnmount, reactive, ref } from 'vue'
 import type { IImgState, IImgWrapperState, IStatus } from '../types'
-
-export function getDistance(p1: Touch, p2: Touch) {
-  const x = p1.clientX - p2.clientX
-  const y = p1.clientY - p2.clientY
-  return Math.sqrt(x * x + y * y)
-}
 
 export const useImage = () => {
   const imgRef = ref<HTMLImageElement>()
   const imgState = reactive<IImgState>({
     width: 0,
-    height: 0,
-    naturalWidth: 0,
-    naturalHeight: 0,
     maxScale: 1,
   })
 
   const setImgSize = () => {
     if (imgRef.value) {
-      const { width, height, naturalWidth, naturalHeight } = imgRef.value
-      imgState.maxScale = naturalWidth / width
-      imgState.naturalWidth = naturalWidth
-      imgState.naturalHeight = naturalHeight
+      const { width, naturalWidth } = imgRef.value
+      imgState.maxScale = width && naturalWidth ? naturalWidth / width : 1
       imgState.width = width
-      imgState.height = height
     }
   }
 
@@ -41,9 +29,8 @@ export const useMouse = (wrapperState: IImgWrapperState, status: IStatus, canMov
 
   const onMouseDown = (e: MouseEvent) => {
     if (canMove(e.button)) {
-      wrapperState.initX = wrapperState.lastX = e.clientX
-      wrapperState.initY = wrapperState.lastY = e.clientY
-      status.dragging = true
+      wrapperState.lastX = e.clientX
+      wrapperState.lastY = e.clientY
       status.dragging = true
       ticking = false
       e.stopPropagation()
@@ -89,70 +76,137 @@ export const useMouse = (wrapperState: IImgWrapperState, status: IStatus, canMov
   }
 }
 
-export const useTouch = (
-  imgState: IImgState,
-  wrapperState: IImgWrapperState,
+function pinch(a: Touch, b: Touch) {
+  return {
+    clientX: (a.clientX + b.clientX) / 2,
+    clientY: (a.clientY + b.clientY) / 2,
+    distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+  }
+}
+
+type Point = Pick<Touch, 'clientX' | 'clientY'>
+
+export function useTouch(
+  image: IImgState,
+  view: IImgWrapperState,
   status: IStatus,
-  isSwipeEnabled: () => boolean,
-  onSwipe: (dx: number) => void,
-) => {
+  actions: {
+    isImage: () => boolean
+    navigate: (dx: number) => void
+    details: () => void
+    close: () => void
+    toggle: () => void
+    fit: () => void
+  },
+) {
   let start: Touch | undefined
-  let previousDistance = 0
-  let frame = 0
-  let swipe = false
+  let previous: ReturnType<typeof pinch> | undefined
+  let moved = false
+  let startedAt = 0
+  let lastTap: Touch | undefined
+  let timer: ReturnType<typeof setTimeout>
+
+  function clearTap() {
+    clearTimeout(timer)
+    lastTap = undefined
+  }
 
   function onTouchCancel() {
-    cancelAnimationFrame(frame)
-    frame = 0
-    start = undefined
-    swipe = status.dragging = status.gesturing = false
+    clearTap()
+    start = previous = undefined
+    moved = status.dragging = status.gesturing = false
+  }
+  onBeforeUnmount(onTouchCancel)
+
+  // Keep the same image point under the moving midpoint, even after a pan.
+  function zoomAt(stage: HTMLElement, from: Point, to: Point, scale: number) {
+    if (scale <= 1) return actions.fit()
+    const rect = stage.getBoundingClientRect()
+    const ratio = scale / view.scale
+    const x = from.clientX - rect.left - rect.width / 2
+    const y = from.clientY - rect.top - rect.height / 2
+    view.left = x + (view.left - x) * ratio + to.clientX - from.clientX
+    view.top = y + (view.top - y) * ratio + to.clientY - from.clientY
+    view.scale = scale
   }
 
   function onTouchStart(event: TouchEvent) {
     const { touches } = event
-    const first = touches[0]
-    if (!first) return
     if (touches.length > 1) {
-      swipe = status.dragging = false
+      start = touches[0]
+      clearTap()
+      moved = true
+      status.dragging = false
       status.gesturing = true
-      previousDistance = getDistance(first, touches[1])
+      previous = actions.isImage() && touches.length === 2 ? pinch(touches[0], touches[1]) : undefined
     } else {
-      start = first
-      swipe = isSwipeEnabled() && wrapperState.scale <= 1
-      status.dragging = isSwipeEnabled() && !swipe
-      wrapperState.lastX = first.clientX
-      wrapperState.lastY = first.clientY
+      clearTimeout(timer)
+      startedAt = event.timeStamp
+      start = touches[0]
+      moved = false
+      status.dragging = actions.isImage() && view.scale !== 1
+      view.lastX = start.clientX
+      view.lastY = start.clientY
     }
-    event.stopPropagation()
   }
 
-  function onTouchMove({ touches }: TouchEvent) {
+  function onTouchMove({ touches, currentTarget }: TouchEvent) {
     const first = touches[0]
-    if (!first || (!status.gesturing && !(start && status.dragging))) return
-    cancelAnimationFrame(frame)
-    frame = requestAnimationFrame(() => {
-      if (status.gesturing && touches.length > 1) {
-        const distance = getDistance(first, touches[1])
-        const scale = wrapperState.scale + (distance - previousDistance) / imgState.width * 1.3
-        if (scale > 0.5 && scale < imgState.maxScale * 1.5) wrapperState.scale = scale
-        previousDistance = distance
-      } else if (status.dragging) {
-        wrapperState.left += first.clientX - wrapperState.lastX
-        wrapperState.top += first.clientY - wrapperState.lastY
-        wrapperState.lastX = first.clientX
-        wrapperState.lastY = first.clientY
+    if (!first || !start) return
+    if (status.gesturing) {
+      if (!previous || touches.length !== 2) return
+      const next = pinch(first, touches[1])
+      if (previous.distance) {
+        const scale = Math.min(Math.max(4, image.maxScale * 1.5), view.scale * next.distance / previous.distance)
+        zoomAt(currentTarget as HTMLElement, previous, next, scale)
       }
-    })
+      previous = next
+    } else {
+      if (Math.hypot(first.clientX - start.clientX, first.clientY - start.clientY) > 8) moved = true
+      if (status.dragging && moved) {
+        view.left += first.clientX - view.lastX
+        view.top += first.clientY - view.lastY
+        view.lastX = first.clientX
+        view.lastY = first.clientY
+      }
+    }
   }
 
-  function onTouchEnd({ touches, changedTouches }: TouchEvent) {
-    if (touches.length || (!start && !status.gesturing)) return
+  function onTouchEnd(event: TouchEvent) {
+    const { touches, changedTouches, currentTarget } = event
+    if (touches.length) {
+      if (status.gesturing && touches.length === 1) {
+        onTouchStart(event)
+        status.gesturing = false
+        moved = true
+        previous = undefined
+        if (!status.dragging) start = undefined
+      }
+      return
+    }
     const end = changedTouches[0]
-    const dx = start && end ? end.clientX - start.clientX : 0
-    const dy = start && end ? end.clientY - start.clientY : 0
-    const navigate = swipe && isSwipeEnabled() && Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy)
+    if (!start || !end) return onTouchCancel()
+    const dx = end.clientX - start.clientX
+    const dy = end.clientY - start.clientY
+    const tap = !moved && event.timeStamp - startedAt < 400 && Math.hypot(dx, dy) <= 8
+    const swipe = !status.dragging && !status.gesturing && view.scale === 1
+    const double = lastTap && Math.hypot(end.clientX - lastTap.clientX, end.clientY - lastTap.clientY) < 32
     onTouchCancel()
-    if (navigate) onSwipe(dx)
+    if (tap) {
+      if (!actions.isImage()) return actions.toggle()
+      if (double) return zoomAt(currentTarget as HTMLElement, end, end, view.scale === 1 ? 2 : 1)
+      lastTap = end
+      timer = setTimeout(() => {
+        clearTap()
+        actions.toggle()
+      }, 280)
+    } else if (swipe) {
+      if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.3) actions.navigate(dx)
+      if (Math.abs(dy) >= 64 && Math.abs(dy) > Math.abs(dx) * 1.3) {
+        if (dy < 0) actions.details()
+        else actions.close()
+      }
+    }
   }
 
   return { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel }

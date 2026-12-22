@@ -232,7 +232,11 @@ export function enrichFile<T extends Pick<IFile, 'path' | 'isDir' | 'updatedAt' 
  */
 export function fileThumbUrl(urlTokenKey: Uint8Array | null, item: Pick<IFile, 'path' | 'name' | 'isDir' | 'updatedAt'>): string {
   if (item.isDir || !(isImage(item.name) || isVideo(item.name))) return ''
-  return getFileUrl(getFileId(urlTokenKey, item.path), '&size=SM&v=' + encodeURIComponent(item.updatedAt))
+  return mediaThumbUrl(getFileId(urlTokenKey, item.path), item.updatedAt)
+}
+
+export function mediaThumbUrl(fileId: string, updatedAt: string) {
+  return getFileUrl(fileId, '&size=SM&v=' + encodeURIComponent(updatedAt))
 }
 
 export const ZIP_SEPARATOR = '!zip!/'

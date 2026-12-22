@@ -1,7 +1,8 @@
 <template>
   <Teleport to="body">
-    <div v-if="tempStore.lightbox.visible || videoLoad" v-show="tempStore.lightbox.visible" :class="{ lightbox: fullPreview, 'lightbox--phone-image': compactImage, 'mini-player': miniPlayer }" @touchmove="fullPreview && preventDefault($event)" @wheel="fullPreview && onWheel($event)">
-      <div class="layout">
+    <div v-if="tempStore.lightbox.visible || videoLoad" v-show="tempStore.lightbox.visible" :class="{ lightbox: fullPreview, 'mini-player': miniPlayer }">
+      <div class="layout" :class="{ immersive }">
+        <div v-if="!miniPlayer" id="lightbox-tools" />
         <div v-if="miniPlayer" class="mini-controls">
           <v-icon-button v-tooltip="$t('return_to_preview')" :aria-label="$t('return_to_preview')" @click="tempStore.lightbox.miniPlayer = false">
             <i-lucide-maximize />
@@ -12,9 +13,11 @@
         </div>
         <LightboxHeader
           v-else
+          v-show="!immersive"
           :current="current"
           :popup="popup"
-          :compact="compactImage"
+          :compact="compact"
+          :position="multiple ? (imgIndex + 1) + ' / ' + sources.length : undefined"
           :read-only="readOnly"
           :transcoded="current?.transcoded"
           :info-visible="lightboxInfoVisible"
@@ -30,11 +33,11 @@
           @open-in-window="onOpenInWindow"
           @edit-image="onEditImage"
         />
-        <section class="content" v-on="touchHandlers" @click.self="onBackdropClick">
-          <div v-if="!compactImage && !miniPlayer && tempStore.lightbox.sources.length > 1 && (loop || imgIndex > 0)" class="btn-prev" @click="onPrev">
+        <section class="content" v-on="touchHandlers" @wheel="imagePreview && onWheel($event)" @click.self="onBackdropClick">
+          <div v-if="showArrows && (loop || imgIndex > 0)" class="btn-prev" @touchstart.stop @click="onPrev">
             <i-material-symbols:chevron-left-rounded />
           </div>
-          <div v-if="!compactImage && !miniPlayer && tempStore.lightbox.sources.length > 1 && (loop || imgIndex < tempStore.lightbox.sources.length - 1)" class="btn-next" @click="onNext">
+          <div v-if="showArrows && (loop || imgIndex < sources.length - 1)" class="btn-next" @touchstart.stop @click="onNext">
             <i-material-symbols:chevron-right-rounded />
           </div>
           <div v-if="status.loading" class="loading">
@@ -44,12 +47,14 @@
             {{ $t('load_failed', { name: current?.name }) }}
           </div>
           <div v-if="current && isVideo(current.name)" v-show="!status.loading && !status.loadError" class="v-video-wrapper" @click.self="onBackdropClick">
-            <video v-if="videoLoad" v-bind="videoLoad" ref="video" controls :src="currentUrl"
+            <video
+              v-if="videoLoad" v-bind="videoLoad" ref="video" controls :src="currentUrl"
+              @resize="sizeVideo"
               @error="videoLoad && $event.currentTarget === video && onError($event)"
               @playing="videoLoad && $event.currentTarget === video && onPlaying()" @pause="videoLoad && $event.currentTarget === video && onPause()"
               @volumechange="onVolumeChange" />
           </div>
-          <div v-else-if="current && isImage(current.name)" v-show="!status.loading && !status.loadError" class="v-img-wrapper" :style="imgWrapperStyle">
+          <div v-else-if="current && imagePreview" v-show="!status.loading && !status.loadError" class="v-img-wrapper" :class="{ sideways: imgWrapperState.rotateDeg % 180 !== 0 }" :style="imgWrapperStyle">
             <img
               ref="imgRef"
               draggable="false"
@@ -70,6 +75,14 @@
             />
           </div>
         </section>
+        <LightboxThumbnails
+          v-if="fullPreview && multiple"
+          v-show="!immersive"
+          :sources="sources"
+          :index="imgIndex"
+          :ready="!!current && !status.loading"
+          @select="changeIndex"
+        />
         
         <!-- Desktop info panel -->
         <LightboxInfo
@@ -135,10 +148,9 @@
 </template>
 <script setup lang="ts">
 import { isTrashedMediaPath } from '@/lib/media/trash-path'
-import { computed, inject, toRef, unref } from 'vue'
+import { computed, inject, ref, toRef, unref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
-import { preventDefault } from './utils/index'
 import { isVideo, isImage, isSvg } from '@/lib/file'
 import { getFileName, joinPath } from '@/lib/file-path'
 import { openMediaInWindow, openImageEditor } from '@/lib/api/tauri-window'
@@ -173,7 +185,7 @@ const {
   imgRef, imgState, setImgSize, imgIndex,
   current, fileInfo, video,
   imgWrapperState, status, imgWrapperStyle,
-} = useLightboxState(isPhone)
+} = useLightboxState()
 
 const { zoomIn, zoomOut, rotateLeft, rotateRight, resize, onDblclick, onWheel } =
   useLightboxTransform(imgWrapperState, imgState, status)
@@ -184,7 +196,12 @@ const { imgSrc, currentUrl, videoLoad, closeDialog, changeIndex, onNext, onPrev 
 const miniPlayer = computed(() => tempStore.lightbox.miniPlayer)
 const fullPreview = computed(() => tempStore.lightbox.visible && !miniPlayer.value)
 
-const compactImage = computed(() => !__IS_TAURI__ && !props.popup && unref(isPhone) && fullPreview.value && isImage(current.value?.name || ''))
+const sources = computed(() => tempStore.lightbox.sources)
+const multiple = computed(() => sources.value.length > 1)
+const imagePreview = computed(() => isImage(current.value?.name || ''))
+const compact = computed(() => !__IS_TAURI__ && !props.popup && unref(isPhone))
+const immersive = ref(false)
+const showArrows = computed(() => fullPreview.value && multiple.value && !compact.value && !immersive.value)
 
 const readOnly = computed(() => tempStore.lightbox.readOnly)
 const detailSource = computed(() => {
@@ -203,7 +220,7 @@ const { downloadFile, deleteFile, renameFile, handleActionSuccess } =
   useLightboxFileActions(current, refetchInfo, isPhone, lightboxInfoVisible)
 
 const { onLoad, onError, onPlaying, onPause, onVolumeChange } =
-  useLightboxEvents(tempStore, current, video, status, imgState, setImgSize, refetchInfo, closeDialog, onNext, onPrev, changeIndex, emit as (event: string, ...args: any[]) => void, toRef(props, 'popup'), fullPreview)
+  useLightboxEvents(tempStore, current, video, status, setImgSize, refetchInfo, closeDialog, onNext, onPrev, changeIndex, emit as (event: string, ...args: any[]) => void, toRef(props, 'popup'), fullPreview)
 
 interface LightboxMovedEvent {
   id: string
@@ -258,6 +275,11 @@ async function onMovedToFolder(moved: LightboxMovedEvent) {
   refetchInfo()
 }
 
+function sizeVideo(event: Event) {
+  const player = event.currentTarget as HTMLVideoElement
+  if (player.videoHeight) player.style.setProperty('--ratio', String(player.videoWidth / player.videoHeight))
+}
+
 function onBackdropClick() {
   if (props.popup || miniPlayer.value) return
   closeDialog()
@@ -282,10 +304,35 @@ async function onEditImage() {
 }
 
 const { onMouseDown, onMouseMove, onMouseUp, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel } =
-  useLightboxMouseTouch(imgWrapperState, imgState, status, compactImage, dx => dx < 0 ? onNext() : onPrev())
+  useLightboxMouseTouch(imgWrapperState, imgState, status, {
+    isImage: () => imagePreview.value,
+    navigate: dx => dx < 0 ? onNext() : onPrev(),
+    details: () => {
+      immersive.value = false
+      lightboxInfoVisible.value = true
+    },
+    close: onBackdropClick,
+    toggle: () => { immersive.value = !immersive.value },
+    fit: resize,
+  })
+
+watch([current, fullPreview], () => {
+  immersive.value = false
+  onTouchCancel()
+})
+
 const touchHandlers = {
   touchstart(event: TouchEvent) {
-    if (compactImage.value || event.target === imgRef.value) onTouchStart(event)
+    if (!fullPreview.value) return
+    const player = video.value
+    if (player && event.target === player) {
+      const rect = player.getBoundingClientRect()
+      if (event.touches[0].clientY >= rect.bottom - 88 || document.fullscreenElement) return onTouchCancel()
+    } else if (event.cancelable) {
+      // Suppress the synthetic click on the backdrop or double-click on the image.
+      event.preventDefault()
+    }
+    onTouchStart(event)
   },
   touchmove: onTouchMove,
   touchend: onTouchEnd,
@@ -293,16 +340,15 @@ const touchHandlers = {
 }
 </script>
 <style lang="scss" scoped>
-.v-on-error {
+.v-on-error,
+.loading {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  inset: 0;
+  display: grid;
+  place-items: center;
 }
 
 .loading {
-  position: absolute;
-  top: 50%;
-  left: 50%;
   opacity: 0;
   animation: showDiv 0.5s ease-in-out 0.5s forwards;
 }
@@ -310,12 +356,8 @@ const touchHandlers = {
 .content {
   grid-area: content;
   position: relative;
-  height: calc(100vh - 56px);
-
-  /* Two-row headers on other narrow previews */
-  @media (max-width: 480px) {
-    height: calc(100vh - 112px); /* Account for two-row header on mobile */
-  }
+  overflow: hidden;
+  container-type: size;
 }
 
 .lightbox,
@@ -324,34 +366,32 @@ const touchHandlers = {
   overflow: hidden;
 }
 
-.lightbox--phone-image {
-  --lightbox-image-offset: 0px;
-
-  .layout {
-    height: 100vh;
-    height: 100dvh;
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .content {
-    height: auto;
-    container-type: size;
-    touch-action: none;
-  }
-
-  .v-img {
-    max-width: calc(100cqw - 16px);
-    max-height: calc(100cqh - 16px);
-  }
-}
-
 .layout {
   display: grid;
   grid-template-areas:
     'toolbar info'
-    'content info';
+    'content info'
+    'thumbnails info'
+    'tools info';
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+
+.lightbox .layout {
+  height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
+  .content {
+    touch-action: none;
+  }
+}
+
+#lightbox-tools {
+  grid-area: tools;
+}
+
+.immersive #lightbox-tools {
+  display: none;
 }
 
 .mini-player {
@@ -372,12 +412,6 @@ const touchHandlers = {
     aspect-ratio: 16 / 9;
     max-height: calc(100dvh - 64px);
   }
-
-  .v-video-wrapper video {
-    width: 100%;
-    height: 100%;
-    max-width: 100%;
-  }
 }
 
 /* Mobile BottomSheet styles */
@@ -394,46 +428,41 @@ const touchHandlers = {
 }
 
 .lightbox :deep(.bottom-sheet-footer) {
-  padding: 16px 24px 24px 24px;
-  border-top: 1px solid var(--md-sys-color-outline-variant);
+  padding: 16px 24px 24px;
 }
 
 .v-img-wrapper {
   user-select: none;
-  margin: 0;
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50% -50%);
-  transition: 0.3s linear;
-  will-change: transform opacity;
+  transition: transform 180ms, top 180ms, left 180ms;
+  width: max-content;
+
+  --fit-width: 100cqw;
+  --fit-height: 100cqh;
+
+  &.sideways {
+    --fit-width: 100cqh;
+    --fit-height: 100cqw;
+  }
 
   img {
-    user-select: none;
-    user-select: none;
-    max-width: 90vw;
-    max-height: 90vh;
+    max-width: calc(var(--fit-width) - 16px);
+    max-height: calc(var(--fit-height) - 16px);
     display: block;
-    position: relative;
-
-    @media (max-width: 750px) {
-      max-width: 95vw;
-      max-height: 95vh;
-    }
   }
 }
 
 .v-video-wrapper {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-direction: column;
+  display: grid;
+  place-items: center;
   height: 100%;
 
-
   video {
-    height: 95%;
-    max-width: 88%;
+    width: min(100cqw, calc(100cqh * var(--ratio, 1)));
+    max-height: 100cqh;
+    object-fit: contain;
   }
 }
 
@@ -449,8 +478,8 @@ const touchHandlers = {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background-color: rgb(48 48 48 / 35%);
-  color: rgb(255 255 255 / 90%);
+  background-color: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
   transition: background-color 150ms, color 150ms;
   z-index: 1;
 
@@ -460,8 +489,8 @@ const touchHandlers = {
   }
 
   &:hover {
-    background-color: rgb(48 48 48 / 60%);
-    color: white;
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
   }
 }
 

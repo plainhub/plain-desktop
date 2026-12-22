@@ -136,8 +136,8 @@ onUnmounted(() => {
 <style lang="scss" scoped>
 .info {
   grid-area: info;
-  width: 350px;
-  height: 100vh;
+  width: min(352px, 40vw);
+  min-height: 0;
   box-sizing: border-box;
   background: var(--md-sys-color-surface-container);
   z-index: 1;

@@ -70,7 +70,7 @@ function mountLightbox() {
     },
   })
   const view = renderView(Shell, {}, {
-    LightboxInfo: Info, LightboxHeader: Empty, DownloadButton: Empty, VIconButton: Empty, LightboxFileDetails: Empty,
+    LightboxInfo: Info, LightboxThumbnails: Empty, LightboxHeader: Empty, DownloadButton: Empty, VIconButton: Empty, LightboxFileDetails: Empty,
     LightboxFileTags: Empty, ItemTags: Empty, BulkTagDropdown: Empty, BottomSheet: Empty, VCircularProgress: Empty,
     LightboxQualityDropdown: Empty, LightboxFileActionButtons: Empty, LightboxMoveToFolders: Empty,
   })
