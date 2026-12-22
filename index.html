@@ -12,39 +12,6 @@
     <div id="browser-issue">Your browser is not supported or up-to-date. Please try updating it.</div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
+    <script src="/browser-init.js"></script>
   </body>
-  <script type="text/javascript">
-    if ('customElements' in window) {
-      document.getElementById('browser-issue').style.display = 'none'
-    } else {
-      if (navigator.language === 'zh-CN') {
-        document.getElementById('browser-issue').innerHTML = '您的浏览器不支持或者版本过低，请尝试更新。'
-      }
-    }
-    
-    function isTouchDevice() {
-      return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0
-    }
-
-    document.addEventListener('DOMContentLoaded', function () {
-      function handleTouchStart() {
-        document.body.classList.add('no-hover')
-        window.removeEventListener('touchstart', handleTouchStart)
-        window.addEventListener('mousemove', handleMouseMove)
-      }
-
-      function handleMouseMove() {
-        document.body.classList.remove('no-hover')
-        window.removeEventListener('mousemove', handleMouseMove)
-        window.addEventListener('touchstart', handleTouchStart)
-      }
-
-      if (isTouchDevice()) {
-        document.body.classList.add('no-hover')
-        window.addEventListener('mousemove', handleMouseMove)
-      } else {
-        window.addEventListener('touchstart', handleTouchStart)
-      }
-    })
-  </script>
 </html>

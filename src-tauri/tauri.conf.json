@@ -27,7 +27,7 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: plain-resource: http://plain-resource.file https://plain-resource.file http: https:; media-src 'self' data: blob: plain-resource: http://plain-resource.file https://plain-resource.file http: https:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost plain-resource: http://plain-resource.file https://plain-resource.file http: https: ws: wss: blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
     }
   },
   "bundle": {
@@ -49,21 +49,39 @@
         "files": {
           "/usr/lib/udev/rules.d/70-plainapp-usb.rules": "linux/70-plainapp-usb.rules"
         },
-        "depends": ["libpipewire-0.3-0"],
-        "recommends": ["pipewire", "pipewire-pulse", "pulseaudio-utils"]
+        "depends": [
+          "libpipewire-0.3-0"
+        ],
+        "recommends": [
+          "pipewire",
+          "pipewire-pulse",
+          "pulseaudio-utils"
+        ]
       },
       "rpm": {
         "files": {
           "/usr/lib/udev/rules.d/70-plainapp-usb.rules": "linux/70-plainapp-usb.rules"
         },
-        "depends": ["pipewire-libs"],
-        "recommends": ["pipewire", "pipewire-pulseaudio", "pulseaudio-utils"]
+        "depends": [
+          "pipewire-libs"
+        ],
+        "recommends": [
+          "pipewire",
+          "pipewire-pulseaudio",
+          "pulseaudio-utils"
+        ]
       }
     },
     "windows": {
       "wix": {
-        "fragmentPaths": ["windows-input/input.wxs"],
-        "componentRefs": ["PlainAppInput", "PlainAppCamera", "PlainAppCablePackage"]
+        "fragmentPaths": [
+          "windows-input/input.wxs"
+        ],
+        "componentRefs": [
+          "PlainAppInput",
+          "PlainAppCamera",
+          "PlainAppCablePackage"
+        ]
       },
       "nsis": {
         "installMode": "perMachine",
