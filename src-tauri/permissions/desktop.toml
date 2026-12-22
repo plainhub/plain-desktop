@@ -25,6 +25,7 @@ commands.allow = [
   "media_preview_activate",
   "reveal_file",
   "save_file_as",
+  "save_blob_to_download_dir",
   "copy_file_to_clipboard",
   "native_graphql",
   "native_subscription_open",

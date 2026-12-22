@@ -22,7 +22,7 @@ vi.mock('@/lib/api/api', () => ({ getProxyUrl: fixture.proxy }))
 vi.mock('@tauri-apps/api/core', async () => ({ invoke: fixture.invoke, ...await import('../helpers/download-channel') }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => fixture.local }))
 vi.mock('@tauri-apps/api/path', () => ({ downloadDir: fixture.directory }))
-vi.mock('@/lib/tauri-plugins', () => ({ createFile: fixture.write, revealItemInDir: vi.fn() }))
+vi.mock('@/lib/tauri-plugins', () => ({ revealItemInDir: vi.fn() }))
 
 vi.mock('@/lib/desktop-download-directories', () => ({ readDesktopDirectories: async () => [await fixture.directory()] }))
 
@@ -143,13 +143,18 @@ it('never guesses a target for an HTTP resource from a cross-device search path'
   expect(fixture.native.mock.calls[0][0].variables.source).toBe('http://localhost:3210/fs?id=other-device')
 })
 
-it('saves local camera media without looking up remote credentials or overwriting existing files', async () => {
+it('saves local camera media via the scoped backend command without overwriting existing files', async () => {
   const blob = new Blob(['abc'])
+  fixture.invoke.mockResolvedValueOnce('/downloads/camera.jpg')
   expect(await saveBlobToDir(blob, 'camera.jpg')).toBe('/downloads/camera.jpg')
-  expect(fixture.write).toHaveBeenCalledWith('/downloads/camera.jpg', new Uint8Array([97, 98, 99]))
+  expect(fixture.invoke).toHaveBeenCalledExactlyOnceWith('save_blob_to_download_dir', new Uint8Array([97, 98, 99]), {
+    headers: { 'x-file-name': 'camera.jpg' },
+  })
   expect(fixture.proxy).not.toHaveBeenCalled()
   expect(fixture.native).not.toHaveBeenCalled()
-  await expect(saveBlobToDir(blob, '../camera.jpg')).rejects.toThrow()
+  for (const unsafeName of ['', '.', '..', '../camera.jpg', 'sub/camera.jpg', 'sub\\camera.jpg', 'bad\0.jpg']) {
+    await expect(saveBlobToDir(blob, unsafeName)).rejects.toThrow()
+  }
 })
 
 it('sends local files to Rust without fetching or opening them in the webview', async () => {

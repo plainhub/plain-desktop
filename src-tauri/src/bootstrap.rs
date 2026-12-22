@@ -234,6 +234,7 @@ pub fn run() {
             crate::commands::media_preview_pool::media_preview_activate,
             crate::commands::reveal::reveal_file,
             crate::commands::reveal::save_file_as,
+            crate::commands::reveal::save_blob_to_download_dir,
             crate::commands::reveal::copy_file_to_clipboard,
             crate::commands::screen_capture::commands::screen_capture_register_target,
             crate::commands::screen_capture::commands::screen_capture_unregister_target,

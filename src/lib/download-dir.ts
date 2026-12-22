@@ -1,5 +1,3 @@
-import { createFile } from '@/lib/tauri-plugins'
-import { joinPath } from '@/lib/file-path'
 import { readDesktopDirectories } from './desktop-download-directories'
 import { GqlError } from '@/lib/api/gql-error'
 import { getProxyUrl } from '@/lib/api/api'
@@ -40,14 +38,13 @@ function resourceSource(url: string, reference?: DownloadReference): FileReferen
   return reference
 }
 
-// Local captures have no peer resource URL. Use the same destination as other
-// downloads and the write_file command allowed by the desktop capability.
+// Local captures have no peer resource URL. Save via a dedicated backend command
+// constrained to the configured download directory without granting wildcard FS writes.
 export async function saveBlobToDir(blob: Blob, name: string): Promise<string> {
-  if (!name || /[\\/]/.test(name)) throw new Error('Expected a filename')
-  const [directory] = await readDesktopDirectories()
-  const path = joinPath(directory, name)
-  await createFile(path, new Uint8Array(await blob.arrayBuffer()))
-  return path
+  if (!name || name === '.' || name === '..' || /[\\/\0]/.test(name)) throw new Error('Expected a filename')
+  return invoke<string>('save_blob_to_download_dir', new Uint8Array(await blob.arrayBuffer()), {
+    headers: { 'x-file-name': encodeURIComponent(name) },
+  })
 }
 
 export async function downloadToDir(url: string, name: string, reference?: DownloadReference): Promise<string> {

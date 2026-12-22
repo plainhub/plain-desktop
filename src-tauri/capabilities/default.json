@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "identifier": "com.ismartcoding.plain.desktop",
-  "windows": ["main", "about", "window-*", "media-preview-warm", "media-preview-*"],
+  "windows": ["main", "window-*"],
   "permissions": [
     "allow-native-view-lifecycle",
     "allow-desktop-commands",
@@ -13,14 +13,7 @@
     "core:window:allow-set-fullscreen",
     "dialog:default",
     "fs:default",
-    {
-      "identifier": "fs:allow-read-file",
-      "allow": [{ "path": "**" }]
-    },
-    {
-      "identifier": "fs:allow-write-file",
-      "allow": [{ "path": "**" }]
-    },
+    "fs:allow-read-file",
     "opener:allow-reveal-item-in-dir",
     {
       "identifier": "opener:allow-open-url",

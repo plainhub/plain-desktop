@@ -43,3 +43,36 @@ fn display_name_uses_the_selected_files_basename() {
     assert_eq!(display_name(Path::new("document.txt")), "document.txt");
     assert_eq!(display_name(Path::new("")), "file");
 }
+
+#[test]
+fn download_dir_write_creates_new_file_and_blocks_traversal_and_overwrites() {
+    let root = Directory::new();
+    let saved = write_new_file_in_dir(&root.0, "capture.jpg", b"jpeg-bytes").unwrap();
+    assert_eq!(saved.parent(), Some(std::fs::canonicalize(&root.0).unwrap().as_path()));
+    assert_eq!(std::fs::read(&saved).unwrap(), b"jpeg-bytes");
+    // Must not overwrite existing file
+    assert!(write_new_file_in_dir(&root.0, "capture.jpg", b"other").is_err());
+    // Must reject traversal, path separators, NUL, and special names
+    for unsafe_name in [
+        "",
+        ".",
+        "..",
+        "../escape.jpg",
+        "sub/capture.jpg",
+        "sub\\capture.jpg",
+        "/etc/passwd",
+        "bad\0name.jpg",
+    ] {
+        assert!(
+            write_new_file_in_dir(&root.0, unsafe_name, b"x").is_err(),
+            "expected rejection for {unsafe_name:?}"
+        );
+    }
+}
+
+#[test]
+fn percent_decode_handles_unicode_and_rejects_malformed_sequences() {
+    assert_eq!(percent_decode_utf8("%E5%9B%BE%20%231.jpg").unwrap(), "图 #1.jpg");
+    assert!(percent_decode_utf8("bad%2").is_err());
+    assert!(percent_decode_utf8("bad%ZZ").is_err());
+}

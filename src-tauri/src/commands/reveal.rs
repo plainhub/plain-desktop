@@ -121,6 +121,102 @@ fn write_file_clipboard(path: &Path, _window: &tauri::WebviewWindow) -> Result<(
 #[cfg(target_os = "windows")]
 use crate::host::clipboard::write_file as write_file_clipboard;
 
+
+fn percent_decode_utf8(input: &str) -> Result<String, String> {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            if i + 2 >= bytes.len() {
+                return Err("Invalid percent-encoding".to_string());
+            }
+            let hex = std::str::from_utf8(&bytes[i + 1..i + 3])
+                .map_err(|_| "Invalid percent-encoding".to_string())?;
+            let value = u8::from_str_radix(hex, 16)
+                .map_err(|_| "Invalid percent-encoding".to_string())?;
+            out.push(value);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).map_err(|_| "Invalid UTF-8 filename".to_string())
+}
+
+fn validate_download_filename(name: &str) -> Result<&str, String> {
+    if name.is_empty()
+        || name == "."
+        || name == ".."
+        || name.contains('\0')
+        || name.contains('/')
+        || name.contains('\\')
+    {
+        return Err("Expected a safe filename".to_string());
+    }
+    let mut components = Path::new(name).components();
+    match (components.next(), components.next()) {
+        (Some(std::path::Component::Normal(_)), None) => Ok(name),
+        _ => Err("Expected a safe filename".to_string()),
+    }
+}
+
+fn write_new_file_in_dir(dir: &Path, name: &str, data: &[u8]) -> Result<PathBuf, String> {
+    use std::io::Write;
+    let name = validate_download_filename(name)?;
+    std::fs::create_dir_all(dir).map_err(|error| error.to_string())?;
+    let canonical_dir = std::fs::canonicalize(dir).map_err(|error| error.to_string())?;
+    let dest = canonical_dir.join(name);
+    if dest.parent() != Some(canonical_dir.as_path()) {
+        return Err("Destination escapes download directory".to_string());
+    }
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&dest)
+        .map_err(|error| error.to_string())?;
+    file.write_all(data).map_err(|error| error.to_string())?;
+    Ok(dest)
+}
+
+fn configured_download_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    use tauri::Manager;
+    let prefs = app.state::<std::sync::Arc<crate::prefs::Prefs>>();
+    let saved: Vec<String> = prefs.get_or("desktop_download_dirs", Vec::new());
+    if let Some(dir) = saved.into_iter().find(|entry| !entry.trim().is_empty()) {
+        return Ok(PathBuf::from(dir));
+    }
+    app.path()
+        .download_dir()
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn save_blob_to_download_dir(
+    app: AppHandle,
+    request: tauri::ipc::Request<'_>,
+) -> Result<String, String> {
+    let raw_name = request
+        .headers()
+        .get("x-file-name")
+        .and_then(|value| value.to_str().ok())
+        .ok_or_else(|| "Missing filename header".to_string())?;
+    let name = percent_decode_utf8(raw_name)?;
+    let _ = validate_download_filename(&name)?;
+    let bytes = match request.body() {
+        tauri::ipc::InvokeBody::Raw(bytes) => bytes.clone(),
+        tauri::ipc::InvokeBody::Json(_) => {
+            return Err("Expected raw binary payload".to_string());
+        }
+    };
+    let dir = configured_download_dir(&app)?;
+    let saved = tokio::task::spawn_blocking(move || write_new_file_in_dir(&dir, &name, &bytes))
+        .await
+        .map_err(|error| error.to_string())??;
+    Ok(saved.to_string_lossy().to_string())
+}
+
 #[cfg(test)]
 #[path = "../../tests/unit/commands/reveal.rs"]
 mod tests;

@@ -27,8 +27,3 @@ export async function readFile(path: string) {
   return bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : Uint8Array.from(bytes)
 }
 
-export function createFile(path: string, data: Uint8Array) {
-  return invoke<void>('plugin:fs|write_file', data, {
-    headers: { path: encodeURIComponent(path), options: JSON.stringify({ createNew: true }) },
-  })
-}
