@@ -16,3 +16,15 @@ fn windows_matches_the_physical_phone_across_composite_interfaces() {
     assert!(phone(before, &aoa).is_none());
     assert!(phone(r"USB\VID_1234&PID_0101\", &adb).is_none());
 }
+
+#[test]
+fn windows_distinguishes_mtp_and_accessory_with_debugging_off() {
+    let mtp = ids("USB\\Class_06&SubClass_01&Prot_01\0\0");
+    let aoa = ids("USB\\Class_ff&SubClass_ff&Prot_00\0\0");
+    let before = r"USB\VID_0A9D&PID_FF40\fixture";
+    let after = r"USB\VID_18D1&PID_2D00\fixture";
+    assert_eq!(phone(before, &mtp), Some((false, b"fixture".to_vec())));
+    assert_eq!(phone(after, &aoa), Some((true, b"fixture".to_vec())));
+    assert!(phone(before, &aoa).is_none());
+    assert!(phone(after, &mtp).is_none());
+}
