@@ -177,3 +177,25 @@ fn file_access_requires_a_live_local_settings_channel() {
     assert!(!callbacks.request_file_access("local"));
     assert_eq!(calls.load(Ordering::Relaxed), 1);
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn http_activity_follows_server_without_registered_views() {
+    let callbacks = HostCallbacks::default();
+    let notify = |state| {
+        callbacks
+            .deliver("httpServerStatusChanged", &plain_libs::serde_json::json!({"state": state}))
+            .unwrap();
+    };
+    let token = || {
+        callbacks.http_activity.lock().unwrap().as_ref().map(|activity| objc2::rc::Retained::as_ptr(&activity.0))
+    };
+    for state in ["STOPPED", "ERROR"] {
+        notify("STARTED");
+        let active = token().expect("running service must be responsive in the background");
+        notify("STARTED");
+        assert_eq!(token(), Some(active));
+        notify(state);
+        assert_eq!(token(), None);
+    }
+}

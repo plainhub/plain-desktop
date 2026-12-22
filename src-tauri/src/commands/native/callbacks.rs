@@ -75,12 +75,28 @@ impl DeviceRoute {
     }
 }
 
+#[cfg(target_os = "macos")]
+struct HttpActivity(objc2::rc::Retained<objc2::runtime::ProtocolObject<dyn objc2::runtime::NSObjectProtocol>>);
+
+// Foundation activity tokens are opaque and transferred exclusively under the mutex.
+#[cfg(target_os = "macos")]
+unsafe impl Send for HttpActivity {}
+
+#[cfg(target_os = "macos")]
+impl Drop for HttpActivity {
+    fn drop(&mut self) {
+        unsafe { objc2_foundation::NSProcessInfo::processInfo().endActivity(&self.0) }
+    }
+}
+
 #[derive(Default)]
 pub struct HostCallbacks {
     pub(crate) route: std::sync::Arc<Mutex<DeviceRoute>>,
     next_id: AtomicU64,
     login: Mutex<HashMap<String, LoginCallbacks>>,
     notifications: Mutex<HashMap<String, (u64, Channel<Value>)>>,
+    #[cfg(target_os = "macos")]
+    http_activity: Mutex<Option<HttpActivity>>,
     http_status: Mutex<HashMap<String, (u64, Channel<Value>)>>,
     clipboard: Mutex<HashMap<String, (u64, Channel<Value>)>>,
     network: Mutex<HashMap<String, (u64, Channel<Value>)>>,
@@ -152,6 +168,21 @@ impl HostCallbacks {
                     .retain(|_, (_, channel)| send(channel, notice));
             }
             "httpServerStatusChanged" => {
+                #[cfg(target_os = "macos")]
+                {
+                    use objc2_foundation::{NSActivityOptions, NSProcessInfo, ns_string};
+                    let mut activity = self.http_activity.lock().unwrap();
+                    if params["state"] == "STARTED" {
+                        activity.get_or_insert_with(|| {
+                            HttpActivity(NSProcessInfo::processInfo().beginActivityWithOptions_reason(
+                                NSActivityOptions::UserInitiatedAllowingIdleSystemSleep,
+                                ns_string!("Serving HTTP requests"),
+                            ))
+                        });
+                    } else {
+                        *activity = None;
+                    }
+                }
                 self.http_status
                     .lock()
                     .unwrap()
