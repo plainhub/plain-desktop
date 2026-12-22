@@ -83,7 +83,11 @@ export function useAIModelUpload() {
   return { uploading, uploadStatus, uploadProgress, uploadDone, startUpload, cancelUpload }
 }
 
-async function validateFiles(files: FileList): Promise<File[] | null> {
+export function isSafeAssetName(name: unknown): name is string {
+  return typeof name === 'string' && /^[a-zA-Z0-9._-]+$/.test(name) && name !== '.' && !name.includes('..') && name !== 'manifest.json'
+}
+
+export async function validateFiles(files: FileList): Promise<File[] | null> {
   try {
     const supplied = Array.from(files)
     const declaration = supplied.find((file) => file.name === 'manifest.json')
@@ -94,7 +98,7 @@ async function validateFiles(files: FileList): Promise<File[] | null> {
     const ordered: File[] = []
     const names = new Set<string>()
     for (const asset of manifest.files) {
-      if (typeof asset.name !== 'string' || !asset.name || /[\\/\0]/.test(asset.name) || asset.name === 'manifest.json' || names.has(asset.name)) return null
+      if (!isSafeAssetName(asset.name) || names.has(asset.name)) return null
       if (!Number.isSafeInteger(asset.size) || asset.size <= 0 || asset.size > 2147483648 || !/^[0-9a-f]{64}$/i.test(asset.sha256)) return null
       const file = supplied.find((file) => file.name === asset.name && file.size === asset.size)
       if (!file) return null

@@ -154,3 +154,36 @@ it('ignores unrelated upload progress and stops after a failed model save', asyn
   expect(hook.uploadDone.value).toBe(false)
   expect(io.toast).toHaveBeenCalledWith(expect.stringContaining('save refused'), 'error')
 })
+
+it('rejects unsafe asset filenames in manifest validation', async () => {
+  const { isSafeAssetName, validateFiles } = await import('@/hooks/ai-model-upload')
+  for (const safe of ['image.onnx', 'text_model-v1.bin', 'tokenizer.json']) {
+    expect(isSafeAssetName(safe), safe).toBe(true)
+  }
+  for (const unsafe of ['<img src=x onerror=alert(1)>.onnx', '../evil.onnx', 'a b.onnx', 'sub/file.onnx', 'sub\\file.onnx', 'bad..onnx', '.', '..', 'manifest.json', '']) {
+    expect(isSafeAssetName(unsafe), unsafe).toBe(false)
+  }
+  const maliciousName = '<img src=x onerror=alert(1)>.onnx'
+  const badFile = new File(['x'], maliciousName)
+  const textFile = new File(['y'], 'text.onnx')
+  const manifest = new File([JSON.stringify({
+    formatVersion: 1,
+    files: [badFile, textFile].map(file => ({ name: file.name, size: file.size, sha256: 'ab'.repeat(32) })),
+    image: { file: maliciousName },
+    text: { file: 'text.onnx' },
+    tokenizer: { file: 'text.onnx' },
+  })], 'manifest.json')
+  expect(await validateFiles([manifest, badFile, textFile] as unknown as FileList)).toBeNull()
+})
+
+it('renders ProgressCard labels as escaped text without interpreting HTML', async () => {
+  const { createSSRApp, h } = await import('vue')
+  const { renderToString } = await import('vue/server-renderer')
+  const ProgressCard = (await import('@/components/base/ProgressCard.vue')).default
+  const html = await renderToString(createSSRApp({
+    render: () => h(ProgressCard, { label: 'Uploading <img src=x onerror=alert(1)>…', value: 42 }),
+  }))
+  expect(html).not.toContain('<img')
+  expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
+  expect(html).toContain('42%')
+})

@@ -14,8 +14,8 @@
       <v-circular-progress indeterminate class="error" />
     </ux-code-block>
 
-    <ux-code-block code="<progress-card label-html=&quot;Uploading <b>file.zip</b>&quot; :value=&quot;65&quot; />">
-      <progress-card label-html="Uploading <b>file.zip</b>" :value="65" />
+    <ux-code-block code="<progress-card :value=&quot;65&quot;>Uploading <b>file.zip</b></progress-card>">
+      <progress-card :value="65">Uploading <b>file.zip</b></progress-card>
     </ux-code-block>
 
     <h3>CSS: .progress-track / .progress-fill</h3>

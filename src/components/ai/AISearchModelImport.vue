@@ -1,7 +1,7 @@
 <template>
   <div>
     <template v-if="uploading">
-      <progress-card :label-html="uploadStatus" :value="uploadProgress" />
+      <progress-card :label="uploadStatus" :value="uploadProgress" />
       <v-outlined-button class="btn-block import-action" @click="cancelUpload">{{ $t('ai.cancel_upload') }}</v-outlined-button>
     </template>
     <template v-else>

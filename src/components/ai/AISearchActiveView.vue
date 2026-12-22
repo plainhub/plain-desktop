@@ -2,7 +2,7 @@
   <div>
     <!-- Download progress -->
     <div v-if="isDownloading" class="active-section">
-      <progress-card :label-html="progressText" :value="status.downloadProgress" />
+      <progress-card :value="status.downloadProgress">{{ $t('ai.model_file') }} <b>{{ status.downloadProgress }}%</b></progress-card>
       <v-outlined-button class="btn-block active-action" :loading="cancelDownloadLoading" @click="cancelDownload">
         {{ $t('ai.cancel_download') }}
       </v-outlined-button>
@@ -17,7 +17,7 @@
     <!-- Indexing progress -->
     <div v-else-if="status.isIndexing" class="active-section">
       <p class="help-text">{{ subtitle }}</p>
-      <progress-card :label-html="indexText" :value="indexProgress" />
+      <progress-card :value="indexProgress">{{ $t('ai.scanning_title') }} <b>{{ status.indexedImages }}</b> / <b>{{ status.totalImages }}</b></progress-card>
       <v-outlined-button class="btn-block active-action" :loading="cancelIndexLoading" @click="cancelIndex">
         {{ $t('ai.stop_scan') }}
       </v-outlined-button>
@@ -61,9 +61,6 @@ const subtitle = computed(() => {
   if (props.status.isIndexing) return t('ai.scanning_subtitle')
   return t('ai.ready_subtitle')
 })
-const progressText = computed(() => `${t('ai.model_file')} <b>${props.status.downloadProgress}%</b>`)
-
-const indexText = computed(() => `${t('ai.scanning_title')} <b>${props.status.indexedImages}</b> / <b>${props.status.totalImages}</b>`)
 </script>
 
 <style lang="scss" scoped>

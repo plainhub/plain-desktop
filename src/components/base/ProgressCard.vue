@@ -1,7 +1,7 @@
 <template>
   <div class="surface-card">
     <div class="progress-card-info">
-      <span v-html="labelHtml" />
+      <span><slot>{{ label }}</slot></span>
       <span class="progress-card-pct">{{ value }}%</span>
     </div>
     <div class="progress-track">
@@ -11,7 +11,7 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ labelHtml: string; value: number }>()
+defineProps<{ label?: string; value: number }>()
 </script>
 
 <style lang="scss" scoped>
