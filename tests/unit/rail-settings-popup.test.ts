@@ -9,6 +9,7 @@ const { pushModal, openModal } = vi.hoisted(() => ({ pushModal: vi.fn(), openMod
 const stub = () => null
 vi.mock('@/components/modal', () => ({ pushModal, openModal }))
 vi.mock('@/views/chat/NearbyView.vue', () => ({ default: { render: () => null } }))
+vi.mock('@/components/base/VDropdownMenu.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/components/ThemeChanger.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/components/EditValueModal.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ deviceName: 'Test tablet' }) }) }))
