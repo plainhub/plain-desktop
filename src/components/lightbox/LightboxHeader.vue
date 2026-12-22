@@ -197,34 +197,6 @@ function runAction(event: ImageAction | 'toggle-info') {
       height: 44px;
     }
   }
-
-  @media (max-width: 480px) {
-    &:not(.toolbar--compact) {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      grid-template-rows: auto auto;
-      grid-template-areas:
-        "source-name info-btn"
-        "actions actions";
-      gap: 8px;
-      align-items: center;
-
-      .source-name {
-        grid-area: source-name;
-        margin-right: 0;
-      }
-
-      .actions {
-        grid-area: actions;
-        justify-self: center;
-      }
-
-      .info-btn {
-        grid-area: info-btn;
-        justify-self: end;
-      }
-    }
-  }
 }
 /* Use normal buttons in the shared dropdown without native button chrome. */
 .lightbox-menu-item {
