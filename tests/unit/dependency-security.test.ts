@@ -37,13 +37,52 @@ it('preserves heading anchors and resolves local Markdown resources with the cur
 })
 
 it.each([
-  { mode: 'trusted', factory: useMarkdown, allowsHtml: true },
-  { mode: 'safe', factory: useSafeMarkdown, allowsHtml: false },
-])('retains the configured raw HTML boundary for $mode Markdown', async ({ factory, allowsHtml }) => {
+  { mode: 'trusted', factory: useMarkdown },
+  { mode: 'safe', factory: useSafeMarkdown },
+])('blocks raw HTML tags, event handlers, and unsafe URI schemes in $mode Markdown', async ({ factory }) => {
   const renderer = factory(ref({ appDir: '/library' }), ref(null))
-  const html = await renderer.render('<span data-probe="yes">text</span>')
-  expect(elements(html).some((node) => node.attribs['data-probe'] === 'yes')).toBe(allowsHtml)
+  const html = await renderer.render([
+    '<span data-probe="yes">text</span>',
+    '<script>alert(1)</script>',
+    '<img src=x onerror=alert(1)>',
+    '<svg onload=alert(1)></svg>',
+    '[bad](javascript:alert(1))',
+    '[vb](vbscript:msgbox(1))',
+    '![svg](data:image/svg+xml;base64,PHN2Zz4=)',
+  ].join('\n\n'))
+  const tags = elements(html)
+  expect(tags.some((node) => node.attribs['data-probe'] === 'yes')).toBe(false)
+  expect(tags.some((node) => ['script', 'svg', 'iframe'].includes(node.name))).toBe(false)
+  expect(tags.some((node) => Object.keys(node.attribs).some((k) => k.toLowerCase().startsWith('on')))).toBe(false)
+  expect(tags.some((node) => (node.attribs.href ?? '').startsWith('javascript:'))).toBe(false)
+  expect(tags.some((node) => (node.attribs.href ?? '').startsWith('vbscript:'))).toBe(false)
+  expect(tags.some((node) => (node.attribs.src ?? '').startsWith('data:image/svg+xml'))).toBe(false)
   expect(html).toContain('text')
+})
+
+it('rejects path traversal in app:// and fid: links for useMarkdown', async () => {
+  const key = ref<Uint8Array | null>(new Uint8Array([1, 2]))
+  const renderer = useMarkdown(ref({ appDir: '/library' }), key)
+  const html = await renderer.render(
+    '[a](app://../secret.txt) [b](app://notes/%2e%2e/secret.txt) [c](app:///etc/passwd) ![d](fid:../secret) ![e](fid:a/b)',
+  )
+  const tags = elements(html)
+  expect(getFileUrlByPath).not.toHaveBeenCalled()
+  expect(tags.every((node) => !node.attribs.href && !node.attribs.src)).toBe(true)
+})
+
+it('disables internal app:// and fid: rewriting in useSafeMarkdown', async () => {
+  const key = ref<Uint8Array | null>(new Uint8Array([1, 2]))
+  const renderer = useSafeMarkdown(ref({ appDir: '/library' }), key)
+  const html = await renderer.render([
+    '[Note](app://notes/one.md)',
+    '![Image](fid:photo)',
+    '[Web](https://plainapp.app)',
+  ].join('\n\n'))
+  const tags = elements(html)
+  expect(getFileUrlByPath).not.toHaveBeenCalled()
+  expect(tags.find((node) => node.name === 'img')?.attribs.src).toBeUndefined()
+  expect(tags.filter((node) => node.name === 'a').map((node) => node.attribs.href)).toEqual([undefined, 'https://plainapp.app'])
 })
 
 it('preserves inline and display math in safe Markdown', async () => {

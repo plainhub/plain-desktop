@@ -13,7 +13,7 @@
 import { computed } from 'vue'
 import { createMarkdown } from '@/lib/markdown-renderer'
 
-const md = createMarkdown(true)
+const md = createMarkdown(false)
 
 const SAMPLE_MARKDOWN = `# Heading 1
 
