@@ -13,7 +13,10 @@ vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({}) }) }))
 vi.mock('@tauri-apps/api/event', () => ({ listen: mocks.listen }))
 vi.mock('@/lib/api/tauri-window', () => ({ openAboutWindow: mocks.openAbout }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetchOp: vi.fn() }))
-vi.mock('@/lib/api/native-invoke', () => ({ invoke: mocks.invoke }))
+vi.mock('@/lib/api/native-invoke', () => ({
+  invoke: mocks.invoke,
+  Channel: class { constructor(public onmessage: (value: number | null) => void) {} },
+}))
 vi.mock('@/lib/browser', () => ({ openUrl: mocks.openUrl }))
 vi.mock('@/lib/clipboard', () => ({ copyTextToClipboard: vi.fn() }))
 
@@ -34,7 +37,7 @@ afterEach(() => vi.unstubAllGlobals())
 async function about(supported: boolean, update = false) {
   vi.stubGlobal('location', { search: update ? '?update' : '' })
   vi.stubGlobal('window', { __PLAIN_DESKTOP_UPDATE__: supported })
-  const view = renderView(AboutView, {}, { VFilledButton: Button })
+  const view = renderView(AboutView, {}, { VFilledButton: Button, VIconButton: Button })
   await flush()
   return { ...view, button: (label: string) => nodes(view.root).find(node => node.tag === 'button' && content(node) === label)! }
 }
@@ -71,7 +74,7 @@ describe('About desktop updates', () => {
       expect(mocks.invoke).toHaveBeenCalledExactlyOnceWith('check_desktop_update', { refresh: false })
       click(view.button('update_now'))
       await flush()
-      expect(mocks.invoke).toHaveBeenLastCalledWith('install_desktop_update')
+      expect(mocks.invoke).toHaveBeenLastCalledWith('install_desktop_update', { progress: expect.anything() })
     } finally { view.unmount() }
   })
   it('runs the local update once without passing a URL or package path, and permits retry after failure', async () => {
@@ -81,11 +84,22 @@ describe('About desktop updates', () => {
     try {
       click(view.button('install_update'))
       await flush()
-      expect(mocks.invoke).toHaveBeenCalledExactlyOnceWith('install_desktop_update')
+      expect(mocks.invoke).toHaveBeenCalledExactlyOnceWith('install_desktop_update', { progress: expect.anything() })
       expect(view.button('installing_update').props.disabled).toBe(true)
       expect(mocks.openUrl).not.toHaveBeenCalled()
+      const bar = () => nodes(view.root).find(node => node.props.role === 'progressbar')
+      expect(bar()).toBeDefined()
+      expect(bar()!.props['aria-valuenow']).toBeUndefined()
+      const { progress } = mocks.invoke.mock.calls[0][1]
+      progress.onmessage(42)
+      await flush()
+      expect(bar()!.props['aria-valuenow']).toBe(42)
+      progress.onmessage(null)
+      await flush()
+      expect(bar()!.props['aria-valuenow']).toBeUndefined()
       fail('Update package checksum mismatch')
       await flush()
+      expect(bar()).toBeUndefined()
       expect(content(view.root)).toContain('Update package checksum mismatch')
       expect(view.button('install_update').props.disabled).toBe(false)
     } finally { view.unmount() }
@@ -96,7 +110,7 @@ describe('About desktop updates', () => {
       expect(view.button('install_update')).toBeUndefined()
       click(view.button('view_release'))
       expect(mocks.openUrl).toHaveBeenCalledExactlyOnceWith('https://example.test/release')
-      expect(mocks.invoke).not.toHaveBeenCalledWith('install_desktop_update')
+      expect(mocks.invoke.mock.calls.map(([command]) => command)).not.toContain('install_desktop_update')
     } finally { view.unmount() }
   })
 })

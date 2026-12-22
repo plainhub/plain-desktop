@@ -28,6 +28,9 @@
           </template>
         </div>
       </transition>
+      <div v-if="installing" class="progress-track" role="progressbar" :aria-label="$t('installing_update')" :aria-valuenow="progress ?? undefined">
+        <div class="progress-fill" :class="{ indeterminate: progress === null }" :style="progress === null ? undefined : { width: progress + '%' }" />
+      </div>
       <p v-if="installError" class="status is-error" role="alert">{{ installError }}</p>
     </div>
 
@@ -40,10 +43,21 @@
       </div>
       <pre class="debug-body">{{ debugInfo }}</pre>
     </div>
+
+    <div v-if="!updateOnly" class="community">
+      <v-icon-button v-for="link in links" :key="link.name" :aria-label="link.name" @click="openUrl(link.url)">
+        <component :is="link.icon" />
+      </v-icon-button>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import Discord from '@/assets/discord.svg?component'
+import GitHub from '@/assets/github.svg?component'
+import X from '@/assets/x.svg?component'
+import Reddit from '@/assets/reddit.svg?component'
+import YouTube from '@/assets/youtube.svg?component'
 import { GqlError } from '@/lib/api/gql-error'
 
 import { ref, onMounted, onUnmounted, watch } from 'vue'
@@ -55,11 +69,19 @@ import { hasFeature } from '@/lib/feature'
 import { gqlFetchOp } from '@/lib/api/gql-client'
 import type { GqlResultType } from '@/lib/api/graphql/operations'
 import { appUpdateGQL } from '@/lib/api/query'
-import { invoke } from '@/lib/api/native-invoke'
+import { Channel, invoke } from '@/lib/api/native-invoke'
 import { openUrl } from '@/lib/browser'
 import { copyTextToClipboard } from '@/lib/clipboard'
 
 type UpdateCheck = Pick<GqlResultType<'appUpdateGQL'>['appUpdate'], 'hasUpdate' | 'latestVersion' | 'url'>
+
+const links = [
+  { name: 'Discord', icon: Discord, url: 'https://discord.gg/RQWcS6DEEe' },
+  { name: 'GitHub', icon: GitHub, url: 'https://github.com/plainhub/plain-app' },
+  { name: 'X', icon: X, url: 'https://x.com/ismartcoding' },
+  { name: 'Reddit', icon: Reddit, url: 'https://www.reddit.com/r/plainapp' },
+  { name: 'YouTube', icon: YouTube, url: 'https://www.youtube.com/@ismartcoding' },
+]
 
 const { app } = storeToRefs(useTempStore())
 const version = __APP_VERSION__
@@ -69,6 +91,7 @@ const error = ref('')
 const debugInfo = ref('')
 const copied = ref(false)
 const installing = ref(false)
+const progress = ref<number | null>(null)
 const installError = ref('')
 const supportsDirectUpdate = (window as Window & { __PLAIN_DESKTOP_UPDATE__?: boolean }).__PLAIN_DESKTOP_UPDATE__ === true
 
@@ -121,10 +144,12 @@ async function installUpdate() {
   installing.value = true
   installError.value = ''
   try {
-    await invoke('install_desktop_update')
+    const channel = new Channel<number | null>((value) => { progress.value = value })
+    await invoke('install_desktop_update', { progress: channel })
   } catch (error) {
     installError.value = String(error)
     installing.value = false
+    progress.value = null
   }
 }
 
@@ -153,13 +178,45 @@ if (__IS_TAURI__) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 24px;
+  justify-content: safe center;
+  gap: 16px;
   padding: 24px;
   box-sizing: border-box;
   background: var(--md-sys-color-background);
   color: var(--md-sys-color-on-surface);
-  overflow: hidden;
+  overflow-y: auto;
+}
+
+.community {
+  display: flex;
+  gap: 8px;
+}
+
+.community .btn-icon {
+  flex-basis: 40px;
+  width: 40px;
+  height: 40px;
+}
+
+.community :deep(svg) {
+  width: 24px;
+  height: 24px;
+}
+
+.progress-track {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.progress-fill.indeterminate {
+  width: 25%;
+  animation: slide 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes slide {
+  to {
+    transform: translateX(300%);
+  }
 }
 
 .about-card {

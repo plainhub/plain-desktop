@@ -87,3 +87,63 @@ fn daily_check_restores_the_latest_release_until_core_considers_it_due() {
     assert!(!desktop_update(info.clone(), "4.0.10", "", 200).has_update);
     assert!(!desktop_update(info, "4.0.9", "4.0.10", 200).has_update);
 }
+
+#[tokio::test]
+async fn download_reports_package_bytes_only_with_known_length() {
+    use std::io::{BufRead, BufReader};
+    use std::net::TcpListener;
+    use std::sync::mpsc;
+    use tauri::ipc::InvokeResponseBody;
+
+    let client = plain_libs::protocols::http_client::builder()
+        .no_proxy()
+        .build()
+        .unwrap();
+    for known in [true, false] {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let url = format!("http://{}/package", listener.local_addr().unwrap());
+        let (sent, received) = mpsc::channel();
+        let (resume, wait) = mpsc::channel();
+        let channel = Channel::new(move |body| {
+            let InvokeResponseBody::Json(json) = body else {
+                panic!("Expected JSON progress")
+            };
+            let value: Option<u8> = plain_libs::serde_json::from_str(&json).unwrap();
+            sent.send(value).unwrap();
+            if value == Some(25) {
+                resume.send(()).unwrap();
+            }
+            Ok(())
+        });
+        let server = std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            for line in BufReader::new(&socket).lines() {
+                if line.unwrap().is_empty() {
+                    break;
+                }
+            }
+            let length = if known { "Content-Length: 4\r\n" } else { "" };
+            write!(
+                socket,
+                "HTTP/1.1 200 OK\r\n{length}Connection: close\r\n\r\na"
+            )
+            .unwrap();
+            if known {
+                wait.recv_timeout(Duration::from_secs(5)).unwrap();
+            }
+            socket.write_all(b"bcd").unwrap();
+        });
+        let mut output = Vec::new();
+        download(&client, &url, 4, &mut output, Some(&channel))
+            .await
+            .unwrap();
+        server.join().unwrap();
+        assert_eq!(output, b"abcd");
+        let events = received.try_iter().collect::<Vec<_>>();
+        if known {
+            assert_eq!(events, [Some(0), Some(25), Some(100), None]);
+        } else {
+            assert!(events.is_empty());
+        }
+    }
+}

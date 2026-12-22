@@ -12,7 +12,7 @@ use plain_rs::features::updates::available_version;
 use plain_server::native::management::AppUpdateStatus;
 use plain_server::server::ContentServer;
 use serde::{Deserialize, Serialize};
-use tauri::{Emitter, Manager, WebviewWindow, utils::config::BundleType};
+use tauri::{Emitter, Manager, WebviewWindow, ipc::Channel, utils::config::BundleType};
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -152,25 +152,46 @@ fn stable_version(raw: &str) -> Result<[u64; 3]> {
     Ok(version)
 }
 
-async fn download(client: &Client, url: &str, limit: u64, mut output: impl Write) -> Result<()> {
+async fn download(
+    client: &Client,
+    url: &str,
+    limit: u64,
+    mut output: impl Write,
+    progress: Option<&Channel<Option<u8>>>,
+) -> Result<()> {
     let mut response = client.get(url).send().await?;
     ensure!(
         response.status().is_success(),
         "Update download failed (HTTP {})",
         response.status()
     );
+    let total = response.content_length();
     ensure!(
-        response.content_length().is_none_or(|size| size <= limit),
+        total.is_none_or(|size| size <= limit),
         "Update file is too large"
     );
+    let measured = progress.zip(total.filter(|&bytes| bytes > 0));
+    if let Some((channel, _)) = measured {
+        channel.send(Some(0))?;
+    }
     let mut size = 0u64;
     while let Some(chunk) = response.chunk().await? {
+        let previous = size;
         size += chunk.len() as u64;
         ensure!(size <= limit, "Update file is too large");
         output.write_all(&chunk)?;
+        if let Some((channel, total)) = measured {
+            let percent = size * 100 / total;
+            if percent != previous * 100 / total {
+                channel.send(Some(percent as u8))?;
+            }
+        }
     }
     ensure!(size > 0, "Update file is empty");
     output.flush()?;
+    if let Some((channel, _)) = measured {
+        channel.send(None)?;
+    }
     Ok(())
 }
 
@@ -182,7 +203,7 @@ fn verify_package(path: &Path, expected: &str) -> Result<()> {
     Ok(())
 }
 
-async fn update(window: &WebviewWindow, suffix: &str) -> Result<()> {
+async fn update(window: &WebviewWindow, suffix: &str, progress: Channel<Option<u8>>) -> Result<()> {
     let client = plain_libs::protocols::http_client::builder()
         .https_only(true)
         .redirect(redirect::Policy::none())
@@ -192,7 +213,7 @@ async fn update(window: &WebviewWindow, suffix: &str) -> Result<()> {
         .build()?;
 
     let mut metadata = Vec::new();
-    download(&client, RELEASES, 4 * 1024 * 1024, &mut metadata).await?;
+    download(&client, RELEASES, 4 * 1024 * 1024, &mut metadata, None).await?;
     let latest: PublishedRelease = plain_libs::serde_json::from_slice(&metadata)?;
     ensure!(
         !latest.draft && !latest.prerelease,
@@ -217,6 +238,7 @@ async fn update(window: &WebviewWindow, suffix: &str) -> Result<()> {
         &format!("{folder}release-manifest.txt"),
         16 * 1024,
         &mut manifest,
+        None,
     )
     .await?;
     download(
@@ -224,6 +246,7 @@ async fn update(window: &WebviewWindow, suffix: &str) -> Result<()> {
         &format!("{folder}release-manifest.sig"),
         64,
         &mut signature,
+        None,
     )
     .await?;
     let name = format!("PlainApp-{version}-{suffix}");
@@ -250,6 +273,7 @@ async fn update(window: &WebviewWindow, suffix: &str) -> Result<()> {
         &format!("{R2}{name}"),
         MAX_INSTALLER,
         io::BufWriter::new(file),
+        Some(&progress),
     )
     .await?;
     let app = app.clone();
@@ -286,7 +310,10 @@ impl Drop for InstallGuard {
 }
 
 #[tauri::command]
-pub async fn install_desktop_update(window: WebviewWindow) -> Result<(), String> {
+pub async fn install_desktop_update(
+    window: WebviewWindow,
+    progress: Channel<Option<u8>>,
+) -> Result<(), String> {
     let url = window.url().map_err(|e| e.to_string())?;
     if !allowed_caller(window.label(), &url) {
         return Err("Desktop updates are only available in the local About window".into());
@@ -296,7 +323,7 @@ pub async fn install_desktop_update(window: WebviewWindow) -> Result<(), String>
         return Err("A desktop update is already running".into());
     }
     let guard = InstallGuard;
-    update(&window, suffix)
+    update(&window, suffix, progress)
         .await
         .map_err(|error| error.to_string())?;
     std::mem::forget(guard);
