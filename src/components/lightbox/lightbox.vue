@@ -350,7 +350,7 @@ const touchHandlers = {
   grid-template-areas:
     'toolbar info'
     'content info';
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto 1fr;
 }
 
