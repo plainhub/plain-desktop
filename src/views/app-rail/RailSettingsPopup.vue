@@ -1,12 +1,12 @@
 <template>
-  <v-dropdown ref="dropdownRef" v-model="open" :max-height="500" :anchor-rect="mobileSettings ? mobileAnchorRect : undefined">
+  <v-dropdown ref="dropdownRef" v-model="open" :max-height="500" :anchor-rect="bottomRail ? railAnchorRect : undefined">
     <template #trigger>
       <v-icon-button :aria-label="$t('settings')">
         <i-lucide:settings-2  />
       </v-icon-button>
     </template>
 
-    <div :class="{ 'mobile-settings': mobileSettings }">
+    <div class="settings-popup">
       <div class="theme-row">
         <theme-changer />
         <div v-if="batteryLevel != null" class="popup-battery">
@@ -19,30 +19,18 @@
         </div>
       </div>
 
-      <div
-        :id="languageAnchor"
-        class="language-trigger"
-        :class="{ open: languageOpen }"
-        @mouseenter="!mobileSettings && openLanguage()"
-        @mouseleave="!mobileSettings && scheduleCloseLanguage()"
-      >
-        <component
-          :is="mobileSettings ? 'button' : 'div'"
-          class="dropdown-item language-row"
-          :type="mobileSettings ? 'button' : undefined"
-          :aria-expanded="mobileSettings ? languageOpen : undefined"
-          @click="mobileSettings && (languageOpen = !languageOpen)"
+      <div class="language-card">
+        <button
+          type="button"
+          class="dropdown-item settings-row"
+          :aria-expanded="languageOpen"
+          @click="languageOpen = !languageOpen"
         >
           <i-lucide:globe class="feature-icon" />
           <span>{{ $t('header_actions.language') }}</span>
           <i-lucide:chevron-right class="feature-icon-end" />
-        </component>
-        <component
-          :is="mobileSettings ? 'div' : VDropdownMenu"
-          v-if="!mobileSettings || languageOpen"
-          v-bind="mobileSettings ? { class: 'language-list' } : { modelValue: languageOpen, anchor: languageAnchor, side: true }"
-          @update:model-value="languageOpen = $event"
-        >
+        </button>
+        <div v-if="languageOpen" class="language-list">
           <div
             v-for="lang in availableLocales"
             :key="lang.code"
@@ -50,19 +38,13 @@
             :class="{ selected: lang.code === locale }"
             @click="onLangClick(lang.code)"
           >{{ lang.name }}</div>
-        </component>
+        </div>
       </div>
 
-      <component
-        :is="mobileSettings ? 'button' : 'div'"
-        v-if="!isTauri"
-        class="dropdown-item logout-row"
-        :type="mobileSettings ? 'button' : undefined"
-        @click="logout"
-      >
+      <button v-if="!isTauri" type="button" class="dropdown-item settings-row" @click="logout">
         <i-material-symbols:logout-rounded class="feature-icon" />
         <span>{{ $t('header_actions.logout') }}</span>
-      </component>
+      </button>
 
       <div v-if="popupFeatures.length" class="popup-grid">
         <router-link
@@ -77,17 +59,16 @@
         </router-link>
       </div>
 
-      <div v-if="showAbout" class="dropdown-item" @click="openAbout">
+      <button v-if="showAbout" type="button" class="dropdown-item settings-row" @click="openAbout">
         <i-lucide:info class="feature-icon" />
         <span>{{ $t('menu.about') }}</span>
-      </div>
+      </button>
     </div>
   </v-dropdown>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, inject, useId, onUnmounted, watch } from 'vue'
-import VDropdownMenu from '@/components/base/VDropdownMenu.vue'
+import { ref, computed, inject, watch } from 'vue'
 import type VDropdown from '@/components/base/VDropdown.vue'
 import { useRouter } from 'vue-router'
 import { useTempStore } from '@/stores/temp'
@@ -107,11 +88,10 @@ const router = useRouter()
 const open = ref(false)
 const dropdownRef = ref<InstanceType<typeof VDropdown> | null>(null)
 const isTauri = __IS_TAURI__
-const isPhone = inject('isPhone', ref(false))
-const mobileSettings = computed(() => !isTauri && isPhone.value)
+const bottomRail = inject('isTablet', ref(false))
 const showAbout = isTauri && !isMacPlatform()
 
-function mobileAnchorRect() {
+function railAnchorRect() {
   return dropdownRef.value!.trigger!.closest('.app-rail')!.getBoundingClientRect()
 }
 
@@ -128,30 +108,12 @@ const { refetch: refetchDeviceStatus } = initQuery({
   },
   document: deviceStatusGQL,
 })
-const languageAnchor = useId()
 const languageOpen = ref(false)
-let closeTimer: ReturnType<typeof setTimeout> | undefined
-
-watch(mobileSettings, () => {
-  clearTimeout(closeTimer)
-  languageOpen.value = false
-})
 
 watch(open, (visible) => {
   if (visible) void refetchDeviceStatus()
   else languageOpen.value = false
 })
-
-function openLanguage() {
-  clearTimeout(closeTimer)
-  languageOpen.value = true
-}
-
-function scheduleCloseLanguage() {
-  closeTimer = setTimeout(() => { languageOpen.value = false }, 120)
-}
-
-onUnmounted(() => clearTimeout(closeTimer))
 
 function onLangClick(code: string) {
   open.value = false
@@ -192,9 +154,7 @@ function lastRoute(defaultPath: string, group: string) {
   display: flex;
   align-items: center;
   gap: 8px;
-  box-sizing: border-box;
-  width: min(256px, 100vw - 32px);
-  padding: 16px 16px 8px;
+  padding: 8px;
 
   .theme-changer {
     flex: 1;
@@ -250,68 +210,47 @@ function lastRoute(defaultPath: string, group: string) {
   }
 }
 
-.language-trigger {
-  .language-row { cursor: default; }
-
-  .feature-icon-end {
-    margin-left: auto;
-    width: 20px;
-    height: 20px;
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  &.open {
-    background-color: var(--md-sys-color-surface-variant);
-  }
-}
-
-.mobile-settings {
+.settings-popup {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: calc(100vw - 32px);
+  width: min(448px, calc(100vw - 32px));
   padding: 8px;
   box-sizing: border-box;
   background-color: var(--md-sys-color-surface-container-lowest);
-
-  .theme-row, .language-trigger, .logout-row {
-    border-radius: 16px;
-    background-color: var(--md-sys-color-surface-container-low);
-  }
-
-  .theme-row {
-    width: 100%;
-    padding: 8px;
-  }
-
-  .language-row, .logout-row {
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 56px;
-    border: 0;
-    border-radius: 16px;
-    color: inherit;
-    font: inherit;
-    font-size: 0.875rem;
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .language-row {
-    background: transparent;
-  }
-
-  .language-trigger.open .feature-icon-end {
-    transform: rotate(90deg);
-  }
-
-  .language-list {
-    padding: 0 8px 8px;
-
-    .dropdown-item {
-      border-radius: 8px;
-    }
-  }
 }
 
+.theme-row, .language-card, .settings-row {
+  border-radius: 16px;
+  background-color: var(--md-sys-color-surface-container-low);
+}
+
+.settings-row {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  border: 0;
+  color: inherit;
+  font-family: inherit;
+  text-align: start;
+}
+
+.feature-icon-end {
+  margin-inline-start: auto;
+  width: 20px;
+  height: 20px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.settings-row[aria-expanded="true"] .feature-icon-end {
+  transform: rotate(90deg);
+}
+
+.language-list {
+  padding: 0 8px 8px;
+
+  .dropdown-item {
+    border-radius: 8px;
+  }
+}
 </style>
