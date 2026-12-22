@@ -1,8 +1,7 @@
 <template>
   <Teleport to="body">
     <div v-if="tempStore.lightbox.visible || videoLoad" v-show="tempStore.lightbox.visible" :class="{ lightbox: fullPreview, 'mini-player': miniPlayer }">
-      <div class="layout" :class="{ immersive }">
-        <div v-if="!miniPlayer" id="lightbox-tools" />
+      <div class="layout" :class="{ immersive, 'image-preview': imagePreview, compact }">
         <div v-if="miniPlayer" class="mini-controls">
           <v-icon-button v-tooltip="$t('return_to_preview')" :aria-label="$t('return_to_preview')" @click="tempStore.lightbox.miniPlayer = false">
             <i-lucide-maximize />
@@ -75,14 +74,17 @@
             />
           </div>
         </section>
-        <LightboxThumbnails
-          v-if="fullPreview && multiple"
-          v-show="!immersive"
-          :sources="sources"
-          :index="imgIndex"
-          :ready="!!current && !status.loading"
-          @select="changeIndex"
-        />
+        <div v-if="!miniPlayer" class="preview-footer">
+          <LightboxThumbnails
+            v-if="fullPreview && multiple"
+            v-show="!immersive"
+            :sources="sources"
+            :index="imgIndex"
+            :ready="!!current && !status.loading"
+            @select="changeIndex"
+          />
+          <div id="lightbox-tools" />
+        </div>
         
         <!-- Desktop info panel -->
         <LightboxInfo
@@ -322,10 +324,16 @@ const touchHandlers = {
   grid-template-areas:
     'toolbar info'
     'content info'
-    'thumbnails info'
-    'tools info';
+    'footer info';
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+
+  &:has(.thumbnails):not(.immersive) {
+    grid-template-areas:
+      'toolbar info'
+      'content info'
+      'footer footer';
+  }
 }
 
 .lightbox .layout {
@@ -337,8 +345,23 @@ const touchHandlers = {
   }
 }
 
-#lightbox-tools {
-  grid-area: tools;
+.preview-footer {
+  grid-area: footer;
+  min-width: 0;
+  align-self: end;
+}
+
+.lightbox .layout.image-preview:not(.immersive) {
+  --chrome-height: 64px;
+  grid-template-rows: var(--chrome-height) minmax(0, 1fr) var(--chrome-height);
+
+  &.compact:has(.thumbnails) {
+    --chrome-height: 112px;
+  }
+
+  :deep(.toolbar) {
+    align-self: start;
+  }
 }
 
 .immersive #lightbox-tools {
