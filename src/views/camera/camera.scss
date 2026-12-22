@@ -53,6 +53,8 @@
   .v-filter-chip.selected { background: #ffffff26; color: #ffda60; font-weight: 600; }
   .v-filter-chip:disabled:not(.selected) { opacity: .46; }
 }
+.camera:fullscreen .studio { border-radius: 0; }
+.studio .exit-fullscreen { position: absolute; top: 16px; right: 16px; color: white; background: #101016bf; }
 .strip { gap: 12px; }
 .zoom, .timer {
   background: #101016bf;
@@ -94,6 +96,15 @@ footer {
 .folder { inset-inline-end: 22px; color: white; }
 .notice { font-size: 12px; max-width: 160px; }
 .capture { gap: 36px; }
+.capture .snapshot { flex: none; width: 48px; height: 48px; color: white; background: #333339; }
+.recording-actions {
+  display: flex;
+  padding: 4px;
+  background: white;
+  border-radius: 999px;
+  button { flex: none; width: 56px; height: 56px; color: #29292e; }
+  button :deep(svg) { width: 28px; height: 28px; }
+}
 .capture .thumb, .capture .flip { flex: none; width: 46px; height: 46px; background: #333339; }
 .thumb {
   border-radius: 12px;
@@ -130,6 +141,8 @@ footer {
   .modes { position: static; button { font-size: 0; gap: 0; padding: 7px; } }
   .folder { display: none; }
   .capture { flex-direction: column; gap: 12px; }
+  .recording-actions { flex-direction: column; button { width: 48px; height: 48px; } }
+  .studio .exit-fullscreen { right: auto; left: 16px; }
   .strip, .zoom { flex-direction: column; }
   .camera:not(.desktop) .strip { inset: 0 98px 0 0; .zoom { right: 8px; bottom: auto; } }
 }

@@ -1,7 +1,7 @@
 import { ref, type Ref } from 'vue'
 import { download } from '@/lib/api/file'
 
-export function useVideoStreamMedia(canvasRef: Ref<HTMLCanvasElement | undefined>, audioRef: Ref<HTMLAudioElement | undefined>) {
+export function useVideoStreamMedia(canvasRef: Ref<HTMLCanvasElement | undefined>, audioRef: Ref<HTMLAudioElement | undefined>, fullscreenTarget?: Ref<HTMLElement | undefined>) {
   const muted = ref(true)
   const isFullscreen = ref(false)
 
@@ -30,7 +30,7 @@ export function useVideoStreamMedia(canvasRef: Ref<HTMLCanvasElement | undefined
       await win.setFullscreen(isFullscreen.value)
       return
     }
-    const wrapper = canvasRef.value?.closest('.video-wrapper')
+    const wrapper = fullscreenTarget ? fullscreenTarget.value : canvasRef.value?.closest('.video-wrapper')
     if (!wrapper) return
     if (document.fullscreenElement) {
       document.exitFullscreen()

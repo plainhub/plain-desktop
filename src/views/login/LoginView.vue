@@ -1,8 +1,10 @@
 <template>
-  <AuthShell>
-    <LoginForm ref="loginFormRef" />
-  </AuthShell>
-  <HttpSecurityNotice />
+  <div class="login-view">
+    <AuthShell>
+      <LoginForm ref="loginFormRef" />
+    </AuthShell>
+    <HttpSecurityNotice />
+  </div>
 </template>
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
@@ -39,3 +41,9 @@ async function initializeLoginForm() {
   await loginFormRef.value.init(result)
 }
 </script>
+
+<style scoped>
+.login-view {
+  padding-bottom: 24px;
+}
+</style>

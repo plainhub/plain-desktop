@@ -1,4 +1,4 @@
-import { ref, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import { download } from '@/lib/api/file'
 import toast from '@/components/toaster'
 import { useI18n } from 'vue-i18n'
@@ -11,6 +11,8 @@ import { useI18n } from 'vue-i18n'
 export function useVideoRecording(canvasRef: Ref<HTMLCanvasElement | undefined>, save?: (blob: Blob, ext: string) => void) {
   const { t } = useI18n()
   const recording = ref(false)
+  const pausedAt = ref<number>()
+  const paused = computed(() => pausedAt.value !== undefined)
   const recordingTime = ref('00:00')
 
   let mediaRecorder: MediaRecorder | null = null
@@ -18,6 +20,7 @@ export function useVideoRecording(canvasRef: Ref<HTMLCanvasElement | undefined>,
   let startTime = 0
 
   const updateTimer = () => {
+    if (paused.value) return
     const elapsed = Math.floor((Date.now() - startTime) / 1000)
     const minutes = String(Math.floor(elapsed / 60)).padStart(2, '0')
     const seconds = String(elapsed % 60).padStart(2, '0')
@@ -118,6 +121,19 @@ export function useVideoRecording(canvasRef: Ref<HTMLCanvasElement | undefined>,
     timerInterval = setInterval(updateTimer, 1000)
   }
 
+  const togglePause = () => {
+    if (!mediaRecorder || !recording.value) return
+    if (pausedAt.value !== undefined) {
+      mediaRecorder.resume()
+      startTime += Date.now() - pausedAt.value
+      pausedAt.value = undefined
+    } else {
+      mediaRecorder.pause()
+      updateTimer()
+      pausedAt.value = Date.now()
+    }
+  }
+
   const stopRecording = () => {
     if (mediaRecorder && mediaRecorder.state !== 'inactive') {
       mediaRecorder.stop()
@@ -128,6 +144,7 @@ export function useVideoRecording(canvasRef: Ref<HTMLCanvasElement | undefined>,
   }
 
   const clearTimer = () => {
+    pausedAt.value = undefined
     if (timerInterval) {
       clearInterval(timerInterval)
       timerInterval = null
@@ -145,6 +162,8 @@ export function useVideoRecording(canvasRef: Ref<HTMLCanvasElement | undefined>,
   return {
     recording,
     recordingTime,
+    paused,
+    togglePause,
     toggleRecording,
     stopRecording,
   }

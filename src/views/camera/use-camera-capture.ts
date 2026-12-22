@@ -17,7 +17,7 @@ export function useCameraCapture(canvas: Ref<HTMLCanvasElement | undefined>) {
   const lastPath = ref<string>()
   let disposed = false
   let poster = ''
-  const { recording, recordingTime, toggleRecording, stopRecording } = useVideoRecording(canvas, (blob, ext) => {
+  const { recording, recordingTime, paused, togglePause, toggleRecording, stopRecording } = useVideoRecording(canvas, (blob, ext) => {
     void save(blob, ext, poster)
   })
   const camera = useCamera(canvas, () => {
@@ -57,7 +57,6 @@ export function useCameraCapture(canvas: Ref<HTMLCanvasElement | undefined>) {
   }
 
   function shoot() {
-    if (recording.value) return stopRecording()
     if (!camera.ready.value || pending.value || saving.value || !camera.canCapture) return
     pending.value = true
     camera.capture(() => {
@@ -65,7 +64,7 @@ export function useCameraCapture(canvas: Ref<HTMLCanvasElement | undefined>) {
       const element = canvas.value
       if (!element) return
       try {
-        if (video.value) {
+        if (video.value && !recording.value) {
           poster = element.toDataURL('image/jpeg', 0.55)
           toggleRecording()
         } else {
@@ -85,5 +84,5 @@ export function useCameraCapture(canvas: Ref<HTMLCanvasElement | undefined>) {
     for (const item of Object.values(recent)) URL.revokeObjectURL(item.url)
   })
 
-  return { ...camera, video, recent, recording, recordingTime, shoot, saving, pending, lastPath, revealInFolder }
+  return { ...camera, video, recent, recording, recordingTime, paused, togglePause, stopRecording, shoot, saving, pending, lastPath, revealInFolder }
 }

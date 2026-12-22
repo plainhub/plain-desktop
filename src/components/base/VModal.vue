@@ -1,5 +1,5 @@
 <template>
-  <teleport to="body">
+  <teleport to="body" :disabled="inline">
     <div class="v-modal-backdrop" @mousedown="onBackdropMousedown" @click="handleBackdropClick">
       <div
         class="v-modal-container"
@@ -32,6 +32,7 @@
 import { onMounted, onUnmounted } from 'vue'
 
 interface Props {
+  inline?: boolean
   type?: string
   backgroundClose?: boolean
   escapeClose?: boolean
