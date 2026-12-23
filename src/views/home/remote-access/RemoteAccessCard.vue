@@ -21,18 +21,22 @@
       @edit-hostname="editHostname"
       @diagnostics="showDiagnostics"
     />
-    <footer class="remote-access-footer" :class="{ online: count !== null && count > 0 }" aria-live="polite">
-      <span v-if="count !== null" class="online-dot" aria-hidden="true"></span>
-      <router-link v-if="!clientsFailed && count !== null && count > 0" to="/settings/sessions" class="sessions-link">
-        {{ $t('remote_access_clients_online', { count }) }}
-      </router-link>
-      <span v-else>{{ clientsFailed ? $t('remote_access_clients_unavailable') : $t('loading') }}</span>
+    <footer v-if="localMode || clientsFailed || count === null || online" class="remote-access-footer" :class="{ online }" aria-live="polite">
+      <template v-if="online">
+        <span class="online-dot" aria-hidden="true"></span>
+        <router-link to="/settings/sessions" class="sessions-link">
+          {{ $t('remote_access_clients_online', { count }) }}
+        </router-link>
+      </template>
+      <span v-else-if="clientsFailed">{{ $t('remote_access_clients_unavailable') }}</span>
+      <span v-else-if="count === null">{{ $t('loading') }}</span>
       <v-text-button v-if="localMode" class="access-settings-action" @click="openModal(AccessSettingsDialog)">{{ $t('access_settings') }}</v-text-button>
     </footer>
   </section>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { openModal } from '@/components/modal'
 import { useRemoteAccess } from './use-remote-access'
 import { useHttpServer } from './use-http-server'
@@ -48,6 +52,7 @@ const localMode = isLocalMode()
 const { enabled, hostname, saving, save } = useRemoteAccess()
 const { httpPort, httpsPort, httpAddresses, httpsAddresses, httpPortOptions, httpsPortOptions, savePort, loadingIps, addressError, loadIps, count, clientsFailed } = useHttpServer()
 const { saveHostname } = useMdns()
+const online = computed(() => !clientsFailed.value && count.value !== null && count.value > 0)
 
 function editPort(kind: 'http' | 'https') {
   void openModal(PortEditDialog, {

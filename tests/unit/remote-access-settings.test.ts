@@ -67,7 +67,8 @@ it.each([true, false])('offers Access Settings only when local mode is %s', asyn
   }
 })
 
-it.each([0, 1])('opens Sessions for the current device when the online count is %i', async count => {
+it('opens Sessions for the current device when clients are online', async () => {
+  const count = 1
   const view = await renderCard(true, count)
   try {
     const link = nodes(view.root).find(node => node.tag === 'a' && content(node) === 'remote_access_clients_online')
@@ -79,6 +80,20 @@ it.each([0, 1])('opens Sessions for the current device when the online count is 
   } finally {
     view.unmount()
   }
+})
+
+it.each([true, false])('hides the online status when count is zero (local=%s)', async local => {
+  const view = await renderCard(local, 0)
+  try {
+    const footer = nodes(view.root).find(node => node.tag === 'footer')
+    expect(Boolean(footer)).toBe(local)
+    if (footer) {
+      expect(content(footer)).not.toContain('loading')
+      expect(content(footer)).not.toContain('remote_access_clients_online')
+      expect(nodes(footer).some(node => node.tag === 'a' || node.props.class === 'online-dot')).toBe(false)
+      expect(content(footer)).toContain('access_settings')
+    }
+  } finally { view.unmount() }
 })
 
 it.each([
