@@ -222,6 +222,7 @@ export default {
   clipboard_direction_send: "அனுப்ப மட்டும்",
   clipboard_direction_receive: "பெற மட்டும்",
   clipboard_confirm_clear: "“{name}” சாதனத்தின் கிளிப்போர்டு வரலாற்றை அழிக்கவா?",
+  clipboard_drag_hint: "உரையைச் செருக அட்டையை உள்ளீட்டுப் புலம் அல்லது திருத்தியில் இழுக்கவும்",
   notifications_confirm_clear: "“{name}” சாதனத்தின் அனைத்து அறிவிப்புகளையும் அழிக்கவா?",
   clipboard_help: {
     label: "கிளிப்போர்டு உதவி",

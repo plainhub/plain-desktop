@@ -220,6 +220,7 @@ export default {
   clipboard_direction_send: "Apenas enviar",
   clipboard_direction_receive: "Apenas receber",
   clipboard_confirm_clear: "Limpar o histórico da área de transferência de “{name}”?",
+  clipboard_drag_hint: "Arraste o cartão para um campo de entrada ou editor para inserir o texto",
   notifications_confirm_clear: "Limpar todas as notificações de “{name}”?",
   clipboard_help: {
     label: "Ajuda da área de transferência",

@@ -221,6 +221,7 @@ export default {
   clipboard_direction_send: "보내기만",
   clipboard_direction_receive: "받기만",
   clipboard_confirm_clear: "“{name}”의 클립보드 기록을 지울까요?",
+  clipboard_drag_hint: "카드를 입력란이나 편집기로 끌어 텍스트를 삽입하세요",
   notifications_confirm_clear: "“{name}”의 모든 알림을 지울까요?",
   clipboard_help: {
     label: "클립보드 도움말",

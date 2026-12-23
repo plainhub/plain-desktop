@@ -272,6 +272,7 @@ export default {
   clipboard_direction_send: "仅发送",
   clipboard_direction_receive: "仅接收",
   clipboard_confirm_clear: "清空「{name}」的剪贴板记录？",
+  clipboard_drag_hint: '将卡片拖到输入框或编辑器中插入文本',
   notifications_confirm_clear: "清空「{name}」的通知？",
   clipboard_help: {
     label: "剪贴板帮助",

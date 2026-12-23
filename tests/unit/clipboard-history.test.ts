@@ -34,15 +34,16 @@ function mount(label: string, text = item.text) {
   return { ...view, writeText, onDelete }
 }
 
-it('drags the complete clipboard text as a copy even when collapsed', () => {
+it('drags the whole clipboard card as complete text even when collapsed', () => {
   const text = 'Clipboard text 中文 🦀\n'.repeat(20)
   const view = mount(item.label, text)
   try {
     const clip = nodes(view.root).find(node => node.tag === 'div' && String(node.props.class).includes('clip-text'))!
+    const card = nodes(view.root).find(node => node.tag === 'article')!
     expect(clip.props.class).toContain('collapsed')
-    expect(String(clip.props.draggable)).toBe('true')
+    expect(String(card.props.draggable)).toBe('true')
     const transfer = { setData: vi.fn(), effectAllowed: 'uninitialized' }
-    fire(clip, 'onDragstart', { dataTransfer: transfer })
+    fire(card, 'onDragstart', { dataTransfer: transfer })
     expect(transfer.setData).toHaveBeenCalledExactlyOnceWith('text/plain', text)
     expect(transfer.effectAllowed).toBe('copy')
     expect(view.writeText).not.toHaveBeenCalled()

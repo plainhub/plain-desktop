@@ -1,5 +1,5 @@
 <template>
-  <article class="item clipboard-item">
+  <article v-tooltip="$t('clipboard_drag_hint')" class="item clipboard-item" draggable="true" @dragstart="startDrag">
     <div class="quick-item-main">
       <div class="row1">
         <span class="clip-time" v-tooltip="formatDateTimeFull(createdAt)">
@@ -21,7 +21,7 @@
           <i-material-symbols:close-rounded />
         </button>
       </div>
-      <div class="clip-text" :class="{ sensitive: item.sensitive, collapsed: isLong && !expanded }" draggable="true" @dragstart="startDrag">{{ item.text }}</div>
+      <div class="clip-text" :class="{ sensitive: item.sensitive, collapsed: isLong && !expanded }">{{ item.text }}</div>
       <a v-if="isLong" href="#" class="show-more" @click.prevent="expanded = !expanded">
         {{ $t(expanded ? 'show_less' : 'show_more') }}
       </a>
@@ -62,6 +62,12 @@ const createdAt = computed(() => {
 
 <style lang="scss" scoped>
 .item.clipboard-item {
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+
   .clip-time {
     margin-inline-end: auto;
   }
