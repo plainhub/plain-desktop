@@ -1,5 +1,6 @@
 import RawDataPopup from '@/components/RawDataPopup.vue'
 import { afterEach, expect, it, vi } from 'vitest'
+import { toRaw } from 'vue'
 import ClipboardHistory from '@/views/clipboard/ClipboardHistory.vue'
 import ClipboardItem from '@/components/ClipboardItem.vue'
 import VCopyButton from '@/components/base/VCopyButton.vue'
@@ -34,7 +35,7 @@ function mount(label: string, text = item.text) {
   return { ...view, writeText, onDelete }
 }
 
-it('drags complete clipboard text from the header and keeps the body selectable', () => {
+it('drags complete clipboard text from the header with a text-only preview', () => {
   const text = 'Clipboard text 中文 🦀\n'.repeat(20)
   const view = mount(item.label, text)
   try {
@@ -46,12 +47,11 @@ it('drags complete clipboard text from the header and keeps the body selectable'
     expect(clip.props.draggable).toBeUndefined()
     expect(String(header.props.draggable)).toBe('true')
     const transfer = { setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: 'uninitialized' }
-    const cardElement = { getBoundingClientRect: () => ({ left: 16, top: 24 }) }
-    fire(header, 'onDragstart', {
-      dataTransfer: transfer, currentTarget: { closest: () => cardElement }, clientX: 32, clientY: 32,
-    })
+    fire(header, 'onDragstart', { dataTransfer: transfer })
     expect(transfer.setData).toHaveBeenCalledExactlyOnceWith('text/plain', text)
-    expect(transfer.setDragImage).toHaveBeenCalledExactlyOnceWith(cardElement, 16, 8)
+    expect(transfer.setDragImage).toHaveBeenCalledOnce()
+    expect(toRaw(transfer.setDragImage.mock.calls[0][0]) === toRaw(clip)).toBe(true)
+    expect(transfer.setDragImage.mock.calls[0].slice(1)).toEqual([0, 0])
     expect(transfer.effectAllowed).toBe('copy')
     expect(view.writeText).not.toHaveBeenCalled()
     expect(view.onDelete).not.toHaveBeenCalled()

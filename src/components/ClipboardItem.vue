@@ -21,7 +21,7 @@
           <i-material-symbols:close-rounded />
         </button>
       </div>
-      <div class="clip-text" :class="{ sensitive: item.sensitive, collapsed: isLong && !expanded }">{{ item.text }}</div>
+      <div ref="clipText" class="clip-text" :class="{ sensitive: item.sensitive, collapsed: isLong && !expanded }">{{ item.text }}</div>
       <a v-if="isLong" href="#" class="show-more" @click.prevent="expanded = !expanded">
         {{ $t(expanded ? 'show_less' : 'show_more') }}
       </a>
@@ -32,7 +32,7 @@
 <script setup lang="ts">
 import RawDataPopup from '@/components/RawDataPopup.vue'
 import '@/styles/quick-list.scss'
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { formatDateTimeFull, formatTimeAgo } from '@/lib/format'
 import type { IClipboardItem } from '@/lib/interfaces'
 
@@ -45,6 +45,7 @@ defineEmits<{
 const LONG_TEXT_CHARS = 250
 
 const expanded = ref(false)
+const clipText = useTemplateRef<HTMLElement>('clipText')
 
 const isLong = computed(() => (props.item.text?.length ?? 0) > LONG_TEXT_CHARS)
 
@@ -52,9 +53,7 @@ function startDrag(event: DragEvent) {
   if (!event.dataTransfer) return
   event.dataTransfer.setData('text/plain', props.item.text)
   event.dataTransfer.effectAllowed = 'copy'
-  const card = (event.currentTarget as HTMLElement).closest<HTMLElement>('.clipboard-item')!
-  const { left, top } = card.getBoundingClientRect()
-  event.dataTransfer.setDragImage(card, event.clientX - left, event.clientY - top)
+  event.dataTransfer.setDragImage(clipText.value!, 0, 0)
 }
 
 const createdAt = computed(() => {
