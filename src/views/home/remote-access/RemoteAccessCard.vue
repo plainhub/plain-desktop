@@ -23,7 +23,7 @@
     />
     <footer class="remote-access-footer" :class="{ online: count !== null && count > 0 }" aria-live="polite">
       <span v-if="count !== null" class="online-dot" aria-hidden="true"></span>
-      <router-link v-if="!clientsFailed && count !== null" to="/settings/sessions" class="sessions-link">
+      <router-link v-if="!clientsFailed && count !== null && count > 0" to="/settings/sessions" class="sessions-link">
         {{ $t('remote_access_clients_online', { count }) }}
       </router-link>
       <span v-else>{{ clientsFailed ? $t('remote_access_clients_unavailable') : $t('loading') }}</span>

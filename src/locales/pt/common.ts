@@ -250,6 +250,7 @@ export default {
   preview: 'Visualizar',
   markdown_source: 'Código Markdown',
   editor_view: 'Visualização do editor',
+  note_reading: 'Ler',
   split_view: 'Visualização dividida',
   write_markdown: 'Escreva em Markdown...',
   md_h1: 'Título 1',

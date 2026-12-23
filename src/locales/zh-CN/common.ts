@@ -321,6 +321,7 @@ export default {
   preview: '预览',
   markdown_source: 'Markdown 源码',
   editor_view: '编辑器',
+  note_reading: '阅读',
   split_view: '分屏',
   write_markdown: '输入 Markdown...',
   md_h1: '标题 1',

@@ -254,6 +254,7 @@ export default {
   preview: 'প্রিভিউ',
   markdown_source: 'Markdown সোর্স',
   editor_view: 'এডিটর',
+  note_reading: 'পড়ুন',
   split_view: 'স্প্লিট ভিউ',
   write_markdown: 'Markdown লিখুন...',
   md_h1: 'শিরোনাম ১',

@@ -253,6 +253,7 @@ export default {
   preview: 'Vista previa',
   markdown_source: 'Código Markdown',
   editor_view: 'Vista del editor',
+  note_reading: 'Leer',
   split_view: 'Vista dividida',
   write_markdown: 'Escribe en Markdown...',
   md_h1: 'Encabezado 1',

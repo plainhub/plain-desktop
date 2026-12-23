@@ -254,6 +254,7 @@ export default {
   preview: 'Vorschau',
   markdown_source: 'Markdown-Quelltext',
   editor_view: 'Editoransicht',
+  note_reading: 'Lesen',
   split_view: 'Geteilte Ansicht',
   write_markdown: 'Markdown schreiben...',
   md_h1: 'Überschrift 1',

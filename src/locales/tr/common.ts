@@ -250,6 +250,7 @@ export default {
   preview: 'Önizleme',
   markdown_source: 'Markdown kaynak kodu',
   editor_view: 'Düzenleyici',
+  note_reading: 'Oku',
   split_view: 'Bölünmüş görünüm',
   write_markdown: 'Markdown yaz...',
   md_h1: 'Başlık 1',

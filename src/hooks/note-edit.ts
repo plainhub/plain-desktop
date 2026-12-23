@@ -1,12 +1,12 @@
 import { AccessErrorCode } from '@/lib/api/access-error-code'
 import { showActionError } from '@/hooks/show-action-error'
 import { useRoute } from 'vue-router'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import toast from '@/components/toaster'
 import { useI18n } from 'vue-i18n'
 import { initLazyQuery, initQuery, noteGQL, tagsGQL } from '@/lib/api/query'
 import type { IItemTagsUpdatedEvent, IItemsTagsUpdatedEvent, INote, ITag } from '@/lib/interfaces'
-import { formatDateTime } from '@/lib/format'
+import { formatTimeAgo } from '@/lib/format'
 import { useMarkdown } from '@/hooks/markdown'
 import { createNoteGQL, initMutation, updateNoteGQL } from '@/lib/api/mutation'
 import { debounce } from '@/lib/array'
@@ -107,10 +107,14 @@ export function useNoteEdit() {
     options: { fetchPolicy: 'no-cache' },
   })
 
-  const updatedAtLabel = computed(() => {
-    const time = note?.value?.updatedAt
-    return time ? `${t('updated_at')}: ${formatDateTime(time)}` : ''
-  })
+  const updatedAtLabel = ref('')
+  function refreshUpdatedAtLabel() {
+    const time = note.value?.updatedAt
+    const relative = time ? formatTimeAgo(time, 'long') : ''
+    updatedAtLabel.value = relative ? `${t('updated_at')}: ${relative}` : ''
+  }
+  watch(() => note.value?.updatedAt, refreshUpdatedAtLabel)
+  let updatedAtTimer: ReturnType<typeof setInterval> | undefined
 
   const print = () => window.print()
 
@@ -163,6 +167,7 @@ export function useNoteEdit() {
   }
 
   onMounted(() => {
+    updatedAtTimer = setInterval(refreshUpdatedAtLabel, 30_000)
     id.value = route.params.id as string
     if (id.value === 'create') id.value = ''
     if (id.value) fetch()
@@ -172,6 +177,7 @@ export function useNoteEdit() {
   })
 
   onUnmounted(() => {
+    clearInterval(updatedAtTimer)
     emitter.off('item_tags_updated', itemTagsUpdatedHandler)
     emitter.off('items_tags_updated', itemsTagsUpdatedHandler)
     emitter.off('refetch_tags', refetchTagsHandler)

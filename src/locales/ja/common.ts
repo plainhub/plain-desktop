@@ -251,6 +251,7 @@ export default {
   preview: 'プレビュー',
   markdown_source: 'Markdown ソース',
   editor_view: 'エディター',
+  note_reading: '閲覧',
   split_view: '分割表示',
   write_markdown: 'Markdown を入力...',
   md_h1: '見出し 1',

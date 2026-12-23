@@ -251,6 +251,7 @@ export default {
   preview: 'प्रीविव',
   markdown_source: 'Markdown स्रोत',
   editor_view: 'एडिटर',
+  note_reading: 'पढ़ें',
   split_view: 'स्प्लिट व्यू',
   write_markdown: 'Markdown लिखें...',
   md_h1: 'शीर्षक 1',

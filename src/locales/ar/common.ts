@@ -327,6 +327,7 @@ export default {
   preview: 'معاينة',
   markdown_source: 'نص Markdown',
   editor_view: 'المحرر',
+  note_reading: 'قراءة',
   split_view: 'عرض منقسم',
   write_markdown: 'اكتب بتنسيق Markdown…',
   md_h1: 'العنوان 1',

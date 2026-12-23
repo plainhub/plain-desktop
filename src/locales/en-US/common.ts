@@ -331,6 +331,7 @@ export default {
   preview: 'Preview',
   markdown_source: 'Markdown source',
   editor_view: 'Editor',
+  note_reading: 'Read',
   split_view: 'Split view',
   write_markdown: 'Write markdown...',
   md_h1: 'Heading 1',

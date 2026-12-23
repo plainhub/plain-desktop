@@ -253,6 +253,7 @@ export default {
   preview: '預覽',
   markdown_source: 'Markdown 原始碼',
   editor_view: '編輯器',
+  note_reading: '閱讀',
   split_view: '分屏',
   write_markdown: '輸入 Markdown...',
   md_h1: '標題 1',

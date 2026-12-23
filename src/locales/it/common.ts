@@ -255,6 +255,7 @@ export default {
   preview: 'Anteprima',
   markdown_source: 'Sorgente Markdown',
   editor_view: 'Vista editor',
+  note_reading: 'Leggi',
   split_view: 'Vista divisa',
   write_markdown: 'Scrivi in Markdown...',
   md_h1: 'Titolo 1',

@@ -250,6 +250,7 @@ export default {
   preview: 'Voorbeeld',
   markdown_source: 'Markdown-broncode',
   editor_view: 'Editorweergave',
+  note_reading: 'Lezen',
   split_view: 'Gesplitste weergave',
   write_markdown: 'Markdown schrijven...',
   md_h1: 'Koptekst 1',

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createRenderer, nextTick, ref } from 'vue'
 const io = vi.hoisted(() => ({ route: { params: { id: 'create' } }, fetch: vi.fn(), upload: vi.fn(), toast: vi.fn() }))
 vi.mock('vue-router', () => ({ useRoute: () => io.route }))
+vi.mock('@/lib/prefs/appearance', () => ({ get: () => 'en-US' }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('pinia', () => ({ storeToRefs: (value: unknown) => value }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({}) }))
@@ -110,5 +111,18 @@ it.each(['create', 'existing-note'])('retains unsaved state after an API error a
     expect(io.fetch).toHaveBeenCalledTimes(2)
     expect(edit.notSaved.value).toBe(false)
     expect(edit.note.value?.content).toBe(edit.content.value)
+  } finally { app.unmount() }
+})
+
+it('uses timeago for the updated label and refreshes it as time passes', async () => {
+  vi.setSystemTime(new Date('2030-01-01T00:05:00Z'))
+  const { edit, app } = mountEdit('existing-note')
+  try {
+    expect(edit.updatedAtLabel.value).toBe('')
+    edit.note.value = { id: 'existing-note', title: 'Synthetic', content: 'Synthetic', tags: [], createdAt: '2030-01-01T00:00:00Z', updatedAt: '2030-01-01T00:00:00Z', deletedAt: '' } as NonNullable<typeof edit.note.value>
+    await nextTick()
+    expect(edit.updatedAtLabel.value).toBe('updated_at: 5 minutes ago')
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(edit.updatedAtLabel.value).toBe('updated_at: 6 minutes ago')
   } finally { app.unmount() }
 })

@@ -255,6 +255,7 @@ export default {
   preview: 'Aperçu',
   markdown_source: 'Source Markdown',
   editor_view: 'Éditeur',
+  note_reading: 'Lire',
   split_view: 'Vue partagée',
   write_markdown: 'Écrire en Markdown...',
   md_h1: 'Titre 1',

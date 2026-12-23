@@ -25,7 +25,7 @@ it('routes source mode to the same editor and displays only the selected pane', 
   const view = renderView(component, {}, { MarkdownEditor, VIconButton: { render: () => h('button') }, ItemTags: { render: () => null }, FieldId: { render: () => null }, TagRelationsDropdown: { render: () => null }, VCircularProgress: { render: () => null } })
   const byClass = (name: string) => nodes(view.root).find(node => node.props.class?.split(' ').includes(name))!
   const select = async (label: string) => {
-    click(nodes(view.root).find(node => node.props['aria-label'] === label)!)
+    click(nodes(view.root).find(node => node.tag === 'button' && node.props['aria-label'] === label)!)
     await nextTick()
   }
   try {
@@ -38,11 +38,13 @@ it('routes source mode to the same editor and displays only the selected pane', 
     expect(editor.props['data-source']).toBe(true)
     expect(byClass('editor-pane').style.display).not.toBe('none')
     expect(byClass('preview-pane').style.display).toBe('none')
-    await select('preview')
+    await select('note_reading')
     expect(byClass('editor-pane').style.display).toBe('none')
     expect(byClass('preview-pane').style.display).not.toBe('none')
     await select('editor_view')
     expect(byClass('test-editor')).toBe(editor)
+    expect(editor.props['data-source']).toBe(true)
+    await select('markdown_source')
     expect(editor.props['data-source']).toBe(false)
   } finally { view.unmount() }
 })

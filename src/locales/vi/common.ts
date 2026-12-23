@@ -250,6 +250,7 @@ export default {
   preview: 'Xem trước',
   markdown_source: 'Mã nguồn Markdown',
   editor_view: 'Trình soạn thảo',
+  note_reading: 'Đọc',
   split_view: 'Chế độ chia đôi',
   write_markdown: 'Viết Markdown...',
   md_h1: 'Tiêu đề 1',

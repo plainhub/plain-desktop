@@ -252,6 +252,7 @@ export default {
   preview: 'முன்னோட்டம்',
   markdown_source: 'Markdown மூலம்',
   editor_view: 'திருத்தி',
+  note_reading: 'படிக்க',
   split_view: 'பிரிப்பு காட்சி',
   write_markdown: 'Markdown எழுதுங்கள்...',
   md_h1: 'தலைப்பு 1',

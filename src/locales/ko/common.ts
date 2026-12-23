@@ -251,6 +251,7 @@ export default {
   preview: '미리보기',
   markdown_source: 'Markdown 소스',
   editor_view: '편집기',
+  note_reading: '읽기',
   split_view: '분할 보기',
   write_markdown: 'Markdown 입력...',
   md_h1: '제목 1',

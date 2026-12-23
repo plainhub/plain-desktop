@@ -56,7 +56,7 @@ const app = createApp({
         if (!content.value.includes('![Edited Synthetic image]')) throw new Error('Image source cannot be edited')
         const selection = view.state.selection.main.head
         const edited = content.value
-        document.querySelectorAll<HTMLButtonElement>('.toggle-btn')[1].click()
+        document.querySelector<HTMLButtonElement>('.source-toggle')!.click()
         await nextTick()
         for (let n = 0; n < 12; n++) await frame()
         if (mode.value !== 'source' || cm.querySelector('.cm-md-img, .cm-md-table, .cm-md-math')) throw new Error('Source mode still renders Markdown widgets')
@@ -71,7 +71,7 @@ const app = createApp({
         if (!undo(view)) throw new Error('Mode switch lost undo history')
         await nextTick()
         if (content.value !== fixture) throw new Error('Undo did not restore original source')
-        document.querySelectorAll<HTMLButtonElement>('.toggle-btn')[0].click()
+        document.querySelector<HTMLButtonElement>('.source-toggle')!.click()
         await nextTick()
         if (EditorView.findFromDOM(cm) !== view) throw new Error('Mode switch replaced editor')
         result.value = `PASS: clicked source stays at ${after}px; viewport delta ${delta}px; content, cursor, editing, source mode and undo preserved`

@@ -251,6 +251,7 @@ export default {
   preview: 'Просмотр',
   markdown_source: 'Исходный Markdown',
   editor_view: 'Редактор',
+  note_reading: 'Читать',
   split_view: 'Разделённый вид',
   write_markdown: 'Введите Markdown...',
   md_h1: 'Заголовок 1',
