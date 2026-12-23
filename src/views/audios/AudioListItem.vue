@@ -1,7 +1,7 @@
 <template>
   <CollectionItemLayout
     :item="item" :index="index" :title="item.title" :compact="isPhone"
-    :selected="selected" :selecting="selecting" :checked="checked"
+    :show-selection="!!selection" :selected="selected" :selecting="selecting" :checked="checked"
     @click="click" @mouseenter="mouseEnter" @checkbox-click="toggle">
     <template #image>
       <div class="image"><AudioCover :source="item" /></div>
@@ -30,5 +30,5 @@ import AudioCover from '@/components/audio/AudioCover.vue'
 import CollectionItemLayout from '@/components/CollectionItemLayout.vue'
 
 const props = defineProps<{ item: IAudioWithFileId; index: number; isPhone: boolean; showUpdatedAt: boolean }>()
-const { catalog: { dataType, bucketsMap, viewBucket }, selected, selecting, checked, click, mouseEnter, toggle } = useMediaItem(props)
+const { catalog: { dataType, bucketsMap, viewBucket }, selection, selected, selecting, checked, click, mouseEnter, toggle } = useMediaItem(props)
 </script>

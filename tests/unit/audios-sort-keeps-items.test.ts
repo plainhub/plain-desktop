@@ -45,6 +45,8 @@ vi.mock('@/views/audios/AudioPlaylistRemoveButton.vue', () => ({ default: define
 vi.mock('@/views/audios/AudioListItem.vue', () => ({ default: defineComponent({ props: ['item'], setup: props => () => h('div', { class: 'audio', 'data-id': props.item.id }) }) }))
 vi.mock('@/views/audios/AudioSkeletonItem.vue', () => ({ default: defineComponent({ render: () => h('div', { class: 'skeleton' }) }) }))
 
+import AudioRows from '@/views/audios/AudioRows.vue'
+clientTemplate(AudioRows, 'src/views/audios/AudioRows.vue')
 import AudiosView from '@/views/audios/AudiosView.vue'
 clientTemplate(AudiosView, 'src/views/audios/AudiosView.vue')
 

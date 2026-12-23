@@ -9,11 +9,11 @@ import type { IAudioWithFileId, IBucket, IFilter, IImageItem, ITag, IVideoItem }
 
 export type MediaItem = IImageItem | IVideoItem
 
-type Selection = Pick<ShallowUnwrapRef<ReturnType<typeof useSelectable>>,
+export type Selection = Pick<ShallowUnwrapRef<ReturnType<typeof useSelectable>>,
   'checked' | 'selectedIdSet' | 'shiftEffectingIdSet' | 'shouldSelect' | 'handleItemClick' | 'handleMouseOver' | 'toggleSelect'>
 
 export const mediaSelectionKey: InjectionKey<{
-  selection: Selection
+  selection?: Selection
   view: (index: number) => void
 }> = Symbol()
 
@@ -34,8 +34,8 @@ export const mediaActionsKey: InjectionKey<{
 export function useMediaItem(props: { item: MediaItem | IAudioWithFileId; index: number }) {
   const { selection, view } = inject(mediaSelectionKey)!
   const catalog = inject(mediaCatalogKey)!
-  const selected = computed(() => selection.selectedIdSet.has(props.item.id))
-  const selecting = computed(() => selection.shiftEffectingIdSet.has(props.item.id))
+  const selected = computed(() => selection?.selectedIdSet.has(props.item.id))
+  const selecting = computed(() => selection?.shiftEffectingIdSet.has(props.item.id))
   return {
     catalog,
     video: computed(() => catalog.dataType === DataType.VIDEO && 'durationMs' in props.item ? props.item : undefined),
@@ -44,9 +44,9 @@ export function useMediaItem(props: { item: MediaItem | IAudioWithFileId; index:
     thumbnail: computed(() => mediaThumbUrl(props.item.fileId, props.item.updatedAt)),
     selected,
     selecting,
-    checked: computed(() => selecting.value ? selection.shouldSelect : selected.value),
-    click: (event: MouseEvent) => selection.handleItemClick(event, props.item, props.index, view),
-    mouseEnter: (event: MouseEvent) => selection.handleMouseOver(event, props.index),
-    toggle: (event: MouseEvent) => selection.toggleSelect(event, props.item, props.index),
+    checked: computed(() => selecting.value ? selection?.shouldSelect : selected.value),
+    click: (event: MouseEvent) => selection ? selection.handleItemClick(event, props.item, props.index, view) : view(props.index),
+    mouseEnter: (event: MouseEvent) => selection?.handleMouseOver(event, props.index),
+    toggle: (event: MouseEvent) => selection?.toggleSelect(event, props.item, props.index),
   }
 }

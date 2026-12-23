@@ -63,6 +63,13 @@ export function useAudioLibrary(kind: AudioLibraryKind, item: string) {
   }
   const { result, ...state } = useAudioRequest(async () => audioData(await gqlFetchOp('audioDiscoverGQL', audioDiscoverGQL, undefined, { fresh: true })))
   usePageScope(scope => {
+    const refreshAudio = ({ type }: { type: string }) => {
+      if (type === DataType.AUDIO) void state.refresh()
+    }
+    emitter.on('item_tags_updated', refreshAudio)
+    emitter.on('media_items_actioned', refreshAudio)
+    scope.onDispose(() => emitter.off('item_tags_updated', refreshAudio))
+    scope.onDispose(() => emitter.off('media_items_actioned', refreshAudio))
     emitter.on('audio_history_changed', state.refresh)
     scope.onDispose(() => emitter.off('audio_history_changed', state.refresh))
   })

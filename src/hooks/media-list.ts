@@ -18,7 +18,7 @@ export function withMediaFileIds<T extends IMedia>(rows: T[], key: Uint8Array | 
   return rows.map(item => ({ ...item, fileId: getFileId(key, item.path, item.id) }))
 }
 
-function useMediaCatalog({ dataType, q }: MediaRoute) {
+export function useMediaCatalog({ dataType, q }: Pick<MediaRoute, 'dataType' | 'q'>) {
   const tempStore = useTempStore()
   const name = mediaGroups[dataType]
   const shared = useMediaFacets()?.[name]

@@ -689,12 +689,8 @@ export interface GqlOperations {
       }>
       mediaPlayHistory: Array<{
         media: {
-          id: string
-          title: string
-          artist: string
-          path: string
-          durationMs: number
-        }
+          tags: Array<Fragment_TagFragment>
+        } & Fragment_AudioFragment
       }>
       audioPlaylists: Array<{
         id: string

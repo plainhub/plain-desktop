@@ -8,7 +8,7 @@ import type { IAudio } from '@/lib/interfaces'
 import { useAudioPlaylistStore } from '@/hooks/audio-playlist-store'
 import { usePlayAudio } from '@/hooks/audio-player'
 
-export const useAddToPlaylist = (clearSelection: () => void) => {
+export const useAddToPlaylist = (clearSelection?: () => void) => {
   const { mutate, loading, onDone } = initMutation({
     document: addAudioToQueueGQL,
   }, showActionError)
@@ -26,7 +26,7 @@ export const useAddToPlaylist = (clearSelection: () => void) => {
 
   onDone(() => {
     playlistStore.refetch()
-    clearSelection()
+    clearSelection?.()
   })
 
   removeDone(() => {

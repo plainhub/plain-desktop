@@ -530,10 +530,12 @@ export const audioDiscoverGQL = `
   query audioDiscover {
     audioArtists { name samplePath }
     mediaPlayHistory(query: "type:AUDIO play_count:>0", offset: 0, limit: 8) {
-      media { ... on Audio { id title artist path durationMs } }
+      media { ... on Audio { ...AudioFragment tags { ...TagFragment } } }
     }
     audioPlaylists { id name itemCount coverCandidatePaths }
   }
+  ${audioFragment}
+  ${tagFragment}
 `
 
 export const audioPlaylistMembersGQL = `
