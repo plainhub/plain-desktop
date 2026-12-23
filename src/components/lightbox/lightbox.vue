@@ -344,13 +344,8 @@ const touchHandlers = {
   align-self: end;
 }
 
-.lightbox .layout.image-preview:not(.immersive) {
-  --chrome-height: 64px;
-  grid-template-rows: var(--chrome-height) minmax(0, 1fr) var(--chrome-height);
-
-  &.compact:has(.thumbnails) {
-    --chrome-height: 112px;
-  }
+.lightbox .layout.image-preview:not(.immersive, .compact) {
+  grid-template-rows: 64px minmax(0, 1fr) 64px;
 
   :deep(.toolbar) {
     align-self: start;
