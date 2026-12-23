@@ -184,7 +184,14 @@ pre {
 }
 
 .tooltip {
-  position: absolute;
+  position: fixed;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - 16px);
+  overflow: hidden;
+  overflow-wrap: anywhere;
   pointer-events: none;
   text-align: center;
   background-color: var(--md-sys-color-on-surface);

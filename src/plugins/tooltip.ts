@@ -22,17 +22,12 @@ const directive: Directive = {
       tooltipElement = document.createElement('div')
       tooltipElement.className = 'tooltip'
       tooltipElement.textContent = el.tooltipText || binding.value
+      tooltipElement.style.visibility = 'hidden'
       const fullscreenElement = document.fullscreenElement
       if (fullscreenElement) {
         fullscreenElement.appendChild(tooltipElement)
       } else {
         document.body.appendChild(tooltipElement)
-      }
-
-      // Set initial styles for the tooltip
-      if (tooltipElement) {
-        tooltipElement.style.position = 'absolute'
-        tooltipElement.style.visibility = 'hidden'
       }
     }
 
@@ -48,9 +43,13 @@ const directive: Directive = {
       }
       if (tooltipElement) {
         const tooltipRect = tooltipElement.getBoundingClientRect()
-        tooltipElement.style.top = rect.bottom + 8 + 'px'
+        const { clientWidth, clientHeight } = document.documentElement
+        const below = rect.bottom + 8
+        const above = rect.top - tooltipRect.height - 8
+        const top = below + tooltipRect.height <= clientHeight - 8 || clientHeight - rect.bottom >= rect.top ? below : above
+        tooltipElement.style.top = Math.max(8, Math.min(top, clientHeight - tooltipRect.height - 8)) + 'px'
         const left = rect.left + (rect.width - tooltipRect.width) / 2
-        tooltipElement.style.left = Math.max(8, Math.min(left, document.documentElement.clientWidth - tooltipRect.width - 8)) + 'px'
+        tooltipElement.style.left = Math.max(8, Math.min(left, clientWidth - tooltipRect.width - 8)) + 'px'
         tooltipElement.style.visibility = 'visible'
       }
     }
