@@ -2,7 +2,7 @@
   <header
     v-if="current"
     class="toolbar"
-    :class="{ 'toolbar--popup': popup, 'toolbar--compact': compact }"
+    :class="{ 'toolbar--popup': popup, 'toolbar--compact': compact, 'toolbar--macos': macos }"
     :data-tauri-drag-region="isTauri"
   >
     <div v-if="current.name && !popup" class="source-name">
@@ -52,10 +52,12 @@ import Resize from '~icons/material-symbols/aspect-ratio-outline-rounded'
 import RotateLeft from '~icons/material-symbols/rotate-left-rounded'
 import RotateRight from '~icons/material-symbols/rotate-right-rounded'
 import { isImage, isVideo } from '@/lib/file'
+import { isMacPlatform } from '@/lib/platform'
 import { HEVC_HELP_URL as hevcHelpUrl } from '@/lib/video-codec'
 import type { ISource } from './types'
 
 const isTauri = __IS_TAURI__
+const macos = isTauri && isMacPlatform()
 
 const props = withDefaults(
   defineProps<{
@@ -159,8 +161,12 @@ const imageActions = computed(() => ([
     flex-shrink: 0;
   }
 
-  &.toolbar--popup {
+  &.toolbar--popup,
+  &.toolbar--macos {
     padding-left: 80px; /* leave room for macOS traffic lights */
+  }
+
+  &.toolbar--popup {
     -webkit-app-region: drag;
 
     .actions {
