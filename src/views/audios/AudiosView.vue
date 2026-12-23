@@ -1,4 +1,5 @@
 <template>
+  <PasteUpload v-if="uploadMenu?.dir && !filter.trash" :dir="uploadMenu.dir" :accept="uploadMenu.fileFilter" />
   <MediaToolbar
     page-title="page_title.audios"
     :selection="selection" :actions="actions" :download="download"
@@ -47,6 +48,7 @@
 </template>
 
 <script setup lang="ts">
+import PasteUpload from '@/components/PasteUpload'
 import { computed, provide, proxyRefs, ref } from 'vue'
 import { audiosGQL } from '@/lib/api/query'
 import { getFileName } from '@/lib/file-path'

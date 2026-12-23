@@ -50,6 +50,7 @@ export function useMediaPageUpload(dataType: MediaType, filter: Pick<IFilter, 'b
     const folders = addRecentDirectory(history.recentDirs.value, uploadDir.value)
     return {
       dir: uploadDir.value,
+      fileFilter,
       editable: uploadDirEditable.value,
       folders,
       load: history.load,

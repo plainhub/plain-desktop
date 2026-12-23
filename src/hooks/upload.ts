@@ -165,30 +165,18 @@ export const useChatFilesUpload = () => {
   }
 }
 
-export const pasteToUpload = (e: ClipboardEvent, dir: string, uploads: Ref<IUploadItem[]>, type: string = '') => {
-  const items = e.clipboardData?.items
-  if (!items) {
-    return
-  }
+export function pasteToUpload(event: ClipboardEvent, dir: string, uploads: Ref<IUploadItem[]>, accept?: (name: string) => boolean) {
+  const files = Array.from(event.clipboardData?.files ?? []).filter(file => !accept || accept(file.name))
+  if (!files.length) return
 
+  event.preventDefault()
   const batchId = generateRecordId()
-
-  const files: IUploadItem[] = []
-  for (const item of items) {
-    if (item.kind !== 'file') {
-      continue
+  const timestamp = Date.now()
+  const items = files.map((file, index) => {
+    if (file.type === 'image/png' && file.name === 'image.png') {
+      file = new File([file], `image-${timestamp + index}.png`, { type: file.type })
     }
-
-    const file = item.getAsFile()
-    if (file) {
-      if (file.type && type && !file.type.startsWith(type)) {
-        continue
-      }
-      files.push(createUploadItem(file, dir, batchId, dir))
-    }
-  }
-
-  if (files.length > 0) {
-    uploads.value = [...uploads.value, ...files]
-  }
+    return createUploadItem(file, dir, batchId, dir)
+  })
+  uploads.value = [...uploads.value, ...items]
 }

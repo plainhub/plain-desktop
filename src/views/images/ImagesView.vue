@@ -1,4 +1,5 @@
 <template>
+  <PasteUpload v-if="uploadMenu?.dir && !filter.trash" :dir="uploadMenu.dir" :accept="uploadMenu.fileFilter" />
   <MediaToolbar
     page-title="page_title.images"
     :selection="selection" :actions="actions" :download="download"
@@ -64,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import PasteUpload from '@/components/PasteUpload'
 import { provide, proxyRefs } from 'vue'
 import { imagesGQL } from '@/lib/api/query'
 import type { IImage } from '@/lib/interfaces'

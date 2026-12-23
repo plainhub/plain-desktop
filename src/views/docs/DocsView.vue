@@ -1,4 +1,5 @@
 <template>
+  <PasteUpload v-if="uploadMenu?.dir && !filter.trash" :dir="uploadMenu.dir" :accept="uploadMenu.fileFilter" />
   <MediaToolbar
     page-title="page_title.docs"
     :selection="selection" :actions="actions" :download="download"
@@ -59,6 +60,7 @@
 </template>
 
 <script setup lang="ts">
+import PasteUpload from '@/components/PasteUpload'
 import { showActionError } from '@/hooks/show-action-error'
 import { proxyRefs } from 'vue'
 import { docsGQL } from '@/lib/api/query'

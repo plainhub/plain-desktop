@@ -1,4 +1,5 @@
 <template>
+  <PasteUpload v-if="uploadMenu?.dir && !filter.trash" :dir="uploadMenu.dir" :accept="uploadMenu.fileFilter" />
   <MediaToolbar
     page-title="page_title.videos"
     :selection="selection" :actions="actions" :download="download"
@@ -63,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import PasteUpload from '@/components/PasteUpload'
 import { provide, proxyRefs } from 'vue'
 import { videosGQL } from '@/lib/api/query'
 import type { IVideo } from '@/lib/interfaces'
