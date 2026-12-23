@@ -1,5 +1,5 @@
 <template>
-  <div ref="editorContainer" class="markdown-editor md-container" @paste="handlePaste" @drop.prevent="handleDrop" @dragover.prevent @contextmenu="onContextMenu">
+  <div ref="editorContainer" class="markdown-editor md-container" @paste.capture="handleMedia($event, $event.clipboardData)" @drop.capture.prevent="handleMedia($event, $event.dataTransfer)" @dragover.prevent @contextmenu="onContextMenu">
     <div v-if="slashOpen" class="slash-menu" :style="slashStyle" @mousedown.prevent>
       <template v-for="(it, i) in menuItems" :key="it.key">
         <div v-if="it.kind === 'style' && i === styleStart" class="slash-div"></div>
@@ -64,6 +64,7 @@ import {
   toggleLink,
   insertImageAtCursor,
 } from '@/lib/md-editor'
+import { isNoteMedia } from '@/lib/note-media'
 import { mdCodeHighlight } from '@/lib/md-code-highlight'
 import { livePreviewPlugin } from './markdown-editor/decorations'
 import { baseTheme, lightTheme, darkThemeOverride, mdHighlightExtensions } from './markdown-editor/theme'
@@ -80,7 +81,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
-  'paste-images': [files: File[]]
+  'paste-media': [files: File[]]
 }>()
 
 const editorContainer = ref<HTMLElement>()
@@ -164,30 +165,19 @@ function createEditor() {
   })
 }
 
-function handlePaste(e: ClipboardEvent) {
-  const items = e.clipboardData?.items
-  if (!items) return
-  const images: File[] = []
-  for (const item of items) {
-    if (item.kind === 'file' && item.type.startsWith('image/')) {
-      const file = item.getAsFile()
-      if (file) images.push(file)
-    }
+function handleMedia(event: Event, transfer: DataTransfer | null) {
+  if (!transfer) return
+  const files: File[] = []
+  for (const item of transfer.items) {
+    const file = item.kind === 'file' ? item.getAsFile() : null
+    if (file && isNoteMedia(file)) files.push(file)
   }
-  if (images.length > 0) {
-    e.preventDefault()
-    emit('paste-images', images)
-  }
-}
-
-function handleDrop(e: DragEvent) {
-  const files = e.dataTransfer?.files
-  if (!files) return
-  const images: File[] = []
-  for (const file of files) {
-    if (file.type.startsWith('image/')) images.push(file)
-  }
-  if (images.length > 0) emit('paste-images', images)
+  if (!files.length) files.push(...Array.from(transfer.files).filter(isNoteMedia))
+  if (!files.length) return
+  // Handle file transfers before CodeMirror inserts the accompanying text.
+  event.preventDefault()
+  event.stopPropagation()
+  emit('paste-media', files)
 }
 
 function insertText(text: string) {
@@ -437,7 +427,7 @@ defineExpose({ insertText })
 .markdown-editor :deep(.cm-md-img img) {
   display: inline-block;
   vertical-align: top;
-  max-height: 320px;
+  max-height: var(--note-media-max-height, 320px);
   max-width: 100%;
 }
 

@@ -25,7 +25,7 @@
         <note-mode-toggle :mode="viewMode" @update:mode="setViewMode" />
       </div>
     </div>
-    <div class="note-edit-container" :class="viewMode">
+    <div ref="container" class="note-edit-container" :class="viewMode">
       <div v-show="viewMode !== 'preview'" class="editor-pane">
         <markdown-editor
           ref="editorRef"
@@ -33,19 +33,19 @@
           :placeholder="$t('write_markdown')"
           :source="viewMode === 'source'"
           :autofocus="route.params.id === 'create'"
-          @paste-images="onPasteImages"
+          @paste-media="onPasteMedia"
         />
-        <div v-if="uploadingImage" class="upload-indicator">
+        <div v-if="uploadingMedia" class="upload-indicator">
           <v-circular-progress indeterminate class="sm" /> {{ $t('uploading') }}
         </div>
       </div>
-      <div v-show="viewMode === 'preview'" class="preview-pane md-container" v-html="markdown" />
+      <div v-show="viewMode === 'preview'" class="preview-pane md-container" v-html="viewMode === 'preview' ? markdown : ''" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useNoteEdit } from '@/hooks/note-edit'
 import type MarkdownEditorVue from '@/components/MarkdownEditor.vue'
@@ -56,15 +56,18 @@ const route = useRoute()
 const editorRef = ref<InstanceType<typeof MarkdownEditorVue>>()
 
 const {
-  id, note, title, content, markdown, notSaved, dataType, tags, viewMode, uploadingImage,
-  backToList, updatedAtLabel, print, handlePasteImages, setViewMode,
+  id, note, title, content, markdown, notSaved, dataType, tags, viewMode, uploadingMedia,
+  backToList, updatedAtLabel, print, handlePasteMedia, setViewMode,
 } = useNoteEdit()
 
-async function onPasteImages(files: File[]) {
-  const paths = await handlePasteImages(files)
-  for (const md of paths) {
-    editorRef.value?.insertText('\n' + md + '\n')
-  }
+const container = ref<HTMLElement>()
+watch(viewMode, () => {
+  container.value?.querySelectorAll?.('video').forEach(video => video.pause())
+})
+
+async function onPasteMedia(files: File[]) {
+  const paths = await handlePasteMedia(files)
+  if (paths.length) editorRef.value?.insertText('\n' + paths.join('\n\n') + '\n')
 }
 </script>
 

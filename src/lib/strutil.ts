@@ -107,13 +107,28 @@ export function encodeHTML(html: string) {
   })
 }
 
+// Saved previews can end in the middle of a long fid attribute.
+const noteMediaPattern = /<video(?=[\s/>])[^<>]*(?:>\s*<\/video>|>|$)|<img(?=[\s/>])[^<>]*(?:>|$)|!\[([^\]\r\n]*)\](?:\(([^)\r\n]*)\)|\[[^\]\r\n]*\])(?:\{width=\d+%\})?/gi
+
+export function formatNotePreview(text: string): string {
+  return text.replace(noteMediaPattern, (match, alt, link) =>
+    /^<video/i.test(match) || (alt === 'video' && link?.startsWith('fid:')) ? '🎬' : '🖼'
+  )
+}
+
 export function getMarkdownTitle(content: string): string {
-  const regex = /!\[.*?\]\(.*?\)|!\[.*?\]\[.*?\]|<img.*?>/gi
   for (const raw of content.split(/\r?\n/)) {
     const line = raw.trim()
     if (line.startsWith('# ')) {
-      return line.substring(2).trim().replace(regex, '🖼')
+      return formatNotePreview(line.substring(2).trim())
     }
   }
-  return content.replace(regex, '🖼').replace(/\n/g, '').replace(/^\s*/, '').trim().substring(0, 50)
+  // Count Unicode code points so the last media icon stays intact.
+  let title = ''
+  let count = 0
+  for (const char of formatNotePreview(content).replace(/\n/g, '').trim()) {
+    title += char
+    if (++count === 50) break
+  }
+  return title
 }

@@ -39,9 +39,9 @@ it.each([false, true])('continues after a clipboard upload fails (throws: %s)', 
   const { edit, app } = mountEdit('existing-note')
   try {
     const files = ['first.png', 'second.png'].map(name => new File(['fixture'], name, { type: 'image/png' }))
-    await expect(edit.handlePasteImages(files)).resolves.toEqual([`![image](fid:${suffix})`])
+    await expect(edit.handlePasteMedia(files)).resolves.toEqual([`![image](fid:${suffix})`])
     expect(io.toast).toHaveBeenCalledExactlyOnceWith('Attachment storage is unavailable', 'error')
-    expect(edit.uploadingImage.value).toBe(false)
+    expect(edit.uploadingMedia.value).toBe(false)
   } finally { app.unmount() }
 })
 afterEach(() => vi.useRealTimers())
@@ -124,5 +124,23 @@ it('uses timeago for the updated label and refreshes it as time passes', async (
     expect(edit.updatedAtLabel.value).toBe('updated_at: 5 minutes ago')
     await vi.advanceTimersByTimeAsync(60_000)
     expect(edit.updatedAtLabel.value).toBe('updated_at: 6 minutes ago')
+  } finally { app.unmount() }
+})
+
+it('stores mixed clipboard media in order including videos without MIME or extension', async () => {
+  io.upload.mockImplementation(async item => {
+    item.status = 'done'
+    item.fileHash = 'hash.' + item.fileName.split('.').pop()
+  })
+  const { edit, app } = mountEdit('existing-note')
+  try {
+    const files = [
+      new File(['clip'], 'clip.MP4'),
+      new File(['photo'], 'photo.png', { type: 'image/png' }),
+      new File(['clip'], 'clip', { type: 'video/quicktime' }),
+    ]
+    await expect(edit.handlePasteMedia(files)).resolves.toEqual([
+      '<video src="fid:hash.MP4" controls></video>', '![image](fid:hash.png)', '<video src="fid:hash.mov" controls></video>',
+    ])
   } finally { app.unmount() }
 })

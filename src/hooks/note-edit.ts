@@ -1,3 +1,4 @@
+import { isNoteVideo, mediaHtml, videoExtension } from '@/lib/note-media'
 import { AccessErrorCode } from '@/lib/api/access-error-code'
 import { showActionError } from '@/hooks/show-action-error'
 import { useRoute } from 'vue-router'
@@ -35,7 +36,7 @@ export function useNoteEdit() {
   const markdown = ref('')
   const notSaved = ref(false)
   const viewMode = ref<ViewMode>('editor')
-  const uploadingImage = ref(false)
+  const uploadingMedia = ref(false)
   const { app, urlTokenKey } = storeToRefs(useTempStore())
 
   function backToList() {
@@ -118,12 +119,13 @@ export function useNoteEdit() {
 
   const print = () => window.print()
 
-  async function handlePasteImages(files: File[]): Promise<string[]> {
-    uploadingImage.value = true
+  async function handlePasteMedia(files: File[]): Promise<string[]> {
+    uploadingMedia.value = true
     const insertedPaths: string[] = []
     try {
       for (const file of files) {
-        const ext = file.name.split('.').pop() || 'png'
+        const video = isNoteVideo(file)
+        const ext = file.name.match(/\.([a-z0-9]+)$/i)?.[1] ?? (video ? videoExtension(file.type) : 'png')
         const fileName = `${generateRecordId()}.${ext}`
         const item: IUploadItem = {
           id: generateRecordId(),
@@ -138,7 +140,7 @@ export function useNoteEdit() {
         try {
           const result = (await uploadFile(item, false)) as { error?: string } | undefined
           if (item.status === 'done' && item.fileHash) {
-            insertedPaths.push(`![image](fid:${item.fileHash})`)
+            insertedPaths.push(video ? mediaHtml('fid:' + item.fileHash, true) : `![image](fid:${item.fileHash})`)
           } else {
             toast(item.error || result?.error || t('upload_failed'), 'error')
           }
@@ -147,7 +149,7 @@ export function useNoteEdit() {
         }
       }
     } finally {
-      uploadingImage.value = false
+      uploadingMedia.value = false
     }
     return insertedPaths
   }
@@ -185,7 +187,7 @@ export function useNoteEdit() {
 
   return {
     id, note, title, content, markdown, notSaved, dataType, tags, viewMode,
-    uploadingImage, t, backToList, updatedAtLabel, print,
-    handlePasteImages, setViewMode,
+    uploadingMedia, t, backToList, updatedAtLabel, print,
+    handlePasteMedia, setViewMode,
   }
 }

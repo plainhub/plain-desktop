@@ -1,16 +1,16 @@
+import { isVideo } from './video-file'
 import { getFileId, getFileName, getFileExtension, getFileUrl } from './api/file'
 import type { IData, IBreadcrumbItem } from './interfaces'
 import { directoryWithinRoot, normalizeDirectoryPath } from './file-path'
 import { isTextFile } from './text-file.generated'
 
-export { isTextFile }
+export { isTextFile, isVideo }
 
 export function fileNameError(name: string): string {
   return name === '.' || name === '..' || /[/\\]/.test(name) ? 'invalid_file_path' : ''
 }
 
 const photoExtensions = ['.jpg', '.png', '.jpeg', '.bmp', '.webp', '.heic', '.heif', '.apng', '.avif', '.gif', '.tiff', '.tif', '.svg', '.ico']
-const videoExtensions = ['.mp4', '.mkv', '.webm', '.avi', '.3gp', '.mov', '.m4v', '.3gpp']
 const audioExtensions = ['.mp3', '.wav', '.wma', '.ogg', '.m4a', '.opus', '.flac', '.aac']
 const rawExtensions = ['.dng', '.orf', '.nef', '.arw', '.rw2', '.cr2', '.cr3']
 
@@ -43,11 +43,6 @@ export function isSvg(name: string) {
 export function isHeic(name: string) {
   const v = name.toLowerCase()
   return v.endsWith('.heic') || v.endsWith('.heif')
-}
-
-export function isVideo(name: string) {
-  const v = name.toLowerCase()
-  return videoExtensions.some((it) => v.endsWith(it))
 }
 
 export function isAudio(name: string) {
