@@ -42,3 +42,25 @@ it.each([true, false])('shows the note ordinal and preserves selection in develo
     }
   } finally { view.unmount() }
 })
+
+it.each([true, false])('shows the update summary on click and raw data only in developer mode %s', async (developerMode) => {
+  state.developerMode = developerMode
+  const summary = 'Updated at: Dec 23, 2026, 13:00'
+  const data = { id: 'fixture-note' }
+  const component = { setup: () => () => h(RawDataPopup, { data, summary }, { default: () => h('button', 'Clock') }) }
+  const view = renderView(component)
+  try {
+    const trigger = nodes(view.root).find(node => node.tag === 'button')!.parent!
+    const popup = () => nodes(view.root).find(node => node.props.class === 'raw-summary')
+    expect(popup()).toBeUndefined()
+    click(trigger)
+    await flush()
+    expect(content(popup()!)).toBe(summary)
+    const raw = nodes(view.root).find(node => node.tag === 'pre')
+    if (developerMode) expect(JSON.parse(content(raw!))).toEqual(data)
+    else expect(raw).toBeUndefined()
+    click(trigger)
+    await flush()
+    expect(popup()).toBeUndefined()
+  } finally { view.unmount() }
+})

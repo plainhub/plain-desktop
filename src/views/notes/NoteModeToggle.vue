@@ -10,7 +10,7 @@
       type="button"
       @click="$emit('update:mode', item.mode)"
     >
-      <span>{{ $t(item.text) }}</span>
+      <span :data-label="$t(item.text)">{{ $t(item.text) }}</span>
       <component :is="item.icon" aria-hidden="true" />
     </button>
   </div>
@@ -53,6 +53,19 @@ const modes = [
   justify-content: center;
   font-size: 0.875rem;
   cursor: pointer;
+
+  span {
+    white-space: nowrap;
+
+    &::after {
+      content: attr(data-label);
+      display: block;
+      height: 0;
+      overflow: hidden;
+      visibility: hidden;
+      font-weight: 600;
+    }
+  }
 
   svg {
     display: none;
