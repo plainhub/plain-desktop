@@ -175,3 +175,70 @@ it('preserves translated interpolation and locale fallback', () => {
   expect(i18n.global.t('title', { name: 'Reader' })).toBe('Bonjour Reader')
   expect(i18n.global.t('shared', { count: 3 })).toBe('Count: 3')
 })
+
+it('renders video controls only for resolved note media and keeps safe Markdown isolated', async () => {
+  const args = [ref({ appDir: '/library' }), ref(null)] as const
+  const source = '![video](fid:clip.mp4)\n\n![Demo](https://example.org/demo.MOV?t=1)\n\n![video](fid:../clip.mp4)'
+  const videos = elements(await useMarkdown(...args).render(source)).filter(node => node.name === 'video')
+  expect(videos.map(node => node.attribs.src)).toEqual(['/resource?path=fid%3Aclip.mp4', 'https://example.org/demo.MOV?t=1'])
+  expect(videos[0].attribs).toMatchObject({ controls: '', playsinline: '', preload: 'metadata' })
+  expect(await useSafeMarkdown(...args).render(source)).not.toContain('<video')
+})
+
+it('applies note media widths without accepting arbitrary HTML attributes or CSS', async () => {
+  const renderer = useMarkdown(ref({ appDir: '/library' }), ref(null))
+  const html = await renderer.render([
+    '![video](fid:clip.mp4){width=60%}',
+    '![photo](fid:photo.jpg "Title"){width=45%}',
+    '<img src="fid:old.png" width="70%" alt="old" />',
+    '<img src="fid:bad.png" onerror="bad()" />',
+    '![photo](fid:test.jpg "width=99%;color:red")',
+  ].join('\n\n'))
+  const media = elements(html).filter(el => ['img', 'video'].includes(el.name))
+  expect(media).toHaveLength(4)
+  expect(media[0].attribs.style).toContain('width:60%')
+  expect(media[1].attribs).toMatchObject({ title: 'Title', style: expect.stringContaining('width:45%') })
+  expect(media[2].attribs).toMatchObject({ width: '70%', alt: 'old', src: '/resource?path=fid%3Aold.png' })
+  expect(media[3].attribs.style).toBeUndefined()
+})
+
+it('renders only supported HTML media with resolved sources, preserving adjacent text and code', async () => {
+  const args = [ref({ appDir: '/library' }), ref(null)] as const
+  const tag = '<video src="fid:clip.mp4" width="40%" controls></video>'
+  const source = [
+    'before ' + tag + ' after',
+    '<video controls src="https://example.org/stream?a=1&amp;b=2"></video>',
+    '<video src="fid:../bad.mp4" controls></video>',
+    '<video src="javascript:alert(1)" controls></video>',
+    '<video src="fid:bad.mp4" onplay="oops()" controls></video>',
+    '`' + tag + '`',
+    '~~~\n' + tag + '\n~~~',
+  ].join('\n\n')
+  const html = await useMarkdown(...args).render(source)
+  const videos = elements(html).filter(node => node.name === 'video')
+  expect(videos).toHaveLength(2)
+  expect(videos[0].attribs).toMatchObject({ src: '/resource?path=fid%3Aclip.mp4', controls: '', width: '40%' })
+  expect(videos[1].attribs.src).toBe('https://example.org/stream?a=1&b=2')
+  expect(html).toContain('</video> after')
+  expect(await useSafeMarkdown(...args).render(source)).not.toContain('<video')
+})
+
+it('only consumes valid adjacent brace widths, leaving Markdown titles and code intact', async () => {
+  const renderer = useMarkdown(ref({ appDir: '/library' }), ref(null))
+  const html = await renderer.render([
+    '![video](fid:xxx.mp4){width=40%}after',
+    '![video](fid:xxx.mp4 "width=40%")',
+    '![a](fid:a.png){width=101%}',
+    '![a](fid:a.png) {width=50%}',
+    '`![video](fid:xxx.mp4){width=40%}`',
+  ].join('\n\n'))
+  const videos = elements(html).filter(node => node.name === 'video')
+  expect(videos).toHaveLength(2)
+  expect(videos[0].attribs.width).toBe('40%')
+  expect(videos[1].attribs.title).toBe('width=40%')
+  expect(videos[1].attribs.style).toBeUndefined()
+  expect(html).toContain('</video>after')
+  expect(html).toContain('{width=101%}')
+  expect(html).toContain(' {width=50%}')
+  expect(html).toContain('<code>![video](fid:xxx.mp4){width=40%}</code>')
+})

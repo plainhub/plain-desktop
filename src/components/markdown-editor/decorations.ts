@@ -1,3 +1,5 @@
+import { MediaWidget } from './media-widget'
+import { parseNoteMedia, widthSuffix } from '@/lib/note-media'
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 import { RangeSet, type Range } from '@codemirror/state'
 import type { SyntaxNodeRef } from '@lezer/common'
@@ -9,6 +11,7 @@ import {
   FenceEndWidget,
   HRWidget,
   ImageWidget,
+  VideoWidget,
   MathWidget,
   TableWidget,
 } from './widgets'
@@ -121,10 +124,22 @@ export function buildLiveDecorations(v: EditorView): DecorationSet {
   }
 
   const handleImage = (node: SyntaxNodeRef) => {
-    if (isCursorInside(v, node.from, node.to)) return
-    const m = doc.sliceString(node.from, node.to).match(/^!\[([^\]]*)\]\(([^)]+)\)$/)
-    if (!m) return
-    ranges.push(Decoration.replace({ widget: new ImageWidget(node.from, m[2], m[1], v) }).range(node.from, node.to))
+    // CodeMirror parses the opening and closing video tags separately.
+    const next = node.node.nextSibling
+    let to = node.name === 'HTMLTag' && next?.name === 'HTMLTag' &&
+      /^<video\b/i.test(doc.sliceString(node.from, node.to)) && /^<\/video>$/i.test(doc.sliceString(next.from, next.to))
+      ? next.to : node.to
+    if (node.name === 'Image') {
+      const suffix = doc.sliceString(to, Math.min(doc.length, to + 12)).match(widthSuffix)
+      if (suffix) to += suffix[0].length
+    }
+    if (isCursorInside(v, node.from, to)) return
+    const source = doc.sliceString(node.from, to)
+    const media = parseNoteMedia(source)
+    if (!media) return
+    const { link, alt, width, video } = media
+    const inner = video ? new VideoWidget(link, alt) : new ImageWidget(node.from, link, alt, v)
+    addReplace(node.from, to, new MediaWidget(inner, node.from, source, width))
   }
 
   const handleTable = (node: SyntaxNodeRef) => {
@@ -291,6 +306,7 @@ export function buildLiveDecorations(v: EditorView): DecorationSet {
           case 'FencedCode': handleFenced(node); break
           case 'CodeBlock': handleIndentedCode(node); break
           case 'Task': handleTask(node); break
+          case 'HTMLTag':
           case 'Image': handleImage(node); break
           case 'Table': handleTable(node); break
           case 'HorizontalRule': handleHR(node); break

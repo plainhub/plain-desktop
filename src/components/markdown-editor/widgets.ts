@@ -35,6 +35,24 @@ export class CheckboxWidget extends WidgetType {
   }
 }
 
+export class VideoWidget extends WidgetType {
+  constructor(readonly link: string, readonly label: string) {
+    super()
+  }
+  eq(other: VideoWidget) {
+    return other.link === this.link && other.label === this.label
+  }
+  toDOM() {
+    const video = document.createElement('video')
+    video.controls = true
+    video.playsInline = true
+    video.preload = 'metadata'
+    if (this.label) video.setAttribute('aria-label', this.label)
+    video.src = resolveImageUrl(this.link)
+    return video
+  }
+}
+
 export class ImageWidget extends WidgetType {
   constructor(readonly pos: number, readonly link: string, readonly alt: string, readonly cmView: EditorView) {
     super()

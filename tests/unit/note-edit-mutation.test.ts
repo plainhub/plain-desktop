@@ -38,9 +38,9 @@ it.each([false, true])('continues after a clipboard upload fails (throws: %s)', 
   const { edit, app } = mountEdit('existing-note')
   try {
     const files = ['first.png', 'second.png'].map(name => new File(['fixture'], name, { type: 'image/png' }))
-    await expect(edit.handlePasteImages(files)).resolves.toEqual([`![image](fid:${suffix})`])
+    await expect(edit.handlePasteMedia(files)).resolves.toEqual([`![image](fid:${suffix})`])
     expect(io.toast).toHaveBeenCalledExactlyOnceWith('Attachment storage is unavailable', 'error')
-    expect(edit.uploadingImage.value).toBe(false)
+    expect(edit.uploadingMedia.value).toBe(false)
   } finally { app.unmount() }
 })
 afterEach(() => vi.useRealTimers())
@@ -110,5 +110,23 @@ it.each(['create', 'existing-note'])('retains unsaved state after an API error a
     expect(io.fetch).toHaveBeenCalledTimes(2)
     expect(edit.notSaved.value).toBe(false)
     expect(edit.note.value?.content).toBe(edit.content.value)
+  } finally { app.unmount() }
+})
+
+it('stores mixed clipboard media in order including videos without MIME or extension', async () => {
+  io.upload.mockImplementation(async item => {
+    item.status = 'done'
+    item.fileHash = 'hash.' + item.fileName.split('.').pop()
+  })
+  const { edit, app } = mountEdit('existing-note')
+  try {
+    const files = [
+      new File(['clip'], 'clip.MP4'),
+      new File(['photo'], 'photo.png', { type: 'image/png' }),
+      new File(['clip'], 'clip', { type: 'video/quicktime' }),
+    ]
+    await expect(edit.handlePasteMedia(files)).resolves.toEqual([
+      '<video src="fid:hash.MP4" controls></video>', '![image](fid:hash.png)', '<video src="fid:hash.mov" controls></video>',
+    ])
   } finally { app.unmount() }
 })
