@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { h, nextTick, reactive, ref } from 'vue'
 import AppRail from '@/views/app-rail/AppRail.vue'
-import { clientTemplate, nodes, renderView } from '../helpers/vue-node-renderer'
+import { clientTemplate, fire, nodes, renderView } from '../helpers/vue-node-renderer'
 
 const fixture = vi.hoisted(() => ({ store: {} as any, route: {} as any, device: {} as any }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => fixture.store }))
@@ -54,7 +54,7 @@ it('renders the existing Terminal route at its selected sidebar position only wi
 
 it('returns Home to the last settings section with its query and ignores unrelated routes', async () => {
   fixture.device = ref({ capabilities: [] })
-  fixture.store = reactive({ railFeatures: ['FILES'], lastRoutes: { home: '/files/recent' } })
+  fixture.store = reactive({ railFeatures: ['FILES'], lastRoutes: { home: '/files/recent' }, miniSidebar: false })
   const files = { path: '/files/recent', fullPath: '/files/recent', meta: { group: 'files' } }
   fixture.route = ref(files)
   const view = renderView(clientTemplate(AppRail, 'src/views/app-rail/AppRail.vue'), {}, { RouterLink })
@@ -63,7 +63,25 @@ it('returns Home to the last settings section with its query and ignores unrelat
     expect(home().props.href).toBe('/')
     fixture.route.value = { path: '/settings/events', fullPath: '/settings/events?q=sync', meta: { group: 'home' } }
     await nextTick()
-    expect(home().tag).toBe('button')
+    expect(home().tag).toBe('a')
+    expect(home().props.href).toBe('/settings/events?q=sync')
+    expect(home().props['aria-expanded']).toBe(true)
+    const clickHome = (options: Record<string, unknown> = {}) => {
+      const event = { button: 0, preventDefault: vi.fn(), ...options }
+      fire(home(), 'onClickCapture', event)
+      return event.preventDefault
+    }
+    expect(clickHome()).toHaveBeenCalledOnce()
+    await nextTick()
+    expect(fixture.store.miniSidebar).toBe(true)
+    expect(home().props['aria-expanded']).toBe(false)
+    for (const options of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }, { defaultPrevented: true }]) {
+      expect(clickHome(options)).not.toHaveBeenCalled()
+      expect(fixture.store.miniSidebar).toBe(true)
+    }
+    expect(clickHome()).toHaveBeenCalledOnce()
+    await nextTick()
+    expect(fixture.store.miniSidebar).toBe(false)
     fixture.route.value = files
     await nextTick()
     expect(home().props.href).toBe('/settings/events?q=sync')

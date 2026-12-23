@@ -1,23 +1,14 @@
 <template>
   <nav class="app-rail">
     <div class="rail-items">
-      <button
-        v-if="homeActive"
-        v-tooltip="$t('page_title.home')"
-        type="button"
-        class="rail-item active"
-        :aria-label="$t('page_title.home')"
-        :aria-expanded="!store.miniSidebar"
-        @click="store.miniSidebar = !store.miniSidebar"
-      >
-        <i-lucide:home />
-      </button>
       <router-link
-        v-else
         v-tooltip="$t('page_title.home')"
         :to="lastRoute('/', 'home')"
         class="rail-item"
+        :class="{ active: homeActive }"
         :aria-label="$t('page_title.home')"
+        :aria-expanded="homeActive ? !store.miniSidebar : undefined"
+        @click.capture="onHomeClick"
       >
         <i-lucide:home />
       </router-link>
@@ -74,6 +65,12 @@ function isActive(feat: Feature) {
 }
 
 const homeActive = computed(() => router.currentRoute.value.meta.group === 'home')
+
+function onHomeClick(event: MouseEvent) {
+  if (!homeActive.value || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  store.miniSidebar = !store.miniSidebar
+}
 
 function lastRoute(defaultPath: string, group: string) {
   try {
@@ -137,11 +134,6 @@ watch(() => router.currentRoute.value, (to) => {
     width: 22px;
     height: 22px;
   }
-}
-
-button.rail-item {
-  border: 0;
-  cursor: pointer;
 }
 
 .rail-item:hover,
