@@ -7,9 +7,8 @@ import { debugLog } from '@/lib/log'
  */
 import { bytesToHex } from '../strutil'
 
-const serverTimeOffset = (window as any).__SERVER_TIME__
-  ? (window as any).__SERVER_TIME__ - Date.now()
-  : 0
+const { __SERVER_TIME__ } = globalThis as typeof globalThis & { __SERVER_TIME__?: number }
+const serverTimeOffset = __SERVER_TIME__ ? __SERVER_TIME__ - Date.now() : 0
 
 export function getSyncedTimestamp(): number {
   debugLog(`Server time offset: ${serverTimeOffset} ms`)

@@ -22,6 +22,7 @@
     </template>
   </MediaToolbar>
 
+  <PageUploads v-if="uploadMenu && !filter.trash" :items="items" />
   <div class="scroll-content" @dragover.stop.prevent="upload?.fileDragEnter($event)">
     <div v-if="upload && dropping" class="drag-mask" @drop.stop.prevent="upload.onDrop" @dragleave.stop.prevent="upload.fileDragLeave">{{ $t('release_to_send_files') }}</div>
     <LayoutPanel v-slot="{ compact }" as="div" :compact-width="640" class="main-list audio-list" :class="{ 'select-mode': selection.checked }">
@@ -48,6 +49,7 @@
 </template>
 
 <script setup lang="ts">
+import PageUploads from '@/components/PageUploads.vue'
 import PasteUpload from '@/components/PasteUpload'
 import { computed, provide, proxyRefs, ref } from 'vue'
 import { audiosGQL } from '@/lib/api/query'

@@ -7,7 +7,7 @@ import { expect, it, vi } from 'vitest'
 import type { DownloadBatch, TransferBatch } from '@/lib/transfer-progress'
 import TransferTaskItem from '@/components/TransferTaskItem.vue'
 import { registerUploadItems, removeUploadBatch, uploadBatches } from '@/lib/upload/batch-progress'
-import { addUploadTaskAndWait, pauseUploadsByBatch, removeUploadsByBatch, resumeUploadsByBatch } from '@/lib/upload/upload-queue'
+import { addUploadTask, removeUpload, addUploadTaskAndWait, pauseUploadsByBatch, removeUploadsByBatch, resumeUploadsByBatch } from '@/lib/upload/upload-queue'
 import enUS from '@/locales/en-US'
 import zhCN from '@/locales/zh-CN'
 import type { IUploadItem } from '@/stores/temp'
@@ -122,4 +122,25 @@ it.each([
   expect(completed).toContain('aria-label="移除"')
   expect(completed).not.toContain('aria-label="取消"')
   expect(completed).toMatch(/<button[^>]*class="destination"[^>]*>.*folder-outline-rounded.*\/downloads.*?<\/button>/)
+})
+
+it('removes a canceled failure from transfer totals without changing its completed sibling', async () => {
+  vi.stubGlobal('window', new EventTarget())
+  const first = makeItem('saved')
+  const second = makeItem('failed')
+  upload.mockResolvedValueOnce(undefined).mockResolvedValueOnce({ error: 'Permission denied' })
+  registerUploadItems([first, second])
+  try {
+    await addUploadTaskAndWait(first, true)
+    addUploadTask(second, true)
+    await vi.waitFor(() => expect(second.status).toBe('error'))
+    expect(removeUpload(second.id)).toBe(true)
+    expect(uploadBatches.get(batchId)).toMatchObject({
+      totalFiles: 1, totalBytes: first.file.size, done: 1, created: 0, failedItems: [],
+    })
+  } finally {
+    removeUploadsByBatch(batchId)
+    removeUploadBatch(batchId)
+    vi.unstubAllGlobals()
+  }
 })

@@ -464,6 +464,8 @@ declare module 'vue' {
     NotificationItem: typeof import('./src/components/NotificationItem.vue')['default']
     OnlinePreviewIcon: typeof import('./src/components/OnlinePreviewIcon.vue')['default']
     OrganizeConfirmModal: typeof import('./src/components/lightbox/OrganizeConfirmModal.vue')['default']
+    PageUploadItem: typeof import('./src/components/PageUploadItem.vue')['default']
+    PageUploads: typeof import('./src/components/PageUploads.vue')['default']
     PairingRequestModal: typeof import('./src/views/chat/PairingRequestModal.vue')['default']
     PClipboard: typeof import('./src/views/clipboard/PClipboard.vue')['default']
     PeerGroupShell: typeof import('./src/components/PeerGroupShell.vue')['default']

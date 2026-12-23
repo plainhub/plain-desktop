@@ -18,6 +18,7 @@
     </template>
   </MediaToolbar>
 
+  <PageUploads v-if="uploadMenu && !filter.trash" :items="items" />
   <div class="scroll-content" @dragover.stop.prevent="upload.fileDragEnter">
     <div v-show="dropping" class="drag-mask" @drop.stop.prevent="upload.onDrop" @dragleave.stop.prevent="upload.fileDragLeave">{{ $t('release_to_send_files') }}</div>
     <div class="main-list" :class="{ 'select-mode': selection.checked }">
@@ -60,6 +61,7 @@
 </template>
 
 <script setup lang="ts">
+import PageUploads from '@/components/PageUploads.vue'
 import PasteUpload from '@/components/PasteUpload'
 import { showActionError } from '@/hooks/show-action-error'
 import { proxyRefs } from 'vue'

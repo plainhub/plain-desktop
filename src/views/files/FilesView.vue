@@ -29,6 +29,7 @@
   </div>
 
   <PasteUpload v-if="filter.parent && !inZip" :dir="filter.parent" />
+  <PageUploads v-if="!inZip" :items="items" />
   <div class="scroller-wrapper" @dragover.stop.prevent="fileDragEnter">
     <div v-show="dropping" class="drag-mask" @drop.stop.prevent="dropFiles2" @dragleave.stop.prevent="fileDragLeave">{{ $t('release_to_send_files') }}</div>
     <div v-if="loading && firstInit" class="scroller main-list">
@@ -61,6 +62,7 @@
 </template>
 
 <script setup lang="ts">
+import PageUploads from '@/components/PageUploads.vue'
 import PasteUpload from '@/components/PasteUpload'
 import { fileRowEstimate } from './FileItemLayout.vue'
 import { useCompactLayout } from '@/hooks/panel-layout'

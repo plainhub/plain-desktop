@@ -26,7 +26,6 @@ export type UploadStatusKey =
   | 'paused'
   | 'error'
   | 'done'
-  | 'canceled'
 
 const STATUS_KEYS: readonly UploadStatusKey[] = [
   'created',
@@ -36,7 +35,6 @@ const STATUS_KEYS: readonly UploadStatusKey[] = [
   'paused',
   'error',
   'done',
-  'canceled',
 ]
 
 export interface BatchProgress {
@@ -56,7 +54,6 @@ export interface BatchProgress {
   paused: number
   error: number
   done: number
-  canceled: number
   /** Items with `pausing: true`, counted per status bucket so action flags can
    * exclude items whose only pausable instance is mid-transition. */
   pausingCreated: number
@@ -110,7 +107,6 @@ function zeroProgress(item: IUploadItem): BatchProgress {
     paused: 0,
     error: 0,
     done: 0,
-    canceled: 0,
     pausingCreated: 0,
     pausingPending: 0,
     pausingUploading: 0,
@@ -156,7 +152,15 @@ export function setUploadStatus(item: IUploadItem, next: string): void {
   if (agg) {
     agg.updatedAt = nextTaskTime()
     agg[statusKey(prev)]--
-    agg[statusKey(next)]++
+    if (next === 'CANCELED') {
+      registered.delete(item)
+      agg.totalFiles--
+      agg.totalBytes -= item.file.size
+      agg.uploadedBytes -= item.uploadedSize
+      if (!agg.totalFiles) removeUploadBatch(keyOf(item))
+    } else {
+      agg[statusKey(next)]++
+    }
     const pausingFrom = pausingKeyOf(prev)
     const pausingTo = pausingKeyOf(next)
     // Terminal statuses carry no pausing bucket — drop the stale count there;
