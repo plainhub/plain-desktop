@@ -327,13 +327,6 @@ const touchHandlers = {
     'footer info';
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto minmax(0, 1fr) auto;
-
-  &:has(.thumbnails):not(.immersive) {
-    grid-template-areas:
-      'toolbar info'
-      'content info'
-      'footer footer';
-  }
 }
 
 .lightbox .layout {
