@@ -245,11 +245,12 @@
   // Tables - GitHub style
   table {
     border-spacing: 0;
-    border-collapse: collapse;
+    border-collapse: separate;
     display: block;
     width: max-content;
     max-width: 100%;
     overflow: auto;
+    border: 1px solid var(--md-sys-color-outline-variant);
     border-radius: 8px;
 
     th {
@@ -260,10 +261,14 @@
     th,
     td {
       padding: 8px 13px;
-      border: 1px solid var(--md-sys-color-outline-variant);
     }
 
-    tr {
+    :is(th, td) + :is(th, td) {
+      border-left: 1px solid var(--md-sys-color-outline-variant);
+    }
+
+    tr + tr > *,
+    :is(thead, tbody, tfoot) + :is(thead, tbody, tfoot) > tr:first-child > * {
       border-top: 1px solid var(--md-sys-color-outline-variant);
     }
   }
@@ -639,25 +644,6 @@
 
   // Editor table shares the table theme
   .cm-md-table-line { padding: 0 0 16px; }
-  .cm-md-table table {
-    border-spacing: 0;
-    border-collapse: collapse;
-    width: max-content;
-    max-width: 100%;
-    border-radius: 8px;
-
-    th {
-      font-weight: 600;
-      background: color-mix(in srgb, var(--md-sys-color-on-surface) 3%, transparent);
-    }
-
-    th,
-    td {
-      padding: 8px 13px;
-      border: 1px solid var(--md-sys-color-outline-variant);
-    }
-  }
-
   // Editor rendered image shares the img theme
   .cm-md-img img {
     max-width: 100%;

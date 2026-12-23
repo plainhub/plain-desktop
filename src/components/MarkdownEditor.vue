@@ -476,7 +476,6 @@ defineExpose({ insertText })
   overflow-x: auto;
 }
 .markdown-editor :deep(.cm-md-table table) {
-  border-collapse: collapse;
   font-size: 0.92em;
 }
 .markdown-editor :deep(.cm-md-table tr:hover td) {
