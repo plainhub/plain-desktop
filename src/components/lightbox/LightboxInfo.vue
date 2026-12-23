@@ -7,7 +7,7 @@
           :model-value="imageQuality"
           @update:model-value="$emit('update:image-quality', $event)"
         />
-        <lightbox-keyboard-shortcuts class="info-keyboard-shortcuts" />
+        <lightbox-keyboard-shortcuts class="info-keyboard-shortcuts" :move-to-trash="canTrash && !isTrashed" />
       </div>
       <div class="info-actions">
         <LightboxFileActionButtons

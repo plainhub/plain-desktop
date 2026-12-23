@@ -3,11 +3,17 @@
 </template>
 
 <script setup lang="ts">
-const shortcuts = [
-  { keys: ['←', '→'], description: 'previous_next' },
-  { keys: ['Space'], description: 'play_pause_video' },
-  { keys: ['Delete'], description: 'delete_file' },
-  { keys: ['modifier', '+', 'Backspace'], description: 'delete_file' },
-  { keys: ['Esc'], description: 'close_preview' }
-]
+import { computed } from 'vue'
+
+const props = defineProps<{ moveToTrash: boolean }>()
+const shortcuts = computed(() => {
+  const deleteDescription = props.moveToTrash ? 'move_to_trash' : 'delete_file'
+  return [
+    { keys: ['←', '→'], description: 'previous_next' },
+    { keys: ['Space'], description: 'play_pause_video' },
+    { keys: ['Delete'], description: deleteDescription },
+    { keys: ['modifier', '+', 'Backspace'], description: deleteDescription },
+    { keys: ['Esc'], description: 'close_preview' }
+  ]
+})
 </script>

@@ -1,5 +1,8 @@
 import { expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { computed, h, ref } from 'vue'
+import { DataType } from '@/lib/data'
+import type { ISource } from '@/components/lightbox/types'
+import LightboxKeyboardShortcuts from '@/components/lightbox/LightboxKeyboardShortcuts.vue'
 import LightboxInfo from '@/components/lightbox/LightboxInfo.vue'
 import LightboxFileActionButtons from '@/components/lightbox/LightboxFileActionButtons.vue'
 import DeleteConfirmPopup from '@/components/base/DeleteConfirmPopup.vue'
@@ -12,9 +15,10 @@ vi.mock('@/components/lightbox/LightboxMoveToFolders.vue', () => ({ default: { r
 vi.mock('@/hooks/media-trash', () => ({
   useMediaTrash: () => ({ trash: vi.fn(), trashLoading: () => false }),
   useMediaRestore: () => ({ restore: vi.fn(), restoreLoading: () => false }),
-  useFileTrashState: () => ({ isTrashed: ref(false), canDelete: ref(true), canMove: ref(true), canTrash: ref(false) }),
+  useFileTrashState: (current: () => { type?: string; trashed?: boolean }) => ({ isTrashed: computed(() => !!current()?.trashed), canDelete: ref(true), canMove: ref(true), canTrash: computed(() => current()?.type === 'IMAGE') }),
 }))
 
+clientTemplate(LightboxKeyboardShortcuts, 'src/components/lightbox/LightboxKeyboardShortcuts.vue')
 clientTemplate(LightboxInfo, 'src/components/lightbox/LightboxInfo.vue')
 clientTemplate(LightboxFileActionButtons, 'src/components/lightbox/LightboxFileActionButtons.vue')
 clientTemplate(DeleteConfirmPopup, 'src/components/base/DeleteConfirmPopup.vue')
@@ -55,6 +59,33 @@ it('opens an anchored delete popup by button or keyboard and keeps the file acti
     click(nodes(popup()!).find(node => node.tag === 'button' && content(node) === 'confirm')!)
     await flush()
     expect(deleteFile).toHaveBeenCalledOnce()
+  } finally {
+    view.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('describes each delete shortcut according to the current file trash state', async () => {
+  vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() })
+  const empty = { render: () => null }
+  const current = ref<ISource>({ path: '/fixture/image.png', name: 'image.png', src: '', size: 1, durationMs: 0, type: DataType.IMAGE, trashed: false })
+  const view = renderView({ setup: () => () => h(LightboxInfo, {
+    current: current.value, deleteFile: async () => true, urlTokenKey: '', tagsMap: new Map(), imageQuality: 'fast',
+  }) }, {}, {
+    LightboxKeyboardShortcuts,
+    KeyboardShortcuts: { props: ['shortcuts'], setup: (props: any) => () => h('div', { class: 'shortcut-labels' }, props.shortcuts.map((shortcut: any) => h('span', shortcut.description))) },
+    LightboxQualityDropdown: empty, LightboxFileDetails: empty, LightboxFileTags: empty,
+    VDropdownMenu, DeleteConfirmPopup, LightboxFileActionButtons, VFilledButton, VOutlinedButton, VCircularProgress: empty,
+  })
+  const deletionLabels = () => nodes(nodes(view.root).find(node => node.props.class?.includes('shortcut-labels'))!).filter(node => node.tag === 'span').slice(2, 4).map(content)
+  try {
+    expect(deletionLabels()).toEqual(['move_to_trash', 'move_to_trash'])
+    current.value = { ...current.value, trashed: true }
+    await flush()
+    expect(deletionLabels()).toEqual(['delete_file', 'delete_file'])
+    current.value = { ...current.value, type: undefined, trashed: false }
+    await flush()
+    expect(deletionLabels()).toEqual(['delete_file', 'delete_file'])
   } finally {
     view.unmount()
     vi.unstubAllGlobals()

@@ -375,7 +375,7 @@ export default {
   in_trash: '在回收站',
   not_in_trash: '不在回收站',
   trash: '回收站',
-  move_to_trash: '移到回收站',
+  move_to_trash: '移入回收站',
   move_to_folder: '移动到文件夹',
   moved_to_folder: '已移动到{folder}',
   undo: '撤回',
