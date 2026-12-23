@@ -90,7 +90,7 @@ const imageActions = computed(() => ([
 .toolbar {
   display: flex;
   flex-direction: row;
-  padding: 8px 16px;
+  padding: 4px 16px;
   align-items: center;
   background: var(--md-sys-color-surface);
   z-index: 1;
@@ -98,7 +98,7 @@ const imageActions = computed(() => ([
   width: 100%;
   box-sizing: border-box;
   grid-area: toolbar;
-  min-height: 56px;
+  min-height: 48px;
 
   .source-name {
     flex: 1;
@@ -116,6 +116,7 @@ const imageActions = computed(() => ([
       min-width: 0;
       display: flex;
       flex-direction: column;
+      line-height: 1.25;
     }
 
     .subtle,
@@ -169,6 +170,7 @@ const imageActions = computed(() => ([
 
   &.toolbar--compact {
     padding: 4px 8px;
+    min-height: 52px;
   }
 
   &:has(.image-actions):not(.toolbar--popup) {

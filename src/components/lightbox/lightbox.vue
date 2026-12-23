@@ -345,11 +345,7 @@ const touchHandlers = {
 }
 
 .lightbox .layout.image-preview:not(.immersive, .compact) {
-  grid-template-rows: 64px minmax(0, 1fr) 64px;
-
-  :deep(.toolbar) {
-    align-self: start;
-  }
+  grid-template-rows: auto minmax(0, 1fr) 64px;
 }
 
 .immersive #lightbox-tools {
