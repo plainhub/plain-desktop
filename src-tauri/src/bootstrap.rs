@@ -441,7 +441,7 @@ pub(crate) fn finish_startup(
 pub(crate) fn open_main_window(app: &tauri::AppHandle) -> tauri::Result<()> {
     let main = app.config().app.windows.iter().find(|window| window.label == "main")
         .ok_or_else(|| std::io::Error::other("Missing main window configuration"))?;
-    tauri::WebviewWindowBuilder::from_config(app, main)?.build()?;
+    crate::internet_links::configure(tauri::WebviewWindowBuilder::from_config(app, main)?, app).build()?;
     Ok(())
 }
 

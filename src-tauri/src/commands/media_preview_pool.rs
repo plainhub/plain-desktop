@@ -38,7 +38,7 @@ fn build_warm(app: &AppHandle) -> tauri::Result<String> {
     // window is being kept ready" — but we don't enforce that from here;
     // we just don't build a new warm window if one already exists by label.
     let url = WebviewUrl::App(WARM_WARMUP_PATH.into());
-    let win = WebviewWindowBuilder::new(app, WARM_LABEL, url)
+    let win = crate::internet_links::configure(WebviewWindowBuilder::new(app, WARM_LABEL, url), app)
         .incognito(crate::startup_options::private_webview(app))
         .title("")
         .inner_size(1200.0, 800.0)
@@ -89,7 +89,7 @@ fn activate(
     // user closes the visible one (see `on_window_event` in lib.rs).
     let label = format!("media-preview-{}", plain_libs::utils::dbtime::now_millis_or_zero());
     let url = WebviewUrl::App(visible_path.into());
-    let win = WebviewWindowBuilder::new(app, &label, url)
+    let win = crate::internet_links::configure(WebviewWindowBuilder::new(app, &label, url), app)
         .incognito(crate::startup_options::private_webview(app))
         .title("")
         .inner_size(1200.0, 800.0)

@@ -5,6 +5,7 @@ mod capture;
 mod commands;
 mod desktop_migration;
 mod host;
+mod internet_links;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "../tests/unit/native_media_gui.rs"]
 mod native_media_gui;

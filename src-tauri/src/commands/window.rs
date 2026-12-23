@@ -77,7 +77,7 @@ pub fn reopen_main_window(app: &AppHandle) {
         return;
     }
     let label = format!("window-{}", plain_libs::utils::dbtime::now_millis_or_zero());
-    let builder = tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::App("/".into()))
+    let builder = crate::internet_links::configure(tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::App("/".into())), app)
         .background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Throttle)
         .incognito(crate::startup_options::private_webview(app))
         .title("")
@@ -238,7 +238,7 @@ fn build_app_window(
     let url = tauri::WebviewUrl::App(path.into());
     // The native drag-drop handler swallows OS drops before the webview sees
     // them, which kills the HTML5 drop zones used to upload files.
-    let win = tauri::WebviewWindowBuilder::new(app, &label, url)
+    let win = crate::internet_links::configure(tauri::WebviewWindowBuilder::new(app, &label, url), app)
         .incognito(crate::startup_options::private_webview(app))
         .title("")
         .inner_size(1200.0, 800.0)
@@ -262,7 +262,7 @@ pub fn open_about(app: &AppHandle, update: bool) -> tauri::Result<()> {
         return win.set_focus();
     }
     let path = if update { "/about?update" } else { "/about" };
-    let win = tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App(path.into()))
+    let win = crate::internet_links::configure(tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App(path.into())), app)
         .initialization_script(if super::desktop_update::supported() {
             "window.__PLAIN_DESKTOP_UPDATE__ = true;"
         } else {

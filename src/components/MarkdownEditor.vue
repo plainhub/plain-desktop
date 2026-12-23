@@ -230,7 +230,7 @@ function onEditorClick(e: MouseEvent) {
   const v = view.value
   if (!el || !v || props.source) return
   const pos = v.posAtDOM(el)
-  let link: SyntaxNode | null = syntaxTree(v.state).resolveInner(pos, -1)
+  let link: SyntaxNode | null = syntaxTree(v.state).resolveInner(pos, 1)
   while (link && link.name !== 'Link') link = link.parent
   if (!link) return
   let href = ''
