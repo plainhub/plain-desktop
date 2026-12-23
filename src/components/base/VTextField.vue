@@ -2,7 +2,7 @@
   <div class="text-field-wrapper">
     <div class="v-text-field" :class="{ 'error': error, 'focused': isFocused, 'filled': modelValue, 'is-textarea': type === 'textarea', 'is-filled': variant === 'filled' }">
       <slot name="header" />
-      <div class="field-container">
+      <div class="field-container" :class="{ 'auto-grow': autoGrow && type === 'textarea' }" :data-value="autoGrow && type === 'textarea' ? modelValue : undefined">
         <textarea
           v-if="type === 'textarea'"
           ref="textareaRef"
@@ -70,6 +70,7 @@ interface Props {
   errorText?: string
   class?: string
   rows?: number
+  autoGrow?: boolean
   placeholder?: string
   autocomplete?: string
   autocapitalize?: string
@@ -86,6 +87,7 @@ const props = withDefaults(defineProps<Props>(), {
   errorText: '',
   class: '',
   rows: 1,
+  autoGrow: false,
   placeholder: '',
   autocomplete: 'off',
   autocapitalize: undefined,
@@ -309,6 +311,39 @@ defineExpose({
     .field-container {
       height: auto;
       align-items: flex-start;
+    }
+
+    .field-container.auto-grow {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: stretch;
+
+      .field-input,
+      &::after {
+        grid-area: 1 / 1;
+        box-sizing: border-box;
+        min-width: 0;
+        min-height: 40px;
+        max-height: 144px;
+        padding: 8px;
+        font-family: inherit;
+        font-size: 16px;
+        line-height: 24px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        word-break: normal;
+      }
+
+      .field-input {
+        height: 100%;
+        overflow-y: auto;
+      }
+
+      &::after {
+        content: attr(data-value) ' ';
+        visibility: hidden;
+        overflow: hidden;
+      }
     }
 
     .field-label {

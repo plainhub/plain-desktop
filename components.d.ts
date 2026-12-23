@@ -345,6 +345,7 @@ declare module 'vue' {
     'IMaterialSymbols:leftPanelOpenOutlineRounded': typeof import('~icons/material-symbols/left-panel-open-outline-rounded')['default']
     'IMaterialSymbols:logoutRounded': typeof import('~icons/material-symbols/logout-rounded')['default']
     'IMaterialSymbols:lyricsOutlineRounded': typeof import('~icons/material-symbols/lyrics-outline-rounded')['default']
+    'IMaterialSymbols:markdownOutlineRounded': typeof import('~icons/material-symbols/markdown-outline-rounded')['default']
     'IMaterialSymbols:moreHoriz': typeof import('~icons/material-symbols/more-horiz')['default']
     'IMaterialSymbols:openInNewRounded': typeof import('~icons/material-symbols/open-in-new-rounded')['default']
     'IMaterialSymbols:pauseCircleOutlineRounded': typeof import('~icons/material-symbols/pause-circle-outline-rounded')['default']

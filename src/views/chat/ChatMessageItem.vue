@@ -45,7 +45,7 @@
       <template v-if="data.content.__typename === 'ChatMessageContent'">
         <div v-if="data.content.text">
           <ChatMarkdown v-if="data.content.format === 'MARKDOWN'" :text="data.content.text" />
-          <pre v-else><ChatLinkPreviews :text="data.content.text" :previews="data.content.linkPreviews" /></pre>
+          <pre v-else class="chat-plain"><ChatLinkPreviews :text="data.content.text" :previews="data.content.linkPreviews" /></pre>
         </div>
         <ChatImages v-if="hasImages" :data="data" :download-info="downloadInfo" :peer="peer" @download-action="forwardDownloadAction" />
         <ChatFiles v-if="hasFiles" :data="data" :download-info="downloadInfo" :peer="peer" @download-action="forwardDownloadAction" />

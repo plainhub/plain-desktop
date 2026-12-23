@@ -95,7 +95,7 @@
 }
 
 .chat-content {
-  pre {
+  .chat-plain {
     font-family: inherit;
     font-size: 0.9375rem;
     margin: 0;
@@ -106,6 +106,12 @@
   a {
     color: var(--md-sys-color-primary);
   }
+}
+
+.chat-markdown {
+  padding-bottom: 0;
+  > :first-child { margin-top: 0; }
+  > :last-child { margin-bottom: 0; }
 }
 
 .status-header {
@@ -243,26 +249,6 @@
     border-radius: 4px;
     z-index: 10;
     pointer-events: none;
-  }
-
-  .input-toolbar {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 4px 8px 8px;
-
-    .toolbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .btn-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-    }
   }
 }
 

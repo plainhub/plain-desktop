@@ -5,7 +5,8 @@
       <EmojiTextField
         :model-value="modelValue"
         type="textarea"
-        :rows="2"
+        auto-grow
+        :rows="1"
         autocomplete="off"
         class="textarea"
         :placeholder="$t('chat_input_hint')"
@@ -29,19 +30,21 @@
         <template #footer>
           <div class="input-toolbar">
             <div class="toolbar-actions">
-              <v-icon-button @click="sendImages">
+              <v-icon-button v-tooltip="$t('images')" :aria-label="$t('images')" @click="sendImages">
                 <i-material-symbols:image-outline-rounded />
               </v-icon-button>
-              <v-icon-button @click="sendFiles">
+              <v-icon-button v-tooltip="$t('files')" :aria-label="$t('files')" @click="sendFiles">
                 <i-material-symbols:folder-outline-rounded />
               </v-icon-button>
               <v-icon-button v-tooltip="$t('share_folder')" :aria-label="$t('share_folder')" :disabled="createLoading" @click="$emit('share-folder')">
                 <i-lucide:folders />
               </v-icon-button>
               <ChatCaptureButton v-if="ChatCaptureButton" @request-capture="$emit('request-capture')" />
+              <v-icon-button v-tooltip="'Markdown'" aria-label="Markdown" class="format-toggle" :aria-pressed="format === 'MARKDOWN'" :disabled="createLoading" @click="$emit('toggle-format')">
+                <i-material-symbols:markdown-outline-rounded />
+              </v-icon-button>
             </div>
-            <button type="button" class="format-toggle" :aria-pressed="format === 'MARKDOWN'" :disabled="createLoading" @click="$emit('toggle-format')">Markdown</button>
-            <v-icon-button class="toolbar-send" :disabled="createLoading" @click="handleSend">
+            <v-icon-button v-tooltip="$t('send')" :aria-label="$t('send')" class="toolbar-send" :disabled="createLoading || !canSend" @click="handleSend">
               <i-material-symbols:send-outline-rounded />
             </v-icon-button>
           </div>
@@ -55,7 +58,7 @@
 
 <script setup lang="ts">
 import { getFileName } from '@/lib/file-path'
-import { defineAsyncComponent, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import type { ChatTextFormat, DraftAttachment, StagedAttachment } from '@/lib/chat/message-draft'
 import { isImage, isVideo } from '@/lib/file'
 import ChatDraftAttachment from './components/ChatDraftAttachment.vue'
@@ -87,8 +90,10 @@ const imageInput = ref<HTMLInputElement>()
 const displayDragMask = ref(false)
 const isComposing = ref(false)
 
+const canSend = computed(() => !!(props.modelValue.trim() || props.attachments?.length))
+
 function handleSend() {
-  if (!props.createLoading && (props.modelValue.trim() || props.attachments?.length)) emit('send-message', props.modelValue)
+  if (!props.createLoading && canSend.value) emit('send-message', props.modelValue)
 }
 
 function onCompositionStart() {
@@ -266,7 +271,101 @@ function pasteFiles(e: ClipboardEvent) {
 </script>
 
 <style lang="scss" scoped>
-.staged-attachments { display: flex; overflow-x: auto; gap: 8px; padding: 8px 16px 0; }
-.format-toggle { margin-left: auto; border: 0; border-radius: 8px; padding: 4px 8px; color: var(--md-sys-color-on-surface-variant); background: transparent; }
-.format-toggle[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.chat-input {
+  container-type: inline-size;
+}
+
+.textarea-wrapper :deep(.v-text-field) {
+  box-sizing: border-box;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--md-sys-color-surface-container-low);
+
+  &:focus-within {
+    background: var(--md-sys-color-surface-container);
+  }
+
+  .field-outline {
+    display: none;
+  }
+}
+
+.staged-attachments {
+  display: flex;
+  overflow-x: auto;
+  gap: 8px;
+  padding: 4px 8px 8px;
+}
+
+.input-toolbar {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.toolbar-actions > :deep(.btn-icon),
+.input-toolbar > :deep(.btn-icon) {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 8px;
+
+  &:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: -2px;
+  }
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.input-toolbar :deep(.format-toggle[aria-pressed="true"]),
+.input-toolbar :deep(.format-toggle[aria-pressed="true"]:hover) {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.input-toolbar :deep(.toolbar-send) {
+  flex-shrink: 0;
+  border-radius: 16px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--md-sys-color-primary) 92%, var(--md-sys-color-on-surface));
+  }
+
+  &:disabled {
+    background: var(--md-sys-color-surface-container-highest);
+    color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  }
+}
+
+@container (max-width: 360px) {
+  .toolbar-actions {
+    gap: 0;
+  }
+
+  .input-toolbar {
+    gap: 4px;
+  }
+
+  .toolbar-actions > :deep(.btn-icon),
+  .input-toolbar > :deep(.btn-icon) {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+  }
+}
 </style>

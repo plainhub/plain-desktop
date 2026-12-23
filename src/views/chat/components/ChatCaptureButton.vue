@@ -106,8 +106,8 @@ function onShortcutSaved(status: CaptureShortcutStatus) {
   display: inline-flex;
   align-items: center;
   position: relative;
-  width: 32px;
-  height: 32px;
+  width: 56px;
+  height: 40px;
   border-radius: 8px;
 
   &:hover {
@@ -116,31 +116,57 @@ function onShortcutSaved(status: CaptureShortcutStatus) {
 }
 
 .capture-split .btn-icon {
-  width: auto;
-  height: 32px;
+  width: 32px;
+  height: 40px;
+  flex: 0 0 auto;
   border-radius: 0;
   background: none;
 
   &:hover:not(:disabled) {
     background: none;
   }
-}
 
-.capture-main {
-  padding: 0 2px 0 6px;
-
-  svg {
-    width: 18px;
-    height: 18px;
+  &:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: -2px;
   }
 }
 
-.capture-arrow {
-  padding: 0 4px 0 0;
+.capture-split .capture-main {
+  padding: 0;
 
   svg {
-    width: 14px;
-    height: 14px;
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.capture-split .capture-arrow {
+  width: 24px;
+  padding: 0;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+@container (max-width: 360px) {
+  .capture-split {
+    width: 48px;
+    height: 36px;
+  }
+
+  .capture-split .btn-icon {
+    height: 36px;
+  }
+
+  .capture-split .capture-main {
+    width: 28px;
+  }
+
+  .capture-split .capture-arrow {
+    width: 20px;
   }
 }
 

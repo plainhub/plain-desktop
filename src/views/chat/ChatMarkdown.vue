@@ -1,5 +1,5 @@
 <template>
-  <div class="chat-markdown" v-html="renderChatMarkdown(text)"></div>
+  <div class="chat-markdown md-container" v-html="renderChatMarkdown(text)"></div>
 </template>
 
 <script setup lang="ts">
