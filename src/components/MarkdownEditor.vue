@@ -1,5 +1,5 @@
 <template>
-  <div ref="editorContainer" class="markdown-editor md-container" @paste.capture="handleMedia($event, $event.clipboardData)" @drop.capture.prevent="handleMedia($event, $event.dataTransfer)" @dragover.prevent @contextmenu="onContextMenu">
+  <div ref="editorContainer" class="markdown-editor md-container" @paste.capture="handleMedia($event, $event.clipboardData)" @drop.capture="handleMedia($event, $event.dataTransfer)" @dragover.prevent @contextmenu="onContextMenu">
     <div v-if="slashOpen" class="slash-menu" :style="slashStyle" @mousedown.prevent>
       <template v-for="(it, i) in menuItems" :key="it.key">
         <div v-if="it.kind === 'style' && i === styleStart" class="slash-div"></div>
@@ -167,6 +167,7 @@ function createEditor() {
 
 function handleMedia(event: Event, transfer: DataTransfer | null) {
   if (!transfer) return
+  if (event.type === 'drop' && transfer.types.includes('Files')) event.preventDefault()
   const files: File[] = []
   for (const item of transfer.items) {
     const file = item.kind === 'file' ? item.getAsFile() : null

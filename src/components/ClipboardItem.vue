@@ -21,7 +21,7 @@
           <i-material-symbols:close-rounded />
         </button>
       </div>
-      <div class="clip-text" :class="{ sensitive: item.sensitive, collapsed: isLong && !expanded }">{{ item.text }}</div>
+      <div class="clip-text" :class="{ sensitive: item.sensitive, collapsed: isLong && !expanded }" draggable="true" @dragstart="startDrag">{{ item.text }}</div>
       <a v-if="isLong" href="#" class="show-more" @click.prevent="expanded = !expanded">
         {{ $t(expanded ? 'show_less' : 'show_more') }}
       </a>
@@ -47,6 +47,12 @@ const LONG_TEXT_CHARS = 250
 const expanded = ref(false)
 
 const isLong = computed(() => (props.item.text?.length ?? 0) > LONG_TEXT_CHARS)
+
+function startDrag(event: DragEvent) {
+  if (!event.dataTransfer) return
+  event.dataTransfer.setData('text/plain', props.item.text)
+  event.dataTransfer.effectAllowed = 'copy'
+}
 
 const createdAt = computed(() => {
   const v = props.item.createdAt

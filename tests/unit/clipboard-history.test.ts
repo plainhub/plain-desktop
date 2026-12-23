@@ -22,17 +22,33 @@ const item = { id: 'record-id', label: 'Example label', source: 'source-id', tex
 
 afterEach(() => vi.unstubAllGlobals())
 
-function mount(label: string) {
+function mount(label: string, text = item.text) {
   const writeText = vi.fn().mockResolvedValue(undefined)
   const onDelete = vi.fn()
   vi.stubGlobal('document', new EventTarget())
   vi.stubGlobal('window', Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 600 }))
   vi.stubGlobal('navigator', { clipboard: { writeText } })
-  const view = renderView(ClipboardHistory, { items: [{ ...item, label }], onDelete }, { VCopyButton }, element => {
+  const view = renderView(ClipboardHistory, { items: [{ ...item, label, text }], onDelete }, { VCopyButton }, element => {
     Object.assign(element, { getBoundingClientRect: () => ({ width: 100, top: 16, right: 100, bottom: 48 }), scrollHeight: 32, offsetHeight: 32, clientHeight: 32 })
   })
   return { ...view, writeText, onDelete }
 }
+
+it('drags the complete clipboard text as a copy even when collapsed', () => {
+  const text = 'Clipboard text 中文 🦀\n'.repeat(20)
+  const view = mount(item.label, text)
+  try {
+    const clip = nodes(view.root).find(node => node.tag === 'div' && String(node.props.class).includes('clip-text'))!
+    expect(clip.props.class).toContain('collapsed')
+    expect(String(clip.props.draggable)).toBe('true')
+    const transfer = { setData: vi.fn(), effectAllowed: 'uninitialized' }
+    fire(clip, 'onDragstart', { dataTransfer: transfer })
+    expect(transfer.setData).toHaveBeenCalledExactlyOnceWith('text/plain', text)
+    expect(transfer.effectAllowed).toBe('copy')
+    expect(view.writeText).not.toHaveBeenCalled()
+    expect(view.onDelete).not.toHaveBeenCalled()
+  } finally { view.unmount() }
+})
 
 it.each([item.label, ''])('keeps the label and source out of the card header (label: %j)', label => {
   const view = mount(label)
