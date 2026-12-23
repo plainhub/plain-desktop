@@ -13,7 +13,7 @@ export const baseTheme = EditorView.theme({
   '.cm-content': {
     maxWidth: '820px',
     margin: '0 auto',
-    padding: '16px 40px 64px',
+    padding: '0px 40px 64px',
     caretColor: 'var(--md-sys-color-primary)',
   },
   '.cm-placeholder': { color: 'var(--md-sys-color-on-surface-variant)' },

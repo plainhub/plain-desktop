@@ -47,20 +47,8 @@ jobs:
       - name: Install frontend dependencies
         run: yarn install --immutable
 
-      - name: Typecheck frontend
-        run: yarn typecheck
-
-      - name: Build web frontend
-        run: yarn build
-
-      - name: Build Tauri frontend
-        run: VITE_APP_MODE=tauri yarn build
-
-      - name: Run frontend unit tests (web)
-        run: yarn test
-
-      - name: Run frontend unit tests (Tauri)
-        run: VITE_APP_MODE=tauri yarn test
+      - name: Frontend CI checks
+        run: bash scripts/check-ci.sh
 
   cargo-check:
     name: cargo check (${{ matrix.platform }})
