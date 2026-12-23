@@ -44,7 +44,7 @@
 
 <script setup lang="ts">
 import { ref, shallowRef, onMounted, onUnmounted, watch } from 'vue'
-import { EditorView, keymap, lineNumbers, scrollPastEnd, placeholder as cmPlaceholder } from '@codemirror/view'
+import { EditorView, keymap, scrollPastEnd, placeholder as cmPlaceholder } from '@codemirror/view'
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import type { SyntaxNode } from '@lezer/common'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
@@ -123,8 +123,7 @@ let isDark = document.documentElement.classList.contains('dark')
 
 function modeExtensions(): Extension[] {
   return props.source
-    ? [lineNumbers(), syntaxHighlighting(defaultHighlightStyle), EditorView.theme({
-      '.cm-gutters': { backgroundColor: 'var(--md-sys-color-surface)', color: 'var(--md-sys-color-outline)', border: 'none' },
+    ? [syntaxHighlighting(defaultHighlightStyle), EditorView.theme({
       '.cm-content': { maxWidth: 'none', margin: '0' },
       '.cm-scroller': { fontFamily: "'SF Mono', 'Fira Code', 'Fira Mono', Menlo, Consolas, monospace" },
     })]

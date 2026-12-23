@@ -159,7 +159,7 @@ async function onPasteImages(files: File[]) {
     padding: 0 8px 8px;
   }
   .preview-pane {
-    padding: 16px;
+    padding: 16px 0px;
   }
 }
 </style>
