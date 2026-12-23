@@ -1,7 +1,7 @@
 <template>
-  <article v-tooltip="$t('clipboard_drag_hint')" class="item clipboard-item" draggable="true" @dragstart="startDrag">
+  <article class="item clipboard-item">
     <div class="quick-item-main">
-      <div class="row1">
+      <div v-tooltip="$t('clipboard_drag_hint')" class="row1" draggable="true" @dragstart="startDrag">
         <span class="clip-time" v-tooltip="formatDateTimeFull(createdAt)">
           <RawDataPopup :data="item">
             <template #trigger="{ open, close }">
@@ -52,6 +52,9 @@ function startDrag(event: DragEvent) {
   if (!event.dataTransfer) return
   event.dataTransfer.setData('text/plain', props.item.text)
   event.dataTransfer.effectAllowed = 'copy'
+  const card = (event.currentTarget as HTMLElement).closest<HTMLElement>('.clipboard-item')!
+  const { left, top } = card.getBoundingClientRect()
+  event.dataTransfer.setDragImage(card, event.clientX - left, event.clientY - top)
 }
 
 const createdAt = computed(() => {
@@ -62,10 +65,12 @@ const createdAt = computed(() => {
 
 <style lang="scss" scoped>
 .item.clipboard-item {
-  cursor: grab;
+  .row1 {
+    cursor: grab;
 
-  &:active {
-    cursor: grabbing;
+    &:active {
+      cursor: grabbing;
+    }
   }
 
   .clip-time {
@@ -104,6 +109,8 @@ const createdAt = computed(() => {
     font-size: 0.8rem;
     color: var(--md-sys-color-on-surface-variant);
     white-space: pre-wrap;
+    cursor: text;
+    user-select: text;
 
     &.collapsed {
       display: -webkit-box;

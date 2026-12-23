@@ -34,17 +34,24 @@ function mount(label: string, text = item.text) {
   return { ...view, writeText, onDelete }
 }
 
-it('drags the whole clipboard card as complete text even when collapsed', () => {
+it('drags complete clipboard text from the header and keeps the body selectable', () => {
   const text = 'Clipboard text 中文 🦀\n'.repeat(20)
   const view = mount(item.label, text)
   try {
     const clip = nodes(view.root).find(node => node.tag === 'div' && String(node.props.class).includes('clip-text'))!
     const card = nodes(view.root).find(node => node.tag === 'article')!
+    const header = nodes(view.root).find(node => node.tag === 'div' && node.props.class === 'row1')!
     expect(clip.props.class).toContain('collapsed')
-    expect(String(card.props.draggable)).toBe('true')
-    const transfer = { setData: vi.fn(), effectAllowed: 'uninitialized' }
-    fire(card, 'onDragstart', { dataTransfer: transfer })
+    expect(card.props.draggable).toBeUndefined()
+    expect(clip.props.draggable).toBeUndefined()
+    expect(String(header.props.draggable)).toBe('true')
+    const transfer = { setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: 'uninitialized' }
+    const cardElement = { getBoundingClientRect: () => ({ left: 16, top: 24 }) }
+    fire(header, 'onDragstart', {
+      dataTransfer: transfer, currentTarget: { closest: () => cardElement }, clientX: 32, clientY: 32,
+    })
     expect(transfer.setData).toHaveBeenCalledExactlyOnceWith('text/plain', text)
+    expect(transfer.setDragImage).toHaveBeenCalledExactlyOnceWith(cardElement, 16, 8)
     expect(transfer.effectAllowed).toBe('copy')
     expect(view.writeText).not.toHaveBeenCalled()
     expect(view.onDelete).not.toHaveBeenCalled()
