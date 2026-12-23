@@ -102,7 +102,7 @@ async function onPasteMedia(files: File[]) {
 }
 .note-edit-page .top-app-bar {
   flex-wrap: nowrap;
-  padding-inline: 0;
+  padding-inline: 0 !important;
 
   .title {
     min-width: 0;

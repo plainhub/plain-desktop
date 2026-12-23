@@ -1,5 +1,5 @@
 <template>
-  <MediaItemLayout
+  <CollectionItemLayout
     :item="item" :index="index" :title="displayTitle" :compact="compact"
     :selected="selected" :selecting="selecting" :checked="checked"
     @click="click" @mouseenter="mouseEnter" @checkbox-click="toggle">
@@ -19,12 +19,12 @@
       <template v-if="compact">{{ formatTimeAgo(item.updatedAt) }}</template>
       <span v-else v-tooltip="formatDateTime(item.updatedAt)">{{ formatTimeAgo(item.updatedAt) }}</span>
     </template>
-  </MediaItemLayout>
+  </CollectionItemLayout>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import MediaItemLayout from './MediaItemLayout.vue'
+import CollectionItemLayout from '@/components/CollectionItemLayout.vue'
 import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
 import { useMediaItem, type MediaItem } from '@/hooks/media-item'
 import { useCompactLayout } from '@/hooks/panel-layout'

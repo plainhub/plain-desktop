@@ -209,10 +209,6 @@
     grid-area: title;
     display: flex;
 
-    > .checkbox {
-      margin-inline-start: 4px;
-    }
-
     > .text {
       font-weight: 500;
       flex: 1;
@@ -228,7 +224,7 @@
     margin-inline: 4px 16px;
 
     > .number {
-      min-width: 40px;
+      min-width: 36px;
       text-align: center;
     }
   }

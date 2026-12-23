@@ -1,3 +1,4 @@
+import CollectionItemLayout from '@/components/CollectionItemLayout.vue'
 import { readFileSync } from 'node:fs'
 import { compileStyle, parse } from '@vue/compiler-sfc'
 import { defineComponent, h, nextTick, provide, ref } from 'vue'
@@ -19,6 +20,7 @@ vi.mock('@/components/base/VListItem.vue', () => ({ default: defineComponent({ s
 
 const filename = 'src/views/search/GlobalSearchView.vue'
 const docFilename = 'src/views/docs/DocListItem.vue'
+clientTemplate(CollectionItemLayout, 'src/components/CollectionItemLayout.vue')
 clientTemplate(GlobalSearchView, filename)
 clientTemplate(DocListItem, docFilename)
 clientTemplate(Sidebar2ListItem, 'src/components/Sidebar2ListItem.vue')
@@ -43,7 +45,7 @@ it('spaces visible search groups consistently and reuses the document and sideba
       provide(globalSearchKey, { search, sidebarCollapsed: ref(false) })
       return () => h(GlobalSearchView)
     },
-  }), {}, { VCircularProgress: () => h('span', { role: 'progressbar' }), VTextButton: () => h('button'), VCheckbox: () => h('input'), FieldId: () => null, ItemTags: () => null })
+  }), {}, { VCircularProgress: () => h('span', { role: 'progressbar' }), VTextButton: () => h('button'), ListItemPhone: () => null, VCheckbox: () => h('input'), FieldId: () => null, ItemTags: () => null })
   try {
     const all = nodes(view.root)
     const deviceGroups = all.find(node => node.props.class === 'scroll-content')!.children.filter(node => node.tag === 'section')

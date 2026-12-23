@@ -10,6 +10,7 @@
         v-if="showCheckbox"
         touch-target="wrapper" 
         :label="checkboxLabel"
+        :disabled="checkboxDisabled"
         :checked="checkboxChecked" 
         @click.stop="$emit('checkboxClick', $event)" 
       />
@@ -35,6 +36,7 @@
 interface Props {
   isSelected?: boolean
   isSelecting?: boolean
+  checkboxDisabled?: boolean
   checkboxLabel?: string
   checkboxChecked?: boolean
   showCheckbox?: boolean

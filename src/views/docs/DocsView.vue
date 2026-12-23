@@ -18,11 +18,11 @@
     </template>
   </MediaToolbar>
 
-  <PageUploads v-if="uploadMenu && !filter.trash" :items="items" />
-  <div class="scroll-content" @dragover.stop.prevent="upload.fileDragEnter">
+  <div ref="uploadScroller" class="scroll-content" @dragover.stop.prevent="upload.fileDragEnter">
     <div v-show="dropping" class="drag-mask" @drop.stop.prevent="upload.onDrop" @dragleave.stop.prevent="upload.fileDragLeave">{{ $t('release_to_send_files') }}</div>
     <div class="main-list" :class="{ 'select-mode': selection.checked }">
-      <template v-if="loading && items.length === 0">
+      <PageUploadItem v-for="task in pendingUploads" :key="task.id" :item="task" kind="doc" />
+      <template v-if="loading && items.length === 0 && !pendingUploads.length">
         <DocSkeletonItem v-for="i in 20" :key="i" :index="i" />
       </template>
       <DocListItem
@@ -52,7 +52,7 @@
         @duplicate-item="duplicateItem"
       />
     </div>
-    <NoDataPlaceholder v-if="!loading && items.length === 0" :loading="loading" :access="app.access" :device-type="app.deviceType" :placeholder-key="listError" feature="DOCS" />
+    <NoDataPlaceholder v-if="!loading && items.length === 0 && !pendingUploads.length" :loading="loading" :access="app.access" :device-type="app.deviceType" :placeholder-key="listError" feature="DOCS" />
     <v-pagination v-if="!scrollMode && selection.total > limit" :page="page" :go="gotoPage" :total="selection.total" :limit="limit" :page-size="limit" :on-change-page-size="onChangePageSize" />
     <div v-if="scrollMode" ref="sentinel" class="scroll-sentinel"></div>
     <input ref="fileInput" style="display: none" type="file" multiple accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.pdf,.txt,.md,.csv,.json,.xml,.js,.ts,.py,.java,.kt,.swift,.c,.cpp,.h,.cs,.go,.rs,.rb,.sh,.yaml,.yml,.toml,.ini,.cfg,.log" @change="upload.uploadChanged" />
@@ -61,7 +61,8 @@
 </template>
 
 <script setup lang="ts">
-import PageUploads from '@/components/PageUploads.vue'
+import PageUploadItem from '@/components/PageUploadItem.vue'
+import { usePageUploads } from '@/hooks/page-uploads'
 import PasteUpload from '@/components/PasteUpload'
 import { showActionError } from '@/hooks/show-action-error'
 import { proxyRefs } from 'vue'
@@ -110,6 +111,7 @@ const actions = proxyRefs(useMediaSelectionActions(route, list.selection))
 const download = useMediaDownload(route, items, list.selection)
 const upload = useMediaPageUpload(dataType, filter, buckets)
 const { fileInput, dirFileInput, dropping, uploadMenu } = upload
+const pendingUploads = usePageUploads(items, () => !filter.trash)
 
 const { openFile, deleteItem: deleteDocFile, renameItem, duplicateItem } = useDocsActions(items, urlTokenKey, list.refresh)
 const { mutate: deleteTrashedDoc } = initMutation({ document: deleteMediaItemsGQL }, showActionError)

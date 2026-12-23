@@ -22,10 +22,10 @@
     </template>
   </MediaToolbar>
 
-  <PageUploads v-if="uploadMenu && !filter.trash" :items="items" />
-  <div class="scroll-content" @dragover.stop.prevent="upload?.fileDragEnter($event)">
+  <div ref="uploadScroller" class="scroll-content" @dragover.stop.prevent="upload?.fileDragEnter($event)">
     <div v-if="upload && dropping" class="drag-mask" @drop.stop.prevent="upload.onDrop" @dragleave.stop.prevent="upload.fileDragLeave">{{ $t('release_to_send_files') }}</div>
     <LayoutPanel v-slot="{ compact }" as="div" :compact-width="640" class="main-list audio-list" :class="{ 'select-mode': selection.checked }">
+      <PageUploadItem v-for="task in pendingUploads" :key="task.id" :item="task" kind="media" :compact="compact" />
       <AudioListItem
         v-for="(item, i) in items" :key="item.id" :item="item" :index="i" :is-phone="compact" :show-updated-at="showUpdatedAt">
         <template #actions>
@@ -36,11 +36,11 @@
             @toggle-queue="toggleQueue($event, item)" />
         </template>
       </AudioListItem>
-      <template v-if="loading && !loaded && items.length === 0">
+      <template v-if="loading && !loaded && items.length === 0 && !pendingUploads.length">
         <AudioSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" :show-updated-at="showUpdatedAt" />
       </template>
     </LayoutPanel>
-    <NoDataPlaceholder v-if="(loaded || !loading) && items.length === 0" :loading="loading && !loaded" :access="app.access" :device-type="app.deviceType" :placeholder-key="listError" feature="AUDIO" />
+    <NoDataPlaceholder v-if="(loaded || !loading) && items.length === 0 && !pendingUploads.length" :loading="loading && !loaded" :access="app.access" :device-type="app.deviceType" :placeholder-key="listError" feature="AUDIO" />
     <v-pagination v-if="!scrollMode && selection.total > limit" :page="page" :go="gotoPage" :total="selection.total" :limit="limit" :page-size="limit" :on-change-page-size="onChangePageSize" />
     <div v-if="scrollMode" ref="sentinel" class="scroll-sentinel"></div>
     <input v-if="upload" ref="fileInput" style="display: none" type="file" accept="audio/*" multiple @change="upload.uploadChanged" />
@@ -49,7 +49,8 @@
 </template>
 
 <script setup lang="ts">
-import PageUploads from '@/components/PageUploads.vue'
+import PageUploadItem from '@/components/PageUploadItem.vue'
+import { usePageUploads } from '@/hooks/page-uploads'
 import PasteUpload from '@/components/PasteUpload'
 import { computed, provide, proxyRefs, ref } from 'vue'
 import { audiosGQL } from '@/lib/api/query'
@@ -105,6 +106,7 @@ const actions = proxyRefs(useMediaSelectionActions(route, list.selection))
 const download = useMediaDownload(route, items, list.selection)
 const upload = props.collectionQuery ? undefined : useMediaPageUpload(dataType, filter, buckets)
 const { fileInput, dirFileInput, dropping, uploadMenu } = upload ?? {}
+const pendingUploads = usePageUploads(items, () => !!upload && !filter.trash)
 
 const showUpdatedAt = computed(() => audioSortBy.value === 'UPDATED_AT_ASC' || audioSortBy.value === 'UPDATED_AT_DESC')
 const animatingIds = ref<string[]>([])

@@ -4,6 +4,7 @@
       ref="inputRef"
       class="checkbox-input"
       type="checkbox"
+      :disabled="disabled"
       :aria-label="label"
       :checked="isChecked"
       :indeterminate="indeterminate"
@@ -25,6 +26,7 @@
 import { ref, computed, watch } from 'vue'
 
 interface Props {
+  disabled?: boolean
   label?: string
   checked?: boolean
   modelValue?: boolean
@@ -90,7 +92,7 @@ defineExpose({
   transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.v-checkbox.touch-wrapper:hover {
+.v-checkbox.touch-wrapper:hover:not(:has(:disabled)) {
   background-color: rgba(103, 80, 164, 0.08);
 }
 
@@ -103,6 +105,8 @@ defineExpose({
   cursor: pointer;
   z-index: 1;
 }
+
+.v-checkbox:has(:disabled), .checkbox-input:disabled { cursor: default; }
 
 .checkbox-visual {
   width: 18px;

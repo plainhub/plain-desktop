@@ -1,35 +1,32 @@
 <template>
-  <section class="page-upload" :class="{ tile: preview, done }" :aria-label="name" :title="name">
-    <template v-if="preview">
-      <video v-if="preview === 'video' && !unavailable" :src="url" muted playsinline preload="metadata" @error="unavailable = true" />
-      <FileThumb v-else :thumb-url="unavailable ? '' : url" :extension="extension" />
+  <CollectionItemLayout :kind="kind" :title="name" :compact="compact" :checkbox-label="name" class="page-upload" :class="{ tile: kind === 'grid', done }" :aria-label="name">
+    <template #image>
+      <div :class="kind === 'doc' ? 'doc-icon' : 'image image-container'">
+        <video v-if="preview === 'video' && !unavailable" :src="url" muted playsinline preload="metadata" @error="unavailable = true" />
+        <FileThumb v-else :thumb-url="unavailable ? '' : url" :extension="extension" />
+      </div>
     </template>
-    <FileThumb v-else thumb-url="" :extension="extension" />
-    <div v-if="failed" class="failure">
-      <div class="details">
-        <div v-if="!preview" class="name">{{ name }}</div>
+    <template #metadata>
+      <div v-if="failed" class="failure">
         <span :title="uploadErrorText(t, item.error)">{{ t('upload_failed') }}</span>
+        <div>
+          <v-icon-button v-tooltip="t('retry')" :aria-label="t('retry')" @click="retryUploadTask(item.id)">
+            <i-material-symbols:refresh-rounded />
+          </v-icon-button>
+          <v-icon-button v-tooltip="t('cancel')" :aria-label="t('cancel')" @click="cancel">
+            <i-material-symbols:close-rounded />
+          </v-icon-button>
+        </div>
       </div>
-      <div>
-        <v-icon-button v-tooltip="t('retry')" :aria-label="t('retry')" @click="retryUploadTask(item.id)">
-          <i-material-symbols:refresh-rounded />
-        </v-icon-button>
-        <v-icon-button v-tooltip="t('cancel')" :aria-label="t('cancel')" @click="cancel">
-          <i-material-symbols:close-rounded />
-        </v-icon-button>
+      <div v-else-if="kind === 'grid'" class="overlay" role="progressbar" :aria-label="name" :aria-valuenow="value" :aria-valuetext="label">
+        <VCircularProgress class="ring" :indeterminate="value === undefined" :style="{ '--progress': value, '--circumference': 40 * Math.PI }" />
+        <span>{{ label }}</span>
       </div>
-    </div>
-    <div v-else-if="preview" class="overlay" role="progressbar" :aria-label="name" :aria-valuenow="value" :aria-valuetext="label">
-      <VCircularProgress class="ring" :indeterminate="value === undefined" :style="{ '--progress': value, '--circumference': 40 * Math.PI }" />
-      <span>{{ label }}</span>
-    </div>
-    <TransferProgress v-else :label="name" :value="value" :paused="paused">
-      <span class="caption">
-        <span class="name">{{ name }}</span>
+      <TransferProgress v-else :label="name" :value="value" :paused="paused">
         <span v-if="value === undefined || paused || done" class="status">{{ label }}</span>
-      </span>
-    </TransferProgress>
-  </section>
+      </TransferProgress>
+    </template>
+  </CollectionItemLayout>
 </template>
 
 <script setup lang="ts">
@@ -42,9 +39,10 @@ import { removeUpload, retryUploadTask } from '@/lib/upload/upload-queue'
 import { uploadErrorText } from '@/lib/upload/errors'
 import VCircularProgress from './base/VCircularProgress.vue'
 import FileThumb from './files/FileThumb.vue'
+import CollectionItemLayout from './CollectionItemLayout.vue'
 import TransferProgress from './TransferProgress.vue'
 
-const props = defineProps<{ item: IUploadItem; preview?: 'image' | 'video' }>()
+const props = defineProps<{ item: IUploadItem; kind: 'grid' | 'media' | 'file' | 'doc'; compact?: boolean; preview?: 'image' | 'video' }>()
 const { t } = useI18n()
 const store = useTempStore()
 const name = computed(() => props.item.relativePath || props.item.file.name)
@@ -73,25 +71,23 @@ function cancel() {
 
 <style scoped lang="scss">
 .page-upload {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 72px;
-  padding-inline: 8px;
+  --transfer-color: var(--md-sys-color-primary);
+  --track: var(--md-sys-color-surface-container-highest);
+  min-width: 0;
   font-variant-numeric: tabular-nums;
-  :deep(.svg) { width: 48px; height: 48px; }
+  video, :deep(.image-thumb) { width: 100%; height: 100%; object-fit: cover; }
 }
-.progress-row, .failure, .details {
+.progress-row, .failure {
   flex: 1;
   min-width: 0;
 }
-.caption {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.page-upload .progress-row {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-content: center;
+  :deep(progress) { grid-column: 1; grid-row: 1; }
 }
+.doc-item .progress-row { margin-inline-end: 16px; }
 .status {
-  margin-inline-start: auto;
   font-size: .875rem;
   color: var(--md-sys-color-on-surface-variant);
 }
@@ -100,23 +96,11 @@ function cancel() {
   align-items: center;
   color: var(--md-sys-color-error);
 }
-.name {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--md-sys-color-on-surface);
-}
 .tile {
-  position: relative;
-  justify-content: center;
-  background: var(--md-sys-color-surface-container);
-  width: 152px;
-  height: 152px;
-  padding: 0;
-  margin-inline-end: 8px;
   border-radius: 8px;
-  overflow: hidden;
-  video, :deep(.image-thumb) { width: 100%; height: 100%; object-fit: cover; }
+  background: var(--md-sys-color-surface-container);
+  .image { width: 100%; height: 100%; display: grid; place-items: center; }
+  :deep(.svg) { width: 48px; height: 48px; }
   .failure, .overlay {
     position: absolute;
     inset: 0;

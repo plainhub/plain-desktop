@@ -9,7 +9,7 @@ import FieldId from '@/components/FieldId.vue'
 import RawDataPopup from '@/components/RawDataPopup.vue'
 import { formatTimeAgo } from '@/lib/format'
 import { DataType } from '@/lib/data'
-import MediaItemLayout from '@/components/media/MediaItemLayout.vue'
+import CollectionItemLayout from '@/components/CollectionItemLayout.vue'
 import AudioListItem from '@/views/audios/AudioListItem.vue'
 import { click, clientTemplate, content, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
@@ -22,7 +22,7 @@ clientTemplate(AudioCover, 'src/components/audio/AudioCover.vue')
 clientTemplate(FileThumb, 'src/components/files/FileThumb.vue')
 clientTemplate(FieldId, 'src/components/FieldId.vue')
 clientTemplate(RawDataPopup, 'src/components/RawDataPopup.vue')
-clientTemplate(MediaItemLayout, 'src/components/media/MediaItemLayout.vue')
+clientTemplate(CollectionItemLayout, 'src/components/CollectionItemLayout.vue')
 clientTemplate(AudioListItem, 'src/views/audios/AudioListItem.vue')
 clientTemplate(ListItemPhone, 'src/components/base/ListItemPhone.vue')
 

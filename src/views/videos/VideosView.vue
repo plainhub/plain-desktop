@@ -21,15 +21,11 @@
     </template>
   </MediaToolbar>
 
-  <PageUploads v-if="uploadMenu && !filter.trash" :items="items" preview="video" />
-  <div class="scroll-content" @dragover.stop.prevent="upload.fileDragEnter">
+  <div ref="uploadScroller" class="scroll-content" @dragover.stop.prevent="upload.fileDragEnter">
     <div v-show="dropping" class="drag-mask" @drop.stop.prevent="upload.onDrop" @dragleave.stop.prevent="upload.fileDragLeave">{{ $t('release_to_send_files') }}</div>
 
-    <template v-if="showGroups">
-      <template v-if="loading && items.length === 0">
-        <div class="media-grid"><section v-for="i in limit" :key="i" class="skeleton-image media-item"></section></div>
-      </template>
-      <div v-for="group in groupedItems" :key="group.date" class="image-group">
+    <template v-if="showGroups && groupedItems.length">
+      <div v-for="(group, groupIndex) in groupedItems" :key="group.date" class="image-group">
         <div class="group-date-label">
           <span class="group-date-text" @click="toggleGroupByText(group)">{{ group.dateLabel }}</span>
           <v-checkbox
@@ -41,22 +37,27 @@
           />
         </div>
         <div class="media-grid" :class="{ 'select-mode': selection.checked }">
+          <template v-if="groupIndex === 0">
+            <PageUploadItem v-for="task in pendingUploads" :key="task.id" :item="task" preview="video" kind="grid" />
+          </template>
           <MediaGridItem v-for="{ item, idx } in group.entries" :key="item.id" :item="item" :index="idx" />
         </div>
       </div>
     </template>
 
-    <div v-else-if="!mainStore.videosCardView" class="media-grid" :class="{ 'select-mode': selection.checked }">
+    <div v-else-if="showGroups || !mainStore.videosCardView" class="media-grid" :class="{ 'select-mode': selection.checked }">
+      <PageUploadItem v-for="task in pendingUploads" :key="task.id" :item="task" preview="video" kind="grid" />
       <MediaGridItem v-for="(item, idx) in items" :key="item.id" :item="item" :index="idx" :show-size="videoSortBy === 'SIZE_ASC' || videoSortBy === 'SIZE_DESC'" />
-      <template v-if="loading && items.length === 0"><section v-for="i in limit" :key="i" class="skeleton-image media-item"></section></template>
+      <template v-if="loading && items.length === 0 && !pendingUploads.length"><section v-for="i in limit" :key="i" class="skeleton-image media-item"></section></template>
     </div>
 
     <div v-else class="main-list media-list" :class="{ 'select-mode': selection.checked }">
+      <PageUploadItem v-for="task in pendingUploads" :key="task.id" :item="task" preview="video" kind="media" :compact="compact" />
       <MediaListItem v-for="(item, i) in items" :key="item.id" :item="item" :index="i" />
-      <image-video-list-skeleton v-if="loading && items.length === 0" :limit="limit" :is-phone="compact" />
+      <image-video-list-skeleton v-if="loading && items.length === 0 && !pendingUploads.length" :limit="limit" :is-phone="compact" />
     </div>
 
-    <NoDataPlaceholder v-if="!loading && items.length === 0" :loading="loading" :access="app.access" :device-type="app.deviceType" :placeholder-key="listError" feature="VIDEOS" />
+    <NoDataPlaceholder v-if="!loading && items.length === 0 && !pendingUploads.length" :loading="loading" :access="app.access" :device-type="app.deviceType" :placeholder-key="listError" feature="VIDEOS" />
     <v-pagination v-if="!scrollMode && selection.total > limit" :page="page" :go="gotoPage" :total="selection.total" :limit="limit" :page-size="limit" :on-change-page-size="onChangePageSize" />
     <div v-if="scrollMode" ref="sentinel" class="scroll-sentinel"></div>
     <input ref="fileInput" style="display: none" type="file" accept="video/*" multiple @change="upload.uploadChanged" />
@@ -65,7 +66,8 @@
 </template>
 
 <script setup lang="ts">
-import PageUploads from '@/components/PageUploads.vue'
+import PageUploadItem from '@/components/PageUploadItem.vue'
+import { usePageUploads } from '@/hooks/page-uploads'
 import PasteUpload from '@/components/PasteUpload'
 import { provide, proxyRefs } from 'vue'
 import { videosGQL } from '@/lib/api/query'
@@ -117,6 +119,7 @@ const actions = proxyRefs(useMediaSelectionActions(route, list.selection))
 const download = useMediaDownload(route, items, list.selection)
 const upload = useMediaPageUpload(dataType, filter, buckets)
 const { fileInput, dirFileInput, dropping, uploadMenu } = upload
+const pendingUploads = usePageUploads(items, () => !filter.trash)
 
 const compact = useCompactLayout()
 const { groupedItems, groupCheckboxState, toggleGroup, toggleGroupByText } = useMediaGroups(items, list.selection)

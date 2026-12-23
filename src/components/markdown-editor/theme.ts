@@ -18,7 +18,7 @@ export const baseTheme = EditorView.theme({
   },
   '.cm-placeholder': { color: 'var(--md-sys-color-on-surface-variant)' },
   '&.cm-focused': { outline: 'none' },
-  '.cm-md-h1-line': { paddingTop: '32px', paddingBottom: '12px' },
+  '.cm-md-h1-line': { paddingTop: '0px', paddingBottom: '12px' },
   '.cm-md-h2-line': { paddingTop: '28px', paddingBottom: '12px' },
   '.cm-md-h3-line': { paddingTop: '24px', paddingBottom: '8px' },
   '.cm-md-h4-line': { paddingTop: '20px', paddingBottom: '6px' },

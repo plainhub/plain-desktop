@@ -1,58 +1,56 @@
 <template>
-  <section
-    class="doc-item selectable-card"
-    :class="{ 'read-only': readOnly, selected: selectedIds.includes(item.id), selecting: shiftEffectingIds.includes(item.id) }"
+  <CollectionItemLayout
+    kind="doc" :item="item" :index="index" :show-selection="!readOnly"
+    :class="{ 'read-only': readOnly }" :selected="selectedIds.includes(item.id)" :selecting="shiftEffectingIds.includes(item.id)"
+    :checked="shiftEffectingIds.includes(item.id) ? shouldSelect : selectedIds.includes(item.id)"
+    @checkbox-click="toggleSelect?.($event, item, index)"
     :role="readOnly ? 'link' : undefined"
     :tabindex="readOnly ? 0 : undefined"
-    @click.stop="handleItemClick ? handleItemClick($event, item, index, () => $emit('open-file', item)) : $emit('open-file', item)"
+    @click="handleItemClick ? handleItemClick($event, item, index, () => $emit('open-file', item)) : $emit('open-file', item)"
     @keydown.enter="readOnly && $emit('open-file', item)"
-    @mouseenter.stop="handleMouseOver?.($event, index)"
+    @mouseenter="handleMouseOver?.($event, index)"
   >
-    <div v-if="!readOnly" class="start">
-      <v-checkbox class="checkbox" touch-target="wrapper" :checked="shiftEffectingIds.includes(item.id) ? shouldSelect : selectedIds.includes(item.id)" @click.stop="toggleSelect?.($event, item, index)" />
-      <field-id :id="index + 1" class="number" :raw="item" />
-    </div>
-
-    <div class="doc-icon">
-      <img :src="`/ficons/${item.extension}.svg`" class="svg" @error="onIconError" />
-    </div>
-
-    <div class="title">
+    <template #image>
+      <div class="doc-icon">
+        <img :src="`/ficons/${item.extension}.svg`" class="svg" @error="onIconError" />
+      </div>
+    </template>
+    <template #title>
       {{ item.title || getFileName(item.path) }}
       <OnlinePreviewIcon :name="getFileName(item.path)" />
-    </div>
-
-    <div v-if="readOnly" class="doc-path">{{ item.path }}</div>
-
-    <div class="subtitle" :class="{ nowrap: readOnly }">
+    </template>
+    <template v-if="readOnly" #path><div class="doc-path">{{ item.path }}</div></template>
+    <template #metadata>
       <span>{{ formatFileSize(item.size) }}</span>
       <span v-tooltip="formatDateTimeFull(item.updatedAt)">{{ formatTimeAgo(item.updatedAt) }}</span>
       <template v-if="!readOnly">
         <a v-if="bucketsMap?.[item.bucketId]" @click.stop.prevent="viewBucket?.(mainStore, item.bucketId)">{{ bucketsMap[item.bucketId]?.name }}</a>
         <item-tags :tags="item.tags" :type="dataType" :only-links="true" />
       </template>
-    </div>
-
-    <DocActionButtons
-      v-if="!readOnly && filter && trashLoading && restoreLoading && trash && restore && deleteItem"
-      :item="item"
-      :filter="filter"
-      :data-type="dataType"
-      :tags="tags"
-      :trash-loading="trashLoading"
-      :restore-loading="restoreLoading"
-      :trash="trash"
-      :restore="restore"
-      :delete-item="deleteItem"
-      @download-file="$emit('download-file', $event)"
-      @open-file="$emit('open-file', $event)"
-      @rename-item="$emit('rename-item', $event)"
-      @duplicate-item="$emit('duplicate-item', $event)"
-    />
-  </section>
+    </template>
+    <template #actions>
+      <DocActionButtons
+        v-if="!readOnly && filter && trashLoading && restoreLoading && trash && restore && deleteItem"
+        :item="item"
+        :filter="filter"
+        :data-type="dataType"
+        :tags="tags"
+        :trash-loading="trashLoading"
+        :restore-loading="restoreLoading"
+        :trash="trash"
+        :restore="restore"
+        :delete-item="deleteItem"
+        @download-file="$emit('download-file', $event)"
+        @open-file="$emit('open-file', $event)"
+        @rename-item="$emit('rename-item', $event)"
+        @duplicate-item="$emit('duplicate-item', $event)"
+      />
+    </template>
+  </CollectionItemLayout>
 </template>
 
 <script setup lang="ts">
+import CollectionItemLayout from '@/components/CollectionItemLayout.vue'
 import type { IDoc, IFilter, IBucket, ITag } from '@/lib/interfaces'
 import { DataType } from '@/lib/data'
 import { formatFileSize, formatDateTimeFull, formatTimeAgo } from '@/lib/format'

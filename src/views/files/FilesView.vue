@@ -29,20 +29,20 @@
   </div>
 
   <PasteUpload v-if="filter.parent && !inZip" :dir="filter.parent" />
-  <PageUploads v-if="!inZip" :items="items" />
   <div class="scroller-wrapper" @dragover.stop.prevent="fileDragEnter">
     <div v-show="dropping" class="drag-mask" @drop.stop.prevent="dropFiles2" @dragleave.stop.prevent="fileDragLeave">{{ $t('release_to_send_files') }}</div>
-    <div v-if="loading && firstInit" class="scroller main-list">
+    <div v-if="loading && firstInit && !pendingUploads.length" class="scroller main-list">
       <FileSkeletonItem v-for="i in 20" :key="i" :index="i" :is-phone="compact" />
     </div>
-    <VirtualList v-if="items.length > 0" class="scroller main-list" :class="{ 'system-files-list': systemItems.length > 0 }" :data-key="'id'" :data-sources="visibleItems" :estimate-size="rowHeight" :keeps="renderedRows">
+    <VirtualList ref="uploadScroller" v-if="items.length || pendingUploads.length" class="scroller main-list" :class="{ 'system-files-list': systemItems.length > 0 }" :data-key="'id'" :data-sources="rows" :estimate-size="rowHeight" :keeps="renderedRows">
       <template v-if="systemItems.length" #header>
         <SystemFilesHeader :count="systemItems.length" :expanded="systemExpanded" @toggle="systemExpanded = !systemExpanded" />
       </template>
       <template #item="{ index, item }">
-        <div :class="{ 'system-file-row': systemItems.length && item.isSystem, 'system-file-last': systemItems.length && index === systemItems.length - 1 }">
+        <PageUploadItem v-if="index < pendingUploads.length" :key="item.id" :item="item" kind="file" :compact="compact" />
+        <div v-else :class="{ 'system-file-row': systemItems.length && item.isSystem, 'system-file-last': systemItems.length && index - pendingUploads.length === systemItems.length - 1 }">
           <FileListItem
-            :item="item" :index="index" :selected-ids="selectedIds" :shift-effecting-ids="shiftEffectingIds"
+            :item="item" :index="index - pendingUploads.length" :selected-ids="selectedIds" :shift-effecting-ids="shiftEffectingIds"
             :should-select="shouldSelect" :is-phone="compact"
             :in-zip="inZip" :handle-item-click="handleItemClick"
             :handle-mouse-over="handleMouseOver" :toggle-select="toggleSelect"
@@ -55,14 +55,15 @@
         </div>
       </template>
     </VirtualList>
-    <NoDataPlaceholder :placeholder-key="listError" v-if="!loading && items.length === 0" :loading="loading" :access="app.access" :device-type="app.deviceType" feature="FILES" />
+    <NoDataPlaceholder :placeholder-key="listError" v-if="!loading && items.length === 0 && !pendingUploads.length" :loading="loading" :access="app.access" :device-type="app.deviceType" feature="FILES" />
     <input ref="fileInput" style="display: none" type="file" multiple @change="uploadChanged" />
     <input ref="dirFileInput" style="display: none" type="file" multiple webkitdirectory mozdirectory directory @change="dirUploadChanged" />
   </div>
 </template>
 
 <script setup lang="ts">
-import PageUploads from '@/components/PageUploads.vue'
+import PageUploadItem from '@/components/PageUploadItem.vue'
+import { usePageUploads } from '@/hooks/page-uploads'
 import PasteUpload from '@/components/PasteUpload'
 import { fileRowEstimate } from './FileItemLayout.vue'
 import { useCompactLayout } from '@/hooks/panel-layout'
@@ -193,6 +194,9 @@ function uploadDirClick(dir: string) { uploadDir(dir) }
 function dropFiles2(e: DragEvent) { dropFiles(e, filter.parent, () => true) }
 
 const inZip = computed(() => isZipPath(filter.parent))
+
+const pendingUploads = usePageUploads(items, () => !inZip.value)
+const rows = computed(() => pendingUploads.value.length ? [...pendingUploads.value, ...visibleItems.value] : visibleItems.value)
 
 const actionButtonProps = computed(() => ({
   currentDir: filter.parent,

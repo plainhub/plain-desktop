@@ -1,3 +1,4 @@
+import CollectionItemLayout from '@/components/CollectionItemLayout.vue'
 import emitter from '@/plugins/eventbus'
 import VTextButton from '@/components/base/VTextButton.vue'
 import RequestAccessButton from '@/components/RequestAccessButton.vue'
@@ -70,6 +71,7 @@ vi.mock('@/lib/browser', () => ({ openUrl: state.preview }))
 vi.mock('@/hooks/files', () => ({ useDownload: () => ({ downloadFile: vi.fn() }), useFileLightbox: () => vi.fn() }))
 vi.mock('@/hooks/open-media', () => ({ useOpenMedia: () => ({ open: vi.fn() }) }))
 
+clientTemplate(CollectionItemLayout, 'src/components/CollectionItemLayout.vue')
 clientTemplate(FileRowThumb, 'src/views/files/FileRowThumb.vue')
 clientTemplate(FilesTrashView, 'src/views/files/FilesTrashView.vue')
 clientTemplate(FilePreviewListItem, 'src/views/files/FilePreviewListItem.vue')

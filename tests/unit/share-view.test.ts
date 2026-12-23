@@ -1,3 +1,4 @@
+import CollectionItemLayout from '@/components/CollectionItemLayout.vue'
 import { expect, it, vi } from 'vitest'
 import { h, reactive } from 'vue'
 import VBreadcrumb from '@/components/base/VBreadcrumb.vue'
@@ -23,6 +24,7 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/hooks/open-media', () => ({ useOpenMedia: () => ({ open: vi.fn() }) }))
 vi.mock('@/lib/prefs/appearance', () => ({ get: () => 'en-US' }))
 
+clientTemplate(CollectionItemLayout, 'src/components/CollectionItemLayout.vue')
 clientTemplate(ShareView, 'src/views/share/ShareView.vue')
 clientTemplate(VBreadcrumb, 'src/components/base/VBreadcrumb.vue')
 clientTemplate(FileItemLayout, 'src/views/files/FileItemLayout.vue')

@@ -10,6 +10,8 @@ import { openUrl } from '@/lib/browser'
 import { openUrl as openExternalUrl } from '@/lib/tauri-plugins'
 import OnlinePreviewIcon from '@/components/OnlinePreviewIcon.vue'
 import previewIconSource from '@/components/OnlinePreviewIcon.vue?raw'
+import CollectionItemLayout from '@/components/CollectionItemLayout.vue'
+import layoutSource from '@/components/CollectionItemLayout.vue?raw'
 import DocListItem from '@/views/docs/DocListItem.vue'
 import docListItemSource from '@/views/docs/DocListItem.vue?raw'
 import { openModal } from '@/components/modal'
@@ -54,6 +56,7 @@ vi.mock('@/components/EditValueModal.vue', () => ({ default: {} }))
 vi.mock('@/views/docs/DocActionButtons.vue', () => ({ default: { render: () => null } }))
 
 for (const [component, source, filename] of [
+  [CollectionItemLayout, layoutSource, 'CollectionItemLayout.vue'],
   [DocListItem, docListItemSource, 'DocListItem.vue'],
   [OnlinePreviewIcon, previewIconSource, 'OnlinePreviewIcon.vue'],
 ] as const) {
@@ -134,7 +137,7 @@ it.each([
   app.config.globalProperties.$t = (key: string) => key
   app.provide(ssrContextKey, { modules: new Set() })
   app.directive('tooltip', {})
-  for (const component of ['VCheckbox', 'FieldId', 'ItemTags']) {
+  for (const component of ['ListItemPhone', 'VCheckbox', 'FieldId', 'ItemTags']) {
     app.component(component, { render: () => null })
   }
   app.mount({ tag: 'root' })

@@ -1,4 +1,3 @@
-import PageUploads from '@/components/PageUploads.vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, reactive, ref } from 'vue'
 import { clientTemplate, nodes, renderView } from '../helpers/vue-node-renderer'
@@ -47,7 +46,6 @@ vi.mock('@/views/audios/AudioListItem.vue', () => ({ default: defineComponent({ 
 vi.mock('@/views/audios/AudioSkeletonItem.vue', () => ({ default: defineComponent({ render: () => h('div', { class: 'skeleton' }) }) }))
 
 import AudiosView from '@/views/audios/AudiosView.vue'
-clientTemplate(PageUploads, 'src/components/PageUploads.vue')
 clientTemplate(AudiosView, 'src/views/audios/AudiosView.vue')
 
 afterEach(() => { vi.unstubAllGlobals() })

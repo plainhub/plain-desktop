@@ -1,5 +1,5 @@
 <template>
-  <MediaItemLayout
+  <CollectionItemLayout
     :item="item" :index="index" :title="item.title" :compact="isPhone"
     :selected="selected" :selecting="selecting" :checked="checked"
     @click="click" @mouseenter="mouseEnter" @checkbox-click="toggle">
@@ -19,7 +19,7 @@
       <span v-tooltip="formatDateTime(item.updatedAt)" :class="{ time: isPhone }">{{ formatTimeAgo(item.updatedAt) }}</span>
     </template>
     <template #actions><slot name="actions" /></template>
-  </MediaItemLayout>
+  </CollectionItemLayout>
 </template>
 
 <script setup lang="ts">
@@ -27,7 +27,7 @@ import { useMediaItem } from '@/hooks/media-item'
 import type { IAudioWithFileId } from '@/lib/interfaces'
 import { formatFileSize, formatDurationMs, formatDateTime, formatTimeAgo } from '@/lib/format'
 import AudioCover from '@/components/audio/AudioCover.vue'
-import MediaItemLayout from '@/components/media/MediaItemLayout.vue'
+import CollectionItemLayout from '@/components/CollectionItemLayout.vue'
 
 const props = defineProps<{ item: IAudioWithFileId; index: number; isPhone: boolean; showUpdatedAt: boolean }>()
 const { catalog: { dataType, bucketsMap, viewBucket }, selected, selecting, checked, click, mouseEnter, toggle } = useMediaItem(props)
