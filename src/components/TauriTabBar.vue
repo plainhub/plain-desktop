@@ -324,19 +324,14 @@ function refreshPage() {
   border: none;
   font: inherit;
   color: var(--md-sys-color-on-surface);
-  border-radius: var(--pl-shape-l);
+  border-radius: 8px;
   margin-inline-end: 8px;
-  padding-inline: 16px 8px;
+  padding-inline: 8px;
   gap: 8px;
-  background: var(--md-sys-color-surface-container-lowest);
-  box-shadow: 0 2px 4px rgba(27, 28, 70, 0.1);
-
-  :where(html.dark) & {
-    background: var(--md-sys-color-surface-dim);
-  }
+  background: var(--md-sys-color-surface-container-highest);
 
   &:hover {
-    background: var(--md-sys-color-surface-container-high);
+    background: var(--md-sys-color-surface-variant);
   }
 }
 
