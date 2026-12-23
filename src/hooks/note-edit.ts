@@ -1,7 +1,7 @@
 import { AccessErrorCode } from '@/lib/api/access-error-code'
 import { showActionError } from '@/hooks/show-action-error'
 import { useRoute } from 'vue-router'
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import toast from '@/components/toaster'
 import { useI18n } from 'vue-i18n'
 import { initLazyQuery, initQuery, noteGQL, tagsGQL } from '@/lib/api/query'
@@ -107,10 +107,10 @@ export function useNoteEdit() {
     options: { fetchPolicy: 'no-cache' },
   })
 
-  function getTime() {
+  const updatedAtLabel = computed(() => {
     const time = note?.value?.updatedAt
     return time ? `${t('updated_at')}: ${formatDateTime(time)}` : ''
-  }
+  })
 
   const print = () => window.print()
 
@@ -179,7 +179,7 @@ export function useNoteEdit() {
 
   return {
     id, note, title, content, markdown, notSaved, dataType, tags, viewMode,
-    uploadingImage, t, backToList, getTime, print,
+    uploadingImage, t, backToList, updatedAtLabel, print,
     handlePasteImages, setViewMode,
   }
 }

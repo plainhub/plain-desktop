@@ -6,19 +6,23 @@
         <i-material-symbols:arrow-back-rounded />
       </v-icon-button>
       <div class="title">
-        <input v-model="title" class="title-input" :placeholder="$t('title')" maxlength="250" style="display: none;" />
-        <span v-show="notSaved" class="state-point">*</span>
-        <field-id v-if="note?.updatedAt" :id="getTime()" class="time" :raw="note" />
-        <item-tags :tags="note?.tags" :type="dataType" :only-links="true" />
-      </div>
-      <div class="actions">
-        <note-mode-toggle :mode="viewMode" @update:mode="setViewMode" />
         <template v-if="id">
           <TagRelationsDropdown :type="dataType" :tags="tags ?? []" :item="{ key: note?.id ?? '' }" :selected="note?.tags ?? []" />
           <v-icon-button v-tooltip="$t('print')" :aria-label="$t('print')" @click.prevent="print">
             <i-material-symbols:print-outline-rounded />
           </v-icon-button>
+          <RawDataPopup v-if="updatedAtLabel" :data="note">
+            <v-icon-button v-tooltip="updatedAtLabel" :aria-label="updatedAtLabel">
+              <i-lucide-clock />
+            </v-icon-button>
+          </RawDataPopup>
         </template>
+        <input v-model="title" class="title-input" :placeholder="$t('title')" maxlength="250" style="display: none;" />
+        <span v-show="notSaved" class="state-point">*</span>
+        <item-tags :tags="note?.tags" :type="dataType" :only-links="true" />
+      </div>
+      <div class="actions">
+        <note-mode-toggle :mode="viewMode" @update:mode="setViewMode" />
       </div>
     </div>
     <div class="note-edit-container" :class="viewMode">
@@ -45,6 +49,7 @@ import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useNoteEdit } from '@/hooks/note-edit'
 import type MarkdownEditorVue from '@/components/MarkdownEditor.vue'
+import RawDataPopup from '@/components/RawDataPopup.vue'
 import NoteModeToggle from '@/views/notes/NoteModeToggle.vue'
 
 const route = useRoute()
@@ -52,7 +57,7 @@ const editorRef = ref<InstanceType<typeof MarkdownEditorVue>>()
 
 const {
   id, note, title, content, markdown, notSaved, dataType, tags, viewMode, uploadingImage,
-  backToList, getTime, print, handlePasteImages, setViewMode,
+  backToList, updatedAtLabel, print, handlePasteImages, setViewMode,
 } = useNoteEdit()
 
 async function onPasteImages(files: File[]) {
@@ -83,12 +88,6 @@ async function onPasteImages(files: File[]) {
     opacity: 0.6;
   }
 }
-.time {
-  margin-left: 8px;
-  font-size: 0.875rem;
-  font-weight: normal;
-}
-
 .state-point {
   color: red;
 }
