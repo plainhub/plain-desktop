@@ -124,7 +124,7 @@ let isDark = document.documentElement.classList.contains('dark')
 function modeExtensions(): Extension[] {
   return props.source
     ? [lineNumbers(), syntaxHighlighting(defaultHighlightStyle), EditorView.theme({
-      '.cm-gutters': { backgroundColor: 'var(--md-sys-color-surface)', color: 'var(--md-sys-color-on-surface-variant)', border: 'none' },
+      '.cm-gutters': { backgroundColor: 'var(--md-sys-color-surface)', color: 'var(--md-sys-color-outline)', border: 'none' },
       '.cm-content': { maxWidth: 'none', margin: '0' },
       '.cm-scroller': { fontFamily: "'SF Mono', 'Fira Code', 'Fira Mono', Menlo, Consolas, monospace" },
     })]

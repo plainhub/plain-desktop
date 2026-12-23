@@ -11,7 +11,7 @@
           <v-icon-button v-tooltip="$t('print')" :aria-label="$t('print')" @click.prevent="print">
             <i-material-symbols:print-outline-rounded />
           </v-icon-button>
-          <RawDataPopup v-if="updatedAtLabel" :data="note" :summary="updatedAtLabel">
+          <RawDataPopup v-if="updatedAtLabel" :data="note" :summary="updatedAtLabel" align-left>
             <v-icon-button v-tooltip="updatedAtLabel" :aria-label="updatedAtLabel">
               <i-lucide-clock />
             </v-icon-button>
