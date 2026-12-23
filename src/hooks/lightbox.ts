@@ -19,6 +19,7 @@ import { useRename } from '@/hooks/files'
 import { download, getFileId, getFileName, getFileUrl, getFileUrlByPath, resolveFileUrlByPath } from '@/lib/api/file'
 import { useDeleteMediaItem } from '@/hooks/media'
 import { DataType } from '@/lib/data'
+import { isLocalMode } from '@/lib/device/local-mode'
 import { deleteFilesGQL, initMutation } from '@/lib/api/mutation'
 import { waitForFileTask } from '@/lib/api/file-tasks'
 import EditValueModal from '@/components/EditValueModal.vue'
@@ -519,7 +520,7 @@ export function useLightboxNavigation(
     let active = true
     onCleanup(() => { active = false })
     if (source !== previous[0]) imgSrc.value = undefined
-    if (!source || !isImage(source.name)) return
+    if (!source || !source.src || !isImage(source.name)) return
     try {
       const url = display ?? await resolveDisplayUrl(source)
       if (active && tempStore.lightbox.sources[imgIndex.value] === source) {
@@ -585,7 +586,8 @@ export function useLightboxNavigation(
     Object.assign(source.data, { id, path, bucketId })
     if ('name' in source.data) source.data.name = source.name
     source.fileId = getFileId(tempStore.urlTokenKey, path, id)
-    source.src = source.fileId ? getFileUrl(source.fileId) : ''
+    // Local previews must reopen the destination path, even when the media ID is unchanged.
+    source.src = !isLocalMode() && source.fileId ? getFileUrl(source.fileId) : ''
     if ('fileId' in source.data) source.data.fileId = source.fileId
     source.playbackUrl = undefined
     source.transcoded = undefined

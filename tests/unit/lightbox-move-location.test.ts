@@ -6,11 +6,11 @@ import Lightbox from '@/components/lightbox/lightbox.vue'
 import VIconButton from '@/components/base/VIconButton.vue'
 import type { ISource } from '@/components/lightbox/types'
 import { DataType } from '@/lib/data'
-import { clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
+import { clientTemplate, content, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 vi.hoisted(() => { vi.stubGlobal('__IS_TAURI__', false); vi.stubGlobal('localStorage', { getItem: () => null, setItem() {}, removeItem() {} }); vi.stubGlobal('window', { AudioContext: class {}, addEventListener() {}, removeEventListener() {}, getSelection: () => null, location: { protocol: 'http:' } }) })
 const fixture = vi.hoisted(() => ({ store: undefined as any, main: undefined as any }))
-vi.mock('@/lib/device/client-id', () => ({ getDesktopClientId: () => 'fixture' }))
+vi.mock('@/lib/device/client-id', () => ({ getDesktopClientId: () => 'fixture', getRemoteClientId: () => '' }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => fixture.store }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => fixture.main }))
 vi.mock('@/plugins/router', () => ({ replacePath: vi.fn() }))
@@ -19,7 +19,11 @@ vi.mock('@/components/modal', () => ({ openModal: vi.fn(), promptModal: vi.fn() 
 vi.mock('vue-i18n', async (original) => ({ ...await original<object>(), useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/lib/api/gql-client', async (original) => ({ ...await original<object>(), gqlFetch: vi.fn() }))
 vi.mock('@/hooks/native-resource-url', () => ({ createNativeResourceOwner: () => ({ dispose: vi.fn(), url: async () => undefined }), isNativeResourceUrl: () => false }))
-vi.mock('@/lib/api/file', async (original) => ({ ...await original<object>(), resolveFileUrlByPath: async (_o: unknown, _k: unknown, path: string) => '/fixture' + path }))
+vi.mock('@/lib/api/file', async (original) => ({ ...await original<object>(),
+  getFileId: (_key: unknown, _path: string, id: string) => __IS_TAURI__ ? id : '',
+  getFileUrl: (id: string) => '/media/' + id,
+  resolveFileUrlByPath: async (_o: unknown, _k: unknown, path: string) => '/fixture' + path,
+}))
 vi.mock('@/lib/api/tauri-window', () => ({ openMediaInWindow: vi.fn(), openImageEditor: vi.fn() }))
 
 clientTemplate(Lightbox, 'src/components/lightbox/lightbox.vue')
@@ -49,8 +53,8 @@ function open(index: number, sources: ISource[]) {
   fixture.store.lightbox.visible = true
 }
 
-function mountLightbox(phone: boolean) {
-  vi.stubGlobal('__IS_TAURI__', false)
+function mountLightbox(phone: boolean, local = false) {
+  vi.stubGlobal('__IS_TAURI__', local)
   vi.stubGlobal('Image', class { removeAttribute() {} })
   setActivePinia(createPinia())
   fixture.store = defineStore('test-temp', { state: () => ({
@@ -188,5 +192,25 @@ it('keeps the same preview usable after consecutive moves without reopening', as
       expect(shownImage(view)).toBe('/fixture' + path)
       expect(fixture.store.lightbox.sources[0].data).toMatchObject({ id, path, bucketId })
     }
+  } finally { view.unmount() }
+})
+
+it('desktop local mode clears the spinner after moving an image with an unchanged media ID', async () => {
+  const view = mountLightbox(false, true)
+  try {
+    open(0, [{ ...source('a', '/Camera', 'camera'), fileId: 'a', src: '/media/a' }])
+    await flush()
+    const image = () => nodes(view.portal).find(node => node.tag === 'img')!
+    const loading = () => nodes(view.portal).some(node => node.props.class === 'loading')
+    fire(image(), 'onLoad', {})
+    await flush()
+    expect(loading()).toBe(false)
+    const before = shownImage(view)
+    await emitMoved({ sourceId: 'a', id: 'a', path: '/Trips/a.jpg', bucketId: 'trips' })
+    // The browser only loads again when the image URL changes.
+    if (shownImage(view) !== before) fire(image(), 'onLoad', {})
+    await flush()
+    expect(loading()).toBe(false)
+    expect(shownImage(view)).toBe('/fixture/Trips/a.jpg')
   } finally { view.unmount() }
 })

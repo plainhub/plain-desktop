@@ -29,6 +29,8 @@ vi.mock('@/components/EditValueModal.vue', () => ({ default: {} }))
 vi.mock('@/lib/video-codec', () => ({ browserSupportsHevc: () => true, ensurePlayableVideoUrl: async (url: string) => ({ url, transcoded: false }) }))
 import { createNativeResourceOwner } from '@/hooks/native-resource-url'
 import { useLightboxNavigation } from '@/hooks/lightbox'
+import { getFileId, getFileUrl } from '@/lib/api/file'
+import { DataType } from '@/lib/data'
 
 const players: Array<{ removeAttribute: ReturnType<typeof vi.fn>; load: ReturnType<typeof vi.fn> }> = []
 const renderer = createRenderer<object, object>({
@@ -301,6 +303,33 @@ it('switches the displayed native image between preview and original on the curr
   expect(nav.imgSrc.value).toBe(original)
   nav.closeDialog()
   await flush()
+  expect(live.size).toBe(0)
+})
+
+it.each(['original', 'fast'] as const)('reopens the moved local image in %s quality even when the media ID stays the same', async mode => {
+  quality.value = mode
+  mount(1)
+  const item = fixture.store.lightbox.sources[0]
+  const id = 'photo'
+  const fileId = getFileId(fixture.store.urlTokenKey, item.path, id)
+  Object.assign(item, { type: DataType.IMAGE, fileId, src: getFileUrl(fileId), data: { id, path: item.path, bucketId: 'old' } })
+  await nav.changeIndex(0); await flush()
+  await finishLoading()
+  let oldUrl = nav.imgSrc.value
+
+  for (const bucketId of ['Trips', 'Family']) {
+    const path = `/images/${bucketId}/0.png`
+    await nav.reloadMovedSource(item, { sourceId: id, id, path, bucketId }); await flush()
+    expect(item.path).toBe(path)
+    expect(item.data.bucketId).toBe(bucketId)
+    expect(nav.imgSrc.value).toMatch(/^plain-resource:/)
+    expect(nav.imgSrc.value).not.toBe(oldUrl)
+    oldUrl = nav.imgSrc.value
+    expect(fixture.invoke.mock.calls).toContainEqual(['native_resource_open', expect.objectContaining({ path, thumbnail: mode === 'fast' ? 'LG' : undefined })])
+    expect(status.loadError).toBe(false)
+    await finishLoading()
+  }
+  nav.closeDialog(); await flush()
   expect(live.size).toBe(0)
 })
 
