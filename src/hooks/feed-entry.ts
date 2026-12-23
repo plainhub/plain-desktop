@@ -8,7 +8,7 @@ import { feedEntryGQL, initLazyQuery, initQuery, tagsGQL } from '@/lib/api/query
 import type { IFeedEntryDetail, IItemTagsUpdatedEvent, IItemsTagsUpdatedEvent, ITag } from '@/lib/interfaces'
 import { useSafeMarkdown } from '@/hooks/markdown'
 import emitter from '@/plugins/eventbus'
-import { initMutation, saveFeedEntriesToNotesGQL, syncFeedEntryContentGQL } from '@/lib/api/mutation'
+import { initMutation, syncFeedEntryContentGQL } from '@/lib/api/mutation'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
 import { useMainStore } from '@/stores/main'
@@ -46,9 +46,6 @@ export function useFeedEntry() {
     const q = route.query.q
     replacePath(mainStore, q ? `/feeds?q=${q}` : '/feeds')
   }
-
-  const { mutate: saveToNotes, onDone: onSaveToNotesDone } = initMutation({ document: saveFeedEntriesToNotesGQL }, showActionError)
-  onSaveToNotesDone(() => toast(t('saved')))
 
   const { refetch: refetchTags } = initQuery({
     handle: (data: { tags: ITag[] }, error: string) => {
@@ -88,7 +85,7 @@ export function useFeedEntry() {
   })
 
   return {
-    id, entry, tags, markdown, loading, dataType, mainStore,
-    syncContentLoading, viewFeed, syncContent, saveToNotes, print, backToList,
+    entry, tags, markdown, loading, dataType, mainStore,
+    syncContentLoading, viewFeed, syncContent, print, backToList,
   }
 }

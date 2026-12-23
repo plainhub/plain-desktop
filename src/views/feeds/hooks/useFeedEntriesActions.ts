@@ -2,11 +2,9 @@ import { showActionError } from '@/hooks/show-action-error'
 import { encodeBase64 } from '@/lib/strutil'
 import { ref } from 'vue'
 import type { IFeedEntry, ITag } from '@/lib/interfaces'
-import type { Ref, ComputedRef } from 'vue'
-import { useI18n } from 'vue-i18n'
-import toast from '@/components/toaster'
-import { selectionQueryForWrite, useDelete } from '@/hooks/list'
-import { deleteFeedEntriesGQL, initMutation, saveFeedEntriesToNotesGQL, syncFeedsGQL, deleteFeedEntryGQL } from '@/lib/api/mutation'
+import type { Ref } from 'vue'
+import { useDelete } from '@/hooks/list'
+import { deleteFeedEntriesGQL, initMutation, syncFeedsGQL, deleteFeedEntryGQL } from '@/lib/api/mutation'
 import { useFeeds } from '@/hooks/feeds'
 import { useMainStore } from '@/stores/main'
 import { useTempStore } from '@/stores/temp'
@@ -27,10 +25,9 @@ interface UseFeedEntriesActionsOptions {
 }
 
 export function useFeedEntriesActions(opts: UseFeedEntriesActionsOptions) {
-  const { selectedIds, realAllChecked, q, total, tags, items, clearSelection, fetch } = opts
+  const { q, total, items, clearSelection, fetch } = opts
   const mainStore = useMainStore()
   const { feedsSyncing } = storeToRefs(useTempStore())
-  const { t } = useI18n()
   const dataType = DataType.FEED_ENTRY
 
   const { viewFeed } = useFeeds(mainStore)
@@ -44,24 +41,9 @@ export function useFeedEntriesActions(opts: UseFeedEntriesActionsOptions) {
     emitter.emit('feed_entries_deleted')
   })
 
-  const { mutate: saveToNotes, loading: savingNotes, onDone: onSaveToNotesDone } = initMutation({
-    document: saveFeedEntriesToNotesGQL,
-  }, showActionError)
-
-  onSaveToNotesDone(() => { toast(t('saved')) })
-
   const { mutate: doSyncFeeds } = initMutation({
     document: syncFeedsGQL,
   }, showActionError)
-
-  function saveFeedsToNotes() {
-    const query = selectionQueryForWrite(realAllChecked.value, q.value, selectedIds.value)
-    if (query === undefined) {
-      toast(t('select_first'), 'error')
-      return
-    }
-    saveToNotes({ query })
-  }
 
   function syncFeeds() {
     feedsSyncing.value = true
@@ -104,7 +86,7 @@ export function useFeedEntriesActions(opts: UseFeedEntriesActionsOptions) {
 
   return {
     deleteItems, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, deleteItem,
-    saveFeedsToNotes, savingNotes, syncFeeds,
+    syncFeeds,
     viewUrl, view, viewFeed, backToList,
   }
 }

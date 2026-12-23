@@ -52,3 +52,25 @@
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }
 }
+
+.success-pop {
+  animation: success-pop 0.3s ease;
+}
+
+@keyframes success-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .success-pop { animation: none; }
+}

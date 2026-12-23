@@ -11,7 +11,6 @@
         :is-phone="compact"
         @view-feed="viewFeed"
         @sync-content="syncContent"
-        @save-to-notes="saveToNotes({ query: `ids:${id}` })"
         @print="print"
         @decrease-font-size="mainStore.decreaseFeedEntryFontSize"
         @increase-font-size="mainStore.increaseFeedEntryFontSize"
@@ -32,8 +31,8 @@ import FeedEntryToolbar from '@/views/feeds/FeedEntryToolbar.vue'
 import { useFeedEntry } from '@/hooks/feed-entry'
 
 const {
-  id, entry, tags, markdown, loading, dataType, mainStore,
-  syncContentLoading, viewFeed, syncContent, saveToNotes, print, backToList,
+  entry, tags, markdown, loading, dataType, mainStore,
+  syncContentLoading, viewFeed, syncContent, print, backToList,
 } = useFeedEntry()
 </script>
 <style lang="scss">

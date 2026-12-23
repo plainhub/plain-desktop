@@ -13,9 +13,7 @@
       <template #bulk>
         <bulk-delete-button :confirming="confirmingDelete" :count="deleteCount" :loading="deleteLoading" @click="deleteItems" @confirm="doDeleteItems" @cancel="cancelDeleteItems" />
         <BulkTagDropdown :type="dataType" :tags="tags" :items="items" :selected-ids="selectedIds" :real-all-checked="realAllChecked" :q="q" />
-        <v-icon-button v-tooltip="$t('save_to_notes')" :loading="savingNotes" @click.prevent="saveFeedsToNotes">
-          <i-material-symbols:add-notes-outline-rounded />
-        </v-icon-button>
+        <FeedSaveToNotesButton :query="selectionQueryForWrite(realAllChecked, q, selectedIds)" />
       </template>
       <template #actions>
         <v-icon-button v-tooltip="$t('sync_feeds')" :loading="feedsSyncing" @click.prevent="syncFeeds">
@@ -68,6 +66,7 @@ import { resolveFileUrlByPath } from '@/lib/api/file'
 import type { IFeedEntry } from '@/lib/interfaces'
 import { createNativeResourceOwner, isExternalReference, type NativeResourceOwner } from '@/hooks/native-resource-url'
 import { useTempStore } from '@/stores/temp'
+import { selectionQueryForWrite } from '@/hooks/list'
 import VirtualList from '@/components/virtualscroll'
 import { useFeedEntriesData } from './hooks/useFeedEntriesData'
 import { useFeedEntriesActions } from './hooks/useFeedEntriesActions'
@@ -85,7 +84,7 @@ const {
 })
 
 const {
-  deleteItems, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, saveFeedsToNotes, savingNotes, syncFeeds,
+  deleteItems, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, syncFeeds,
   viewUrl, view, viewFeed,
 } = useFeedEntriesActions({ selectedIds, realAllChecked, q, total, tags, items, clearSelection, fetch })
 

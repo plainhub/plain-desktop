@@ -14,7 +14,6 @@
           :data-type="dataType"
           :sync-content-loading="syncContentLoading"
           @sync-content="$emit('syncContent')"
-          @save-to-notes="$emit('saveToNotes')"
           @print="$emit('print')"
           @decrease-font-size="$emit('decreaseFontSize')"
           @increase-font-size="$emit('increaseFontSize')"
@@ -34,7 +33,6 @@
         :data-type="dataType"
         :sync-content-loading="syncContentLoading"
         @sync-content="$emit('syncContent')"
-        @save-to-notes="$emit('saveToNotes')"
         @print="$emit('print')"
         @decrease-font-size="$emit('decreaseFontSize')"
         @increase-font-size="$emit('increaseFontSize')"
@@ -61,7 +59,6 @@ defineProps<Props>()
 defineEmits<{
   viewFeed: [feed: any]
   syncContent: []
-  saveToNotes: []
   print: []
   decreaseFontSize: []
   increaseFontSize: []

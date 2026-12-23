@@ -9,9 +9,7 @@
         <i-material-symbols:open-in-new-rounded />
       </v-icon-button>
     </a>
-    <v-icon-button v-tooltip="$t('save_to_notes')" class="sm" @click.prevent="$emit('saveToNotes')">
-      <i-material-symbols:add-notes-outline-rounded />
-    </v-icon-button>
+    <FeedSaveToNotesButton :key="entry.id" :query="`ids:${entry.id}`" class="sm" />
     <v-icon-button v-tooltip="$t('print')" class="sm" @click.prevent="$emit('print')">
       <i-material-symbols:print-outline-rounded />
     </v-icon-button>
@@ -39,7 +37,6 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import type { IFeedEntryDetail, ITag } from '@/lib/interfaces'
 
 interface Props {
@@ -53,14 +50,12 @@ defineProps<Props>()
 
 defineEmits<{
   syncContent: []
-  saveToNotes: []
   print: []
   decreaseFontSize: []
   increaseFontSize: []
   resetFontSize: []
 }>()
 
-const { t } = useI18n()
 const fontSizeMenuVisible = ref(false)
 </script>
 

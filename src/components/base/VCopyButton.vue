@@ -6,7 +6,7 @@
     :aria-label="$t('copy')"
     @click.stop="copy"
   >
-    <i-material-symbols:check-rounded v-if="copied" class="copied-ico" />
+    <i-material-symbols:check-rounded v-if="copied" class="success-pop" />
     <slot v-else name="icon">
       <i-lucide-copy />
     </slot>
@@ -47,23 +47,5 @@ onUnmounted(() => clearTimeout(timer))
 
 .v-copy-button.v-copy-button.copied {
   color: var(--md-sys-color-primary);
-}
-
-.v-copy-button .copied-ico {
-  animation: v-copy-pop 0.3s ease;
-}
-
-@keyframes v-copy-pop {
-  0% {
-    transform: scale(0.4);
-    opacity: 0;
-  }
-  60% {
-    transform: scale(1.25);
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
 }
 </style>

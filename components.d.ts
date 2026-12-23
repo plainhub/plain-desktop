@@ -130,6 +130,7 @@ declare module 'vue' {
     FeedEntryToolbar: typeof import('./src/views/feeds/FeedEntryToolbar.vue')['default']
     FeedEntryView: typeof import('./src/views/feeds/FeedEntryView.vue')['default']
     FeedModal: typeof import('./src/views/feeds/FeedModal.vue')['default']
+    FeedSaveToNotesButton: typeof import('./src/views/feeds/FeedSaveToNotesButton.vue')['default']
     FeedsSidebar: typeof import('./src/views/feeds/FeedsSidebar.vue')['default']
     FeedsSidebar2: typeof import('./src/views/feeds/FeedsSidebar2.vue')['default']
     FieldId: typeof import('./src/components/FieldId.vue')['default']
