@@ -7,7 +7,7 @@ import EmojiTextField from '@/components/EmojiTextField.vue'
 import FileThumb from '@/components/files/FileThumb.vue'
 import MessageComposer from '@/components/MessageComposer.vue'
 import ChatInput from '@/views/chat/ChatInput.vue'
-import ChatDraftAttachment from '@/views/chat/components/ChatDraftAttachment.vue'
+import MessageDraftAttachment from '@/components/MessageDraftAttachment.vue'
 import { ChatStatus } from '@/lib/status'
 import type { SubscriptionResults } from '@/lib/api/subscription-results'
 import { useChatMessages } from '@/views/chat/hooks/chat-messages'
@@ -217,7 +217,7 @@ clientTemplate(VTextField, 'src/components/base/VTextField.vue')
 clientTemplate(FileThumb, 'src/components/files/FileThumb.vue')
 clientTemplate(MessageComposer, 'src/components/MessageComposer.vue')
 clientTemplate(ChatInput, 'src/views/chat/ChatInput.vue')
-clientTemplate(ChatDraftAttachment, 'src/views/chat/components/ChatDraftAttachment.vue')
+clientTemplate(MessageDraftAttachment, 'src/components/MessageDraftAttachment.vue')
 
 const openMedia = vi.hoisted(() => vi.fn())
 vi.mock('@/hooks/open-media', () => ({ useOpenMedia: () => ({ open: openMedia }) }))
@@ -239,7 +239,8 @@ it('previews local media inside the field and removes only the selected attachme
     expect(field.props.class).not.toContain('is-filled')
     const inside = nodes(field)
     expect(inside.some(node => node.props.class === 'staged-attachments')).toBe(true)
-    expect(content(field)).toContain('notes.txt')
+    expect(content(field)).not.toContain('notes.txt')
+    expect(inside.some(node => node.props['aria-label'] === 'notes.txt')).toBe(true)
     expect(content(field)).not.toContain('photo.png')
     expect(inside.some(node => node.props.src === '/ficons/txt.svg')).toBe(true)
     for (const [tag, name] of [['img', 'photo.png'], ['video', 'clip.mp4']] as const) {
@@ -349,7 +350,7 @@ it.each(['text', 'upload', 'submit'])('clears the composer and retries a failed 
     fire(textarea(), 'onInput', 'first')
     if (failure !== 'text') choose(file)
     await flush()
-    if (failure !== 'text') expect(content(view.root)).toContain(file.name)
+    if (failure !== 'text') expect(all().some(node => node.props['aria-label'] === 'remove: ' + file.name)).toBe(true)
     click(all().find(n => n.props.class === 'toolbar-send')!)
     await flush()
     expect(all().some(n => n.props.class === 'staged-attachments')).toBe(false)
@@ -361,8 +362,8 @@ it.each(['text', 'upload', 'submit'])('clears the composer and retries a failed 
     await flush()
     expect(rows().map(content)).toEqual(['firstRetry'])
     expect(textarea().props.value).toBe('next')
-    expect(content(view.root)).toContain(next.name)
-    expect(content(view.root)).not.toContain(file.name)
+    expect(all().some(node => node.props['aria-label'] === 'remove: ' + next.name)).toBe(true)
+    expect(all().some(node => node.props['aria-label'] === 'remove: ' + file.name)).toBe(false)
     destination.value = 'peer:second'
     await flush()
     expect(rows()).toHaveLength(0)
@@ -375,7 +376,7 @@ it.each(['text', 'upload', 'submit'])('clears the composer and retries a failed 
     await flush()
     expect(rows()).toHaveLength(1)
     expect(content(rows()[0]!)).not.toContain('Retry')
-    expect(content(view.root)).toContain(next.name)
+    expect(all().some(node => node.props['aria-label'] === 'remove: ' + next.name)).toBe(true)
     expect(upload).toHaveBeenCalledTimes(failure === 'text' ? 0 : failure === 'upload' ? 2 : 1)
     expect(submit).toHaveBeenCalledTimes(failure === 'upload' ? 1 : 2)
     expect(submit).toHaveBeenLastCalledWith({ id: expect.stringMatching(/-7[0-9a-f]{3}-/), targets: ['peer:first'], content: { message: {

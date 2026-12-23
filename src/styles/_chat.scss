@@ -241,64 +241,14 @@
   .hidden-file-input {
     display: none;
   }
-  .chat-attachment-preview {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 4px 8px 8px;
-  }
-
-  .chat-attachment-preview-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: var(--md-sys-color-surface-container-high);
-    border-radius: 8px;
-    padding: 4px 8px;
-    max-width: 200px;
-  }
-
-  .chat-preview-thumb {
+  .mms-compression-hint {
+    display: grid;
+    place-items: center;
+    flex: none;
     width: 32px;
     height: 32px;
-    object-fit: cover;
-    border-radius: 4px;
-    flex-shrink: 0;
-  }
-
-  .chat-preview-file {
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 4px;
-    flex-shrink: 0;
+    align-self: center;
     color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .chat-preview-name {
-    font-size: 0.75rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    flex: 1;
-    min-width: 0;
-  }
-
-  .chat-preview-remove {
-    flex-shrink: 0;
-  }
-
-  .chat-preview-size {
-    font-size: 0.6875rem;
-    color: var(--md-sys-color-on-surface-variant);
-    flex-shrink: 0;
-
-    &.warn {
-      color: var(--md-sys-color-error);
-      font-weight: 500;
-    }
   }
 
   .chat-size-warning {
@@ -307,13 +257,6 @@
     gap: 4px;
     font-size: 0.75rem;
     color: var(--md-sys-color-error);
-    padding: 4px 0;
-  }
-
-  .chat-size-hint {
-    font-size: 0.75rem;
-    color: var(--md-sys-color-on-surface-variant);
-    padding: 4px 0;
-    width: 100%;
+    padding: 4px 8px;
   }
 }

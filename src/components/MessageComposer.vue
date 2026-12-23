@@ -62,6 +62,13 @@ defineEmits<{
   }
 }
 
+.message-composer :deep(.staged-attachments) {
+  display: flex;
+  overflow-x: auto;
+  gap: 8px;
+  padding: 4px 8px 8px;
+}
+
 .input-toolbar {
   display: flex;
   flex: 1;

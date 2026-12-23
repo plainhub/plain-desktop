@@ -9,25 +9,29 @@
       @send="$emit('send')"
     >
       <template v-if="pendingFiles.length" #header>
-        <div class="chat-attachment-preview">
-          <div v-for="(file, idx) in pendingFiles" :key="idx" class="chat-attachment-preview-item">
-            <img v-if="file.type.startsWith('image/')" :src="filePreviewUrl(file)" class="chat-preview-thumb" />
-            <div v-else class="chat-preview-file">
-              <i-material-symbols:attach-file-rounded />
-            </div>
-            <span class="chat-preview-name">{{ file.name }}</span>
-            <span class="chat-preview-size" :class="{ warn: !file.type.startsWith('image/') && file.size > warnSize }">{{ formatFileSize(file.size) }}</span>
-            <v-icon-button class="chat-preview-remove" @click="$emit('removeFile', idx)">
-              <i-material-symbols:close-rounded />
-            </v-icon-button>
-          </div>
-          <div v-if="hasLargeNonImageFile" class="chat-size-warning">
-            <i-material-symbols:warning-outline-rounded />
-            {{ $t('mms_large_file_warning') }}
-          </div>
-          <div v-else-if="totalPendingSize > warnSize" class="chat-size-hint">
-            {{ $t('mms_image_auto_compress') }}
-          </div>
+        <div class="staged-attachments">
+          <MessageDraftAttachment
+            v-for="(file, idx) in pendingFiles"
+            :key="fileId(file)"
+            :file="file"
+            :preview-identity="fileId(file)"
+            show-size
+            :size-warning="!file.type.startsWith('image/') && file.size > warnSize"
+            @remove="$emit('removeFile', idx)"
+          />
+          <span
+            v-if="!hasLargeNonImageFile && totalPendingSize > warnSize"
+            v-tooltip="$t('mms_image_auto_compress')"
+            class="mms-compression-hint"
+            role="img"
+            :aria-label="$t('mms_image_auto_compress')"
+          >
+            <i-material-symbols:info-outline-rounded />
+          </span>
+        </div>
+        <div v-if="hasLargeNonImageFile" class="chat-size-warning">
+          <i-material-symbols:warning-outline-rounded />
+          {{ $t('mms_large_file_warning') }}
         </div>
       </template>
       <template #tools>
@@ -47,7 +51,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import MessageComposer from '@/components/MessageComposer.vue'
-import { formatFileSize } from '@/lib/format'
+import MessageDraftAttachment from '@/components/MessageDraftAttachment.vue'
 import type { ISim } from '@/lib/interfaces'
 import SimSelector from './SimSelector.vue'
 
@@ -84,7 +88,15 @@ function onEnterKey(e: KeyboardEvent) {
   if (canSend.value) emit('send')
 }
 
-function filePreviewUrl(file: File): string {
-  return URL.createObjectURL(file)
+const fileIds = new WeakMap<File, string>()
+let nextFileId = 0
+
+function fileId(file: File): string {
+  let id = fileIds.get(file)
+  if (!id) {
+    id = String(++nextFileId)
+    fileIds.set(file, id)
+  }
+  return id
 }
 </script>

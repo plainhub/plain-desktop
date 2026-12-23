@@ -15,10 +15,11 @@
       >
         <template v-if="attachments?.length" #header>
           <div class="staged-attachments">
-            <ChatDraftAttachment
+            <MessageDraftAttachment
               v-for="attachment of attachments"
               :key="attachment.id"
-              :attachment="attachment"
+              :file="attachment.file"
+              :preview-identity="attachment.id"
               :disabled="createLoading"
               @remove="$emit('remove-attachment', attachment.id)"
             />
@@ -52,7 +53,7 @@ import { computed, defineAsyncComponent, ref } from 'vue'
 import type { ChatTextFormat, DraftAttachment, StagedAttachment } from '@/lib/chat/message-draft'
 import { isImage, isVideo } from '@/lib/file'
 import MessageComposer from '@/components/MessageComposer.vue'
-import ChatDraftAttachment from './components/ChatDraftAttachment.vue'
+import MessageDraftAttachment from '@/components/MessageDraftAttachment.vue'
 
 const ChatCaptureButton = __IS_TAURI__ ? defineAsyncComponent(() => import('./components/ChatCaptureButton.vue')) : null
 
@@ -262,13 +263,6 @@ function pasteFiles(e: ClipboardEvent) {
 </script>
 
 <style lang="scss" scoped>
-.staged-attachments {
-  display: flex;
-  overflow-x: auto;
-  gap: 8px;
-  padding: 4px 8px 8px;
-}
-
 .chat-input :deep(.format-toggle[aria-pressed="true"]),
 .chat-input :deep(.format-toggle[aria-pressed="true"]:hover) {
   background: var(--md-sys-color-primary-container);
