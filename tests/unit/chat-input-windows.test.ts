@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { click, clientTemplate, nodes, renderView } from '../helpers/vue-node-renderer'
 import ChatCaptureButton from '@/views/chat/components/ChatCaptureButton.vue'
+import MessageComposer from '@/components/MessageComposer.vue'
 import ChatInput from '@/views/chat/ChatInput.vue'
 import { readFile } from '@/lib/tauri-plugins'
 
@@ -11,6 +12,7 @@ vi.mock('@/lib/tauri-plugins', () => ({ open: async () => ['C:\\Photos\\Trip.jpg
 vi.mock('@/views/chat/components/CaptureShortcutModal.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/views/chat/components/ChatDraftAttachment.vue', () => ({ default: { render: () => null } }))
 clientTemplate(ChatCaptureButton, 'src/views/chat/components/ChatCaptureButton.vue')
+clientTemplate(MessageComposer, 'src/components/MessageComposer.vue')
 clientTemplate(ChatInput, 'src/views/chat/ChatInput.vue')
 
 it('reads the full Windows path but stages only the image name in chat', async () => {

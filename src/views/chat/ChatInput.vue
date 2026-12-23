@@ -2,14 +2,11 @@
   <div class="chat-input">
     <div class="textarea-wrapper" @dragenter="fileDragEnter" @dragover="fileDragOver" @dragleave="fileDragLeave" @drop="dropFiles">
       <div v-show="displayDragMask" class="drag-mask">{{ $t('release_to_send_files') }}</div>
-      <EmojiTextField
+      <MessageComposer
         :model-value="modelValue"
-        type="textarea"
-        auto-grow
-        :rows="1"
-        autocomplete="off"
-        class="textarea"
         :placeholder="$t('chat_input_hint')"
+        :send-disabled="createLoading || !canSend"
+        @send="handleSend"
         @update:model-value="$emit('update:modelValue', $event)"
         @paste="pasteFiles"
         @keydown="onKeyDown"
@@ -27,29 +24,22 @@
             />
           </div>
         </template>
-        <template #footer>
-          <div class="input-toolbar">
-            <div class="toolbar-actions">
-              <v-icon-button v-tooltip="$t('images')" :aria-label="$t('images')" @click="sendImages">
-                <i-material-symbols:image-outline-rounded />
-              </v-icon-button>
-              <v-icon-button v-tooltip="$t('files')" :aria-label="$t('files')" @click="sendFiles">
-                <i-material-symbols:folder-outline-rounded />
-              </v-icon-button>
-              <v-icon-button v-tooltip="$t('share_folder')" :aria-label="$t('share_folder')" :disabled="createLoading" @click="$emit('share-folder')">
-                <i-lucide:folders />
-              </v-icon-button>
-              <ChatCaptureButton v-if="ChatCaptureButton" @request-capture="$emit('request-capture')" />
-              <v-icon-button v-tooltip="'Markdown'" aria-label="Markdown" class="format-toggle" :aria-pressed="format === 'MARKDOWN'" :disabled="createLoading" @click="$emit('toggle-format')">
-                <i-material-symbols:markdown-outline-rounded />
-              </v-icon-button>
-            </div>
-            <v-icon-button v-tooltip="$t('send')" :aria-label="$t('send')" class="toolbar-send" :disabled="createLoading || !canSend" @click="handleSend">
-              <i-material-symbols:send-outline-rounded />
-            </v-icon-button>
-          </div>
+        <template #tools>
+          <v-icon-button v-tooltip="$t('images')" :aria-label="$t('images')" @click="sendImages">
+            <i-material-symbols:image-outline-rounded />
+          </v-icon-button>
+          <v-icon-button v-tooltip="$t('files')" :aria-label="$t('files')" @click="sendFiles">
+            <i-material-symbols:folder-outline-rounded />
+          </v-icon-button>
+          <v-icon-button v-tooltip="$t('share_folder')" :aria-label="$t('share_folder')" :disabled="createLoading" @click="$emit('share-folder')">
+            <i-lucide:folders />
+          </v-icon-button>
+          <ChatCaptureButton v-if="ChatCaptureButton" @request-capture="$emit('request-capture')" />
+          <v-icon-button v-tooltip="'Markdown'" aria-label="Markdown" class="format-toggle" :aria-pressed="format === 'MARKDOWN'" :disabled="createLoading" @click="$emit('toggle-format')">
+            <i-material-symbols:markdown-outline-rounded />
+          </v-icon-button>
         </template>
-      </EmojiTextField>
+      </MessageComposer>
     </div>
     <input ref="fileInput" style="display: none" type="file" multiple @change="uploadFilesChanged" />
     <input ref="imageInput" style="display: none" type="file" accept="image/*, video/*" multiple @change="uploadImagesChanged" />
@@ -61,6 +51,7 @@ import { getFileName } from '@/lib/file-path'
 import { computed, defineAsyncComponent, ref } from 'vue'
 import type { ChatTextFormat, DraftAttachment, StagedAttachment } from '@/lib/chat/message-draft'
 import { isImage, isVideo } from '@/lib/file'
+import MessageComposer from '@/components/MessageComposer.vue'
 import ChatDraftAttachment from './components/ChatDraftAttachment.vue'
 
 const ChatCaptureButton = __IS_TAURI__ ? defineAsyncComponent(() => import('./components/ChatCaptureButton.vue')) : null
@@ -271,25 +262,6 @@ function pasteFiles(e: ClipboardEvent) {
 </script>
 
 <style lang="scss" scoped>
-.chat-input {
-  container-type: inline-size;
-}
-
-.textarea-wrapper :deep(.v-text-field) {
-  box-sizing: border-box;
-  padding: 8px;
-  border-radius: 16px;
-  background: var(--md-sys-color-surface-container-low);
-
-  &:focus-within {
-    background: var(--md-sys-color-surface-container);
-  }
-
-  .field-outline {
-    display: none;
-  }
-}
-
 .staged-attachments {
   display: flex;
   overflow-x: auto;
@@ -297,75 +269,10 @@ function pasteFiles(e: ClipboardEvent) {
   padding: 4px 8px 8px;
 }
 
-.input-toolbar {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.toolbar-actions > :deep(.btn-icon),
-.input-toolbar > :deep(.btn-icon) {
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
-  border-radius: 8px;
-
-  &:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary);
-    outline-offset: -2px;
-  }
-
-  svg {
-    width: 22px;
-    height: 22px;
-  }
-}
-
-.input-toolbar :deep(.format-toggle[aria-pressed="true"]),
-.input-toolbar :deep(.format-toggle[aria-pressed="true"]:hover) {
+.chat-input :deep(.format-toggle[aria-pressed="true"]),
+.chat-input :deep(.format-toggle[aria-pressed="true"]:hover) {
   background: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
 }
 
-.input-toolbar :deep(.toolbar-send) {
-  flex-shrink: 0;
-  border-radius: 16px;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-
-  &:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--md-sys-color-primary) 92%, var(--md-sys-color-on-surface));
-  }
-
-  &:disabled {
-    background: var(--md-sys-color-surface-container-highest);
-    color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
-  }
-}
-
-@container (max-width: 360px) {
-  .toolbar-actions {
-    gap: 0;
-  }
-
-  .input-toolbar {
-    gap: 4px;
-  }
-
-  .toolbar-actions > :deep(.btn-icon),
-  .input-toolbar > :deep(.btn-icon) {
-    width: 36px;
-    height: 36px;
-    flex-basis: 36px;
-  }
-}
 </style>

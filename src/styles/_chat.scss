@@ -216,23 +216,8 @@
   padding: 8px 16px;
   --outlined-field-bg: var(--md-sys-color-surface);
 
-  .leading-icons {
-    display: flex;
-    flex-direction: column;
-    margin-block-start: 4px;
-    align-items: center;
-  }
-
-  .btn-send {
-    margin-block-start: 4px;
-  }
-
   .textarea-wrapper {
     position: relative;
-
-    .textarea {
-      display: block;
-    }
   }
 
   .drag-mask {
@@ -252,32 +237,15 @@
   }
 }
 
-// The desktop composer has three leading actions. Keep them on one row so
-// the capture action cannot fall below the fixed textarea viewport; reserve
-// matching input space so the first line never renders underneath the tools.
-.chat-input.capture-enabled {
-  .leading-icons {
-    flex-direction: row;
-  }
-
-  .v-text-field:has(.leading-icon) .field-input {
-    padding-left: 128px;
-  }
-}
-
 .sms-chat-input {
   .hidden-file-input {
     display: none;
   }
-  .leading-icons {
-    gap: 4px;
-  }
-
   .chat-attachment-preview {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    padding-bottom: 8px;
+    padding: 4px 8px 8px;
   }
 
   .chat-attachment-preview-item {

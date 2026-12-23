@@ -5,6 +5,7 @@ import VIconButton from '@/components/base/VIconButton.vue'
 import VTextField from '@/components/base/VTextField.vue'
 import EmojiTextField from '@/components/EmojiTextField.vue'
 import FileThumb from '@/components/files/FileThumb.vue'
+import MessageComposer from '@/components/MessageComposer.vue'
 import ChatInput from '@/views/chat/ChatInput.vue'
 import ChatDraftAttachment from '@/views/chat/components/ChatDraftAttachment.vue'
 import { ChatStatus } from '@/lib/status'
@@ -214,6 +215,7 @@ clientTemplate(EmojiTextField, 'src/components/EmojiTextField.vue')
 clientTemplate(VIconButton, 'src/components/base/VIconButton.vue')
 clientTemplate(VTextField, 'src/components/base/VTextField.vue')
 clientTemplate(FileThumb, 'src/components/files/FileThumb.vue')
+clientTemplate(MessageComposer, 'src/components/MessageComposer.vue')
 clientTemplate(ChatInput, 'src/views/chat/ChatInput.vue')
 clientTemplate(ChatDraftAttachment, 'src/views/chat/components/ChatDraftAttachment.vue')
 

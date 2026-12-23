@@ -444,6 +444,7 @@ declare module 'vue' {
     MessageChatHeader: typeof import('./src/views/messages/MessageChatHeader.vue')['default']
     MessageChatInput: typeof import('./src/views/messages/MessageChatInput.vue')['default']
     MessageChatList: typeof import('./src/views/messages/MessageChatList.vue')['default']
+    MessageComposer: typeof import('./src/components/MessageComposer.vue')['default']
     MessageListItem: typeof import('./src/views/messages/MessageListItem.vue')['default']
     MessagesSidebar: typeof import('./src/views/messages/MessagesSidebar.vue')['default']
     MessagesSidebar2: typeof import('./src/views/messages/MessagesSidebar2.vue')['default']
