@@ -224,7 +224,6 @@ export default {
   clipboard_direction_send: "Solo invio",
   clipboard_direction_receive: "Solo ricezione",
   clipboard_confirm_clear: "Cancellare la cronologia degli appunti di «{name}»?",
-  clipboard_drag_hint: "Trascina la scheda in un campo di input o in un editor per inserire il testo",
   notifications_confirm_clear: "Cancellare tutte le notifiche di «{name}»?",
   clipboard_help: {
     label: "Guida agli appunti",

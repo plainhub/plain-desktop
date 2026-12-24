@@ -224,7 +224,6 @@ export default {
   clipboard_direction_send: "শুধু পাঠান",
   clipboard_direction_receive: "শুধু গ্রহণ করুন",
   clipboard_confirm_clear: "“{name}” ডিভাইসের ক্লিপবোর্ড ইতিহাস মুছবেন?",
-  clipboard_drag_hint: "লেখা সন্নিবেশ করতে কার্ডটি কোনো ইনপুট ফিল্ড বা এডিটরে টেনে আনুন",
   notifications_confirm_clear: "“{name}” ডিভাইসের সব বিজ্ঞপ্তি মুছবেন?",
   clipboard_help: {
     label: "ক্লিপবোর্ড সহায়তা",

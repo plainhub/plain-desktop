@@ -220,7 +220,6 @@ export default {
   clipboard_direction_send: "Chỉ gửi",
   clipboard_direction_receive: "Chỉ nhận",
   clipboard_confirm_clear: "Xóa lịch sử bảng tạm của “{name}”?",
-  clipboard_drag_hint: "Kéo thẻ vào trường nhập liệu hoặc trình soạn thảo để chèn văn bản",
   notifications_confirm_clear: "Xóa tất cả thông báo của “{name}”?",
   clipboard_help: {
     label: "Trợ giúp bảng tạm",

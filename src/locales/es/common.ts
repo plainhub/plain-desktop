@@ -223,7 +223,6 @@ export default {
   clipboard_direction_send: "Solo enviar",
   clipboard_direction_receive: "Solo recibir",
   clipboard_confirm_clear: "¿Borrar el historial del portapapeles de «{name}»?",
-  clipboard_drag_hint: "Arrastra la tarjeta a un campo de entrada o editor para insertar el texto",
   notifications_confirm_clear: "¿Borrar todas las notificaciones de «{name}»?",
   clipboard_help: {
     label: "Ayuda del portapapeles",

@@ -220,7 +220,6 @@ export default {
   clipboard_direction_send: "Alleen verzenden",
   clipboard_direction_receive: "Alleen ontvangen",
   clipboard_confirm_clear: "Klembordgeschiedenis van ‘{name}’ wissen?",
-  clipboard_drag_hint: "Sleep de kaart naar een invoerveld of editor om de tekst in te voegen",
   notifications_confirm_clear: "Alle meldingen van ‘{name}’ wissen?",
   clipboard_help: {
     label: "Klembordhulp",

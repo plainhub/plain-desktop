@@ -282,7 +282,6 @@ export default {
   clipboard_direction_send: "Send only",
   clipboard_direction_receive: "Receive only",
   clipboard_confirm_clear: "Clear clipboard history for “{name}”?",
-  clipboard_drag_hint: 'Drag the card to an input field or editor to insert the text',
   notifications_confirm_clear: "Clear all notifications for “{name}”?",
   clipboard_help: {
     label: "Clipboard help",

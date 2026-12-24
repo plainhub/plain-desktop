@@ -278,7 +278,6 @@ export default {
   clipboard_direction_send: 'الإرسال فقط',
   clipboard_direction_receive: 'الاستقبال فقط',
   clipboard_confirm_clear: "مسح سجل الحافظة على «{name}»؟",
-  clipboard_drag_hint: "اسحب البطاقة إلى حقل إدخال أو محرر لإدراج النص",
   notifications_confirm_clear: "مسح إشعارات «{name}»؟",
   clipboard_help: {
     label: "مساعدة الحافظة",

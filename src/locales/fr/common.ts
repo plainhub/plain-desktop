@@ -224,7 +224,6 @@ export default {
   clipboard_direction_send: "Envoyer seulement",
   clipboard_direction_receive: "Recevoir seulement",
   clipboard_confirm_clear: "Effacer l’historique du presse-papiers de « {name} » ?",
-  clipboard_drag_hint: "Faites glisser la carte vers un champ de saisie ou un éditeur pour insérer le texte",
   notifications_confirm_clear: "Effacer toutes les notifications de « {name} » ?",
   clipboard_help: {
     label: "Aide du presse-papiers",

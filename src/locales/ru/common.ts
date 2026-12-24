@@ -221,7 +221,6 @@ export default {
   clipboard_direction_send: "Только отправлять",
   clipboard_direction_receive: "Только получать",
   clipboard_confirm_clear: "Очистить историю буфера обмена устройства «{name}»?",
-  clipboard_drag_hint: "Перетащите карточку в поле ввода или редактор, чтобы вставить текст",
   notifications_confirm_clear: "Очистить все уведомления устройства «{name}»?",
   clipboard_help: {
     label: "Справка о буфере обмена",

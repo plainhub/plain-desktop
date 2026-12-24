@@ -221,7 +221,6 @@ export default {
   clipboard_direction_send: "सिर्फ़ भेजें",
   clipboard_direction_receive: "सिर्फ़ पाएं",
   clipboard_confirm_clear: "“{name}” का क्लिपबोर्ड इतिहास मिटाएँ?",
-  clipboard_drag_hint: "टेक्स्ट डालने के लिए कार्ड को किसी इनपुट फ़ील्ड या एडिटर में खींचें",
   notifications_confirm_clear: "“{name}” की सभी सूचनाएँ हटाएँ?",
   clipboard_help: {
     label: "क्लिपबोर्ड सहायता",

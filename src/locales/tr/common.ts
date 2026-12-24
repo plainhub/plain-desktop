@@ -220,7 +220,6 @@ export default {
   clipboard_direction_send: "Yalnızca gönder",
   clipboard_direction_receive: "Yalnızca al",
   clipboard_confirm_clear: "“{name}” cihazının pano geçmişi temizlensin mi?",
-  clipboard_drag_hint: "Metni eklemek için kartı bir giriş alanına veya düzenleyiciye sürükleyin",
   notifications_confirm_clear: "“{name}” cihazındaki tüm bildirimler temizlensin mi?",
   clipboard_help: {
     label: "Pano yardımı",

@@ -1,7 +1,7 @@
 <template>
   <article class="item clipboard-item">
     <div class="quick-item-main">
-      <div v-tooltip="$t('clipboard_drag_hint')" class="row1" draggable="true" @dragstart="startDrag">
+      <div class="row1" draggable="true" @dragstart="startDrag">
         <span class="clip-time" v-tooltip="formatDateTimeFull(createdAt)">
           <RawDataPopup :data="item">
             <template #trigger="{ open, close }">
