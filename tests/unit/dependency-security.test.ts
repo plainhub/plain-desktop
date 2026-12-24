@@ -33,7 +33,7 @@ it('preserves heading anchors and resolves local Markdown resources with the cur
   expect(getFileUrlByPath).toHaveBeenCalledTimes(2)
   expect(getFileUrlByPath).toHaveBeenCalledWith(key.value, '/library/notes/one.md')
   expect(getFileUrlByPath).toHaveBeenCalledWith(key.value, 'fid:photo')
-  expect(tags.find((node) => node.name === 'img')?.attribs.src).toBe('/resource?path=fid%3Aphoto')
+  expect(tags.find((node) => node.name === 'img')?.attribs).toMatchObject({ src: '/resource?path=fid%3Aphoto', 'data-attachment': '' })
 })
 
 it.each([

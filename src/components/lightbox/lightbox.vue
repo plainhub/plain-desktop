@@ -108,7 +108,7 @@
       <!-- Mobile info bottom sheet -->
       <BottomSheet v-if="!miniPlayer && current && (isPhone || isTablet)" v-model="lightboxInfoVisible" :title="$t('info')" show-footer>
         <LightboxQualityDropdown
-          v-if="isImageSource(current)"
+          v-if="isImageSource(current) && !current.imageOrigin"
           :model-value="imageViewQuality"
           class="sheet-quality"
           @update:model-value="imageViewQuality = $event"
@@ -240,7 +240,7 @@ function onBackdropClick() {
 }
 
 async function onOpenInWindow() {
-  if (props.popup || !__IS_TAURI__ || readOnly.value || !current.value) return
+  if (props.popup || !__IS_TAURI__ || !current.value || (readOnly.value && !current.value.imageOrigin)) return
   const source = current.value
   const opening = openMediaInWindow(source)
   closeDialog()
@@ -343,10 +343,6 @@ const touchHandlers = {
   grid-area: footer;
   min-width: 0;
   align-self: end;
-}
-
-.lightbox .layout.image-preview:not(.immersive, .compact) {
-  grid-template-rows: auto minmax(0, 1fr) 64px;
 }
 
 .immersive #lightbox-tools {

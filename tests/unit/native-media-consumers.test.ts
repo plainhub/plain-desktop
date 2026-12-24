@@ -152,3 +152,13 @@ it('opens the same page on different peers using distinct native window URLs', a
     ['open_window', { path: '/audios?sort=name' }],
   ])
 })
+
+it('preserves the web image source and caption when opening a new window', async () => {
+  const src = 'https://images.example.org/photo?id=1&size=full'
+  const image = { ...source(src, ''), name: 'Landscape', imageOrigin: 'web' as const, viewOriginImage: true }
+  await openMediaInWindow(image)
+  const query = new URL(fixture.invoke.mock.calls[0][1].path, 'https://fixture.invalid').searchParams
+  expect(query.get('imageOrigin')).toBe('web')
+  expect(query.get('src')).toBe(src)
+  expect(query.get('name')).toBe('Landscape')
+})

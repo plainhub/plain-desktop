@@ -15,6 +15,7 @@
             :key="fileId(file)"
             :file="file"
             :preview-identity="fileId(file)"
+            image-origin="attachment"
             show-size
             :size-warning="!file.type.startsWith('image/') && file.size > warnSize"
             @remove="$emit('removeFile', idx)"

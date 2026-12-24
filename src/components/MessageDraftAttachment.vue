@@ -22,7 +22,7 @@ import { getFileExtension } from '@/lib/api/file'
 import { formatFileSize } from '@/lib/format'
 import { isImage, isVideo } from '@/lib/file'
 
-const props = defineProps<{ file: File; previewIdentity: string; disabled?: boolean; showSize?: boolean; sizeWarning?: boolean }>()
+const props = defineProps<{ file: File; imageOrigin?: 'attachment'; previewIdentity: string; disabled?: boolean; showSize?: boolean; sizeWarning?: boolean }>()
 defineEmits<{ remove: [] }>()
 const { file, previewIdentity } = props
 const video = isVideo(file.name) || file.type.startsWith('video/')
@@ -33,7 +33,11 @@ if (preview) onUnmounted(() => URL.revokeObjectURL(preview))
 
 function previewMedia() {
   const { name, size } = file
-  open(0, [{ name, size, src: preview, path: preview, previewIdentity, durationMs: 0, viewOriginImage: true, isFromChat: true }], true)
+  const imageOrigin = video ? undefined : props.imageOrigin
+  open(0, [{
+    name, size, src: preview, path: imageOrigin ? '' : preview, previewIdentity, imageOrigin,
+    durationMs: 0, viewOriginImage: true, isFromChat: true,
+  }], true)
 }
 </script>
 

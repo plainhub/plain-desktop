@@ -9,7 +9,8 @@ import { encryptResourcePayload, resourceId, type Resource, type ResourceScope }
 import { getCachedMediaFileId, prepareMediaFileIds } from './media-file-ids'
 import { isLocalMode } from '../device/local-mode'
 import toast, { toastWithAction } from '@/components/toaster'
-import { downloadToDir, downloadAs as downloadAsTo, revealInFolder, type DownloadReference, type FileReference } from '@/lib/download-dir'
+import { readDesktopDirectories } from '@/lib/desktop-download-directories'
+import { copyDownload, downloadToDir, downloadAs as downloadAsTo, revealInFolder, type DownloadReference, type FileReference } from '@/lib/download-dir'
 import type { NativeResourceOwner } from '@/hooks/native-resource-url'
 
 declare global {
@@ -138,6 +139,29 @@ async function handleSaveError(error: unknown) {
 async function saveToFile(url: string, name: string, reference?: DownloadReference) {
   try {
     notifyDownloaded(await downloadToDir(url, name, reference))
+  } catch (error) {
+    await handleSaveError(error)
+  }
+}
+
+export async function downloadWebImage(url: string) {
+  try {
+    const parsed = new URL(url)
+    if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error('Invalid image URL')
+    const file = getFileName(parsed.pathname)
+    const { isImage } = await import('@/lib/file')
+    const name = isImage(file) ? file : 'image'
+    if (__IS_TAURI__) {
+      const [directory] = await readDesktopDirectories()
+      notifyDownloaded(await copyDownload(url, directory, name))
+      return
+    }
+    const { startGeneratedDownload } = await import('@/lib/download-batch')
+    return startGeneratedDownload(name, async signal => {
+      const response = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
+      if (!response.ok) throw new Error('Image download failed: HTTP ' + response.status)
+      return response.blob()
+    }).finished
   } catch (error) {
     await handleSaveError(error)
   }

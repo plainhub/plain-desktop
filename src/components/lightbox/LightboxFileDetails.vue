@@ -1,5 +1,6 @@
 <template>
   <div class="file-details">
+    <LightboxFileInfoItem v-if="current?.imageOrigin === 'web'" :label="$t('address')" :value="current.src" />
     <LightboxFileInfoItem v-if="hasSize || hasResolution" :label="$t(hasSize ? 'file_size' : 'resolution')">
       <template v-if="hasSize">{{ formatFileSize(current?.size ?? 0) }}</template>
       <span v-if="hasResolution" :class="{ 'info-resolution': hasSize }">{{ getResolution() }}</span>

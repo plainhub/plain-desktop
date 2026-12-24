@@ -17,7 +17,7 @@ import { mediaRemovalActions, type IItemTagsUpdatedEvent, type IFileDeletedEvent
 import emitter from '@/plugins/eventbus'
 import { useMediaPlayHistory } from './media-play-history'
 import { useRename } from '@/hooks/files'
-import { download, getFileId, getFileName, getFileUrl, getFileUrlByPath, resolveFileUrlByPath } from '@/lib/api/file'
+import { download, downloadWebImage, getFileId, getFileName, getFileUrl, getFileUrlByPath, resolveFileUrlByPath } from '@/lib/api/file'
 import { useDeleteMediaItem } from '@/hooks/media'
 import { DataType } from '@/lib/data'
 import { isLocalMode } from '@/lib/device/local-mode'
@@ -615,6 +615,7 @@ export function useLightboxFileActions(
   function downloadFile() {
     const source = current.value
     if (!source) return
+    if (source.imageOrigin === 'web') return downloadWebImage(source.src)
     download(source.src, (source.name || getFileName(source.path)).replace(' ', '-'), source.isFromChat, source.path)
   }
 

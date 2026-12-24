@@ -3,7 +3,7 @@ import { h, ref } from 'vue'
 import { controlDownloads, retryDownloads, startBrowserDownloads, startGeneratedDownload } from '@/lib/download-batch'
 import { downloadBatches, transferIndicator } from '@/lib/transfer-progress'
 import { useDownload } from '@/hooks/files'
-import { download } from '@/lib/api/file'
+import { download, downloadWebImage } from '@/lib/api/file'
 import TransferTaskItem from '@/components/TransferTaskItem.vue'
 import TransferProgress from '@/components/TransferProgress.vue'
 import TransferFailedList from '@/components/TransferFailedList.vue'
@@ -24,7 +24,7 @@ vi.mock('@/stores/main', () => ({ useMainStore: () => fixture.store }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => false }))
 vi.mock('@/lib/device/client-id', () => ({ getRemoteClientId: () => 'fixture' }))
 vi.mock('@/lib/desktop-download-directories', () => ({ readDesktopDirectories: vi.fn(async () => ['/downloads']) }))
-vi.mock('@/lib/api/native-client', () => ({ nativeViewScope: async () => 'scope' }))
+vi.mock('@/lib/api/native-client', () => ({ nativeViewScope: async () => 'scope', nativeGraphql: fixture.execute }))
 vi.mock('@/lib/api/native-invoke', () => ({ invoke: fixture.invoke, Channel: class {} }))
 vi.mock('@/lib/api/api', () => ({ getProxyUrl: (path: string) => 'https://fixture.invalid' + path, getApiHeaders: () => ({ 'c-id': '706c6169-0001-8000-8000-000000000011' }), getUrlToken: () => '' }))
 vi.mock('@/hooks/native-resource-url', () => ({ isNativeResourceUrl: () => false }))
@@ -259,4 +259,33 @@ it('writes a generated file to the authorized folder', async () => {
   await finished
   expect(fixture.writeFile).toHaveBeenCalledExactlyOnceWith(handle, blob, 'bookmarks.html', expect.anything())
   expect(batch).toMatchObject({ directory: 'Chosen', done: 1, bytes: blob.size })
+})
+
+it.each(['http', 'https'])('passes the full %s image URL to the desktop copy operation', async scheme => {
+  vi.stubGlobal('__IS_TAURI__', true)
+  vi.useFakeTimers()
+  const url = scheme + '://images.example.org/landscape.png?size=full&v=1%2B2'
+  fixture.execute.mockResolvedValueOnce({ data: { copyFileToDirectory: '/downloads/landscape.png' } })
+  try {
+    await downloadWebImage(url)
+    expect(fixture.execute).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      variables: { source: url, directory: '/downloads', name: 'landscape.png' },
+    }), expect.any(Number))
+  } finally {
+    vi.clearAllTimers()
+    vi.useRealTimers()
+  }
+})
+
+it('reports external download errors without saving the server error page', async () => {
+  vi.stubGlobal('__IS_TAURI__', false)
+  const handle = { name: 'Chosen' }
+  fixture.authorize.mockResolvedValueOnce({ handle })
+  const fetchImage = vi.fn(async () => new Response('Missing', { status: 404 }))
+  vi.stubGlobal('fetch', fetchImage)
+  const url = 'https://images.example.org/fs?size=full'
+  await downloadWebImage(url)
+  expect(fetchImage).toHaveBeenCalledWith(url, expect.objectContaining({ credentials: 'omit', referrerPolicy: 'no-referrer' }))
+  expect([...downloadBatches.values()][0]?.failedItems[0]?.error).toContain('404')
+  expect(fixture.writeFile).not.toHaveBeenCalled()
 })

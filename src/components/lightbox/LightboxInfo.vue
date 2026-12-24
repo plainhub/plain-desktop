@@ -1,6 +1,6 @@
 <template>
   <section class="info" @wheel.stop>
-    <div class="info-header">
+    <div v-if="!current?.imageOrigin" class="info-header">
       <div class="info-title">
         <LightboxQualityDropdown
           v-if="isImageSource(current)"

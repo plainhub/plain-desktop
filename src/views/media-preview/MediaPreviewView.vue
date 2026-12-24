@@ -3,6 +3,7 @@
 </template>
 
 <script setup lang="ts">
+import { DataType } from '@/lib/data'
 import { canView } from '@/lib/file'
 import { onMounted, onBeforeUnmount, watch } from 'vue'
 import { useOpenMedia } from '@/hooks/open-media'
@@ -23,8 +24,11 @@ async function parseSource(): Promise<ISource | null> {
   const params = new URLSearchParams(window.location.search)
   let src = params.get('src') ?? ''
   const name = params.get('name') ?? ''
-  const path = params.get('path') ?? src
-  if (name && !canView(name)) throw new Error('Unsupported preview format')
+  const origin = params.get('imageOrigin')
+  const imageOrigin = origin === 'web' || origin === 'attachment' ? origin : undefined
+  const path = params.get('path') ?? (imageOrigin ? '' : src)
+  if (imageOrigin === 'web' && !/^https?:\/\//i.test(src)) throw new Error('Expected a web image URL')
+  if (!imageOrigin && name && !canView(name)) throw new Error('Unsupported preview format')
   if (!src && !path) return null
   if (!src || isNativeResourceUrl(src)) {
     if (!path || isNativeResourceUrl(path)) throw new Error('Native preview requires the original file reference')
@@ -46,6 +50,8 @@ async function parseSource(): Promise<ISource | null> {
     fileId: params.get('fileId') ?? undefined,
     extension: params.get('ext') ?? undefined,
     thumbnail: params.get('thumbnail') ?? undefined,
+    imageOrigin,
+    type: imageOrigin ? DataType.IMAGE : undefined,
     viewOriginImage: bool('origin'),
     isFromChat: true,
   }
@@ -60,7 +66,7 @@ onMounted(async () => {
   try {
     const source = await parseSource()
     if (!source || !active) return
-    open(0, [source])
+    open(0, [source], !!source.imageOrigin)
     if (inTauri()) await setWindowDeviceName(source.name || 'Preview')
   } catch (error) {
     await resources.dispose()

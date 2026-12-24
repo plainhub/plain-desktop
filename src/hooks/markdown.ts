@@ -163,8 +163,10 @@ function useMarkdownRenderer(
               if (attrs.alt) node.attribs['aria-label'] = attrs.alt
               if (attrs.title) node.attribs.title = attrs.title
               if (attrs.width) node.attribs.width = attrs.width
-            } else if (resolved) attrs.src = resolved
-            else delete attrs.src
+            } else if (resolved) {
+              if (resolved !== attrs.src) attrs['data-attachment'] = ''
+              attrs.src = resolved
+            } else delete attrs.src
             const width = attrs.width
             if (width && /^(?:[1-9]\d{0,4}|(?:100|[1-9]\d?)%)$/.test(width)) {
               node.attribs.style = 'width:' + width + (width.endsWith('%') ? '' : 'px') + ';max-height:none'

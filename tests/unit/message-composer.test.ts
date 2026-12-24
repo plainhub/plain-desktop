@@ -97,6 +97,6 @@ it('keeps the correct SMS preview after removing an identically named image', as
     expect(images()).toEqual([secondImage])
     expect(revoke).toHaveBeenCalledExactlyOnceWith(firstImage!.props.src)
     click(secondImage!.parent!)
-    expect(openMedia).toHaveBeenLastCalledWith(0, [expect.objectContaining({ src: secondImage!.props.src, previewIdentity: identity })], true)
+    expect(openMedia).toHaveBeenLastCalledWith(0, [expect.objectContaining({ src: secondImage!.props.src, imageOrigin: 'attachment', previewIdentity: identity })], true)
   } finally { view.unmount(); revoke.mockRestore(); vi.unstubAllGlobals() }
 })

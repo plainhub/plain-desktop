@@ -212,3 +212,14 @@ it('rejects a direct audio preview before allocating a native resource', async (
   expect(fixture.store.lightbox.sources).toEqual([])
   expect(fixture.open).not.toHaveBeenCalled()
 })
+
+it('opens a captioned web image in the preview window without granting file actions', async () => {
+  const src = 'https://images.example.org/photo?id=1&size=full'
+  window.location.search = '?' + new URLSearchParams({ name: 'Landscape', src, imageOrigin: 'web', origin: '1' })
+  mount(MediaPreviewView)
+  await flush()
+  expect(fixture.store.lightbox.visible).toBe(true)
+  expect(fixture.store.lightbox.readOnly).toBe(true)
+  expect(fixture.store.lightbox.sources).toMatchObject([{ src, name: 'Landscape', imageOrigin: 'web', type: 'IMAGE', path: '' }])
+  expect(fixture.open).not.toHaveBeenCalled()
+})

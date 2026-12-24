@@ -49,6 +49,7 @@ export async function openMediaInWindow(source: ISource): Promise<void> {
     ext: source.extension,
     thumbnail: source.thumbnail && !isNativeResourceUrl(source.thumbnail) ? source.thumbnail : '',
     origin: source.viewOriginImage ? '1' : '',
+    imageOrigin: source.imageOrigin,
   })) {
     if (value) query.set(key, String(value))
   }

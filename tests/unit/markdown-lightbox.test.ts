@@ -15,7 +15,7 @@ it('opens Markdown images with the shared read-only media viewer and preserves l
   const view = renderView(page, {}, { Lightbox: () => null })
   try {
     const body = nodes(view.root).find(node => node.props.class === 'md-container')!
-    const target = { tagName: 'IMG', src: 'https://example.org/media?id=123', alt: 'Photo', closest: () => null }
+    const target = { tagName: 'IMG', dataset: {}, getAttribute: () => target.src, src: 'https://example.org/media?id=123', alt: 'Photo', closest: () => null }
     for (const ignored of [{ ...target, closest: (selector: string) => selector === 'a[href]' }, { ...target, src: '' }, { ...target, tagName: 'VIDEO' }]) {
       fire(body, 'onClick', { target: ignored })
       expect(store.lightbox.visible).toBe(false)
@@ -24,8 +24,10 @@ it('opens Markdown images with the shared read-only media viewer and preserves l
     expect(store.lightbox.visible).toBe(true)
     expect(store.lightbox.readOnly).toBe(true)
     expect(store.lightbox.sources[store.lightbox.index]).toMatchObject({
-      src: target.src, name: target.alt, type: DataType.IMAGE, viewOriginImage: true,
+      imageOrigin: 'web', src: target.src, name: target.alt, type: DataType.IMAGE, viewOriginImage: true,
     })
+    fire(body, 'onClick', { target: { ...target, dataset: { attachment: '' } } })
+    expect(store.lightbox.sources[0]).toMatchObject({ imageOrigin: 'attachment', path: '' })
   } finally {
     view.unmount()
   }

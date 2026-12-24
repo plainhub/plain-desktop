@@ -20,7 +20,7 @@
     </div>
 
     <div class="actions">
-      <v-icon-button v-if="!popup && isTauri" v-tooltip="$t('open_in_window')" :disabled="readOnly" @click="$emit('open-in-window')">
+      <v-icon-button v-if="!popup && isTauri" v-tooltip="$t('open_in_window')" :disabled="readOnly && !current.imageOrigin" @click="$emit('open-in-window')">
         <i-material-symbols:open-in-new-rounded />
       </v-icon-button>
       <DownloadButton @download="$emit('download')" />
