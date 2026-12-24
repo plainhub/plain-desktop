@@ -8,7 +8,7 @@
       <button type="button" @click="toggleDark">{{ isDark ? '☀️ Light' : '🌙 Dark' }}</button>
     </div>
     <div class="editor-frame">
-      <markdown-editor v-model="content" placeholder="Write markdown... (input / for blocks)" />
+      <markdown-editor class="md-document" v-model="content" placeholder="Write markdown... (input / for blocks)" />
     </div>
   </section>
 </template>
@@ -106,6 +106,7 @@ function toggleDark() {
   }
 
   .editor-frame {
+    --md-editor-padding: 40px;
     height: 520px;
     border: 1px solid var(--md-sys-color-outline-variant);
     border-radius: 14px;

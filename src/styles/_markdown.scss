@@ -2,6 +2,39 @@
 // Design: GitBook 70% (typography/spacing), GitHub 20% (code/table/quote), Notion 10% (lightweight borders)
 // Used by: Notes, Feeds, TextFile, MarkdownPreviewView
 
+$document-list-indent: 1.5em;
+
+.md-document {
+  max-width: 820px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+
+  .cm-line { padding-inline: 0; }
+  table { font-size: 0.92em; }
+  ul, ol { padding-left: $document-list-indent; }
+  > ul.contains-task-list { padding-left: 0; }
+  > ul.contains-task-list > li:not(.task-list-item) { margin-left: $document-list-indent; }
+  > ul.contains-task-list > .task-list-item > .task-list-item-checkbox { margin-left: 0; }
+
+  h1, h2, h3, h4, h5, h6 { margin: 0; }
+
+  h1, .cm-md-h1-line { padding-bottom: 12px; }
+  h2, .cm-md-h2-line { padding-block: 28px 12px; }
+  h3, .cm-md-h3-line { padding-block: 24px 8px; }
+  h4, .cm-md-h4-line { padding-block: 20px 6px; }
+  h5, h6, .cm-md-h5-line, .cm-md-h6-line { padding-block: 16px 4px; }
+}
+
+.md-container:where(:not(.md-document)) {
+  ul, ol { padding-left: 2em; }
+  h1, h2, h3, h4, h5, h6 { margin-bottom: 12px; }
+  h1 { margin-top: 32px; line-height: 1.25; }
+  h2 { margin-top: 28px; line-height: 1.35; }
+  h3 { margin-top: 24px; line-height: 1.4; }
+  h4 { margin-top: 20px; line-height: 1.5; }
+  h5, h6 { margin-top: 16px; line-height: 1.5; }
+  h5 { font-size: 15px; font-weight: 600; }
+}
+
 .md-container {
   // Code token colors — emitted as .md-tok-* spans by lib/md-code-highlight.ts,
   // consumed by both this preview sheet and the CM editor's HighlightStyle
@@ -34,56 +67,18 @@
 
   // Strong/bold
   b,
-  strong {
+  strong,
+  .cm-md-strong {
     font-weight: 650;
   }
 
-  // Headings
-  h1, h2, h3, h4, h5, h6 {
-    margin-bottom: 12px;
-    line-height: 1.25;
-  }
-
-  h1 {
-    margin-top: 32px;
-    font-size: 32px;
-    font-weight: 700;
-    line-height: 1.25;
-  }
-
-  h2 {
-    margin-top: 28px;
-    font-size: 24px;
-    font-weight: 650;
-    line-height: 1.35;
-  }
-
-  h3 {
-    margin-top: 24px;
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 1.4;
-  }
-
-  h4 {
-    margin-top: 20px;
-    font-size: 17px;
-    font-weight: 600;
-    line-height: 1.5;
-  }
-
-  h5 {
-    margin-top: 16px;
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.5;
-  }
-
-  h6 {
-    margin-top: 16px;
+  h1, .cm-md-h1 { font-size: 32px; font-weight: 700; }
+  h2, .cm-md-h2 { font-size: 24px; font-weight: 650; }
+  h3, .cm-md-h3 { font-size: 20px; font-weight: 600; }
+  h4, .cm-md-h4 { font-size: 17px; font-weight: 600; }
+  h6, &.md-document h5, .cm-md-h5, .cm-md-h6 {
     font-size: 14px;
     font-weight: 600;
-    line-height: 1.5;
     color: var(--md-sys-color-on-surface-variant);
   }
 
@@ -101,11 +96,6 @@
   }
 
   // Lists
-  ul,
-  ol {
-    padding-left: 2em;
-  }
-
   ul ul,
   ul ol,
   ol ol,
@@ -163,13 +153,17 @@
   }
 
   // Blockquote - GitHub style with accent border
-  blockquote {
-    margin: 0 0 16px;
-    padding: 12px 16px;
+  blockquote, .cm-md-quote-line {
+    padding-inline: 16px;
     border-left: 3px solid var(--md-sys-color-primary);
-    border-radius: 4px;
     background: color-mix(in srgb, var(--md-sys-color-on-surface) 3%, transparent);
     color: var(--md-sys-color-on-surface-variant);
+  }
+
+  blockquote {
+    margin-inline: 0;
+    padding-block: 12px;
+    border-radius: 4px;
 
     > :first-child {
       margin-top: 0;
@@ -183,7 +177,8 @@
   // Inline code
   code,
   tt,
-  samp {
+  samp,
+  .cm-md-code-inline {
     font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
     font-size: 0.9em;
     padding: 2px 5px;
@@ -201,15 +196,16 @@
   }
 
   // Code block - GitHub style dark background
-  pre {
+  pre, .cm-md-codeblock-line {
     font-size: 14px;
     line-height: 1.5;
+    background: #f6f8fa;
+  }
+
+  pre {
     padding: 16px;
     overflow: auto;
     border-radius: 8px;
-    background: #f6f8fa;
-    margin-top: 0;
-    margin-bottom: 16px;
     word-wrap: normal;
 
     code,
@@ -245,12 +241,11 @@
   // Tables - GitHub style
   table {
     border-spacing: 0;
-    border-collapse: separate;
+    border-collapse: collapse;
     display: block;
     width: max-content;
     max-width: 100%;
     overflow: auto;
-    border: 1px solid var(--md-sys-color-outline-variant);
     border-radius: 8px;
 
     th {
@@ -261,14 +256,10 @@
     th,
     td {
       padding: 8px 13px;
+      border: 1px solid var(--md-sys-color-outline-variant);
     }
 
-    :is(th, td) + :is(th, td) {
-      border-left: 1px solid var(--md-sys-color-outline-variant);
-    }
-
-    tr + tr > *,
-    :is(thead, tbody, tfoot) + :is(thead, tbody, tfoot) > tr:first-child > * {
+    tr {
       border-top: 1px solid var(--md-sys-color-outline-variant);
     }
   }
@@ -508,14 +499,15 @@
     color-scheme: dark;
 
     // Code block - independent dark background
-    pre {
+    pre, .cm-md-codeblock-line, .cm-md-codeblock-head-line, .cm-md-codeblock-head {
       background: #0d1117;
     }
 
     // Inline code
     code,
     tt,
-    samp {
+    samp,
+    .cm-md-code-inline {
       background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
     }
 
@@ -557,9 +549,6 @@
   // Editor code block shares the pre theme
   .cm-md-codeblock-line {
     font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
-    font-size: 14px;
-    line-height: 1.5;
-    background: #f6f8fa;
     padding: 0 16px;
   }
 
@@ -594,42 +583,18 @@
     }
   }
 
-  // Editor inline code shares the code theme
-  .cm-md-code-inline {
-    font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
-    font-size: 0.9em;
-    padding: 2px 5px;
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
-  }
-
-  // Editor headings share preview heading scale
-  .cm-md-h1 { font-size: 32px; font-weight: 700; }
-  .cm-md-h2 { font-size: 24px; font-weight: 650; }
-  .cm-md-h3 { font-size: 20px; font-weight: 600; }
-  .cm-md-h4 { font-size: 17px; font-weight: 600; }
-  .cm-md-h5, .cm-md-h6 { font-size: 14px; font-weight: 600; color: var(--md-sys-color-on-surface-variant); }
   .cm-md-h1, .cm-md-h2, .cm-md-h3, .cm-md-h4, .cm-md-h5, .cm-md-h6 { text-decoration: none; }
 
   // Editor lists share preview list indentation
   .cm-md-list-line { position: relative; }
   @for $d from 1 through 4 {
-    .cm-md-ul-d#{$d}, .cm-md-task-d#{$d}, .cm-md-ol-d#{$d} { padding-left: 1.5em * $d; }
+    .cm-md-ul-d#{$d}, .cm-md-task-d#{$d}, .cm-md-ol-d#{$d} { padding-left: $document-list-indent * $d; }
   }
   [class*='cm-md-ul-d']::before {
     content: '\2022';
     position: absolute;
     left: 0.55em;
     color: var(--md-sys-color-on-surface);
-  }
-
-  // Editor blockquote shares the quote theme
-  .cm-md-quote-line {
-    border-left: 3px solid var(--md-sys-color-primary);
-    background: color-mix(in srgb, var(--md-sys-color-on-surface) 3%, transparent);
-    color: var(--md-sys-color-on-surface-variant);
-    padding-left: 16px;
-    padding-right: 16px;
   }
 
   .cm-md-quote-first { border-radius: 4px 4px 0 0; padding-top: 12px; }
@@ -644,21 +609,6 @@
 
   // Editor table shares the table theme
   .cm-md-table-line { padding: 0 0 16px; }
-  // Editor rendered image shares the img theme
-  .cm-md-img img {
-    max-width: 100%;
-    border-radius: 8px;
-  }
-}
-
-:root.dark {
-  .md-container {
-    .cm-md-codeblock-line,
-    .cm-md-codeblock-head-line,
-    .cm-md-codeblock-head {
-      background: #0d1117;
-    }
-  }
 }
 
 .md-container .cm-note-media {

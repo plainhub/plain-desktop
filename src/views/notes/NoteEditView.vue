@@ -26,20 +26,20 @@
       </div>
     </div>
     <div ref="container" class="note-edit-container" :class="viewMode">
-      <div v-show="viewMode !== 'preview'" class="editor-pane">
-        <markdown-editor
-          ref="editorRef"
-          v-model="content"
-          :placeholder="$t('write_markdown')"
-          :source="viewMode === 'source'"
-          :autofocus="route.params.id === 'create'"
-          @paste-media="onPasteMedia"
-        />
-        <div v-if="uploadingMedia" class="upload-indicator">
-          <v-circular-progress indeterminate class="sm" /> {{ $t('uploading') }}
-        </div>
+      <markdown-editor
+        v-show="viewMode !== 'preview'"
+        ref="editorRef"
+        v-model="content"
+        :class="{ 'md-document': viewMode === 'editor' }"
+        :placeholder="$t('write_markdown')"
+        :source="viewMode === 'source'"
+        :autofocus="route.params.id === 'create'"
+        @paste-media="onPasteMedia"
+      />
+      <div v-if="uploadingMedia && viewMode !== 'preview'" class="upload-indicator">
+        <v-circular-progress indeterminate class="sm" /> {{ $t('uploading') }}
       </div>
-      <div v-show="viewMode === 'preview'" class="preview-pane md-container" v-html="viewMode === 'preview' ? markdown : ''" />
+      <div v-show="viewMode === 'preview'" class="preview-pane md-container md-document" v-html="viewMode === 'preview' ? markdown : ''" />
     </div>
   </div>
 </template>
@@ -115,34 +115,14 @@ async function onPasteMedia(files: File[]) {
 .note-edit-container {
   flex: 1;
   min-height: 0;
-  overflow: hidden;
-}
-.editor-pane :deep(.cm-content) {
-  padding-inline: 0;
-}
-.editor-pane {
-  height: 100%;
   position: relative;
   overflow: hidden;
 }
 .preview-pane {
   height: 100%;
-  padding: 24px;
   box-sizing: border-box;
   overflow-y: auto;
   position: relative;
-
-  :deep(> ul.contains-task-list) {
-    padding-left: 0;
-
-    > li:not(.task-list-item) {
-      margin-left: 32px;
-    }
-
-    > .task-list-item > .task-list-item-checkbox {
-      margin-left: 0;
-    }
-  }
 }
 .upload-indicator {
   position: absolute;
@@ -160,9 +140,6 @@ async function onPasteMedia(files: File[]) {
 @container panel (max-width: 960px) {
   .note-edit-page {
     padding: 0 8px 8px;
-  }
-  .preview-pane {
-    padding: 16px 0px;
   }
 }
 </style>

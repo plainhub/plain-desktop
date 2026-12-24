@@ -125,7 +125,6 @@ let isDark = document.documentElement.classList.contains('dark')
 function modeExtensions(): Extension[] {
   return props.source
     ? [syntaxHighlighting(defaultHighlightStyle), EditorView.theme({
-      '.cm-content': { maxWidth: 'none', margin: '0' },
       '.cm-scroller': { fontFamily: "'SF Mono', 'Fira Code', 'Fira Mono', Menlo, Consolas, monospace" },
     })]
     : [livePreviewPlugin, mdHighlightExtensions, keymap.of(menuKeys)]
@@ -279,12 +278,6 @@ defineExpose({ insertText })
   height: 100%;
   overflow: hidden;
   position: relative;
-}
-.markdown-editor :deep(.cm-editor) {
-  height: 100%;
-}
-.markdown-editor :deep(.cm-md-strong) {
-  font-weight: 650;
 }
 .markdown-editor :deep(.cm-md-em) {
   font-style: italic;
@@ -474,9 +467,6 @@ defineExpose({ insertText })
 .markdown-editor :deep(.cm-md-table) {
   display: block;
   overflow-x: auto;
-}
-.markdown-editor :deep(.cm-md-table table) {
-  font-size: 0.92em;
 }
 .markdown-editor :deep(.cm-md-table tr:hover td) {
   background: var(--md-sys-color-surface-container);
