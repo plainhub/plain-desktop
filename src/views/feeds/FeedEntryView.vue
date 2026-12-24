@@ -1,4 +1,3 @@
-<!-- eslint-disable vue/no-v-html -->
 <template>
   <LayoutPanel as="div" v-slot="{ compact }" class="content">
     <feed-entry-skeleton-view v-if="loading && !entry" />
@@ -20,12 +19,13 @@
       <div class="article-title" :style="{ fontSize: (mainStore.feedEntryFontSize * 1.5) + 'px' }">
         {{ entry?.title }}
       </div>
-      <div class="md-container" :style="{ fontSize: mainStore.feedEntryFontSize + 'px' }" v-html="markdown"></div>
+      <MarkdownContent :style="{ fontSize: mainStore.feedEntryFontSize + 'px' }" :html="markdown" />
     </article>
   </LayoutPanel>
 </template>
 
 <script setup lang="ts">
+import MarkdownContent from '@/components/MarkdownContent.vue'
 import LayoutPanel from '@/components/LayoutPanel.vue'
 import FeedEntryToolbar from '@/views/feeds/FeedEntryToolbar.vue'
 import { useFeedEntry } from '@/hooks/feed-entry'

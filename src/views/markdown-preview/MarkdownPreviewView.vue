@@ -4,12 +4,13 @@
       <h1>Markdown Preview</h1>
     </header>
     <main class="md-preview-main">
-      <div class="md-container" v-html="rendered"></div>
+      <MarkdownContent :html="rendered" />
     </main>
   </div>
 </template>
 
 <script setup lang="ts">
+import MarkdownContent from '@/components/MarkdownContent.vue'
 import { computed } from 'vue'
 import { createMarkdown } from '@/lib/markdown-renderer'
 

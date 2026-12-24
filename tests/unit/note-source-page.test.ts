@@ -1,3 +1,4 @@
+import MarkdownContent from '@/components/MarkdownContent.vue'
 import { expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
@@ -20,6 +21,7 @@ vi.mock('@/components/MarkdownEditor.vue', () => ({ default: {
 } }))
 
 it('routes source mode to the same editor and displays only the selected pane', async () => {
+  clientTemplate(MarkdownContent, 'src/components/MarkdownContent.vue')
   clientTemplate(NoteModeToggle, 'src/views/notes/NoteModeToggle.vue')
   const component = clientTemplate(NoteEditView, 'src/views/notes/NoteEditView.vue')
   const view = renderView(component, {}, { MarkdownEditor, VIconButton: { render: () => h('button') }, ItemTags: { render: () => null }, FieldId: { render: () => null }, TagRelationsDropdown: { render: () => null }, VCircularProgress: { render: () => null } })

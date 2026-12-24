@@ -1,4 +1,3 @@
-<!-- eslint-disable vue/no-v-html -->
 <template>
   <div class="card layout-panel note-edit-page">
     <div class="top-app-bar">
@@ -39,13 +38,14 @@
         <v-circular-progress indeterminate class="sm" /> {{ $t('uploading') }}
       </div>
       <div v-show="viewMode === 'preview'" class="preview-pane">
-        <div class="md-container md-document" v-html="viewMode === 'preview' ? markdown : ''" />
+        <MarkdownContent class="md-document" :html="viewMode === 'preview' ? markdown : ''" />
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import MarkdownContent from '@/components/MarkdownContent.vue'
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useNoteEdit } from '@/hooks/note-edit'
@@ -123,7 +123,7 @@ async function onPasteMedia(files: File[]) {
 .preview-pane {
   height: 100%;
   overflow-y: auto;
-  .md-document {
+  :deep(.md-document) {
     padding-inline: var(--md-editor-padding);
   }
 }

@@ -1,4 +1,3 @@
-<!-- eslint-disable vue/no-v-html -->
 <template>
   <div class="page">
     <header
@@ -127,7 +126,7 @@
           <template #tree>
             <ViewerPanel v-if="kind === 'md'" :title="$t('preview')" meta="Markdown" v-model:fullscreen="isFullscreen">
               <template #icon><i-lucide-eye /></template>
-              <div class="md-container" v-html="renderedMarkdown"></div>
+              <MarkdownContent :html="renderedMarkdown" />
             </ViewerPanel>
             <ViewerPanel v-else :title="$t('viewer_tree')" v-model:fullscreen="isFullscreen">
               <template #icon><i-lucide-list-tree /></template>
@@ -174,7 +173,7 @@
 
         <ViewerPanel v-else-if="kind === 'doc'" :title="$t('doc_preview_title')" v-model:fullscreen="isFullscreen" class="solo-panel">
           <template #icon><i-lucide-file-text /></template>
-          <div class="md-container" v-html="renderedMarkdown"></div>
+          <MarkdownContent :html="renderedMarkdown" />
         </ViewerPanel>
       </main>
 
@@ -193,6 +192,7 @@
 </template>
 
 <script setup lang="ts">
+import MarkdownContent from '@/components/MarkdownContent.vue'
 import { computed, ref } from 'vue'
 import { formatDateTime, formatFileSize, formatTimeAgo } from '@/lib/format'
 import CodeEditor from '@/components/CodeEditor.vue'
