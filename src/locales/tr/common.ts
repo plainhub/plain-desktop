@@ -226,6 +226,11 @@ export default {
     on: "Açık: Kopyalanan metni kaydeder ve cihaz ayarlarına göre eşitler.",
     off: "Kapalı: Kayıt ve diğer cihazlarla eşitleme durur.",
   },
+  note_slash_help: {
+    label: "Düzenleyici yardımı",
+    insert: "Başlık, liste, görev, alıntı, kod bloğu, tablo ve daha fazlasını eklemek için satır başında / yazın.",
+    filter: "Menüyü filtrelemek için yazmaya devam edin. Sağ tıklama da menüyü açar.",
+  },
   clipboard_sync_direction: "Eşitleme yönü",
   clipboard_disabled_on_device: "Bu cihazda pano eşitlemesi kapalı.",
   clipboard_direction_save_failed: "Eşitleme yönü kaydedilemedi.",

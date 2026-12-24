@@ -25,7 +25,7 @@ it('routes source mode to the same editor and displays only the selected pane', 
   clientTemplate(MarkdownContent, 'src/components/MarkdownContent.vue')
   clientTemplate(NoteModeToggle, 'src/views/notes/NoteModeToggle.vue')
   const component = clientTemplate(NoteEditView, 'src/views/notes/NoteEditView.vue')
-  const view = renderView(component, {}, { MarkdownEditor, VIconButton: { render: () => h('button') }, ItemTags: { render: () => null }, FieldId: { render: () => null }, TagRelationsDropdown: { render: () => null }, VCircularProgress: { render: () => null } })
+  const view = renderView(component, {}, { MarkdownEditor, VIconButton: { render: () => h('button') }, VDropdown: { props: ['modelValue'], setup: (_: unknown, { slots }: any) => () => h('div', { class: 'test-dropdown' }, [slots.trigger?.(), slots.default?.()]) }, ItemTags: { render: () => null }, FieldId: { render: () => null }, TagRelationsDropdown: { render: () => null }, VCircularProgress: { render: () => null } })
   const byClass = (name: string) => nodes(view.root).find(node => node.props.class?.split(' ').includes(name))!
   const select = async (label: string) => {
     click(nodes(view.root).find(node => node.tag === 'button' && node.props['aria-label'] === label)!)

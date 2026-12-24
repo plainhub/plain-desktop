@@ -230,6 +230,11 @@ export default {
     on: "Activé : enregistre le texte copié et le synchronise selon les réglages de chaque appareil.",
     off: "Désactivé : arrête l’enregistrement et la synchronisation avec les autres appareils.",
   },
+  note_slash_help: {
+    label: "Aide de l’éditeur",
+    insert: "Tapez / en début de ligne pour insérer des titres, listes, tâches, citations, blocs de code, tableaux et plus.",
+    filter: "Continuez à taper pour filtrer le menu. Le clic droit l’ouvre aussi.",
+  },
   clipboard_sync_direction: "Sens de synchronisation",
   clipboard_disabled_on_device: "La synchronisation du presse-papiers est désactivée sur cet appareil.",
   clipboard_direction_save_failed: "Impossible d’enregistrer le sens de synchronisation.",

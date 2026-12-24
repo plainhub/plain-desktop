@@ -288,6 +288,11 @@ export default {
     on: "On: Records copied text and syncs according to each device’s settings.",
     off: "Off: Stops recording and syncing to other devices.",
   },
+  note_slash_help: {
+    label: "Editor help",
+    insert: "Type / at the start of a line to insert headings, lists, tasks, quotes, code blocks, tables and more.",
+    filter: "Keep typing to filter the menu. Right-click also opens it.",
+  },
   clipboard_sync_direction: "Sync direction",
   clipboard_disabled_on_device: "Clipboard sync is off on this device.",
   clipboard_direction_save_failed: "Could not save the sync direction.",

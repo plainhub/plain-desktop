@@ -229,6 +229,11 @@ export default {
     on: "開啟：記錄複製的文字，依裝置設定同步。",
     off: "關閉：停止記錄，不再與其他裝置同步。",
   },
+  note_slash_help: {
+    label: "編輯器說明",
+    insert: "在行首輸入 / 可插入標題、清單、待辦、引用、程式碼區塊、表格等。",
+    filter: "繼續輸入可篩選選單，按右鍵也可開啟。",
+  },
   clipboard_sync_direction: "同步方向",
   clipboard_disabled_on_device: "這部裝置未開啟剪貼簿同步。",
   clipboard_direction_save_failed: "無法儲存同步方向。",

@@ -229,6 +229,11 @@ export default {
     on: "An: Speichert kopierten Text und synchronisiert ihn gemäß den Geräteeinstellungen.",
     off: "Aus: Speichert keinen Text mehr und stoppt die Synchronisierung.",
   },
+  note_slash_help: {
+    label: "Editor-Hilfe",
+    insert: "Gib / am Zeilenanfang ein, um Überschriften, Listen, Aufgaben, Zitate, Codeblöcke, Tabellen und mehr einzufügen.",
+    filter: "Tippe weiter, um das Menü zu filtern. Auch ein Rechtsklick öffnet es.",
+  },
   clipboard_sync_direction: "Synchronisierungsrichtung",
   clipboard_disabled_on_device: "Die Zwischenablage wird auf diesem Gerät nicht synchronisiert.",
   clipboard_direction_save_failed: "Die Synchronisierungsrichtung konnte nicht gespeichert werden.",

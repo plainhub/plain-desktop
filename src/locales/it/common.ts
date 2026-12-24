@@ -230,6 +230,11 @@ export default {
     on: "Attivo: salva il testo copiato e lo sincronizza in base alle impostazioni di ogni dispositivo.",
     off: "Disattivo: interrompe il salvataggio e la sincronizzazione con altri dispositivi.",
   },
+  note_slash_help: {
+    label: "Guida dell’editor",
+    insert: "Digita / a inizio riga per inserire titoli, elenchi, attività, citazioni, blocchi di codice, tabelle e altro.",
+    filter: "Continua a digitare per filtrare il menu. Si apre anche con il clic destro.",
+  },
   clipboard_sync_direction: "Direzione di sincronizzazione",
   clipboard_disabled_on_device: "La sincronizzazione degli appunti è disattivata su questo dispositivo.",
   clipboard_direction_save_failed: "Impossibile salvare la direzione di sincronizzazione.",

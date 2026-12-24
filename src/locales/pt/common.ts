@@ -226,6 +226,11 @@ export default {
     on: "Ativado: guarda o texto copiado e sincroniza conforme os ajustes de cada dispositivo.",
     off: "Desativado: para de guardar e sincronizar com outros dispositivos.",
   },
+  note_slash_help: {
+    label: "Ajuda do editor",
+    insert: "Digite / no início de uma linha para inserir títulos, listas, tarefas, citações, blocos de código, tabelas e mais.",
+    filter: "Continue digitando para filtrar o menu. O clique direito também o abre.",
+  },
   clipboard_sync_direction: "Direção da sincronização",
   clipboard_disabled_on_device: "A sincronização da área de transferência está desativada neste dispositivo.",
   clipboard_direction_save_failed: "Não foi possível salvar a direção da sincronização.",

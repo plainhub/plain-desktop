@@ -226,6 +226,11 @@ export default {
     on: "Bật: Lưu văn bản đã sao chép và đồng bộ theo cài đặt từng thiết bị.",
     off: "Tắt: Ngừng lưu và đồng bộ với thiết bị khác.",
   },
+  note_slash_help: {
+    label: "Trợ giúp trình soạn thảo",
+    insert: "Nhập / ở đầu dòng để chèn tiêu đề, danh sách, việc cần làm, trích dẫn, khối mã, bảng và hơn thế nữa.",
+    filter: "Tiếp tục nhập để lọc menu. Nhấp chuột phải cũng mở được menu.",
+  },
   clipboard_sync_direction: "Hướng đồng bộ",
   clipboard_disabled_on_device: "Tính năng đồng bộ bảng nhớ tạm đang tắt trên thiết bị này.",
   clipboard_direction_save_failed: "Không lưu được hướng đồng bộ.",

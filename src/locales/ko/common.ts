@@ -227,6 +227,11 @@ export default {
     on: "켜짐: 복사한 텍스트를 기록하고 기기 설정에 따라 동기화합니다.",
     off: "꺼짐: 기록과 다른 기기로의 동기화를 중지합니다.",
   },
+  note_slash_help: {
+    label: "편집기 도움말",
+    insert: "줄 맨 앞에서 / 를 입력하면 제목, 목록, 할 일, 인용, 코드 블록, 표 등을 삽입할 수 있습니다.",
+    filter: "계속 입력하면 메뉴를 필터링할 수 있고, 오른쪽 클릭으로도 열 수 있습니다.",
+  },
   clipboard_sync_direction: "동기화 방향",
   clipboard_disabled_on_device: "이 기기에서는 클립보드 동기화가 꺼져 있습니다.",
   clipboard_direction_save_failed: "동기화 방향을 저장하지 못했습니다.",

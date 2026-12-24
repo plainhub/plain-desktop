@@ -226,6 +226,11 @@ export default {
     on: "Aan: bewaart gekopieerde tekst en synchroniseert volgens de instellingen per apparaat.",
     off: "Uit: bewaart geen nieuwe tekst en stopt de synchronisatie met andere apparaten.",
   },
+  note_slash_help: {
+    label: "Editorhulp",
+    insert: "Typ / aan het begin van een regel om koppen, lijsten, taken, citaten, codeblokken, tabellen en meer in te voegen.",
+    filter: "Typ verder om het menu te filteren. Rechtsklikken opent het ook.",
+  },
   clipboard_sync_direction: "Synchronisatierichting",
   clipboard_disabled_on_device: "Klembordsynchronisatie staat uit op dit apparaat.",
   clipboard_direction_save_failed: "De synchronisatierichting kon niet worden opgeslagen.",

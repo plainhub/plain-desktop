@@ -229,6 +229,11 @@ export default {
     on: "Activado: guarda el texto copiado y lo sincroniza según los ajustes de cada dispositivo.",
     off: "Desactivado: deja de guardar y sincronizar con otros dispositivos.",
   },
+  note_slash_help: {
+    label: "Ayuda del editor",
+    insert: "Escribe / al inicio de una línea para insertar títulos, listas, tareas, citas, bloques de código, tablas y más.",
+    filter: "Sigue escribiendo para filtrar el menú. También se abre con clic derecho.",
+  },
   clipboard_sync_direction: "Dirección de sincronización",
   clipboard_disabled_on_device: "La sincronización del portapapeles está desactivada en este dispositivo.",
   clipboard_direction_save_failed: "No se pudo guardar la dirección de sincronización.",

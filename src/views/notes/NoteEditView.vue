@@ -21,6 +21,21 @@
         <item-tags :tags="note?.tags" :type="dataType" :only-links="true" />
       </div>
       <div class="actions">
+        <v-dropdown v-if="viewMode !== 'preview'" v-model="showHelp">
+          <template #trigger>
+            <v-icon-button
+              :aria-label="$t('note_slash_help.label')"
+              :aria-expanded="showHelp"
+              @keydown.esc.stop="showHelp = false"
+            >
+              <i-material-symbols:help-outline-rounded />
+            </v-icon-button>
+          </template>
+          <div class="note-slash-help">
+            <div>{{ $t('note_slash_help.insert') }}</div>
+            <div>{{ $t('note_slash_help.filter') }}</div>
+          </div>
+        </v-dropdown>
         <note-mode-toggle :mode="viewMode" @update:mode="setViewMode" />
       </div>
     </div>
@@ -62,7 +77,9 @@ const {
 } = useNoteEdit()
 
 const container = ref<HTMLElement>()
+const showHelp = ref(false)
 watch(viewMode, () => {
+  showHelp.value = false
   container.value?.querySelectorAll?.('video').forEach(video => video.pause())
 })
 
@@ -101,6 +118,16 @@ async function onPasteMedia(files: File[]) {
   height: 100%;
   padding: 0;
   overflow: hidden;
+}
+.actions {
+  display: flex;
+  align-items: center;
+}
+.note-slash-help {
+  display: grid;
+  gap: 8px;
+  max-inline-size: min(320px, calc(100vw - 64px));
+  padding: 16px;
 }
 .note-edit-page .top-app-bar {
   flex-wrap: nowrap;

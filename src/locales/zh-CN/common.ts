@@ -278,6 +278,11 @@ export default {
     on: "开启：记录复制的文字，按设备设置同步。",
     off: "关闭：停止记录和同步到其他设备。",
   },
+  note_slash_help: {
+    label: "编辑器帮助",
+    insert: "在行首输入 / 可插入标题、列表、待办、引用、代码块、表格等。",
+    filter: "继续输入可筛选菜单，右键也可打开。",
+  },
   clipboard_sync_direction: "同步方向",
   clipboard_disabled_on_device: "这台设备未开启剪贴板同步。",
   clipboard_direction_save_failed: "无法保存同步方向。",
