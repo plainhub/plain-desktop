@@ -1,11 +1,9 @@
-if ('customElements' in window) {
+if (!('customElements' in window)) {
   var issue = document.getElementById('browser-issue')
-  if (issue) issue.style.display = 'none'
-} else {
   if (navigator.language === 'zh-CN') {
-    var issueEl = document.getElementById('browser-issue')
-    if (issueEl) issueEl.textContent = '您的浏览器不支持或者版本过低，请尝试更新。'
+    issue.textContent = '您的浏览器不支持或者版本过低，请尝试更新。'
   }
+  issue.hidden = false
 }
 
 function isTouchDevice() {
