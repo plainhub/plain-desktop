@@ -12,9 +12,18 @@
       import FeedsSidebar2 from '@/views/feeds/FeedsSidebar2.vue'
       import NotesSidebar2 from '@/views/notes/NotesSidebar2.vue'
       import FeedEntryView from '@/views/feeds/FeedEntryView.vue'
+      import Sidebar2 from '@/components/Sidebar2.vue'
+      import ListTopBar from '@/components/ListTopBar.vue'
+      import Sidebar2ListItem from '@/components/Sidebar2ListItem.vue'
+      import MessageListItem from '@/views/messages/MessageListItem.vue'
 
+      const selection = () => h(Sidebar2, { detail: true }, () => [
+        h(ListTopBar, { title: 'Selection', total: 2, selectedIds: [], checked: false, allChecked: false, realAllChecked: false, toggleAllChecked() {} }),
+        h(Sidebar2ListItem, { item: { id: '1' }, index: 0, href: '#' }),
+        h(MessageListItem, { selected: false, selecting: false, checked: false }),
+      ])
       const app = createApp({
-        render: () => h(LayoutPanel, { as: 'main', class: 'main main-feed-entry' }, () => [
+        render: () => h(LayoutPanel, { as: 'main', class: 'main main-feed-entry' }, location.search === '?selection' ? selection : () => [
           h(FeedsSidebar2), h(NotesSidebar2), h(FeedEntryView),
         ]),
       })

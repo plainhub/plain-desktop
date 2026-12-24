@@ -41,7 +41,7 @@
   gap: 8px;
   width: 100%;
 
-  .v-checkbox:first-child {
+  :not(.sidebar2) > & .v-checkbox:first-child {
     margin-inline-start: 4px;
   }
 
