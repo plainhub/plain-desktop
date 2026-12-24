@@ -4,8 +4,8 @@ import type { SubscriptionResults } from '@/lib/api/subscription-results'
 
 export type MediaDataType = SubscriptionResults['mediaUpdated']['types'][number]
 
-export function subscribeMediaLibraryUpdates(type: MediaDataType, refresh: () => void): () => void {
-  const scheduler = createRefreshScheduler(refresh)
+export function subscribeMediaLibraryUpdates(type: MediaDataType, refresh: () => void, options?: { leading: boolean }): () => void {
+  const scheduler = createRefreshScheduler(refresh, options)
   const stop = graphqlSubscriptions.subscribe('mediaUpdated', ({ types }) => {
     if (types.includes(type)) scheduler.schedule()
   })

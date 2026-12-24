@@ -220,16 +220,19 @@ it('cancels pending refresh on leave and refreshes again on return', async () =>
     await vi.advanceTimersByTimeAsync(2000)
     expect(doFetch).toHaveBeenCalledTimes(1)
     push()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(doFetch).toHaveBeenCalledTimes(2)
+    push()
     active.value = false
     await nextTick()
     await vi.advanceTimersByTimeAsync(10000)
-    expect(doFetch).toHaveBeenCalledTimes(1)
+    expect(doFetch).toHaveBeenCalledTimes(2)
     active.value = true
     await nextTick()
-    expect(doFetch).toHaveBeenCalledTimes(2)
+    expect(doFetch).toHaveBeenCalledTimes(3)
     push()
     await vi.advanceTimersByTimeAsync(2000)
-    expect(doFetch).toHaveBeenCalledTimes(3)
+    expect(doFetch).toHaveBeenCalledTimes(4)
   } finally { app.unmount() }
 })
 
@@ -335,5 +338,24 @@ it('keeps playlist pagination and query-wide actions scoped to the saved tracks'
     page.gotoPage(2)
     const next = new URL(vi.mocked(replacePath).mock.calls.at(-1)![1], 'https://example.test')
     expect(Object.fromEntries(next.searchParams)).toEqual({ library: 'playlists', item: 'mix/a+b', page: '2' })
+  } finally { app.unmount() }
+})
+
+it('refreshes Images immediately on removal and coalesces subsequent updates', async () => {
+  const { app, items, doFetch, push, respond, first, second } = mountMediaPage(DataType.IMAGE, 'images')
+  try {
+    await respond(0, [first, second])
+    push()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(doFetch).toHaveBeenCalledTimes(2)
+    await respond(1, [second])
+    expect(items.value.map(item => item.id)).toEqual([second.id])
+    for (let i = 0; i < 50; i++) push()
+    expect(doFetch).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(doFetch).toHaveBeenCalledTimes(3)
+    await respond(2, [])
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(doFetch).toHaveBeenCalledTimes(3)
   } finally { app.unmount() }
 })

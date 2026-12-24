@@ -1,3 +1,4 @@
+import { DataType } from '@/lib/data'
 import { usePageScope } from '@/hooks/page-scope'
 import type { useMediaList } from '@/hooks/media-list'
 import type { MediaRoute } from '@/hooks/media-route'
@@ -65,7 +66,7 @@ export function useMediaUpdates({ dataType, filter }: MediaRoute, { items, selec
 
   usePageScope(scope => {
     fetchBucketsTags?.()
-    scope.onDispose(subscribeMediaLibraryUpdates(dataType, libraryUpdated))
+    scope.onDispose(subscribeMediaLibraryUpdates(dataType, libraryUpdated, { leading: dataType === DataType.IMAGE }))
     scope.onDispose(graphqlSubscriptions.subscribe('accessUpdated', libraryUpdated))
     emitter.on('item_tags_updated', tagsUpdated)
     emitter.on('items_tags_updated', tagsUpdated)
