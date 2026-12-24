@@ -127,7 +127,7 @@ function modeExtensions(): Extension[] {
     ? [syntaxHighlighting(defaultHighlightStyle), EditorView.theme({
       '.cm-scroller': { fontFamily: "'SF Mono', 'Fira Code', 'Fira Mono', Menlo, Consolas, monospace" },
     })]
-    : [EditorView.editorAttributes.of({ class: 'md-document' }), livePreviewPlugin, keymap.of(menuKeys)]
+    : [EditorView.contentAttributes.of({ class: 'md-document' }), livePreviewPlugin, keymap.of(menuKeys)]
 }
 
 function getExtensions(): Extension[] {

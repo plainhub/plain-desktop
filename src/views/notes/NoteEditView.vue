@@ -38,7 +38,9 @@
       <div v-if="uploadingMedia && viewMode !== 'preview'" class="upload-indicator">
         <v-circular-progress indeterminate class="sm" /> {{ $t('uploading') }}
       </div>
-      <div v-show="viewMode === 'preview'" class="preview-pane md-container md-document" v-html="viewMode === 'preview' ? markdown : ''" />
+      <div v-show="viewMode === 'preview'" class="preview-pane">
+        <div class="md-container md-document" v-html="viewMode === 'preview' ? markdown : ''" />
+      </div>
     </div>
   </div>
 </template>
@@ -94,14 +96,15 @@ async function onPasteMedia(files: File[]) {
   color: red;
 }
 .note-edit-page {
+  --note-content-padding: 16px;
   gap: 8px;
   height: 100%;
-  padding: 0 16px 16px;
+  padding: 0;
   overflow: hidden;
 }
 .note-edit-page .top-app-bar {
   flex-wrap: nowrap;
-  padding-inline: 0 !important;
+  padding-inline: var(--note-content-padding) !important;
 
   .title {
     min-width: 0;
@@ -112,6 +115,7 @@ async function onPasteMedia(files: File[]) {
   }
 }
 .note-edit-container {
+  --md-editor-padding: var(--note-content-padding);
   flex: 1;
   min-height: 0;
   position: relative;
@@ -122,6 +126,14 @@ async function onPasteMedia(files: File[]) {
   box-sizing: border-box;
   overflow-y: auto;
   position: relative;
+}
+.preview-pane > .md-document,
+.note-edit-container :deep(.cm-content.md-document) {
+  box-sizing: content-box;
+  width: calc(100% - 2 * var(--note-content-padding));
+}
+.preview-pane > .md-document {
+  padding-inline: var(--note-content-padding);
 }
 .upload-indicator {
   position: absolute;
@@ -138,7 +150,7 @@ async function onPasteMedia(files: File[]) {
 }
 @container panel (max-width: 960px) {
   .note-edit-page {
-    padding: 0 8px 8px;
+    --note-content-padding: 8px;
   }
 }
 </style>

@@ -10,7 +10,7 @@ $paragraph-gap: 16px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
 
   .cm-line { padding-inline: 0; }
-  .cm-lineWrapping { white-space: pre-wrap; }
+  &.cm-lineWrapping { white-space: pre-wrap; }
   .cm-md-gap { line-height: $paragraph-gap; }
   p > img:first-child { margin-bottom: $paragraph-gap; }
   .cm-md-caption { display: block; padding-top: $paragraph-gap; }
