@@ -24,6 +24,7 @@ const app = createApp({
       try {
         const cm = document.querySelector<HTMLElement>('.cm-editor')!
         const view = EditorView.findFromDOM(cm)!
+        if (!cm.classList.contains('md-document')) throw new Error('Missing document layout')
         if (short) {
           const panel = cm.closest<HTMLElement>('.note-panel')!
           const toggle = panel.querySelectorAll<HTMLButtonElement>('.toggle-btn')
@@ -60,7 +61,7 @@ const app = createApp({
         await nextTick()
         for (let n = 0; n < 12; n++) await frame()
         if (mode.value !== 'source' || cm.querySelector('.cm-md-img, .cm-md-table, .cm-md-math')) throw new Error('Source mode still renders Markdown widgets')
-        if (cm.querySelector('.cm-md-h1-line')) throw new Error('Source mode keeps rendered heading styles')
+        if (cm.classList.contains('md-document') || cm.querySelector('.cm-md-h1')) throw new Error('Source mode keeps rendered heading styles')
         if (!getComputedStyle(view.scrollDOM).fontFamily.includes('Mono')) throw new Error('Source font is not monospace')
         if (view.state.doc.toString() !== edited || view.state.selection.main.head !== selection) throw new Error('Switching to source lost content or cursor')
         if (Math.abs(view.coordsAtPos(imagePos)!.top - after) > 2) throw new Error('Switching source lost viewport position ' + view.coordsAtPos(imagePos)!.top + ' vs ' + after)

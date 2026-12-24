@@ -3,36 +3,34 @@
 // Used by: Notes, Feeds, TextFile, MarkdownPreviewView
 
 $document-list-indent: 1.5em;
+$paragraph-gap: 16px;
 
 .md-document {
   max-width: 820px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
 
   .cm-line { padding-inline: 0; }
-  table { font-size: 0.92em; }
+  .cm-lineWrapping { white-space: pre-wrap; }
+  .cm-md-gap { line-height: $paragraph-gap; }
+  p > img:first-child { margin-bottom: $paragraph-gap; }
+  .cm-md-caption { display: block; padding-top: $paragraph-gap; }
   ul, ol { padding-left: $document-list-indent; }
   > ul.contains-task-list { padding-left: 0; }
   > ul.contains-task-list > li:not(.task-list-item) { margin-left: $document-list-indent; }
   > ul.contains-task-list > .task-list-item > .task-list-item-checkbox { margin-left: 0; }
 
-  h1, h2, h3, h4, h5, h6 { margin: 0; }
-
-  h1, .cm-md-h1-line { padding-bottom: 12px; }
-  h2, .cm-md-h2-line { padding-block: 28px 12px; }
-  h3, .cm-md-h3-line { padding-block: 24px 8px; }
-  h4, .cm-md-h4-line { padding-block: 20px 6px; }
-  h5, h6, .cm-md-h5-line, .cm-md-h6-line { padding-block: 16px 4px; }
+  h1, h2, h3, h4, h5, h6 { margin: 0 0 $paragraph-gap; }
 }
 
-.md-container:where(:not(.md-document)) {
+.md-container:where(:not(.md-document, .markdown-editor)) {
   ul, ol { padding-left: 2em; }
+  img { margin: 20px 0; }
   h1, h2, h3, h4, h5, h6 { margin-bottom: 12px; }
-  h1 { margin-top: 32px; line-height: 1.25; }
-  h2 { margin-top: 28px; line-height: 1.35; }
-  h3 { margin-top: 24px; line-height: 1.4; }
-  h4 { margin-top: 20px; line-height: 1.5; }
-  h5, h6 { margin-top: 16px; line-height: 1.5; }
-  h5 { font-size: 15px; font-weight: 600; }
+  h1 { margin-top: 32px; }
+  h2 { margin-top: 28px; }
+  h3 { margin-top: 24px; }
+  h4 { margin-top: 20px; }
+  h5, h6 { margin-top: 16px; }
 }
 
 .md-container {
@@ -51,12 +49,12 @@ $document-list-indent: 1.5em;
   color: var(--md-sys-color-on-surface);
   word-wrap: break-word;
 
-  p > img:first-child {
+  p > img:first-child, .cm-md-img img {
     display: block;
   }
 
   // Links
-  a {
+  a, .cm-md-link {
     color: var(--md-sys-color-primary);
     text-decoration: none;
 
@@ -72,13 +70,18 @@ $document-list-indent: 1.5em;
     font-weight: 650;
   }
 
-  h1, .cm-md-h1 { font-size: 32px; font-weight: 700; }
-  h2, .cm-md-h2 { font-size: 24px; font-weight: 650; }
-  h3, .cm-md-h3 { font-size: 20px; font-weight: 600; }
-  h4, .cm-md-h4 { font-size: 17px; font-weight: 600; }
-  h6, &.md-document h5, .cm-md-h5, .cm-md-h6 {
+  .cm-md-em { font-style: italic; }
+  .cm-md-strike { text-decoration: line-through; }
+
+  h1, .cm-md-h1 { font-size: 32px; font-weight: 700; line-height: 1.25; }
+  h2, .cm-md-h2 { font-size: 24px; font-weight: 650; line-height: 1.35; }
+  h3, .cm-md-h3 { font-size: 20px; font-weight: 600; line-height: 1.4; }
+  h4, .cm-md-h4 { font-size: 17px; font-weight: 600; line-height: 1.5; }
+  h5, .cm-md-h5 { font-size: 15px; font-weight: 600; line-height: 1.5; }
+  h6, .cm-md-h6 {
     font-size: 14px;
     font-weight: 600;
+    line-height: 1.5;
     color: var(--md-sys-color-on-surface-variant);
   }
 
@@ -92,7 +95,7 @@ $document-list-indent: 1.5em;
   pre,
   details {
     margin-top: 0;
-    margin-bottom: 16px;
+    margin-bottom: $paragraph-gap;
   }
 
   // Lists
@@ -274,7 +277,6 @@ $document-list-indent: 1.5em;
   img {
     max-width: 100%;
     border-radius: 8px;
-    margin: 20px 0;
     box-sizing: content-box;
   }
 
@@ -583,8 +585,6 @@ $document-list-indent: 1.5em;
     }
   }
 
-  .cm-md-h1, .cm-md-h2, .cm-md-h3, .cm-md-h4, .cm-md-h5, .cm-md-h6 { text-decoration: none; }
-
   // Editor lists share preview list indentation
   .cm-md-list-line { position: relative; }
   @for $d from 1 through 4 {
@@ -606,9 +606,6 @@ $document-list-indent: 1.5em;
     display: block;
     border-top: 1px solid var(--md-sys-color-outline-variant);
   }
-
-  // Editor table shares the table theme
-  .cm-md-table-line { padding: 0 0 16px; }
 }
 
 .md-container .cm-note-media {
@@ -619,8 +616,6 @@ $document-list-indent: 1.5em;
   vertical-align: middle;
 
   &[style*="width:"] {
-    --note-media-max-height: none;
-    .cm-md-img { display: block; }
     .cm-md-img img, video {
       width: 100%;
       height: auto;

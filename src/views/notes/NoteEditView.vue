@@ -30,7 +30,6 @@
         v-show="viewMode !== 'preview'"
         ref="editorRef"
         v-model="content"
-        :class="{ 'md-document': viewMode === 'editor' }"
         :placeholder="$t('write_markdown')"
         :source="viewMode === 'source'"
         :autofocus="route.params.id === 'create'"

@@ -1,6 +1,4 @@
 import { EditorView } from '@codemirror/view'
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
-import { tags as highlightTags } from '@lezer/highlight'
 
 export const baseTheme = EditorView.theme({
   '&': { height: '100%' },
@@ -24,10 +22,3 @@ export const lightTheme = EditorView.theme({
 export const darkThemeOverride = EditorView.theme({
   '.cm-selectionBackground': { backgroundColor: 'rgba(190, 194, 255, 0.28) !important' },
 })
-
-const mdHighlightStyle = HighlightStyle.define([
-  { tag: highlightTags.heading, color: 'var(--md-sys-color-on-surface)', textDecoration: 'none', fontWeight: '600' },
-  { tag: highlightTags.link, color: 'var(--md-sys-color-primary)', textDecoration: 'none' },
-])
-
-export const mdHighlightExtensions = syntaxHighlighting(mdHighlightStyle)

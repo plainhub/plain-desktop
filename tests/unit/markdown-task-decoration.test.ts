@@ -26,3 +26,20 @@ it('hides the entire bullet prefix before the task widget and keeps nested inden
   expect(classes).toContain('cm-md-list-line cm-md-task-d2')
   expect(classes).not.toContain('cm-md-list-line cm-md-task-d1')
 })
+
+it('styles whole heading lines and paragraph gaps without shrinking blank lines inside code', () => {
+  const doc = '# Sample\n\nParagraph\n\nTitle\n=====\n\n```\na\n\nb\n```'
+  const state = EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage })] })
+  const view = { state, visibleRanges: [{ from: 0, to: doc.length }] } as EditorView
+  const headings: number[] = []
+  const gaps: number[] = []
+  buildLiveDecorations(view).between(0, doc.length, (from, to, decoration) => {
+    if (decoration.spec.class === 'cm-md-h1') {
+      expect(from).toBe(to)
+      headings.push(state.doc.lineAt(from).number)
+    }
+    if (decoration.spec.class === 'cm-md-gap') gaps.push(state.doc.lineAt(from).number)
+  })
+  expect(headings).toEqual([1, 5])
+  expect(gaps).toEqual([2, 4, 7])
+})

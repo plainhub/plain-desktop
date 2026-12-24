@@ -67,7 +67,7 @@ import {
 import { isNoteMedia } from '@/lib/note-media'
 import { mdCodeHighlight } from '@/lib/md-code-highlight'
 import { livePreviewPlugin } from './markdown-editor/decorations'
-import { baseTheme, lightTheme, darkThemeOverride, mdHighlightExtensions } from './markdown-editor/theme'
+import { baseTheme, lightTheme, darkThemeOverride } from './markdown-editor/theme'
 import { switchMode } from './markdown-editor/mode'
 import { useEditorMenu } from './markdown-editor/menu'
 import { useSelectionBar } from './markdown-editor/selection'
@@ -127,7 +127,7 @@ function modeExtensions(): Extension[] {
     ? [syntaxHighlighting(defaultHighlightStyle), EditorView.theme({
       '.cm-scroller': { fontFamily: "'SF Mono', 'Fira Code', 'Fira Mono', Menlo, Consolas, monospace" },
     })]
-    : [livePreviewPlugin, mdHighlightExtensions, keymap.of(menuKeys)]
+    : [EditorView.editorAttributes.of({ class: 'md-document' }), livePreviewPlugin, keymap.of(menuKeys)]
 }
 
 function getExtensions(): Extension[] {
@@ -279,12 +279,6 @@ defineExpose({ insertText })
   overflow: hidden;
   position: relative;
 }
-.markdown-editor :deep(.cm-md-em) {
-  font-style: italic;
-}
-.markdown-editor :deep(.cm-md-strike) {
-  text-decoration: line-through;
-}
 .markdown-editor :deep(.cm-md-mark) {
   color: var(--md-sys-color-on-surface-variant);
   font-family: 'SF Mono', 'Fira Code', 'Fira Mono', Menlo, Consolas, monospace;
@@ -413,16 +407,6 @@ defineExpose({ insertText })
 .markdown-editor :deep(.cm-task-done) {
   text-decoration: line-through;
   color: var(--md-sys-color-on-surface-variant);
-}
-
-.markdown-editor :deep(.cm-md-img) {
-  line-height: 0;
-}
-.markdown-editor :deep(.cm-md-img img) {
-  display: inline-block;
-  vertical-align: top;
-  max-height: var(--note-media-max-height, 320px);
-  max-width: 100%;
 }
 
 .markdown-editor :deep(.cm-md-codeblock-head-line) {

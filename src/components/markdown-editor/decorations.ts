@@ -65,8 +65,7 @@ export function buildLiveDecorations(v: EditorView): DecorationSet {
 
   const handleHeading = (node: SyntaxNodeRef, level: number) => {
     const active = isCursorInside(v, node.from, node.to)
-    addLine(node.from, `cm-md-hline cm-md-h${level}-line`)
-    addMark(node.from, node.to, `cm-md-h${level}`)
+    addLine(node.from, `cm-md-h${level}`)
     const mark = node.node.firstChild
     if (mark && mark.name === 'HeaderMark') {
       const end = doc.sliceString(mark.to, mark.to + 1) === ' ' ? mark.to + 1 : mark.to
@@ -140,6 +139,11 @@ export function buildLiveDecorations(v: EditorView): DecorationSet {
     const { link, alt, width, video } = media
     const inner = video ? new VideoWidget(link, alt) : new ImageWidget(node.from, link, alt, v)
     addReplace(node.from, to, new MediaWidget(inner, node.from, source, width))
+    const parent = node.node.parent
+    if (!video && parent?.name === 'Paragraph' && parent.from === node.from) {
+      const end = doc.lineAt(to).to
+      if (to < end) addMark(to, end, 'cm-md-caption')
+    }
   }
 
   const handleTable = (node: SyntaxNodeRef) => {
@@ -181,8 +185,7 @@ export function buildLiveDecorations(v: EditorView): DecorationSet {
     const active = isCursorInside(v, node.from, node.to)
     const firstLine = doc.lineAt(node.from)
     const lastLine = doc.lineAt(node.to)
-    addLine(firstLine.from, `cm-md-hline cm-md-h${level}-line`)
-    addMark(firstLine.from, firstLine.to, `cm-md-h${level}`)
+    addLine(firstLine.from, `cm-md-h${level}`)
     if (active) {
       addMark(lastLine.from, lastLine.to, 'cm-md-mark')
     } else {
@@ -238,7 +241,7 @@ export function buildLiveDecorations(v: EditorView): DecorationSet {
     if (!isOrdered && (markText === '-' || markText === '*' || markText === '+')) addReplace(node.from, node.to)
   }
 
-  const scanMath = () => {
+  const decorateLines = () => {
     const consumed = new Set<number>()
     for (const { from, to } of v.visibleRanges) {
       const first = doc.lineAt(from).number
@@ -247,6 +250,10 @@ export function buildLiveDecorations(v: EditorView): DecorationSet {
         if (consumed.has(n)) continue
         const line = doc.line(n)
         if (overlapsCode(line.from, line.to)) continue
+        if (!line.length && n > 1 && n < doc.lines) {
+          addLine(line.from, 'cm-md-gap')
+          continue
+        }
         const trimmed = line.text.trim()
         const inlineSpans = findMathSpans(line.text, line.from)
         const sameLineDisplay = inlineSpans.some((s) => s.display)
@@ -319,7 +326,7 @@ export function buildLiveDecorations(v: EditorView): DecorationSet {
       },
     })
   }
-  scanMath()
+  decorateLines()
   return RangeSet.of(ranges, true)
 }
 

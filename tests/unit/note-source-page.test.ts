@@ -31,14 +31,12 @@ it('routes source mode to the same editor and displays only the selected pane', 
   try {
     const editor = byClass('test-editor')
     expect(editor.props['data-source']).toBe(false)
-    expect(byClass('md-document')).toBe(editor)
     expect(editor.props['data-autofocus']).toBe(true)
     expect(byClass('preview-pane').style.display).toBe('none')
     await select('markdown_source')
     expect(byClass('test-editor')).toBe(editor)
     expect(editor.props['data-source']).toBe(true)
     expect(editor.style.display).not.toBe('none')
-    expect(editor.props.class.split(' ')).not.toContain('md-document')
     expect(byClass('preview-pane').style.display).toBe('none')
     await select('note_reading')
     expect(editor.style.display).toBe('none')
@@ -49,6 +47,5 @@ it('routes source mode to the same editor and displays only the selected pane', 
     expect(editor.props['data-source']).toBe(true)
     await select('markdown_source')
     expect(editor.props['data-source']).toBe(false)
-    expect(byClass('md-document')).toBe(editor)
   } finally { view.unmount() }
 })
