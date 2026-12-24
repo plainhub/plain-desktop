@@ -100,7 +100,7 @@ async function open() {
 .share-card {
   display: flex;
   align-items: center;
-  width: 320px;
+  width: 600px;
   max-width: 100%;
   padding: 12px;
   background: var(--md-sys-color-surface-container);

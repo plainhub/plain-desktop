@@ -218,6 +218,7 @@ const hasPomodoro = computed(() => quickActions.value.some((action) => action.id
 .quick-actions {
   display: flex;
   flex-direction: column;
+  align-items: center;
   height: 100%;
   position: relative;
   width: 56px;
