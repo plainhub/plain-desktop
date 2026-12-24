@@ -1,5 +1,5 @@
 <template>
-  <Sidebar2 :detail="!!route.params.id">
+  <Sidebar2 class="card" detail>
     <ListTopBar
       :title="$t('page_title.feeds')"
       :total="total"
@@ -30,7 +30,7 @@
           :item="item"
           :index="index"
           :href="viewUrl(item)"
-          :selected="selectedIds.includes(item.id) || item.id == $route.params['id']"
+          :selected="selectedIds.includes(item.id) || item.id == route.params.id"
           :selecting="shiftEffectingIds.includes(item.id)"
           :checkbox-checked="shiftEffectingIds.includes(item.id) ? shouldSelect : selectedIds.includes(item.id)"
           @item-click="handleItemClick($event, item, index, () => { view(item) })"

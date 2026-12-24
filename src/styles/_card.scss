@@ -30,6 +30,32 @@
   padding-block-end: 16px;
 }
 
+.page-content .main.card-grid {
+  --card-gap: 8px;
+  flex-direction: row;
+  gap: var(--card-gap);
+  background: var(--md-sys-color-surface-container);
+  border-radius: 0;
+
+  > .card {
+    background: var(--md-sys-color-surface);
+  }
+
+  > .sidebar2 {
+    flex-shrink: 0;
+    padding: 0 0 16px;
+
+    .sidebar-drag-indicator {
+      transform: translateX(var(--card-gap));
+    }
+  }
+
+  > .card + .card {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 .card-grid, .card {
   background: var(--md-sys-color-surface-container);
 }

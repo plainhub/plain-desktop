@@ -37,3 +37,11 @@ it('removes the shared Markdown inset for both loading and loaded feed articles'
   expect(errors).toEqual([])
   expect(code).toMatch(/\.main-feed-entry \.content \.md-container\s*\{\s*padding-inline: 0;/)
 })
+
+it('allows the feed title column to shrink and truncates long source links', () => {
+  const filename = 'src/styles/_list.scss'
+  const { code, errors } = compileStyle({ filename, id: 'list', source: readFileSync(filename, 'utf8'), preprocessLang: 'scss' })
+  expect(errors).toEqual([])
+  expect(code).toMatch(/\.sidebar2-item \{[^}]*grid-template-columns: minmax\(0, 1fr\) auto;/)
+  expect(code).toMatch(/\.sidebar2-item > \.subtitle > \.info > a \{[^}]*white-space: nowrap;[^}]*text-overflow: ellipsis;/)
+})

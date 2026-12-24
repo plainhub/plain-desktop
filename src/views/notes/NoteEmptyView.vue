@@ -1,12 +1,12 @@
 <template>
-  <div class="card note-empty-page">
-    <div class="empty-icon" aria-hidden="true"><i-lucide:notebook-pen /></div>
+  <EmptyDetailCard class="note-empty-page">
+    <template #icon><i-lucide:notebook-pen /></template>
     <h2>{{ $t('no_note_selected') }}</h2>
     <template v-if="!trash">
       <p>{{ $t('select_or_create_note') }}</p>
       <NoteCreateButton>{{ $t('new_note') }}</NoteCreateButton>
     </template>
-  </div>
+  </EmptyDetailCard>
 </template>
 
 <script setup lang="ts">
@@ -15,6 +15,7 @@ import { useRoute } from 'vue-router'
 import { useSearch } from '@/hooks/search'
 import { decodeBase64 } from '@/lib/strutil'
 import type { IFilter } from '@/lib/interfaces'
+import EmptyDetailCard from '@/components/EmptyDetailCard.vue'
 import NoteCreateButton from './NoteCreateButton.vue'
 
 const route = useRoute()
@@ -28,24 +29,6 @@ const trash = computed(() => {
 
 <style scoped lang="scss">
 .note-empty-page {
-  align-items: center;
-  justify-content: safe center;
-  text-align: center;
-  overflow: auto;
-  gap: 16px;
-
-  .empty-icon {
-    display: grid;
-    place-items: center;
-    width: 80px;
-    height: 80px;
-    flex-shrink: 0;
-    border-radius: 24px;
-    background: var(--md-sys-color-surface-container);
-    color: var(--md-sys-color-primary);
-    font-size: 2rem;
-  }
-
   h2 {
     margin: 0;
     font-size: 1.125rem;
@@ -64,12 +47,6 @@ const trash = computed(() => {
     font-weight: 600;
     background: var(--md-sys-color-surface-container-lowest);
     color: var(--md-sys-color-on-surface);
-  }
-}
-
-@media (max-width: 768px) {
-  .note-empty-page {
-    display: none;
   }
 }
 </style>

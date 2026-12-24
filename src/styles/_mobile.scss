@@ -107,17 +107,30 @@
     }
   }
 
-  // Make feed entry article fullscreen like quick-content
-  .main-feed-entry {
-    .content {
+  .main.card-grid {
+    > .sidebar2 {
+      width: 100% !important;
+    }
+
+    > .empty-detail {
+      display: none;
+    }
+
+    > .card + .card:not(.empty-detail) {
       @include mobile-full-screen;
-      
+
       & {
-        background: var(--md-sys-color-surface-container);
+        height: 100dvh !important;
         overflow-y: auto !important;
-        padding: 0px !important;
       }
     }
+  }
+
+  .main.main-feed-entry {
+    .content {
+      padding: 0;
+    }
+
     .article-title,
     .md-container {
       margin-inline: 16px;
@@ -133,19 +146,6 @@
         background: var(--md-sys-color-surface-container);
         overflow-y: auto !important;
         padding: 0px !important;
-      }
-    }
-  }
-
-  // Make note editor fullscreen on mobile
-  .main-note-entry {
-    .note-edit-page {
-      @include mobile-full-screen;
-
-      & {
-        height: 100dvh !important;
-        background: var(--md-sys-color-surface);
-        overflow-y: auto !important;
       }
     }
   }

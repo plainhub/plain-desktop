@@ -12,7 +12,7 @@ export function clientTemplate(component: any, filename: string) {
   const { descriptor } = parse(readFileSync(new URL(`../../${filename}`, import.meta.url), 'utf8'))
   const { code, errors } = compileTemplate({
     source: descriptor.template!.content, filename, id: filename,
-    compilerOptions: { mode: 'function', prefixIdentifiers: true, isCustomElement: tag => tag.startsWith('i-'), bindingMetadata: compileScript(descriptor, { id: filename }).bindings },
+    compilerOptions: { mode: 'function', prefixIdentifiers: true, isCustomElement: tag => tag.startsWith('i-'), bindingMetadata: descriptor.script || descriptor.scriptSetup ? compileScript(descriptor, { id: filename }).bindings : undefined },
   })
   if (errors.length) throw new Error(errors.join('\n'))
   component.render = new Function('Vue', transpile(code))(Vue)

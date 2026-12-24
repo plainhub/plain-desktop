@@ -205,6 +205,7 @@ const router = createRouter({
         {
           path: 'feeds',
           components: {
+            default: () => import('@/views/feeds/FeedEmptyView.vue'),
             LeftSidebar: () => import('@/views/feeds/FeedsSidebar.vue'),
             LeftSidebar2: () => import('@/views/feeds/FeedsSidebar2.vue'),
           },

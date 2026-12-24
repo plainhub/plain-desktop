@@ -96,57 +96,9 @@ const {
 </script>
 
 <style lang="scss">
-.page-content :is(.main-notes, .main-note-entry).card-grid {
-  flex-direction: row;
-  --notes-gap: 8px;
-  gap: var(--notes-gap);
-  background: var(--md-sys-color-surface-container);
-  border-radius: 0;
-
-  > .card {
-    background: var(--md-sys-color-surface);
-  }
-
-  > .card + .card {
-    flex: 1;
-    width: 0;
-    min-width: 0;
-  }
-}
-
-.notes-list {
-  flex-shrink: 0;
-  padding: 0 0 16px;
-
-  .sidebar-drag-indicator {
-    transform: translateX(var(--notes-gap));
-  }
-
-  .sidebar2-item {
-    grid-template-columns: minmax(0, 1fr) auto;
-
-    > .subtitle {
-      color: var(--md-sys-color-on-surface-variant);
-      align-items: start;
-      margin-block-end: 16px;
-    }
-
-    .subtitle,
-    .info {
-      min-width: 0;
-    }
-
-    .info a {
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  }
-}
-
-@media (max-width: 768px) {
-  .main-notes .notes-list {
-    width: 100% !important;
-  }
+.notes-list .sidebar2-item > .subtitle {
+  color: var(--md-sys-color-on-surface-variant);
+  align-items: start;
+  margin-block-end: 16px;
 }
 </style>

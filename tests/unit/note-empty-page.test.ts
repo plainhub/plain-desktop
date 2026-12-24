@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
+import EmptyDetailCard from '@/components/EmptyDetailCard.vue'
 import NoteCreateButton from '@/views/notes/NoteCreateButton.vue'
 import NoteEmptyView from '@/views/notes/NoteEmptyView.vue'
 import VFilledButton from '@/components/base/VFilledButton.vue'
@@ -12,6 +13,7 @@ vi.mock('vue-router', () => ({ useRoute: () => ({ get query() { return query.val
 
 it('offers the existing create route in the empty panel and keeps creation out of trash', async () => {
   const component = clientTemplate(NoteEmptyView, 'src/views/notes/NoteEmptyView.vue')
+  clientTemplate(EmptyDetailCard, 'src/components/EmptyDetailCard.vue')
   clientTemplate(NoteCreateButton, 'src/views/notes/NoteCreateButton.vue')
   clientTemplate(VFilledButton, 'src/components/base/VFilledButton.vue')
   const view = renderView(component, {}, { VFilledButton, VCircularProgress: { render: () => null } })

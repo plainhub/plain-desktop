@@ -234,7 +234,7 @@
   grid-template-areas:
     'title image'
     'subtitle image';
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
 
   > .title > .text {
     margin-inline-end: 12px;
@@ -249,8 +249,16 @@
       display: flex;
       gap: 4px;
       flex: 1;
+      min-width: 0;
       flex-wrap: wrap;
       align-items: center;
+
+      > a {
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
   }
 

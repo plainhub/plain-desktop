@@ -1,5 +1,5 @@
 <template>
-  <LayoutPanel as="div" v-slot="{ compact }" class="content">
+  <LayoutPanel as="div" v-slot="{ compact }" class="card content">
     <feed-entry-skeleton-view v-if="loading && !entry" />
     <article v-else-if="entry">
       <feed-entry-toolbar
@@ -36,19 +36,14 @@ const {
 } = useFeedEntry()
 </script>
 <style lang="scss">
-.page-content .main-feed-entry {
-  flex-direction: row;
+.main-feed-entry .content {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 16px;
 
-  .content {
-    flex: 1;
-    overflow-y: auto;
-    overflow-x: hidden;
-    width: 0px; // fix flexbox overflow
-    padding: 0 16px 0 8px;
-    .top-app-bar,
-    .md-container {
-      padding-inline: 0;
-    }
+  .top-app-bar,
+  .md-container {
+    padding-inline: 0;
   }
 }
 </style>
