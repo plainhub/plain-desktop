@@ -5,6 +5,7 @@ import { RangeSet, type Range } from '@codemirror/state'
 import type { SyntaxNodeRef } from '@lezer/common'
 import { syntaxTree } from '@codemirror/language'
 import { findMathSpans, parseGfmTable } from '@/lib/md-editor'
+import { readSuperSubTag } from '@/lib/markdown-inline-formats'
 import {
   CheckboxWidget,
   CodeHeaderWidget,
@@ -120,6 +121,26 @@ export function buildLiveDecorations(v: EditorView): DecorationSet {
     const checked = doc.sliceString(marker.from, marker.to) === '[x]'
     ranges.push(Decoration.replace({ widget: new CheckboxWidget(checked, marker.from, v) }).range(marker.from, marker.to))
     if (checked && node.to > marker.to) addMark(marker.to, node.to, 'cm-task-done')
+  }
+
+  const handleSuperSub = (node: SyntaxNodeRef) => {
+    const tag = readSuperSubTag(doc.sliceString(node.from, node.to))
+    if (!tag || tag.closing || tag.raw.length !== node.to - node.from) return false
+    let depth = 1
+    for (let sibling = node.node.nextSibling; sibling; sibling = sibling.nextSibling) {
+      if (sibling.name !== 'HTMLTag') continue
+      const other = readSuperSubTag(doc.sliceString(sibling.from, sibling.to))
+      if (!other || other.tag !== tag.tag || other.raw.length !== sibling.to - sibling.from) continue
+      depth += other.closing ? -1 : 1
+      if (depth !== 0) continue
+      if (!isCursorInside(v, node.from, sibling.to)) {
+        addReplace(node.from, node.to)
+        addReplace(sibling.from, sibling.to)
+        if (node.to < sibling.from) ranges.push(Decoration.mark({ tagName: tag.tag }).range(node.to, sibling.from))
+      }
+      return true
+    }
+    return false
   }
 
   const handleImage = (node: SyntaxNodeRef) => {
@@ -314,6 +335,8 @@ export function buildLiveDecorations(v: EditorView): DecorationSet {
           case 'CodeBlock': handleIndentedCode(node); break
           case 'Task': handleTask(node); break
           case 'HTMLTag':
+            if (!handleSuperSub(node)) handleImage(node)
+            break
           case 'Image': handleImage(node); break
           case 'Table': handleTable(node); break
           case 'HorizontalRule': handleHR(node); break

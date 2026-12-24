@@ -33,9 +33,24 @@ interface InlineRuler {
   after(after: string, name: string, rule: InlineRule): void
 }
 
+export function readSuperSubTag(source: string) {
+  const match = source.match(/^<(\/?)(sup|sub)>/i)
+  if (!match) return
+  return { raw: match[0], closing: !!match[1], tag: match[2].toLowerCase() }
+}
+
 export function markdownInlineFormats(md: {
   inline: { ruler: InlineRuler; ruler2: { before(before: string, name: string, rule: (state: InlineState) => void): void } }
 }) {
+  // Attribute-free semantic tags only; other raw HTML remains disabled.
+  md.inline.ruler.before('html_inline', 'inline_super_sub', (state, silent) => {
+    const tag = readSuperSubTag(state.src.slice(state.pos, Math.min(state.posMax, state.pos + 6)))
+    if (!tag) return false
+    if (!silent) state.push('html_inline', '', 0).content = tag.raw.toLowerCase()
+    state.pos += tag.raw.length
+    return true
+  })
+
   for (const [symbol, tag] of [['~', 'sub'], ['^', 'sup']] as const) {
     md.inline.ruler.after('emphasis', tag, (state, silent) => {
       const start = state.pos

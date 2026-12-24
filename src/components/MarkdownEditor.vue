@@ -56,7 +56,6 @@ import { searchKeymap, highlightSelectionMatches } from '@codemirror/search'
 import emitter from '@/plugins/eventbus'
 import {
   SLASH_TEMPLATES,
-  slugifyHeading,
   applyTemplate,
   toggleWrap,
   togglePrefix,
@@ -64,6 +63,7 @@ import {
   toggleLink,
   insertImageAtCursor,
 } from '@/lib/md-editor'
+import { markdownHeadingLine } from '@/lib/markdown-headings'
 import { isNoteMedia } from '@/lib/note-media'
 import { mdCodeHighlight } from '@/lib/md-code-highlight'
 import { livePreviewPlugin } from './markdown-editor/decorations'
@@ -205,16 +205,7 @@ function onEditorScroll() {
   menu.onScroll()
 }
 
-function slugOfHeadingLine(view: EditorView, lineNumber: number): string | null {
-  const doc = view.state.doc
-  const line = doc.line(lineNumber)
-  if (/^\s*\#{1,6}\s/.test(line.text)) return slugifyHeading(line.text.replace(/^\s*\#{1,6}\s/, ''))
-  const next = lineNumber < doc.lines ? doc.line(lineNumber + 1) : null
-  if (next && /^\s*(=+|-+)\s*$/.test(next.text) && line.text.trim()) return slugifyHeading(line.text)
-  return null
-}
-
-function onEditorClick(e: MouseEvent) {
+async function onEditorClick(e: MouseEvent) {
   const el = (e.target as HTMLElement)?.closest('.cm-md-link') as HTMLElement | null
   const v = view.value
   if (!el || !v || props.source) return
@@ -229,14 +220,12 @@ function onEditorClick(e: MouseEvent) {
   if (!href) return
   e.preventDefault()
   if (href.startsWith('#')) {
-    const slug = slugifyHeading(decodeURIComponent(href.slice(1)))
     const doc = v.state.doc
-    for (let n = 1; n <= doc.lines; n++) {
-      if (slugOfHeadingLine(v, n) === slug) {
-        const line = doc.line(n)
-        v.dispatch({ selection: { anchor: line.from }, effects: EditorView.scrollIntoView(line.from, { y: 'start' }) })
-        return
-      }
+    const number = await markdownHeadingLine(doc.toString(), href)
+    if (view.value !== v || v.state.doc !== doc) return
+    if (number !== undefined) {
+      const line = doc.line(number)
+      v.dispatch({ selection: { anchor: line.from }, effects: EditorView.scrollIntoView(line.from, { y: 'start' }) })
     }
     return
   }

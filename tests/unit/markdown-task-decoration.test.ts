@@ -43,3 +43,16 @@ it('styles whole heading lines and paragraph gaps without shrinking blank lines 
   expect(headings).toEqual([1, 5])
   expect(gaps).toEqual([2, 4, 7])
 })
+
+it('renders matched superscript and subscript tags in live editing without hiding code examples', () => {
+  const doc = 'Start\n\nx<sup>[2](https://example.org)</sup> and H<sub>2</sub>O\n\n`<sup>code</sup>`'
+  const state = EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage })] })
+  const view = { state, visibleRanges: [{ from: 0, to: doc.length }] } as EditorView
+  const rendered: Array<[string, string]> = []
+  buildLiveDecorations(view).between(0, doc.length, (from, to, decoration) => {
+    if (decoration.spec.tagName === 'sup' || decoration.spec.tagName === 'sub') {
+      rendered.push([decoration.spec.tagName, doc.slice(from, to)])
+    }
+  })
+  expect(rendered.sort()).toEqual([['sub', '2'], ['sup', '[2](https://example.org)']])
+})

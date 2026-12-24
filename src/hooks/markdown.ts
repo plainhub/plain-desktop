@@ -1,9 +1,9 @@
 import { isVideoEmbed, widthSuffix, readHtmlMedia } from '@/lib/note-media'
 import { createMarkdown } from '@/lib/markdown-renderer'
 import type { Ref } from 'vue'
-import { parseDocument } from 'htmlparser2'
+import { DomUtils, parseDocument } from 'htmlparser2'
 import { getFileUrlByPath } from '@/lib/api/file'
-import { slugifyHeading } from '@/lib/md-editor'
+import { createHeadingSlugger } from '@/lib/markdown-headings'
 import { highlightCode, preloadCodeLanguages } from '@/lib/md-code-highlight'
 
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'])
@@ -77,11 +77,6 @@ function renderNodes(nodes: any[]): string {
   return nodes.map(renderNode).join('')
 }
 
-function textContentOf(node: any): string {
-  if (node.type === 'text') return node.data ?? ''
-  return (node.children ?? []).map(textContentOf).join('')
-}
-
 interface MediaInlineState {
   src: string
   pos: number
@@ -147,7 +142,7 @@ function useMarkdownRenderer(
     render: async (source: string) => {
       await preloadCodeLanguages(source)
       const dom = parseDocument(md.render(source), { recognizeCDATA: true, recognizeSelfClosing: true })
-      const seen = new Map<string, number>()
+      const headingId = createHeadingSlugger()
       function visit(nodes: typeof dom.children) {
         for (const node of nodes) {
           if (!('attribs' in node)) continue
@@ -178,10 +173,7 @@ function useMarkdownRenderer(
             else delete attrs.href
           }
           if (/^h[1-6]$/.test(node.name)) {
-            const base = slugifyHeading(textContentOf(node)) || 'heading'
-            const count = seen.get(base) ?? 0
-            seen.set(base, count + 1)
-            attrs.id = count === 0 ? base : base + '-' + count
+            attrs.id = headingId(DomUtils.textContent(node))
           }
           visit(node.children)
         }
