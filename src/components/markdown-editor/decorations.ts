@@ -18,7 +18,7 @@ import {
 } from './widgets'
 
 function isCursorInside(view: EditorView, from: number, to: number): boolean {
-  return view.state.selection.ranges.some((r) => r.from <= to && r.to >= from)
+  return view.hasFocus && view.state.selection.ranges.some((r) => r.from <= to && r.to >= from)
 }
 
 export function buildLiveDecorations(v: EditorView): DecorationSet {
@@ -360,7 +360,7 @@ export const livePreviewPlugin = ViewPlugin.fromClass(
       this.decorations = buildLiveDecorations(v)
     }
     update(update: ViewUpdate) {
-      if (update.docChanged || update.viewportChanged || update.selectionSet) {
+      if (update.docChanged || update.viewportChanged || update.selectionSet || update.focusChanged) {
         this.decorations = buildLiveDecorations(update.view)
       }
     }
