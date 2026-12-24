@@ -1,31 +1,29 @@
 <template>
   <article class="item clipboard-item">
-    <div class="quick-item-main">
-      <div class="row1" draggable="true" @dragstart="startDrag">
-        <span class="clip-time" v-tooltip="formatDateTimeFull(createdAt)">
-          <RawDataPopup :data="item">
-            <template #trigger="{ open, close }">
-              <button type="button" class="clip-time-button" aria-haspopup="dialog" :aria-expanded="open" @keydown.esc.stop="close">
-                <time :datetime="createdAt">{{ formatTimeAgo(createdAt) }}</time>
-              </button>
-            </template>
-            <time class="clip-time-button" :datetime="createdAt">{{ formatTimeAgo(createdAt) }}</time>
-          </RawDataPopup>
-        </span>
-        <v-copy-button v-tooltip="$t('copy')" class="btn-icon copy" :text="item.text">
-          <template #icon>
-            <i-material-symbols:content-copy-outline-rounded />
+    <div class="row1" draggable="true" @dragstart="startDrag">
+      <span class="clip-time" v-tooltip="formatDateTimeFull(createdAt)">
+        <RawDataPopup :data="item">
+          <template #trigger="{ open, close }">
+            <button type="button" class="clip-time-button" aria-haspopup="dialog" :aria-expanded="open" @keydown.esc.stop="close">
+              <time :datetime="createdAt">{{ formatTimeAgo(createdAt) }}</time>
+            </button>
           </template>
-        </v-copy-button>
-        <button v-tooltip="$t('delete')" type="button" class="btn-icon del" :aria-label="$t('delete')" @click.stop="$emit('delete', item)">
-          <i-material-symbols:close-rounded />
-        </button>
-      </div>
-      <div ref="clipText" class="clip-text" :class="{ sensitive: item.sensitive, collapsed: isLong && !expanded }">{{ item.text }}</div>
-      <a v-if="isLong" href="#" class="show-more" @click.prevent="expanded = !expanded">
-        {{ $t(expanded ? 'show_less' : 'show_more') }}
-      </a>
+          <time class="clip-time-button" :datetime="createdAt">{{ formatTimeAgo(createdAt) }}</time>
+        </RawDataPopup>
+      </span>
+      <v-copy-button v-tooltip="$t('copy')" class="btn-icon copy" :text="item.text">
+        <template #icon>
+          <i-material-symbols:content-copy-outline-rounded />
+        </template>
+      </v-copy-button>
+      <button v-tooltip="$t('delete')" type="button" class="btn-icon del" :aria-label="$t('delete')" @click.stop="$emit('delete', item)">
+        <i-material-symbols:close-rounded />
+      </button>
     </div>
+    <div ref="clipText" class="clip-text" :class="{ sensitive: item.sensitive, collapsed: isLong && !expanded }">{{ item.text }}</div>
+    <a v-if="isLong" href="#" class="show-more" @click.prevent="expanded = !expanded">
+      {{ $t(expanded ? 'show_less' : 'show_more') }}
+    </a>
   </article>
 </template>
 
@@ -65,6 +63,7 @@ const createdAt = computed(() => {
 <style lang="scss" scoped>
 .item.clipboard-item {
   .row1 {
+    gap: 4px;
     cursor: grab;
 
     &:active {
@@ -73,6 +72,7 @@ const createdAt = computed(() => {
   }
 
   .clip-time {
+    display: flex;
     margin-inline-end: auto;
   }
 
@@ -88,9 +88,6 @@ const createdAt = computed(() => {
 
   .copy,
   .del {
-    width: 28px;
-    height: 28px;
-    flex: 0 0 28px;
     opacity: 0;
     pointer-events: none;
   }

@@ -1,16 +1,16 @@
 <template>
   <article class="item notification-item">
-    <RawDataPopup :data="item">
-      <img class="app-ico" :src="item.icon" alt="">
-    </RawDataPopup>
-    <div class="quick-item-main">
-      <div class="row1">
-        <span class="name">{{ item.appName }}</span>
-        <time v-tooltip="formatDateTimeFull(item.postedAt)" class="nowrap">{{ formatTimeAgo(item.postedAt) }}</time>
-        <button v-if="deletable" v-tooltip="$t('delete')" class="btn-icon del" @click.stop="$emit('delete')">
-          <i-material-symbols:close-rounded />
-        </button>
-      </div>
+    <div class="row1">
+      <RawDataPopup :data="item">
+        <img class="app-ico" :src="item.icon" alt="">
+      </RawDataPopup>
+      <span class="name">{{ item.appName }}</span>
+      <time v-tooltip="formatDateTimeFull(item.postedAt)" class="nowrap">{{ formatTimeAgo(item.postedAt) }}</time>
+      <button v-if="deletable" v-tooltip="$t('delete')" class="btn-icon del" @click.stop="$emit('delete')">
+        <i-material-symbols:close-rounded />
+      </button>
+    </div>
+    <div>
       <div class="ntf-title">{{ item.title }}</div>
       <div class="ntf-body">{{ item.body }}</div>
       <div v-if="item.replyActions && item.replyActions.length && !replying" class="reply-actions">
@@ -79,8 +79,9 @@ watch(
 <style lang="scss" scoped>
 .item.notification-item {
   .app-ico {
-    width: 32px;
-    height: 32px;
+    display: block;
+    width: 24px;
+    height: 24px;
     border-radius: var(--pl-shape-s);
     object-fit: cover;
     flex-shrink: 0;
@@ -105,17 +106,9 @@ watch(
   }
 
   .del {
-    margin-left: auto;
-    width: 28px;
-    height: 28px;
-    flex: 0 0 28px;
+    margin-inline-start: auto;
     opacity: 0;
     pointer-events: none;
-
-    svg {
-      width: 16px;
-      height: 16px;
-    }
   }
 
   &:hover .del {
