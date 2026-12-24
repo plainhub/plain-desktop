@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -92,4 +92,17 @@ test('camera build requires a signed extension even outside release CI', t => {
     assert.ok(run.stderr.includes(name), run.stderr)
     env[name] = join(dir, 'dummy')
   }
+})
+
+
+test('the App Store build excludes the direct-distribution Mac background capability', () => {
+  const script = readFileSync(new URL('build-appstore.sh', root), 'utf8')
+  const config = script.match(/CONFIG_JSON="\$\(node -e '([\s\S]*?)' "\$APP_IDENTITY"\)"/)
+  assert.ok(config)
+  const result = JSON.parse(execFileSync('node', ['-e', config[1], 'fixture'], { cwd: root, encoding: 'utf8' }))
+  const otherCapabilities = readdirSync(new URL('src-tauri/capabilities/', root))
+    .filter(name => name.endsWith('.json') && name !== 'macos-window-background.json')
+    .map(name => JSON.parse(readFileSync(new URL('src-tauri/capabilities/' + name, root), 'utf8')).identifier)
+  assert.deepEqual(result.app.security.capabilities.sort(), otherCapabilities.sort())
+  assert.match(script, /VITE_MAC_APP_STORE=1 VITE_APP_MODE=tauri yarn tauri build/)
 })

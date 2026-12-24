@@ -13,6 +13,7 @@ declare module '*.svg?component' {
 }
 interface ImportMetaEnv {
   readonly VITE_APP_API_HOST: string
+  readonly VITE_MAC_APP_STORE?: string
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv

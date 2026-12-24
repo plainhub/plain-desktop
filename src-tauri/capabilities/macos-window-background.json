@@ -1,0 +1,10 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "identifier": "macos-window-background",
+  "platforms": ["macOS"],
+  "windows": ["main", "window-*"],
+  "permissions": [
+    "core:window:allow-set-background-color",
+    "core:webview:allow-set-webview-background-color"
+  ]
+}

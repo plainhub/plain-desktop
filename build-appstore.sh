@@ -33,14 +33,22 @@ fi
 
 CONFIG_JSON="$(node -e '
   const id = process.argv[1];
-  process.stdout.write(JSON.stringify({ bundle: { targets: ["app"], macOS: { entitlements: "./entitlements.plist", signingIdentity: id } } }));
+  const fs = require("node:fs");
+  const capabilities = fs.readdirSync("src-tauri/capabilities")
+    .filter(name => name.endsWith(".json"))
+    .map(name => JSON.parse(fs.readFileSync("src-tauri/capabilities/" + name, "utf8")).identifier)
+    .filter(identifier => identifier !== "macos-window-background");
+  process.stdout.write(JSON.stringify({
+    app: { security: { capabilities } },
+    bundle: { targets: ["app"], macOS: { entitlements: "./entitlements.plist", signingIdentity: id } }
+  }));
 ' "$APP_IDENTITY")"
 
 OUT_DIR="$(pwd)/target/appstore"
 mkdir -p "$OUT_DIR"
 
 for triple in $ARCHS; do
-  VITE_APP_MODE=tauri yarn tauri build --target "$triple" --config "$CONFIG_JSON"
+  VITE_MAC_APP_STORE=1 VITE_APP_MODE=tauri yarn tauri build --target "$triple" --config "$CONFIG_JSON"
 
   APP="src-tauri/target/$triple/release/bundle/macos/PlainApp.app"
   [ -d "$APP" ] || { echo "::error::missing bundle: $APP"; exit 1; }
