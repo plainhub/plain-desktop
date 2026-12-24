@@ -96,7 +96,7 @@ async function onPasteMedia(files: File[]) {
   color: red;
 }
 .note-edit-page {
-  --note-content-padding: 16px;
+  --md-editor-padding: 16px;
   gap: 8px;
   height: 100%;
   padding: 0;
@@ -104,7 +104,7 @@ async function onPasteMedia(files: File[]) {
 }
 .note-edit-page .top-app-bar {
   flex-wrap: nowrap;
-  padding-inline: var(--note-content-padding) !important;
+  padding-inline: var(--md-editor-padding) !important;
 
   .title {
     min-width: 0;
@@ -115,7 +115,6 @@ async function onPasteMedia(files: File[]) {
   }
 }
 .note-edit-container {
-  --md-editor-padding: var(--note-content-padding);
   flex: 1;
   min-height: 0;
   position: relative;
@@ -123,17 +122,10 @@ async function onPasteMedia(files: File[]) {
 }
 .preview-pane {
   height: 100%;
-  box-sizing: border-box;
   overflow-y: auto;
-  position: relative;
-}
-.preview-pane > .md-document,
-.note-edit-container :deep(.cm-content.md-document) {
-  box-sizing: content-box;
-  width: calc(100% - 2 * var(--note-content-padding));
-}
-.preview-pane > .md-document {
-  padding-inline: var(--note-content-padding);
+  .md-document {
+    padding-inline: var(--md-editor-padding);
+  }
 }
 .upload-indicator {
   position: absolute;
@@ -150,7 +142,7 @@ async function onPasteMedia(files: File[]) {
 }
 @container panel (max-width: 960px) {
   .note-edit-page {
-    --note-content-padding: 8px;
+    --md-editor-padding: 8px;
   }
 }
 </style>
