@@ -10,6 +10,7 @@ fi
 deb="$(realpath "$1")"
 output="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
 id=app.plainapp.plainapp
+root="$(cd "$(dirname "$0")/.." && pwd)"
 runtime=org.gnome.Platform/x86_64/51
 test "$(dpkg-deb -f "$deb" Package)" = plain-app
 test "$(dpkg-deb -f "$deb" Architecture)" = amd64
@@ -25,6 +26,7 @@ for icon in "$usr"/share/icons/hicolor/*/apps/plainapp-desktop.png; do
   size="$(basename "$(dirname "$(dirname "$icon")")")"
   install -Dm644 "$icon" "$files/share/icons/hicolor/$size/apps/$id.png"
 done
+install -Dm644 "$root/src-tauri/linux/$id.metainfo.xml" "$files/share/metainfo/$id.metainfo.xml"
 mkdir -p "$files/share/applications"
 sed "s/^Icon=plainapp-desktop$/Icon=$id/" "$usr/share/applications/PlainApp.desktop" > "$files/share/applications/$id.desktop"
 

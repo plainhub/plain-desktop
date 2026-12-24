@@ -117,6 +117,9 @@ test('Flatpak wraps the DEB executable and exports matching desktop metadata wit
           grep -Fx "Icon=$id" "$2/files/share/applications/$id.desktop"
           test "$(cat "$2/files/share/icons/hicolor/128x128/apps/$id.png")" = icon
           test ! -e "$2/files/lib/udev"
+          test -f "$2/files/share/metainfo/$id.metainfo.xml"
+          grep -Fx "  <id>$id</id>" "$2/files/share/metainfo/$id.metainfo.xml"
+          grep -Fx "  <launchable type=\\"desktop-id\\">$id.desktop</launchable>" "$2/files/share/metainfo/$id.metainfo.xml"
           grep -Fx "name=$id" "$2/metadata"
           grep -Fx 'runtime=org.gnome.Platform/x86_64/51' "$2/metadata"
           [[ " $* " == *' --device=usb '* && " $* " != *' --device=all '* ]]

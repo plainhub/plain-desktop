@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>app.plainapp.plainapp</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT AND AGPL-3.0-only</project_license>
+  <name>PlainApp</name>
+  <summary>Manage your phone from your desktop</summary>
+  <developer id="app.plainapp">
+    <name>PlainHub</name>
+  </developer>
+  <description>
+    <p>PlainApp is an open-source app that lets you securely manage your phone from your computer. Access files, media, contacts, SMS, calls, and more through a simple, easy-to-use interface on your desktop.</p>
+    <p>Connect to your devices directly without a cloud account.</p>
+    <ul>
+      <li>Manage files, photos, videos, and audio.</li>
+      <li>Send messages and share files between paired devices.</li>
+      <li>Take Markdown notes and read RSS feeds.</li>
+      <li>Mirror your phone screen and use hardware sharing.</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">app.plainapp.plainapp.desktop</launchable>
+  <url type="homepage">https://plainapp.app/</url>
+  <url type="bugtracker">https://github.com/plainhub/plain-desktop/issues</url>
+  <url type="vcs-browser">https://github.com/plainhub/plain-desktop</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://plainapp.app/screenshots/home-hero/en/web-1.webp</image>
+      <caption>Device dashboard</caption>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">intense</content_attribute>
+    <content_attribute id="social-info">mild</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="4.0.12" date="2026-12-24">
+      <url type="details">https://github.com/plainhub/plain-desktop/releases/tag/v4.0.12</url>
+    </release>
+  </releases>
+</component>
