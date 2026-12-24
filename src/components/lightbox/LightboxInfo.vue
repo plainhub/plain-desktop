@@ -3,7 +3,7 @@
     <div class="info-header">
       <div class="info-title">
         <LightboxQualityDropdown
-          v-if="isImage(current?.name ?? '')"
+          v-if="isImageSource(current)"
           :model-value="imageQuality"
           @update:model-value="$emit('update:image-quality', $event)"
         />
@@ -42,8 +42,9 @@
 </template>
 
 <script setup lang="ts">
+import { isImageSource } from './source'
 import { computed, onMounted, onUnmounted, useTemplateRef, type PropType } from 'vue'
-import { isImage, isZipPath } from '@/lib/file'
+import { isZipPath } from '@/lib/file'
 import { DataType } from '@/lib/data'
 import { useMediaTrash, useFileTrashState } from '@/hooks/media-trash'
 import type { ITag } from '@/lib/interfaces'

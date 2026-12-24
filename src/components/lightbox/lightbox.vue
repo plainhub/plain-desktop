@@ -45,7 +45,7 @@
           <div v-else-if="status.loadError" class="v-on-error">
             {{ $t('load_failed', { name: current?.name }) }}
           </div>
-          <div v-if="current && isVideo(current.name)" v-show="!status.loading && !status.loadError" class="v-video-wrapper" @click.self="onBackdropClick">
+          <div v-if="current && isVideoSource(current)" v-show="!status.loading && !status.loadError" class="v-video-wrapper" @click.self="onBackdropClick">
             <video
               v-if="videoLoad" v-bind="videoLoad" ref="video" controls :src="currentUrl"
               @resize="sizeVideo"
@@ -108,7 +108,7 @@
       <!-- Mobile info bottom sheet -->
       <BottomSheet v-if="!miniPlayer && current && (isPhone || isTablet)" v-model="lightboxInfoVisible" :title="$t('info')" show-footer>
         <LightboxQualityDropdown
-          v-if="isImage(current.name)"
+          v-if="isImageSource(current)"
           :model-value="imageViewQuality"
           class="sheet-quality"
           @update:model-value="imageViewQuality = $event"
@@ -149,11 +149,12 @@
   </Teleport>
 </template>
 <script setup lang="ts">
+import { isImageSource, isVideoSource } from './source'
 import { isTrashedMediaPath } from '@/lib/media/trash-path'
 import { computed, inject, ref, toRef, unref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
-import { isVideo, isImage, isSvg } from '@/lib/file'
+import { isSvg } from '@/lib/file'
 import { openMediaInWindow, openImageEditor } from '@/lib/api/tauri-window'
 import {
   useLightboxState,
@@ -197,7 +198,7 @@ const fullPreview = computed(() => tempStore.lightbox.visible && !miniPlayer.val
 
 const sources = computed(() => tempStore.lightbox.sources)
 const multiple = computed(() => sources.value.length > 1)
-const imagePreview = computed(() => isImage(current.value?.name || ''))
+const imagePreview = computed(() => isImageSource(current.value))
 const compact = computed(() => !__IS_TAURI__ && !props.popup && unref(isPhone))
 const immersive = ref(false)
 const showArrows = computed(() => fullPreview.value && multiple.value && !compact.value && !immersive.value)
@@ -206,7 +207,7 @@ const readOnly = computed(() => tempStore.lightbox.readOnly)
 const detailSource = computed(() => {
   const source = current.value
   if (!source || !tempStore.lightbox.visible) return undefined
-  if (isVideo(source.name) && (!lightboxInfoVisible.value || miniPlayer.value)) return undefined
+  if (isVideoSource(source) && (!lightboxInfoVisible.value || miniPlayer.value)) return undefined
   return source
 })
 const { refetchInfo, tagsMap, itemTags } = useLightboxQueries(detailSource, fileInfo, readOnly)

@@ -6,6 +6,7 @@
     <main class="md-preview-main">
       <MarkdownContent :html="rendered" />
     </main>
+    <lightbox />
   </div>
 </template>
 

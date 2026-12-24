@@ -1,11 +1,11 @@
 <template>
-  <LightboxFileInfoItem v-if="current?.type && !isTrashed" :label="$t('tags')">
+  <LightboxFileInfoItem v-if="current?.type && current.data?.id && !isTrashed" :label="$t('tags')">
     <template #label>
       {{ $t('tags') }}
       <TagRelationsDropdown
         :type="current.type"
         :tags="tagsForType"
-        :item="{ key: current.data?.id ?? '' }"
+        :item="{ key: current.data.id }"
         :selected="selectedTags"
       />
     </template>

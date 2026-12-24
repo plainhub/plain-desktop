@@ -1,9 +1,10 @@
+import { isImageSource, isVideoSource } from '@/components/lightbox/source'
 import { showActionError } from '@/hooks/show-action-error'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 import { computed, ref, reactive, watch, onMounted, onBeforeUnmount, type Ref, type VNode } from 'vue'
 import { useImage, useMouse, useTouch } from '@/components/lightbox/utils/hooks'
 import type { LightboxMove, ISource, IImgState, IImgWrapperState, IStatus, IndexChangeActions } from '@/components/lightbox/types'
-import { isVideo, isImage, isSvg, isHeic, fileNameError } from '@/lib/file'
+import { isSvg, isHeic, fileNameError } from '@/lib/file'
 import { ensurePlayableVideoUrl } from '@/lib/video-codec'
 import { createNativeResourceOwner, isNativeResourceUrl, type NativeResourceOwner } from '@/hooks/native-resource-url'
 import { useTempStore } from '@/stores/temp'
@@ -209,7 +210,7 @@ export function useLightboxTransform(
 }
 
 function usesImagePreview(source: ISource, quality: 'fast' | 'original') {
-  return isHeic(source.name) || (quality === 'fast' && !isSvg(source.name) && !source.viewOriginImage)
+  return (isHeic(source.name) && !!source.path) || (quality === 'fast' && !isSvg(source.name) && !source.viewOriginImage)
 }
 
 // Ask the owning list for the next page this many items before the loaded window ends.
@@ -289,7 +290,7 @@ export function useLightboxNavigation(
       url = getFileUrlByPath(tempStore.urlTokenKey, path)
       if (source.data?.updatedAt) url += '&v=' + encodeURIComponent(source.data.updatedAt)
     }
-    if (!isImage(source.name) || !usesImagePreview(source, imageViewQuality.value)) return url
+    if (!isImageSource(source) || !usesImagePreview(source, imageViewQuality.value)) return url
     if (isNativeResourceUrl(url)) return bindings.get(source)?.preview
     return url + '&size=LG'
   }
@@ -404,7 +405,7 @@ export function useLightboxNavigation(
       if (loop.value) next = ((next % sources.length) + sources.length) % sources.length
       const source = sources[next]
       if (!source || next === index) continue
-      if (isImage(source.name)) selected.add(source)
+      if (isImageSource(source)) selected.add(source)
     }
     return selected
   }
@@ -416,7 +417,7 @@ export function useLightboxNavigation(
       retainSources(new Set([source, ...adjacent]))
       for (const neighbour of adjacent) void preloadImage(neighbour)
     }
-    if (!status.loading || !(isImage(source.name) || isVideo(source.name))) {
+    if (!status.loading || !(isImageSource(source) || isVideoSource(source))) {
       preload()
       return
     }
@@ -440,8 +441,8 @@ export function useLightboxNavigation(
     stopPreloadWatch?.()
     stopPreloadWatch = undefined
     const active = () => change === generation && tempStore.lightbox.visible && tempStore.lightbox.sources === sources
-    const image = isImage(source.name)
-    const video = isVideo(source.name)
+    const image = isImageSource(source)
+    const video = isVideoSource(source)
     let metadata: ((event: Event) => void) | undefined
     if (video) {
       const playbackActive = () => active() || (change === generation && inPictureInPicture())
@@ -520,7 +521,7 @@ export function useLightboxNavigation(
     let active = true
     onCleanup(() => { active = false })
     if (source !== previous[0]) imgSrc.value = undefined
-    if (!source || !source.src || !isImage(source.name)) return
+    if (!source || !source.src || !isImageSource(source)) return
     try {
       const url = display ?? await resolveDisplayUrl(source)
       if (active && tempStore.lightbox.sources[imgIndex.value] === source) {
@@ -707,7 +708,7 @@ export function useLightboxEvents(
 
   const onLoad = () => {
     status.loading = false
-    if (current.value && isImage(current.value.name)) {
+    if (current.value && isImageSource(current.value)) {
       setImgSize()
     }
   }

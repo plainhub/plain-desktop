@@ -1,33 +1,32 @@
-import ImageLightbox from '@/components/ImageLightbox.vue'
 import MarkdownContent from '@/components/MarkdownContent.vue'
 import { expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { DataType } from '@/lib/data'
+import type { ILightBox } from '@/stores/temp'
 import MarkdownPreviewView from '@/views/markdown-preview/MarkdownPreviewView.vue'
 import { clientTemplate, fire, nodes, renderView } from '../helpers/vue-node-renderer'
 
-it('opens the clicked Markdown image at its rendered URL and closes it with Escape', async () => {
+const store = vi.hoisted(() => ({ lightbox: { visible: false } as ILightBox }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => store }))
+vi.mock('@/hooks/lightbox-route', () => ({ useLightboxSources: vi.fn() }))
+
+it('opens Markdown images with the shared read-only media viewer and preserves links', () => {
   clientTemplate(MarkdownContent, 'src/components/MarkdownContent.vue')
-  clientTemplate(ImageLightbox, 'src/components/ImageLightbox.vue')
   const page = clientTemplate(MarkdownPreviewView, 'src/views/markdown-preview/MarkdownPreviewView.vue')
-  vi.stubGlobal('window', new EventTarget())
-  const view = renderView(page, {}, { 'i-lucide-x': () => null })
+  const view = renderView(page, {}, { Lightbox: () => null })
   try {
     const body = nodes(view.root).find(node => node.props.class === 'md-container')!
-    const image = () => nodes(view.portal).find(node => node.tag === 'img')
-    const target = { tagName: 'IMG', src: 'https://example.org/photo.png', alt: 'Photo', closest: () => null }
+    const target = { tagName: 'IMG', src: 'https://example.org/media?id=123', alt: 'Photo', closest: () => null }
     for (const ignored of [{ ...target, closest: (selector: string) => selector === 'a[href]' }, { ...target, src: '' }, { ...target, tagName: 'VIDEO' }]) {
       fire(body, 'onClick', { target: ignored })
-      await nextTick()
-      expect(image()).toBeUndefined()
+      expect(store.lightbox.visible).toBe(false)
     }
     fire(body, 'onClick', { target })
-    await nextTick()
-    expect(image()?.props.src).toBe(target.src)
-    window.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }))
-    await nextTick()
-    expect(image()).toBeUndefined()
+    expect(store.lightbox.visible).toBe(true)
+    expect(store.lightbox.readOnly).toBe(true)
+    expect(store.lightbox.sources[store.lightbox.index]).toMatchObject({
+      src: target.src, name: target.alt, type: DataType.IMAGE, viewOriginImage: true,
+    })
   } finally {
     view.unmount()
-    vi.unstubAllGlobals()
   }
 })

@@ -1,26 +1,21 @@
 <template>
-  <div class="md-container" v-bind="$attrs" @click="openImage" v-html="html"></div>
-  <ImageLightbox v-if="image" :model-value="true" :images="[image]" @update:model-value="closeImage" />
+  <div class="md-container" @click="openImage($event, $t('md_image'))" v-html="html"></div>
 </template>
 
 <script setup lang="ts">
-import { onDeactivated, ref, watch } from 'vue'
-import ImageLightbox, { type LightboxImage } from './ImageLightbox.vue'
+import { useOpenMedia } from '@/hooks/open-media'
+import { DataType } from '@/lib/data'
 
-defineOptions({ inheritAttrs: false })
-const props = defineProps<{ html: string }>()
-const image = ref<LightboxImage | null>(null)
+defineProps<{ html: string }>()
+const { open } = useOpenMedia()
 
-function openImage(event: MouseEvent) {
+function openImage(event: MouseEvent, imageLabel: string) {
   const target = event.target as HTMLImageElement
   if (target.tagName !== 'IMG' || !target.src || target.closest('a[href]')) return
-  image.value = { src: target.currentSrc || target.src, label: target.alt }
+  const src = target.currentSrc || target.src
+  open(0, [{
+    type: DataType.IMAGE, src, name: target.alt || imageLabel, previewIdentity: src,
+    path: '', size: 0, durationMs: 0, viewOriginImage: true,
+  }], true)
 }
-
-function closeImage() {
-  image.value = null
-}
-
-watch(() => props.html, closeImage)
-onDeactivated(closeImage)
 </script>

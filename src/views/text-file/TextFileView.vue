@@ -188,6 +188,7 @@
         @fix="fix"
       />
     </template>
+    <lightbox v-if="kind === 'md' || kind === 'doc'" />
   </div>
 </template>
 

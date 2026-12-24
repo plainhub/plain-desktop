@@ -13,7 +13,7 @@
     </LightboxFileInfoItem>
     
     <LightboxFileInfoItem 
-      v-if="current && isVideo(current.name)"
+      v-if="current && isVideoSource(current)"
       :label="$t('duration')"
       :value="formatDurationMs(fileInfo?.data?.durationMs ?? current?.durationMs)"
     />
@@ -28,9 +28,9 @@
 </template>
 
 <script setup lang="ts">
+import { isImageSource, isVideoSource } from './source'
 import { computed } from 'vue'
 import { formatFileSize, formatDurationMs, formatDateTime, formatDateTimeFull } from '@/lib/format'
-import { isVideo, isImage } from '@/lib/file'
 import { getFinalPath } from '@/lib/api/file'
 import type { ISource } from './types'
 
@@ -56,7 +56,7 @@ function getResolution() {
   const width = props.fileInfo?.data?.width ?? 0
   const height = props.fileInfo?.data?.height ?? 0
   let r = `  ${width} x ${height}`
-  if (isImage(props.current?.name ?? '')) {
+  if (isImageSource(props.current)) {
     const mp = Math.round((width * height) / 1000000)
     if (mp > 1) {
       r += `  ${mp} MP`

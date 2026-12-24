@@ -6,6 +6,7 @@ import NoteEditView from '@/views/notes/NoteEditView.vue'
 import NoteModeToggle from '@/views/notes/NoteModeToggle.vue'
 import { click, clientTemplate, nodes, renderView } from '../helpers/vue-node-renderer'
 
+vi.mock('@/hooks/open-media', () => ({ useOpenMedia: () => ({ open: vi.fn() }) }))
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: 'create' } }) }))
 
 vi.mock('@/hooks/note-edit', async () => {

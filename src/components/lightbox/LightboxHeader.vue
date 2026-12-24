@@ -12,7 +12,7 @@
       <div class="name-block">
         <span class="file-name">{{ current.name }}</span>
         <span v-if="position || current.deviceName" class="subtle">{{ position }} {{ current.deviceName }}</span>
-        <span v-if="transcoded && isVideo(current.name)" class="codec-tip">
+        <span v-if="transcoded && isVideoSource(current)" class="codec-tip">
           {{ $t('video_transcode_tip') }}
           <a :href="hevcHelpUrl" target="_blank" rel="noopener" class="codec-tip-link">{{ $t('video_transcode_help') }}</a>
         </span>
@@ -24,10 +24,10 @@
         <i-material-symbols:open-in-new-rounded />
       </v-icon-button>
       <DownloadButton @download="$emit('download')" />
-      <v-icon-button v-if="!popup && !isTauri && isVideo(current.name)" v-tooltip="$t('mini_player')" :aria-label="$t('mini_player')" @click="$emit('minimize')">
+      <v-icon-button v-if="!popup && !isTauri && isVideoSource(current)" v-tooltip="$t('mini_player')" :aria-label="$t('mini_player')" @click="$emit('minimize')">
         <i-material-symbols:picture-in-picture-alt-rounded />
       </v-icon-button>
-      <Teleport v-if="isImage(current.name)" defer to="#lightbox-tools" :disabled="!compact">
+      <Teleport v-if="isImageSource(current)" defer to="#lightbox-tools" :disabled="!compact">
         <div class="image-actions">
           <v-icon-button v-for="action in imageActions" :key="action.event" v-tooltip="$t(action.label)" :aria-label="$t(action.label)" @click="emit(action.event)">
             <component :is="action.icon" />
@@ -44,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import { isImageSource, isVideoSource } from './source'
 import { computed } from 'vue'
 import Edit from '~icons/material-symbols/edit-rounded'
 import ZoomIn from '~icons/material-symbols/zoom-in-rounded'
@@ -51,7 +52,6 @@ import ZoomOut from '~icons/material-symbols/zoom-out-rounded'
 import Resize from '~icons/material-symbols/aspect-ratio-outline-rounded'
 import RotateLeft from '~icons/material-symbols/rotate-left-rounded'
 import RotateRight from '~icons/material-symbols/rotate-right-rounded'
-import { isImage, isVideo } from '@/lib/file'
 import { isMacPlatform } from '@/lib/platform'
 import { HEVC_HELP_URL as hevcHelpUrl } from '@/lib/video-codec'
 import type { ISource } from './types'
