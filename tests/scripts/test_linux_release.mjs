@@ -79,6 +79,7 @@ test('Flatpak consumes the existing Linux build and is required for release prov
   assert.match(job, /runs-on: ubuntu-26\.04/)
   assert.match(job, /name: release-artifacts-linux/)
   assert.match(job, /scripts\/build-flatpak\.sh "\$deb" "\$flatpak"/)
+  assert.match(job, /id=app\.plainapp\.plainapp/)
   assert.match(job, /flatpak --user install --noninteractive -y flatpak-artifacts\/PlainApp-\*\.flatpak/)
   assert.match(job, /cmp "\$location\/files\/bin\/plainapp-desktop"/)
   assert.match(job, /flatpak run --command=cat/)
@@ -86,6 +87,8 @@ test('Flatpak consumes the existing Linux build and is required for release prov
   assert.match(job, /name: release-artifacts-flatpak/)
   assert.match(workflow, /pattern: release-artifacts-\*/)
   assert.match(workflow, /subject-path: release-artifacts\/PlainApp-\*/)
+  const config = JSON.parse(readFileSync(new URL('src-tauri/tauri.conf.json', root), 'utf8'))
+  assert.equal(config.identifier, 'com.ismartcoding.plain.desktop')
 })
 
 test('Flatpak wraps the DEB executable and exports matching desktop metadata without host rules', () => {
@@ -106,7 +109,7 @@ test('Flatpak wraps the DEB executable and exports matching desktop metadata wit
       fi
     }
     flatpak() {
-      local id=com.ismartcoding.plain.desktop
+      local id=app.plainapp.plainapp
       case "$1" in
         build-finish)
           test "$(cat "$2/files/bin/plainapp-desktop")" = binary
@@ -114,6 +117,7 @@ test('Flatpak wraps the DEB executable and exports matching desktop metadata wit
           grep -Fx "Icon=$id" "$2/files/share/applications/$id.desktop"
           test "$(cat "$2/files/share/icons/hicolor/128x128/apps/$id.png")" = icon
           test ! -e "$2/files/lib/udev"
+          grep -Fx "name=$id" "$2/metadata"
           grep -Fx 'runtime=org.gnome.Platform/x86_64/51' "$2/metadata"
           [[ " $* " == *' --device=usb '* && " $* " != *' --device=all '* ]]
           ;;

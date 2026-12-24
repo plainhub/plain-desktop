@@ -9,7 +9,7 @@ fi
 
 deb="$(realpath "$1")"
 output="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
-id=com.ismartcoding.plain.desktop
+id=app.plainapp.plainapp
 runtime=org.gnome.Platform/x86_64/51
 test "$(dpkg-deb -f "$deb" Package)" = plain-app
 test "$(dpkg-deb -f "$deb" Architecture)" = amd64

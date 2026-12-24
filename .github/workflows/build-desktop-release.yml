@@ -441,7 +441,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          id=com.ismartcoding.plain.desktop
+          id=app.plainapp.plainapp
           # The runner must not have the runtime or the native DEB installed.
           if flatpak info org.gnome.Platform//51 >/dev/null 2>&1; then
             echo "GNOME runtime must not be preinstalled" >&2
