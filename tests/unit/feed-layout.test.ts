@@ -1,23 +1,31 @@
 import { readFileSync } from 'node:fs'
 import { compileStyle, parse } from '@vue/compiler-sfc'
-import { createSSRApp } from 'vue'
+import { createSSRApp, defineComponent, h, KeepAlive, nextTick, ref, type Ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterAll, afterEach, expect, it, vi } from 'vitest'
 import FeedsSidebar2 from '@/views/feeds/FeedsSidebar2.vue'
+import { clientTemplate, nodes, renderView } from '../helpers/vue-node-renderer'
 import Sidebar2ItemSkeleton from '@/components/Sidebar2ItemSkeleton.vue'
 
 const fixture = vi.hoisted(() => {
   const viewport = Object.assign(new EventTarget(), { innerWidth: 1200, innerHeight: 800 })
   vi.stubGlobal('window', viewport)
-  return { items: [] as { id: string; image: string }[], listLoading: true, viewport }
+  return { items: [] as { id: string; image: string }[], listLoading: true, viewport, itemsRef: undefined as unknown as Ref<{ id: string; image: string }[]>, loadingRef: undefined as unknown as Ref<boolean>, errorRef: undefined as unknown as Ref<string> }
 })
 
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({}) }))
 vi.mock('@/hooks/native-resource-url', () => ({}))
 vi.mock('@/lib/api/file', () => ({}))
 vi.mock('@/views/feeds/hooks/useFeedEntriesData', async () => {
-  const { ref } = await import('vue')
-  return { useFeedEntriesData: () => ({ items: ref(fixture.items), listLoading: fixture.listLoading, route: { params: { id: 'entry' } } }) }
+  const { onActivated, onDeactivated, ref } = await import('vue')
+  return { useFeedEntriesData: () => {
+    const items = fixture.itemsRef = ref(fixture.items)
+    const listLoading = fixture.loadingRef = ref(fixture.listLoading)
+    const listError = fixture.errorRef = ref('')
+    onActivated(() => { listLoading.value = fixture.listLoading })
+    onDeactivated(() => { listLoading.value = false })
+    return { items, listLoading, listError, route: { params: { id: 'entry' } } }
+  } }
 })
 vi.mock('@/components/virtualscroll', async () => {
   const { defineComponent, h } = await import('vue')
@@ -47,11 +55,87 @@ afterEach(() => {
   fixture.listLoading = true
 })
 
-it('renders two-line rows with thumbnails in the compact feed sidebar', async () => {
-  const html = await renderFeedSidebar()
-  expect(html.match(/class="sidebar2-item selectable-card-skeleton"/g) ?? []).toHaveLength(20)
-  expect(html.match(/class="subtitle"/g) ?? []).toHaveLength(20)
-  expect(html.match(/class="skeleton-image lg"/g) ?? []).toHaveLength(20)
+function mountFeedSidebar(visible = ref(true)) {
+  const sidebar = clientTemplate(FeedsSidebar2, 'src/views/feeds/FeedsSidebar2.vue')
+  clientTemplate(Sidebar2ItemSkeleton, 'src/components/Sidebar2ItemSkeleton.vue')
+  const components = Object.fromEntries(['ListTopBar', 'BulkDeleteButton', 'BulkTagDropdown', 'FeedSaveToNotesButton', 'VIconButton', 'Sidebar2ListItem', 'ItemTags', 'VCircularProgress'].map(name => [name, { render: () => null }]))
+  const view = renderView(defineComponent({ setup: () => () => h(KeepAlive, null, { default: () => visible.value ? h(sidebar) : h('aside') }) }), {}, {
+    ...components,
+    Sidebar2: (_, { slots }) => slots.default!(),
+    Sidebar2ItemSkeleton,
+    NoDataPlaceholder: { props: ['placeholderKey'], render() { return h('div', { 'data-empty': this.placeholderKey || 'empty' }) } },
+  })
+  const classes = (name: string) => nodes(view.root).filter(node => String(node.props.class ?? '').split(' ').includes(name))
+  const empty = () => nodes(view.root).find(node => node.props['data-empty'])
+  const rows = () => nodes(view.root).find(node => node.props['data-items'])
+  return { ...view, classes, empty, rows }
+}
+
+it('never flashes the feed skeleton or empty state on a fast first load', async () => {
+  vi.useFakeTimers()
+  const view = mountFeedSidebar()
+  try {
+    expect(view.classes('selectable-card-skeleton')).toHaveLength(0)
+    expect(view.empty()).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(60)
+    fixture.itemsRef.value = [{ id: 'entry', image: '' }]
+    fixture.loadingRef.value = false
+    await nextTick()
+    expect(view.rows()?.props['data-items']).toBe(1)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(view.classes('selectable-card-skeleton')).toHaveLength(0)
+    expect(view.empty()).toBeUndefined()
+  } finally { view.unmount(); vi.useRealTimers() }
+})
+
+it('renders the existing two-line skeleton only for a slow feed load, then shows the actual empty or error result', async () => {
+  vi.useFakeTimers()
+  const view = mountFeedSidebar()
+  try {
+    await vi.advanceTimersByTimeAsync(99)
+    expect(view.classes('selectable-card-skeleton')).toHaveLength(0)
+    expect(view.empty()).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(view.classes('selectable-card-skeleton')).toHaveLength(20)
+    expect(view.classes('subtitle')).toHaveLength(20)
+    expect(view.classes('skeleton-image')).toHaveLength(20)
+    fixture.loadingRef.value = false
+    await nextTick()
+    expect(view.classes('selectable-card-skeleton')).toHaveLength(0)
+    expect(view.empty()?.props['data-empty']).toBe('empty')
+    fixture.loadingRef.value = true
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(40)
+    fixture.errorRef.value = 'NO_PERMISSION'
+    fixture.loadingRef.value = false
+    await nextTick()
+    expect(view.empty()?.props['data-empty']).toBe('NO_PERMISSION')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(view.classes('selectable-card-skeleton')).toHaveLength(0)
+  } finally { view.unmount(); vi.useRealTimers() }
+})
+
+it('cancels the delayed skeleton when leaving or unmounting a loading feed sidebar', async () => {
+  vi.useFakeTimers()
+  const visible = ref(true)
+  const view = mountFeedSidebar(visible)
+  try {
+    await vi.advanceTimersByTimeAsync(40)
+    visible.value = false
+    await nextTick()
+    expect(vi.getTimerCount()).toBe(0)
+    await vi.advanceTimersByTimeAsync(100)
+    visible.value = true
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(99)
+    expect(view.classes('selectable-card-skeleton')).toHaveLength(0)
+    expect(view.empty()).toBeUndefined()
+    expect(vi.getTimerCount()).toBe(1)
+  } finally {
+    view.unmount()
+    expect(vi.getTimerCount()).toBe(0)
+    vi.useRealTimers()
+  }
 })
 
 it('bounds the rendered feed rows by viewport height without dropping data', async () => {

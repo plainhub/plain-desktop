@@ -21,7 +21,7 @@
         </v-icon-button>
       </template>
     </ListTopBar>
-    <div v-if="listLoading && items.length === 0" class="scroller">
+    <div v-if="showSkeleton" class="scroller">
       <Sidebar2ItemSkeleton v-for="i in 20" :key="i" :index="i" />
     </div>
     <VirtualList v-if="items.length > 0" class="scroller" :data-key="'id'" :data-sources="items" :estimate-size="100" :keeps="renderedRows" @tobottom="loadMore">
@@ -84,6 +84,15 @@ const {
 } = useFeedEntriesData(() => {
   deleteItems()
 })
+
+const showSkeleton = ref(false)
+watch(() => listLoading.value && items.value.length === 0, (loading, _, onCleanup) => {
+  showSkeleton.value = false
+  if (loading) {
+    const timer = setTimeout(() => { showSkeleton.value = true }, 100)
+    onCleanup(() => clearTimeout(timer))
+  }
+}, { immediate: true, flush: 'sync' })
 
 const {
   deleteItems, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, syncFeeds,

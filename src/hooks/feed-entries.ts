@@ -33,6 +33,9 @@ export const useList = (items: Ref<IFeedEntry[]>, q: Ref<string>, total: Ref<num
     }),
   })
 
+  // The first list request starts when the sidebar is activated.
+  loading.value = true
+
   return {
     listError, page,
     noMore,
