@@ -54,13 +54,14 @@ it('shows slash command help from the note top bar except in reading mode', asyn
   } finally { view.unmount() }
 })
 
-const locales = import.meta.glob<{ default: Record<string, any> }>('../../src/locales/*/index.ts')
+const locales = import.meta.glob<Record<string, any>>(
+  '../../src/locales/*/index.ts', { eager: true, import: 'default' },
+)
 
-it('translates the note slash help in every supported locale', async () => {
+it('translates the note slash help in every supported locale', () => {
   const entries = Object.entries(locales)
   expect(entries.length).toBe(18)
-  for (const [path, load] of entries) {
-    const { default: messages } = await load()
+  for (const [path, messages] of entries) {
     for (const key of ['label', 'insert', 'filter']) expect(messages.note_slash_help?.[key], `${path} ${key}`).toBeTruthy()
     expect(messages.note_slash_help.insert, path).toContain('/')
   }

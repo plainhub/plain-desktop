@@ -126,7 +126,7 @@ export default {
   pairing: 'Emparejando…',
   pairing_canceled: 'Emparejamiento cancelado.',
   pairing_connecting: 'Enviando solicitud de emparejamiento…',
-  pairing_manage_identity_changed: 'La identidad de este dispositivo ya no coincide con la emparejamiento guardado. Puede que se haya reinstalado PlainApp. Cancela si no esperabas este cambio o no puedes verificar el dispositivo.',
+  pairing_manage_identity_changed: 'La identidad de este dispositivo ya no coincide con el emparejamiento guardado. Puede que se haya reinstalado PlainApp. Cancela si no esperabas este cambio o no puedes verificar el dispositivo.',
   pairing_timed_out: 'Se agotó el tiempo de emparejamiento: el otro dispositivo no respondió.',
   pairing_waiting: 'Esperando respuesta…',
   public_key: 'Clave pública',
