@@ -370,27 +370,22 @@ async fn serve_l2cap(listener: l2cap::Listener) {
             result = listener.accept() => {
                 let Ok((socket, address)) = result else { break };
                 let (outgoing, mut outbound) = mpsc::channel(4);
-                let source = outgoing.downgrade();
-                if !radio().server.attach(address.clone(), outgoing) {
+                let Some(generation) = radio().server.attach(address, outgoing) else {
                     continue;
-                }
+                };
                 connections.spawn(async move {
-                    struct Disconnect(String, mpsc::WeakSender<Vec<u8>>);
+                    struct Disconnect(u64);
                     impl Drop for Disconnect {
                         fn drop(&mut self) {
-                            if let Some(source) = self.1.upgrade() {
-                                radio().server.detach_from(&self.0, &source);
-                            }
+                            radio().server.detach(self.0);
                         }
                     }
-                    let connection = Disconnect(address, source);
+                    let _connection = Disconnect(generation);
                     let mut buffer = socket.read_buffer();
                     loop {
                         tokio::select! {
                             result = socket.read(&mut buffer) => match result {
-                                Ok(size) if size > 0 && connection.1.upgrade().is_some_and(|source| {
-                                    radio().server.push_from(&connection.0, Some(&source), &buffer[..size])
-                                }) => {},
+                                Ok(size) if size > 0 && radio().server.push(generation, &buffer[..size]) => {},
                                 _ => break,
                             },
                             bytes = outbound.recv() => match bytes {

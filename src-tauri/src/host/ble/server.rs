@@ -1,7 +1,18 @@
 use plain_rs::infrastructure::protocols::ble;
 use plain_server::native::management::NativeManagement;
-use std::{collections::HashMap, future::Future, sync::Mutex};
-use tokio::{runtime::Handle, sync::mpsc, task::AbortHandle};
+use std::{
+    collections::HashMap,
+    future::Future,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
+};
+use tokio::{
+    runtime::Handle,
+    sync::{Notify, mpsc, oneshot},
+    task::AbortHandle,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum Characteristic {
@@ -51,11 +62,37 @@ impl Drop for Subscriber {
 }
 
 struct Session {
+    address: String,
+    outbound_target: Option<String>,
     decoder: ble::Decoder,
-    incoming: mpsc::Sender<(ble::Channel, Vec<u8>)>,
+    incoming: mpsc::Sender<ble::StreamFrame>,
     outgoing: mpsc::Sender<Vec<u8>>,
     nearby_ready: bool,
+    duplex: Option<ble::DuplexState>,
+    pending: HashMap<u32, oneshot::Sender<Vec<u8>>>,
     task: AbortHandle,
+}
+
+type Sessions = Arc<Mutex<HashMap<u64, Session>>>;
+
+struct Pending {
+    sessions: Sessions,
+    changes: Arc<Notify>,
+    connection: u64,
+    id: u32,
+}
+
+impl Drop for Pending {
+    fn drop(&mut self) {
+        let mut sessions = self.sessions.lock().unwrap();
+        if let Some(session) = sessions.get_mut(&self.connection) {
+            session.pending.remove(&self.id);
+            if let Some(state) = session.duplex.as_mut() {
+                state.cancel(self.id);
+            }
+        }
+        self.changes.notify_one();
+    }
 }
 
 impl Drop for Session {
@@ -67,7 +104,9 @@ impl Drop for Session {
 pub(super) struct Server {
     core: NativeManagement,
     runtime: Handle,
-    sessions: Mutex<HashMap<String, Session>>,
+    sessions: Sessions,
+    next_session: AtomicU64,
+    changes: Arc<Notify>,
     subscribers: Mutex<HashMap<(String, Characteristic), Subscriber>>,
 }
 
@@ -76,7 +115,9 @@ impl Server {
         Self {
             core,
             runtime: Handle::current(),
-            sessions: Mutex::default(),
+            sessions: Sessions::default(),
+            next_session: AtomicU64::new(1),
+            changes: Arc::new(Notify::new()),
             subscribers: Mutex::default(),
         }
     }
@@ -115,7 +156,7 @@ impl Server {
                             )
                             .await
                         {
-                            Ok(response) => (id, response),
+                            Ok(result) => (id, result.response),
                             Err(error) => {
                                 log::debug!("Incoming Bluetooth request failed: {error}");
                                 continue;
@@ -188,101 +229,317 @@ impl Server {
             .remove(&(address.to_owned(), characteristic));
     }
 
-    pub(super) fn attach(&self, address: String, outgoing: mpsc::Sender<Vec<u8>>) -> bool {
+    pub(super) fn attach(&self, address: String, outgoing: mpsc::Sender<Vec<u8>>) -> Option<u64> {
+        self.attach_stream(address, outgoing, None, ble::Decoder::default())
+            .ok()
+    }
+
+    pub(super) fn attach_outbound(
+        &self,
+        address: String,
+        peer: String,
+        outgoing: mpsc::Sender<Vec<u8>>,
+        decoder: ble::Decoder,
+    ) -> Result<u64, String> {
+        self.attach_stream(address, outgoing, Some(peer), decoder)
+    }
+
+    fn attach_stream(
+        &self,
+        address: String,
+        outgoing: mpsc::Sender<Vec<u8>>,
+        outbound_target: Option<String>,
+        decoder: ble::Decoder,
+    ) -> Result<u64, String> {
         let mut sessions = self.sessions.lock().unwrap();
-        if sessions.len() >= 16 && !sessions.contains_key(&address) {
-            return false;
+        if outbound_target.is_some() {
+            if sessions
+                .values()
+                .any(|session| session.outbound_target.is_some())
+            {
+                return Err("A Bluetooth central connection is active".into());
+            }
+        } else {
+            if sessions.values().any(|session| {
+                session.outbound_target.is_none()
+                    && session.address == address
+                    && session
+                        .duplex
+                        .as_ref()
+                        .is_some_and(|state| state.verified_peer().is_some())
+            }) {
+                return Err("An authenticated Bluetooth stream is active".into());
+            }
+            sessions.retain(|_, session| {
+                session.outbound_target.is_some() || session.address != address
+            });
         }
+        if sessions.len() >= 16 {
+            return Err("Bluetooth stream capacity exceeded".into());
+        }
+
+        let generation = self
+            .next_session
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
+                value.checked_add(1)
+            })
+            .map_err(|_| "Bluetooth stream IDs exhausted")?;
+        let duplex = outbound_target
+            .as_deref()
+            .map(|peer| {
+                let mut state = ble::DuplexState::default();
+                state.expect_peer(peer).map_err(|error| error.to_string())?;
+                Ok::<_, String>(state)
+            })
+            .transpose()?;
         let core = self.core.clone();
         let remote = address.clone();
-        let (incoming, mut messages) = mpsc::channel::<(ble::Channel, Vec<u8>)>(2);
-        let writer = outgoing.clone();
+        let registry = self.sessions.clone();
+        let changes = self.changes.clone();
+        let (incoming, mut messages) = mpsc::channel::<ble::StreamFrame>(16);
         let task = self.runtime.spawn(async move {
-            while let Some((channel, bytes)) = messages.recv().await {
-                let Ok(response) = core
+            while let Some(frame) = messages.recv().await {
+                let (channel, bytes, exchange) = match frame {
+                    ble::StreamFrame::Legacy(channel, bytes) => (channel, bytes, None),
+                    ble::StreamFrame::Duplex(frame) => {
+                        (ble::Channel::Http, frame.payload, Some(frame.id))
+                    }
+                };
+                let result = core
                     .ble_incoming(remote.clone(), channel.name().into(), bytes)
-                    .await
-                else {
-                    continue;
+                    .await;
+                let result = match result {
+                    Ok(result) => result,
+                    Err(error) => {
+                        log::debug!("Incoming Bluetooth request failed: {error}");
+                        if exchange.is_some() {
+                            registry.lock().unwrap().remove(&generation);
+                            changes.notify_one();
+                            break;
+                        }
+                        continue;
+                    }
                 };
-                let Ok(encoded) = ble::encode(channel, &response) else {
-                    continue;
-                };
-                if writer.send(encoded).await.is_err() {
+                let writer = registry
+                    .lock()
+                    .unwrap()
+                    .get(&generation)
+                    .map(|session| session.outgoing.clone());
+                let Some(writer) = writer else { break };
+                let Ok(permit) = writer.reserve_owned().await else {
+                    registry.lock().unwrap().remove(&generation);
+                    changes.notify_one();
                     break;
-                }
+                };
+                let mut sessions = registry.lock().unwrap();
+                let Some(session) = sessions.get_mut(&generation) else {
+                    break;
+                };
+                let encoded = if let Some(id) = exchange {
+                    let state = session.duplex.as_mut().expect("Duplex request accepted");
+                    if let Some(peer) = result.authenticated_peer_id.as_deref() {
+                        if let Err(error) = state.bind_peer(peer) {
+                            log::debug!("Bluetooth session association failed: {error}");
+                            sessions.remove(&generation);
+                            changes.notify_one();
+                            break;
+                        }
+                    }
+                    state.reply(id, &result.response)
+                } else {
+                    ble::encode(channel, &result.response)
+                };
+                let Ok(encoded) = encoded else {
+                    sessions.remove(&generation);
+                    changes.notify_one();
+                    break;
+                };
+                permit.send(encoded);
+                changes.notify_one();
             }
         });
         sessions.insert(
-            address,
+            generation,
             Session {
-                decoder: ble::Decoder::default(),
+                address,
+                outbound_target,
+                decoder,
                 incoming,
                 outgoing,
                 nearby_ready: false,
+                duplex,
+                pending: HashMap::new(),
                 task: task.abort_handle(),
             },
         );
-        true
+        self.changes.notify_one();
+        Ok(generation)
     }
 
-    #[cfg(any(target_os = "macos", test))]
-    pub(super) fn push(&self, address: &str, bytes: &[u8]) -> bool {
-        self.push_from(address, None, bytes)
-    }
-
-    pub(super) fn push_from(
-        &self,
-        address: &str,
-        source: Option<&mpsc::Sender<Vec<u8>>>,
-        bytes: &[u8],
-    ) -> bool {
+    pub(super) fn push(&self, generation: u64, bytes: &[u8]) -> bool {
         let mut sessions = self.sessions.lock().unwrap();
-        let parsed = {
-            let Some(session) = sessions.get_mut(address) else {
-                return false;
-            };
-            if source.is_some_and(|sender| !session.outgoing.same_channel(sender)) {
-                return false;
-            }
-            match session.decoder.push(bytes) {
-                Ok(messages) => Ok(messages),
-                Err(error) => {
-                    log::debug!("Reading Bluetooth message failed: {error}");
-                    Err(())
-                }
-            }
-        };
-        let messages = match parsed {
-            Ok(messages) => messages,
-            Err(()) => {
-                sessions.remove(address);
-                return false;
-            }
-        };
-        let mut failed = false;
-        if let Some(session) = sessions.get_mut(address) {
-            for message in messages {
-                let nearby = message.0 == ble::Channel::Nearby;
-                if session.incoming.try_send(message).is_err() {
-                    failed = true;
-                    break;
-                }
-                session.nearby_ready |= nearby;
-            }
-        }
-        if failed {
-            sessions.remove(address);
+        let Some(session) = sessions.get_mut(&generation) else {
             return false;
+        };
+        let messages = match session.decoder.push(bytes) {
+            Ok(messages) => messages,
+            Err(error) => {
+                log::debug!("Reading Bluetooth message failed: {error}");
+                sessions.remove(&generation);
+                self.changes.notify_one();
+                return false;
+            }
+        };
+        for message in messages {
+            let message = match message {
+                ble::StreamFrame::Legacy(channel, payload) => {
+                    if channel == ble::Channel::Http && session.duplex.is_some() {
+                        sessions.remove(&generation);
+                        self.changes.notify_one();
+                        return false;
+                    }
+                    session.nearby_ready |= channel == ble::Channel::Nearby;
+                    ble::StreamFrame::Legacy(channel, payload)
+                }
+                ble::StreamFrame::Duplex(frame) => {
+                    // An accepted stream upgrades only upon an explicit duplex request.
+                    if frame.direction == ble::DuplexDirection::Response && session.duplex.is_none()
+                    {
+                        continue;
+                    }
+                    let state = session.duplex.get_or_insert_with(Default::default);
+                    if !state.accept(&frame) {
+                        continue;
+                    }
+                    if frame.direction == ble::DuplexDirection::Response {
+                        if let Some(waiter) = session.pending.remove(&frame.id) {
+                            let _ = waiter.send(frame.payload);
+                        }
+                        self.changes.notify_one();
+                        continue;
+                    }
+                    ble::StreamFrame::Duplex(frame)
+                }
+            };
+            if session.incoming.try_send(message).is_err() {
+                sessions.remove(&generation);
+                self.changes.notify_one();
+                return false;
+            }
         }
         true
+    }
+
+    pub(super) fn connection(&self, peer: &str) -> Option<u64> {
+        let sessions = self.sessions.lock().unwrap();
+        sessions
+            .iter()
+            .filter_map(|(id, session)| {
+                (session.duplex.as_ref()?.verified_peer() == Some(peer)).then_some(*id)
+            })
+            .min()
+            .or_else(|| {
+                sessions.iter().find_map(|(id, session)| {
+                    (session.outbound_target.as_deref() == Some(peer)).then_some(*id)
+                })
+            })
+    }
+
+    pub(super) fn confirm(&self, generation: u64, peer: &str) -> Result<(), String> {
+        let mut sessions = self.sessions.lock().unwrap();
+        let session = sessions
+            .get_mut(&generation)
+            .ok_or("Bluetooth stream replaced")?;
+        let state = session
+            .duplex
+            .as_mut()
+            .ok_or("Bluetooth stream is not duplex")?;
+        if session.outbound_target.as_deref() != Some(peer) && state.verified_peer() != Some(peer) {
+            return Err("Bluetooth stream peer mismatch".into());
+        }
+        state.bind_peer(peer).map_err(|error| error.to_string())?;
+        self.changes.notify_one();
+        Ok(())
+    }
+
+    pub(super) async fn exchange(
+        &self,
+        generation: u64,
+        peer: &str,
+        payload: &[u8],
+        require_verified: bool,
+    ) -> Result<Vec<u8>, String> {
+        let writer = self
+            .sessions
+            .lock()
+            .unwrap()
+            .get(&generation)
+            .ok_or("Bluetooth stream replaced")?
+            .outgoing
+            .clone();
+        let permit = writer
+            .reserve_owned()
+            .await
+            .map_err(|_| "Bluetooth stream writer unavailable")?;
+        let (id, response) = {
+            let mut sessions = self.sessions.lock().unwrap();
+            let session = sessions
+                .get_mut(&generation)
+                .ok_or("Bluetooth stream replaced")?;
+            let state = session
+                .duplex
+                .as_mut()
+                .ok_or("Bluetooth stream is not duplex")?;
+            if state.verified_peer() != Some(peer)
+                && (require_verified || session.outbound_target.as_deref() != Some(peer))
+            {
+                return Err("Bluetooth stream peer mismatch".into());
+            }
+            // IDs and enqueues share one lock, including when several callers reserve capacity.
+            let (id, encoded) = state.request(payload).map_err(|error| error.to_string())?;
+            let (sender, receiver) = oneshot::channel();
+            session.pending.insert(id, sender);
+            permit.send(encoded);
+            (id, receiver)
+        };
+        let _pending = Pending {
+            sessions: self.sessions.clone(),
+            changes: self.changes.clone(),
+            connection: generation,
+            id,
+        };
+        response
+            .await
+            .map_err(|_| "Bluetooth device disconnected".into())
+    }
+
+    pub(super) async fn retire_outbound(&self) {
+        loop {
+            {
+                let mut sessions = self.sessions.lock().unwrap();
+                let Some((id, session)) = sessions
+                    .iter()
+                    .find(|(_, session)| session.outbound_target.is_some())
+                else {
+                    return;
+                };
+                if session.duplex.as_ref().is_none_or(|state| state.is_idle()) {
+                    let id = *id;
+                    sessions.remove(&id);
+                    return;
+                }
+            }
+            self.changes.notified().await;
+        }
     }
 
     pub(super) fn pairing_notification(&self, address: &str, body: &str) -> Result<bool, String> {
         let message =
             ble::nearby_message(&[], body.as_bytes()).map_err(|error| error.to_string())?;
         let sessions = self.sessions.lock().unwrap();
-        if let Some(session) = sessions.get(address).filter(|session| session.nearby_ready) {
+        if let Some(session) = sessions.values().find(|session| {
+            session.outbound_target.is_none() && session.address == address && session.nearby_ready
+        }) {
             let encoded =
                 ble::encode(ble::Channel::Nearby, &message).map_err(|error| error.to_string())?;
             return Ok(session.outgoing.try_send(encoded).is_ok());
@@ -301,24 +558,14 @@ impl Server {
             }))
     }
 
-    #[cfg(any(target_os = "macos", test))]
-    pub(super) fn detach(&self, address: &str) {
-        self.sessions.lock().unwrap().remove(address);
-    }
-
-    #[cfg(any(target_os = "linux", test))]
-    pub(super) fn detach_from(&self, address: &str, source: &mpsc::Sender<Vec<u8>>) {
-        let mut sessions = self.sessions.lock().unwrap();
-        if sessions
-            .get(address)
-            .is_some_and(|session| session.outgoing.same_channel(source))
-        {
-            sessions.remove(address);
-        }
+    pub(super) fn detach(&self, generation: u64) {
+        self.sessions.lock().unwrap().remove(&generation);
+        self.changes.notify_one();
     }
 
     pub(super) fn clear(&self) {
         self.sessions.lock().unwrap().clear();
+        self.changes.notify_one();
         self.subscribers.lock().unwrap().clear();
     }
 }

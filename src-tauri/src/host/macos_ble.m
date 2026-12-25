@@ -5,8 +5,8 @@ typedef bool (*PlainBleAdvertisement)(const char *, const char *);
 typedef void (*PlainBleBytes)(uint64_t, const void *, size_t);
 typedef void (*PlainBleCompletion)(uint64_t, size_t);
 typedef void (*PlainBleAvailability)(bool);
-typedef void (*PlainBlePeripheralBytes)(const char *, const void *, size_t);
-typedef bool (*PlainBleOpened)(const char *);
+typedef void (*PlainBlePeripheralBytes)(uint64_t, const void *, size_t);
+typedef uint64_t (*PlainBleOpened)(const char *);
 typedef bool (*PlainBleSubscribe)(const char *, const char *, size_t);
 typedef void (*PlainBleUnsubscribe)(const char *, const char *);
 typedef void (*PlainBleNotifyReady)(void);
@@ -85,13 +85,13 @@ typedef bool (*PlainBleGattWrite)(const char *, const char *, const void *, size
         uint8_t buffer[4096];
         NSInteger size = [self.input read:buffer maxLength:sizeof buffer];
         if (size > 0) {
-            if (self.address) self.peripheralBytes(self.address.UTF8String, buffer, (size_t)size);
+            if (self.address) self.peripheralBytes(self.connection, buffer, (size_t)size);
             else self.centralBytes(self.connection, buffer, (size_t)size);
         }
     } else if (stream == self.output && event == NSStreamEventHasSpaceAvailable) {
         [self flush];
     } else if (event == NSStreamEventErrorOccurred || event == NSStreamEventEndEncountered) {
-        if (self.address) self.peripheralBytes(self.address.UTF8String, NULL, 0);
+        if (self.address) self.peripheralBytes(self.connection, NULL, 0);
         else if (self.connection) self.centralBytes(self.connection, NULL, 0);
         [self close];
         if (self.onEnd) self.onEnd(self);
@@ -307,7 +307,7 @@ static PlainBleRadio *radio;
     self.httpValue = nil;
     self.publishedService = nil;
     for (PlainLink *link in self.links.allValues) {
-        if (link.address) self.peripheralBytes(link.address.UTF8String, NULL, 0);
+        if (link.address) self.peripheralBytes(link.connection, NULL, 0);
         [link close];
     }
     [self.links removeAllObjects];
@@ -410,7 +410,9 @@ static PlainBleRadio *radio;
 }
 - (void)openPeripheralChannel:(CBL2CAPChannel *)channel {
     NSString *address = channel.peer.identifier.UUIDString;
-    if (!address.length || !channel.inputStream || !channel.outputStream || !self.opened(address.UTF8String)) {
+    uint64_t generation = address.length && channel.inputStream && channel.outputStream
+        ? self.opened(address.UTF8String) : 0;
+    if (!generation) {
         [channel.inputStream close];
         [channel.outputStream close];
         return;
@@ -420,6 +422,7 @@ static PlainBleRadio *radio;
     [previous close];
     PlainLink *link = [PlainLink new];
     link.address = address;
+    link.connection = generation;
     link.peripheralBytes = self.peripheralBytes;
     link.completion = self.completion;
     __weak PlainBleRadio *owner = self;
@@ -551,8 +554,18 @@ void plain_macos_ble_set_gatt(PlainBleSubscribe subscribe, PlainBleGattWrite wri
     radio.notifyReady = ready;
 }
 
-void plain_macos_ble_send(uint64_t operation, const char *address, const void *bytes, size_t size) {
+void plain_macos_ble_send(uint64_t operation, const char *address, uint64_t generation, const void *bytes, size_t size) {
     PlainLink *link = radio.links[@(address)];
+    if (!link || link.connection != generation) {
+        if (operation) radio.completion(operation, 0);
+        return;
+    }
+    if (!size) {
+        [radio.links removeObjectForKey:@(address)];
+        [link close];
+        if (operation) radio.completion(operation, 1);
+        return;
+    }
     NSData *data = [NSData dataWithBytes:bytes length:size];
     if (![link enqueue:data operation:operation]) radio.completion(operation, 0);
 }

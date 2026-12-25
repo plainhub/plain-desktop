@@ -13,7 +13,10 @@ use macos as platform;
 use plain_libs::serde_json::{Value, json};
 use plain_libs::utils::base64::{base64_decode_checked, base64_encode};
 use plain_libs::utils::uuid::Uuid;
-use plain_rs::features::discovery::advertisement::decode_ble;
+use plain_rs::features::discovery::{
+    advertisement::decode_ble,
+    nearby_wire::{DISCOVER_REQUEST, DiscoverReply},
+};
 use plain_rs::infrastructure::protocols::ble;
 use plain_server::{host::events::HostEvents, native::management::NativeManagement};
 use std::{
@@ -52,6 +55,7 @@ struct Radio {
     server: server::Server,
     state: Mutex<State>,
     link: tokio::sync::Mutex<()>,
+    outbound: Mutex<Option<tokio::task::JoinHandle<()>>>,
     sightings: Notify,
     pairing: tokio::sync::Mutex<Option<(String, Link)>>,
     advertising: watch::Sender<(Uuid, bool)>,
@@ -72,6 +76,7 @@ pub fn initialize(
             server: server::Server::new(core),
             state: Mutex::default(),
             link: tokio::sync::Mutex::default(),
+            outbound: Mutex::default(),
             sightings: Notify::new(),
             pairing: tokio::sync::Mutex::default(),
             advertising,
@@ -355,6 +360,23 @@ impl Radio {
 
     async fn connect(&'static self, client: &str, channel: ble::Channel) -> Result<Link, String> {
         let guard = self.link.lock().await;
+        self.connect_locked(client, channel, guard).await
+    }
+
+    async fn connect_locked(
+        &'static self,
+        client: &str,
+        channel: ble::Channel,
+        guard: tokio::sync::MutexGuard<'static, ()>,
+    ) -> Result<Link, String> {
+        self.server.retire_outbound().await;
+        let task = self.outbound.lock().unwrap().take();
+        if let Some(task) = task {
+            let _ = task.await;
+        }
+        if channel == ble::Channel::Http && self.server.connection(client).is_some() {
+            return Err("Bluetooth stream already established by peer".into());
+        }
         let peer = self
             .locate(client, SIGHTING_LIFETIME)
             .await?
@@ -362,7 +384,7 @@ impl Radio {
         let (sender, incoming) = mpsc::channel(128);
         let connection = self
             .platform
-            .connect(peer, client.to_owned(), channel, sender)
+            .connect(peer.clone(), client.to_owned(), channel, sender)
             .await?;
         let fragmented = connection.fragmented();
         log::debug!(
@@ -374,6 +396,7 @@ impl Radio {
             }
         );
         Ok(Link {
+            peer,
             connection,
             _guard: guard,
             incoming,
@@ -400,11 +423,20 @@ struct StreamInbox {
 
 impl StreamInbox {
     fn push(&mut self, bytes: &[u8]) -> Result<(), String> {
-        self.pending.extend(
-            self.decoder
-                .push(bytes)
-                .map_err(|error| error.to_string())?,
-        );
+        for frame in self
+            .decoder
+            .push(bytes)
+            .map_err(|error| error.to_string())?
+        {
+            match frame {
+                ble::StreamFrame::Legacy(channel, payload) => {
+                    self.pending.push_back((channel, payload))
+                }
+                ble::StreamFrame::Duplex(_) => {
+                    return Err("Unexpected duplex frame on legacy stream".into());
+                }
+            }
+        }
         Ok(())
     }
 
@@ -420,6 +452,7 @@ impl StreamInbox {
 }
 
 struct Link {
+    peer: String,
     connection: platform::Connection,
     _guard: tokio::sync::MutexGuard<'static, ()>,
     incoming: mpsc::Receiver<Vec<u8>>,
@@ -427,6 +460,70 @@ struct Link {
 }
 
 impl Link {
+    async fn supports_duplex(&mut self, client: &str, payload: &[u8]) -> Result<bool, String> {
+        let mut state = ble::DuplexState::default();
+        state
+            .expect_peer(client)
+            .map_err(|error| error.to_string())?;
+        if self.connection.fragmented() || !state.can_request(payload) {
+            return Ok(false);
+        }
+        let discover = ble::nearby_message(&[], DISCOVER_REQUEST.as_bytes())
+            .map_err(|error| error.to_string())?;
+        self.send(ble::Channel::Nearby, &discover).await?;
+        let Some(reply) = self
+            .receive(ble::Channel::Nearby, Duration::from_secs(15))
+            .await?
+        else {
+            return Err("Bluetooth discovery timed out".into());
+        };
+        let reply: DiscoverReply = plain_libs::serde_json::from_str(&nearby_message(reply)?)
+            .map_err(|error| error.to_string())?;
+        // Discovery is a version hint; only Core authentication binds the session.
+        Ok(reply.ble_stream_version == Some(ble::STREAM_VERSION))
+    }
+
+    fn promote(self, client: &str) -> Result<(u64, tokio::sync::MutexGuard<'static, ()>), String> {
+        let Self {
+            peer,
+            connection,
+            _guard,
+            mut incoming,
+            mode,
+        } = self;
+        let Mode::Stream(inbox) = mode else {
+            return Err("Bluetooth stream is fragmented".into());
+        };
+        if !inbox.pending.is_empty() {
+            return Err("Unexpected Bluetooth messages before duplex negotiation".into());
+        }
+        let (outgoing, mut outbound) = mpsc::channel(4);
+        let radio = radio();
+        let generation =
+            radio
+                .server
+                .attach_outbound(peer, client.to_owned(), outgoing, inbox.decoder)?;
+        let task = tokio::spawn(async move {
+            loop {
+                tokio::select! {
+                    bytes = incoming.recv() => match bytes {
+                        Some(bytes) if !bytes.is_empty() && radio.server.push(generation, &bytes) => {},
+                        _ => break,
+                    },
+                    bytes = outbound.recv() => match bytes {
+                        Some(bytes) => {
+                            if connection.write(bytes).await.is_err() { break; }
+                        },
+                        None => break,
+                    }
+                }
+            }
+            radio.server.detach(generation);
+        });
+        *radio.outbound.lock().unwrap() = Some(task);
+        Ok((generation, _guard))
+    }
+
     async fn send(&mut self, channel: ble::Channel, payload: &[u8]) -> Result<(), String> {
         if !self.connection.fragmented() {
             let bytes = ble::encode(channel, payload).map_err(|error| error.to_string())?;
@@ -523,9 +620,21 @@ pub async fn exchange(params: Value, nearby: bool) -> Result<Value, String> {
     struct Request {
         client_id: String,
         request: String,
+        confirm_connection: Option<String>,
+        connection_id: Option<String>,
     }
     let request: Request =
         plain_libs::serde_json::from_value(params).map_err(|error| error.to_string())?;
+    if let Some(connection) = request.confirm_connection {
+        if nearby || request.connection_id.is_some() || !request.request.is_empty() {
+            return Err("Invalid Bluetooth stream confirmation".into());
+        }
+        let generation = connection
+            .parse::<u64>()
+            .map_err(|_| "Invalid Bluetooth stream ID")?;
+        radio().server.confirm(generation, &request.client_id)?;
+        return Ok(json!({"response": ""}));
+    }
     let bytes = base64_decode_checked(&request.request).map_err(|error| error.to_string())?;
     let channel = if nearby {
         ble::Channel::Nearby
@@ -534,16 +643,92 @@ pub async fn exchange(params: Value, nearby: bool) -> Result<Value, String> {
     };
     let timeout = Duration::from_secs(if nearby { 15 } else { 115 });
     let response = tokio::time::timeout(timeout, async {
-        let mut link = radio().connect(&request.client_id, channel).await?;
+        let radio = radio();
+        if let Some(connection) = request.connection_id.as_deref() {
+            if nearby {
+                return Err("Invalid Bluetooth stream request".into());
+            }
+            let generation = connection
+                .parse::<u64>()
+                .map_err(|_| "Invalid Bluetooth stream ID")?;
+            let response = radio
+                .server
+                .exchange(generation, &request.client_id, &bytes, true)
+                .await?;
+            return Ok::<_, String>((Some(response), Some(generation.to_string())));
+        }
+        if !nearby {
+            if let Some(generation) = radio.server.connection(&request.client_id) {
+                let response = radio
+                    .server
+                    .exchange(generation, &request.client_id, &bytes, false)
+                    .await?;
+                return Ok::<_, String>((Some(response), Some(generation.to_string())));
+            }
+        }
+
+        let guard = radio.link.lock().await;
+        // A simultaneous exchange may have established the connection while waiting.
+        if !nearby {
+            if let Some(generation) = radio.server.connection(&request.client_id) {
+                drop(guard);
+                let response = radio
+                    .server
+                    .exchange(generation, &request.client_id, &bytes, false)
+                    .await?;
+                return Ok((Some(response), Some(generation.to_string())));
+            }
+        }
+        let mut link = match radio
+            .connect_locked(&request.client_id, channel, guard)
+            .await
+        {
+            Ok(link) => link,
+            Err(error) => {
+                // A peer may have connected and authenticated from the other direction.
+                if !nearby {
+                    if let Some(generation) = radio.server.connection(&request.client_id) {
+                        let response = radio
+                            .server
+                            .exchange(generation, &request.client_id, &bytes, false)
+                            .await?;
+                        return Ok((Some(response), Some(generation.to_string())));
+                    }
+                }
+                return Err(error);
+            }
+        };
+        if !nearby {
+            if let Some(generation) = radio.server.connection(&request.client_id) {
+                drop(link);
+                let response = radio
+                    .server
+                    .exchange(generation, &request.client_id, &bytes, false)
+                    .await?;
+                return Ok((Some(response), Some(generation.to_string())));
+            }
+        }
+        if !nearby && link.supports_duplex(&request.client_id, &bytes).await? {
+            let (generation, _guard) = link.promote(&request.client_id)?;
+            let response = radio
+                .server
+                .exchange(generation, &request.client_id, &bytes, false)
+                .await?;
+            return Ok((Some(response), Some(generation.to_string())));
+        }
         link.send(channel, &bytes).await?;
-        link.receive(channel, timeout).await
+        Ok((link.receive(channel, timeout).await?, None))
     })
     .await
     .map_err(|_| "Bluetooth exchange timed out")??;
     if nearby {
-        Ok(json!({"payload": response.map(nearby_message).transpose()?}))
+        Ok(json!({"payload": response.0.map(nearby_message).transpose()?}))
+    } else if let Some(connection) = response.1 {
+        Ok(
+            json!({"response": response.0.as_deref().map(base64_encode), "connectionId": connection}),
+        )
     } else {
-        Ok(json!({"response": response.as_deref().map(base64_encode)}))
+        Ok(json!({"response": response.0.as_deref().map(base64_encode)}))
     }
 }
 

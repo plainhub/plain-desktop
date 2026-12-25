@@ -80,8 +80,9 @@ static bool sighting(const char *peer, const char *service) { return false; }
 static void bytes(uint64_t connection, const void *data, size_t size) {}
 static void completed(uint64_t operation, size_t value) {}
 static void available(bool ready) { [availabilityReports addObject:@(ready)]; }
-static void peripheralBytes(const char *address, const void *data, size_t size) {}
-static bool opened(const char *address) { return acceptChannel; }
+static void peripheralBytes(uint64_t generation, const void *data, size_t size) {}
+static uint64_t nextGeneration;
+static uint64_t opened(const char *address) { return acceptChannel ? ++nextGeneration : 0; }
 
 static void start(bool scan) {
     plain_macos_ble_start(scan, stateChanged, sighting, bytes, completed, available, peripheralBytes, opened);
@@ -147,8 +148,22 @@ int main(void) {
             CHECK(radio.links.count == 1); // The request was accepted, not rejected.
         }
         CHECK(weakChannel != nil);
+        NSString *address = radio.links.allKeys.firstObject;
+        uint64_t oldGeneration = radio.links[address].connection;
+        @autoreleasepool {
+            TestChannel *replacement = [TestChannel new];
+            replacement.peer.identifier = [[NSUUID alloc] initWithUUIDString:address];
+            [radio peripheralManager:radio.peripheralManager didOpenL2CAPChannel:(id)replacement error:nil];
+            CHECK(radio.links[address].connection != oldGeneration);
+        }
+        CHECK(weakChannel == nil);
+        uint64_t generation = radio.links[address].connection;
+        plain_macos_ble_send(0, address.UTF8String, oldGeneration, NULL, 0);
+        CHECK(radio.links[address].connection == generation);
+        plain_macos_ble_send(0, address.UTF8String, generation, NULL, 0);
+        CHECK(radio.links.count == 0);
         [radio unpublish];
-        CHECK(weakChannel == nil && radio.links.count == 0);
+        CHECK(radio.links.count == 0);
 
         // Entering and leaving Nearby starts and stops only active scanning.
         start(true);

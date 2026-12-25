@@ -20,8 +20,8 @@ unsafe extern "C" {
         frame: extern "C" fn(u64, *const u8, usize),
         completion: extern "C" fn(u64, usize),
         available: extern "C" fn(bool),
-        peripheral: extern "C" fn(*const c_char, *const u8, usize),
-        opened: extern "C" fn(*const c_char) -> bool,
+        peripheral: extern "C" fn(u64, *const u8, usize),
+        opened: extern "C" fn(*const c_char) -> u64,
     );
     fn plain_macos_ble_stop();
     fn plain_macos_ble_shutdown();
@@ -46,7 +46,13 @@ unsafe extern "C" {
         ready: extern "C" fn(),
     );
     fn plain_macos_ble_write(operation: u64, bytes: *const u8, size: usize);
-    fn plain_macos_ble_send(operation: u64, address: *const c_char, bytes: *const u8, size: usize);
+    fn plain_macos_ble_send(
+        operation: u64,
+        address: *const c_char,
+        generation: u64,
+        bytes: *const u8,
+        size: usize,
+    );
     fn plain_macos_ble_disconnect(connection: u64);
     fn plain_macos_ble_advertise(operation: u64, service: *const c_char, psm: *const c_char);
 }
@@ -227,7 +233,11 @@ impl Connection {
 
 impl Drop for Connection {
     fn drop(&mut self) {
-        self.radio.central.lock().unwrap().take();
+        let mut central = self.radio.central.lock().unwrap();
+        if central.as_ref().is_some_and(|(id, _)| *id == self.id) {
+            central.take();
+        }
+        drop(central);
         let id = self.id;
         if let Err(error) = on_main(move || unsafe { plain_macos_ble_disconnect(id) }) {
             log::warn!("Closing Bluetooth connection failed: {error}");
@@ -299,17 +309,14 @@ extern "C" fn completed(id: u64, value: usize) {
     }
 }
 
-extern "C" fn peripheral_bytes(address: *const c_char, bytes: *const u8, size: usize) {
-    let Ok(address) = (unsafe { CStr::from_ptr(address) }).to_str() else {
-        return;
-    };
+extern "C" fn peripheral_bytes(generation: u64, bytes: *const u8, size: usize) {
     if size == 0 {
-        radio().server.detach(address);
+        radio().server.detach(generation);
         return;
     }
-    radio()
-        .server
-        .push(address, unsafe { std::slice::from_raw_parts(bytes, size) });
+    radio().server.push(generation, unsafe {
+        std::slice::from_raw_parts(bytes, size)
+    });
 }
 
 fn characteristic_from_uuid(uuid: &str) -> Option<Characteristic> {
@@ -404,24 +411,29 @@ extern "C" fn gatt_write(
     radio().server.write(address, characteristic, frame)
 }
 
-extern "C" fn channel_opened(address: *const c_char) -> bool {
+extern "C" fn channel_opened(address: *const c_char) -> u64 {
     let Ok(address) = (unsafe { CStr::from_ptr(address) }).to_str() else {
-        return false;
+        return 0;
     };
     let address = address.to_owned();
     let (outgoing, mut outbound) = mpsc::channel::<Vec<u8>>(4);
-    if !radio().server.attach(address.clone(), outgoing) {
-        return false;
-    }
+    let Some(generation) = radio().server.attach(address.clone(), outgoing) else {
+        return 0;
+    };
     tauri::async_runtime::spawn(async move {
         while let Some(bytes) = outbound.recv().await {
             let platform = &radio().platform;
             let target = address.clone();
             if platform
                 .perform(platform.operation(), move |operation| unsafe {
-                    let address =
-                        CString::new(target).unwrap_or_else(|_| CString::new("").unwrap());
-                    plain_macos_ble_send(operation, address.as_ptr(), bytes.as_ptr(), bytes.len());
+                    let address = CString::new(target).expect("Bluetooth address is a C string");
+                    plain_macos_ble_send(
+                        operation,
+                        address.as_ptr(),
+                        generation,
+                        bytes.as_ptr(),
+                        bytes.len(),
+                    );
                 })
                 .await
                 .is_err()
@@ -429,8 +441,14 @@ extern "C" fn channel_opened(address: *const c_char) -> bool {
                 break;
             }
         }
+        radio().server.detach(generation);
+        if let Ok(address) = CString::new(address) {
+            let _ = on_main(move || unsafe {
+                plain_macos_ble_send(0, address.as_ptr(), generation, std::ptr::null(), 0);
+            });
+        }
     });
-    true
+    generation
 }
 
 #[cfg(test)]
