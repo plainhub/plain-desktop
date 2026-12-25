@@ -24,7 +24,7 @@
     <div v-if="listLoading && items.length === 0" class="scroller">
       <Sidebar2ItemSkeleton v-for="i in 20" :key="i" :index="i" />
     </div>
-    <VirtualList v-if="items.length > 0" class="scroller" :data-key="'id'" :data-sources="items" :estimate-size="100" @tobottom="loadMore">
+    <VirtualList v-if="items.length > 0" class="scroller" :data-key="'id'" :data-sources="items" :estimate-size="100" :keeps="renderedRows" @tobottom="loadMore">
       <template #item="{ index, item }">
         <Sidebar2ListItem
           :item="item"
@@ -68,10 +68,12 @@ import { createNativeResourceOwner, isExternalReference, type NativeResourceOwne
 import { useTempStore } from '@/stores/temp'
 import { selectionQueryForWrite } from '@/hooks/list'
 import VirtualList from '@/components/virtualscroll'
+import { useVirtualRowCount } from '@/hooks/device'
 import { useFeedEntriesData } from './hooks/useFeedEntriesData'
 import { useFeedEntriesActions } from './hooks/useFeedEntriesActions'
 
 const tempStore = useTempStore()
+const renderedRows = useVirtualRowCount(100)
 
 const {
   items, filter, q, tags, feedsMap, feedsSyncing,

@@ -14,6 +14,7 @@ vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ urlTokenKey: null }) })
 vi.mock('@/views/feeds/hooks/useFeedEntriesData', () => ({ useFeedEntriesData: () => ({ items: fixture.items }) }))
 vi.mock('@/views/feeds/hooks/useFeedEntriesActions', () => ({ useFeedEntriesActions: () => ({}) }))
 vi.mock('@/components/virtualscroll', () => ({ default: {} }))
+vi.mock('@/hooks/device', async () => { const { ref } = await import('vue'); return { useVirtualRowCount: () => ref(24) } })
 import { createNativeResourceOwner } from '@/hooks/native-resource-url'
 import FeedsSidebar2 from '@/views/feeds/FeedsSidebar2.vue'
 FeedsSidebar2.render = () => null
