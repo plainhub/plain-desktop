@@ -13,6 +13,7 @@ typedef void (*PlainBleNotifyReady)(void);
 typedef bool (*PlainBleGattWrite)(const char *, const char *, const void *, size_t);
 
 @interface PlainLink : NSObject <NSStreamDelegate>
+@property(nonatomic, strong) CBL2CAPChannel *channel;
 @property(nonatomic, strong) NSInputStream *input;
 @property(nonatomic, strong) NSOutputStream *output;
 @property(nonatomic, strong) NSData *pending;
@@ -31,6 +32,7 @@ typedef bool (*PlainBleGattWrite)(const char *, const char *, const void *, size
 
 @implementation PlainLink
 - (void)openChannel:(CBL2CAPChannel *)channel {
+    self.channel = channel;
     self.input = channel.inputStream;
     self.output = channel.outputStream;
     self.input.delegate = self;
@@ -49,6 +51,7 @@ typedef bool (*PlainBleGattWrite)(const char *, const char *, const void *, size
     [self.output removeFromRunLoop:NSRunLoop.mainRunLoop forMode:NSDefaultRunLoopMode];
     self.input = nil;
     self.output = nil;
+    self.channel = nil;
     self.pending = nil;
     if (self.operation) self.completion(self.operation, 0);
     self.operation = 0;

@@ -4,7 +4,7 @@
 
 static CBManagerAuthorization authorization;
 static NSUInteger peripheralStarts, centralStarts, stateReports, scanStarts;
-static BOOL peripheralPowerAlertDisabled;
+static BOOL peripheralPowerAlertDisabled, acceptChannel;
 static NSMutableArray<NSNumber *> *availabilityReports;
 
 @interface TestPeripheral : NSObject
@@ -23,6 +23,7 @@ static NSMutableArray<NSNumber *> *availabilityReports;
 }
 - (void)stopAdvertising {}
 - (void)removeAllServices {}
+- (void)unpublishL2CAPChannel:(CBL2CAPPSM)psm {}
 @end
 
 @interface TestCentral : NSObject
@@ -46,6 +47,28 @@ static NSMutableArray<NSNumber *> *availabilityReports;
 - (void)stopScan { self.scanning = NO; }
 @end
 
+@interface TestPeer : NSObject
+@property(nonatomic, strong) NSUUID *identifier;
+@end
+@implementation TestPeer
+@end
+
+@interface TestChannel : NSObject
+@property(nonatomic, strong) TestPeer *peer;
+@property(nonatomic, strong) NSInputStream *inputStream;
+@property(nonatomic, strong) NSOutputStream *outputStream;
+@end
+@implementation TestChannel
+- (instancetype)init {
+    self = [super init];
+    self.peer = [TestPeer new];
+    self.peer.identifier = [NSUUID UUID];
+    self.inputStream = [NSInputStream inputStreamWithData:[NSData data]];
+    self.outputStream = [NSOutputStream outputStreamToMemory];
+    return self;
+}
+@end
+
 static CBManagerAuthorization fakeAuthorization(id cls, SEL sel) { return authorization; }
 static __attribute__((ns_returns_retained)) id fakePeripheral(id cls, SEL sel, NSZone *zone) { return [TestPeripheral alloc]; }
 static __attribute__((ns_returns_retained)) id fakeCentral(id cls, SEL sel, NSZone *zone) { return [TestCentral alloc]; }
@@ -56,7 +79,7 @@ static void bytes(uint64_t connection, const void *data, size_t size) {}
 static void completed(uint64_t operation, size_t value) {}
 static void available(bool ready) { [availabilityReports addObject:@(ready)]; }
 static void peripheralBytes(const char *address, const void *data, size_t size) {}
-static bool opened(const char *address) { return false; }
+static bool opened(const char *address) { return acceptChannel; }
 
 static void start(bool scan) {
     plain_macos_ble_start(scan, stateChanged, sighting, bytes, completed, available, peripheralBytes, opened);
@@ -93,6 +116,27 @@ int main(void) {
         [radio peripheralManagerDidUpdateState:radio.peripheralManager];
         CHECK([availabilityReports isEqualToArray:(@[@YES, @NO, @YES])]);
         CHECK(centralStarts == 0 && scanStarts == 0);
+
+        // CoreBluetooth delivers the live connection in a callback. Retain it until
+        // the PlainLink is closed, not merely for the duration of that callback.
+        __weak TestChannel *weakChannel;
+        @autoreleasepool {
+            TestChannel *channel = [TestChannel new];
+            weakChannel = channel;
+            [radio peripheralManager:radio.peripheralManager didOpenL2CAPChannel:(id)channel error:nil];
+            CHECK(radio.links.count == 0); // Rejected sessions must not open streams.
+        }
+        CHECK(weakChannel == nil);
+        acceptChannel = YES;
+        @autoreleasepool {
+            TestChannel *channel = [TestChannel new];
+            weakChannel = channel;
+            [radio peripheralManager:radio.peripheralManager didOpenL2CAPChannel:(id)channel error:nil];
+            CHECK(radio.links.count == 1); // The request was accepted, not rejected.
+        }
+        CHECK(weakChannel != nil);
+        [radio unpublish];
+        CHECK(weakChannel == nil && radio.links.count == 0);
 
         // Entering and leaving Nearby starts and stops only active scanning.
         start(true);
