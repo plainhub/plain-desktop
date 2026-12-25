@@ -8,7 +8,19 @@
     </v-icon-button>
   </Teleport>
   <div class="top-app-bar">
-    <div class="title">{{ pageTitle }}</div>
+    <div class="title">
+      <template v-if="showTransportSlot">
+        <span class="chat-title-name">{{ pageTitle }}</span>
+        <span class="chat-transport-slot">
+          <span v-if="transportType" v-tooltip="transportLabel" class="chat-transport-icon" role="img" :aria-label="transportLabel">
+            <i-material-symbols:wifi-rounded v-if="transportType === 'LAN'" aria-hidden="true" />
+            <i-material-symbols:wifi-tethering-rounded v-else-if="transportType === 'AWARE'" aria-hidden="true" />
+            <i-material-symbols:bluetooth-rounded v-else aria-hidden="true" />
+          </span>
+        </span>
+      </template>
+      <template v-else>{{ pageTitle }}</template>
+    </div>
   </div>
   <div ref="scrollContainer" class="chat-view-body" @scroll="onBodyScroll">
     <div v-if="loading && messages.length === 0" class="loading-state">
@@ -61,6 +73,8 @@ import { useChatUpload } from './hooks/chat-upload'
 import type { ChatTextFormat, DraftAttachment, StagedAttachment } from '@/lib/chat/message-draft'
 import type { IChatItem } from '@/lib/interfaces'
 import { ChannelStatus, PeerStatus } from '@/lib/status'
+import { peerCacher } from '@/lib/chat/peer-cacher'
+import { isLocalMode } from '@/lib/device/local-mode'
 import toast from '@/components/toaster'
 import type { ChatCaptureTarget } from '@/lib/screen-capture/tauri-capture-adapter'
 
@@ -89,7 +103,16 @@ const chatText = useChatDraft(chatId)
 
 const { chatItems, loading, deleteLoading, scrollContainer, scrollBottom, loadThroughMessage, retryMessage, deleteMessage, editMessage, refetch } = useChatMessages(chatId, messageId)
 
-const { messages, isLocalOutgoing, sendMessage, retrySend, sendingText, downloadProgress, handleDownloadAction } = useChatUpload(chatId, channelId, appDir, scrollBottom, chatItems)
+const { messages, isLocalOutgoing, isPendingPeerSend, sendMessage, retrySend, sendingText, downloadProgress, handleDownloadAction } = useChatUpload(chatId, channelId, appDir, scrollBottom, chatItems)
+const showTransportSlot = computed(() => isLocalMode() && !isChannel.value && !!peerId.value && peerId.value !== 'local')
+const transportType = computed(() => {
+  if (!showTransportSlot.value || notAllowChat.value) return
+  const active = peerCacher.currentTransportMap.value.get(peerId.value)
+  if (active && messages.value.some(isPendingPeerSend)) return active
+})
+const transportNames = { LAN: 'Wi-Fi', AWARE: 'Wi-Fi Aware', BLE: 'Bluetooth' }
+const transportLabel = computed(() => transportType.value ? `${t('sending')} · ${transportNames[transportType.value]}` : '')
+
 type Draft = { items: StagedAttachment[]; format: ChatTextFormat }
 const plainDraft: Draft = { items: [], format: 'PLAIN' }
 const drafts = ref(new Map<string, Draft>())
@@ -304,6 +327,40 @@ onUnmounted(() => {
 </style>
 
 <style lang="scss" scoped>
+.chat-title-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-transport-slot {
+  flex: 0 0 18px;
+  height: 18px;
+}
+
+.chat-transport-icon {
+  display: flex;
+  width: 18px;
+  height: 18px;
+  color: #2e7d32;
+  animation: chat-transport-pulse 1.3s ease-in-out infinite alternate;
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+:root.dark .chat-transport-icon {
+  color: #a5d6a7;
+}
+@keyframes chat-transport-pulse {
+  from { opacity: .6; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-transport-icon { animation: none; }
+}
+
 .chat-view-body {
   flex: 1;
   overflow-y: auto;

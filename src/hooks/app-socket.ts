@@ -1,5 +1,6 @@
 import { isPairingActive } from '@/lib/device/pairing'
 import { isLocalMode } from '@/lib/device/local-mode'
+import type { PeerTransportSnapshot } from '@/lib/chat/peer-cacher'
 import { graphqlSubscriptions, SubscriptionClient } from '@/lib/api/subscription-client'
 import { openNative } from '@/lib/api/subscription-connection'
 import { subscriptionOperations } from '@/lib/api/subscription-operations'
@@ -102,6 +103,16 @@ export function useAppSocket() {
       console.error(ex)
     }
     if (__IS_TAURI__) {
+      void Promise.all([import('@tauri-apps/api/event'), import('@/lib/chat/peer-cacher')]).then(async ([{ listen }, { peerCacher }]) => {
+        const stop = await listen<PeerTransportSnapshot>('peerTransportsChanged', ({ payload }) => {
+          if (!disposed) peerCacher.setCurrentTransports(payload)
+        })
+        if (disposed) stop()
+        else stopSubscriptions.push(() => {
+          stop()
+          peerCacher.setCurrentTransports({ active: [] })
+        })
+      }).catch(console.error)
       void (async () => {
         const { Channel, invoke } = await import('@/lib/api/native-invoke')
         const apply = (ports: { httpPort: number; httpsPort: number }) => {

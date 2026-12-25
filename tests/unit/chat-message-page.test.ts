@@ -9,6 +9,7 @@ import MessageComposer from '@/components/MessageComposer.vue'
 import ChatInput from '@/views/chat/ChatInput.vue'
 import MessageDraftAttachment from '@/components/MessageDraftAttachment.vue'
 import { ChatStatus } from '@/lib/status'
+import { peerCacher } from '@/lib/chat/peer-cacher'
 import type { SubscriptionResults } from '@/lib/api/subscription-results'
 import { useChatMessages } from '@/views/chat/hooks/chat-messages'
 import { useChatUpload } from '@/views/chat/hooks/chat-upload'
@@ -189,8 +190,16 @@ it.each([
 })
 
 const destination = ref('peer:first')
+const localTransportMode = ref(false)
+vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => localTransportMode.value }))
 vi.mock('@/views/chat/hooks/chat-route', () => ({
-  useChatRouteId: () => ({ chatId: destination, channelId: ref(''), isChannel: ref(false), messageId: ref(''), appDir: '/fixture' }),
+  useChatRouteId: () => ({
+    chatId: destination,
+    peerId: computed(() => destination.value.startsWith('peer:') ? destination.value.slice(5) : ''),
+    channelId: computed(() => destination.value.startsWith('channel:') ? destination.value.slice(8) : ''),
+    isChannel: computed(() => destination.value.startsWith('channel:')),
+    messageId: ref(''), appDir: '/fixture',
+  }),
 }))
 vi.mock('@/views/chat/hooks/chat-data', () => ({
   useChatData: () => ({ peer: ref(null), channel: ref(null), pageTitle: 'Chat', getSenderName: () => 'Me' }),
@@ -571,5 +580,116 @@ it('loads older pages in the same conversation to reach the selected search mess
     expect(fetch).toHaveBeenCalledTimes(2)
   } finally {
     view.unmount()
+  }
+})
+
+
+it.each(['text', 'attachment'])('shows the actual active transport in the existing chat header while sending %s, including retry and completion', async kind => {
+  vi.stubGlobal('__IS_TAURI__', false)
+  localTransportMode.value = true
+  destination.value = 'peer:first'
+  const attempts = [Promise.withResolvers<any>(), Promise.withResolvers<any>()]
+  const uploaded = Promise.withResolvers<void>()
+  getUploads.mockImplementation((_dir, files: File[]) => files.map(file => ({ file, id: 'transport-fixture-upload' })))
+  upload.mockReset().mockImplementation(async item => {
+    await uploaded.promise
+    item.fileHash = 'fixture-hash'
+  })
+  const submit = vi.fn().mockImplementation(() => attempts[submit.mock.calls.length - 1]!.promise)
+  fetch.mockReset().mockImplementation((query, variables) => query.includes('mutation sendChatItems')
+    ? submit(variables) : { data: { chatItems: [], downloads: [], keyValue: '' } })
+  const view = renderView(ChatView, {}, {
+    EmojiTextField: { props: ['modelValue'], setup(props, { slots, emit }) {
+      return () => h('section', [slots.header?.(), h('textarea', { value: props.modelValue, onInput: (value: string) => emit('update:modelValue', value) }), slots.footer?.()])
+    } },
+    VIconButton: { render: () => h('button') },
+    VDropdown: { render: () => null },
+    VCircularProgress: { render: () => null },
+  })
+  const all = () => nodes(view.root)
+  const slot = () => all().find(node => node.props.class === 'chat-transport-slot')
+  const badge = () => all().find(node => node.props.class === 'chat-transport-icon')
+  const snapshot = (transport: 'LAN' | 'AWARE' | 'BLE' | null) => {
+    peerCacher.setCurrentTransports({ active: [
+      { peerId: 'unrelated', transport: 'BLE' },
+      ...(transport ? [{ peerId: 'first', transport }] : []),
+    ] })
+  }
+  try {
+    await flush()
+    const reserved = slot()
+    expect(reserved).toBeDefined()
+    snapshot('BLE') // a download alone must not show a send indicator
+    await flush()
+    expect(badge()).toBeUndefined()
+    snapshot(null)
+    fire(all().find(node => node.tag === 'textarea')!, 'onInput', 'fixture')
+    if (kind === 'attachment') {
+      fire(all().find(node => node.tag === 'input')!, 'onChange', { target: { files: [new File(['fixture'], 'fixture.txt')] } })
+    }
+    await flush()
+    click(all().find(node => node.props.class === 'toolbar-send')!)
+    await flush()
+    if (kind === 'attachment') {
+      expect(submit).not.toHaveBeenCalled()
+      snapshot('BLE') // another download during local attachment staging is not sending
+      await flush()
+      expect(badge()).toBeUndefined()
+      snapshot(null)
+      uploaded.resolve()
+      await flush()
+    }
+    expect(submit).toHaveBeenCalledTimes(1)
+    expect(badge()).toBeUndefined()
+    for (const [transport, name, icon] of [
+      ['LAN', 'Wi-Fi', 'wifi-rounded'],
+      ['AWARE', 'Wi-Fi Aware', 'wifi-tethering-rounded'],
+      ['BLE', 'Bluetooth', 'bluetooth-rounded'],
+    ] as const) {
+      snapshot(transport)
+      await flush()
+      expect(slot()).toBe(reserved)
+      expect(badge()?.props['aria-label']).toBe('sending · ' + name)
+      expect(nodes(badge()!).map(node => node.tag)).toContain('i-material-symbols:' + icon)
+      expect(all().filter(node => node.props.class === 'chat-transport-icon')).toHaveLength(1)
+    }
+    snapshot(null)
+    await flush()
+    expect(badge()).toBeUndefined()
+    snapshot('BLE')
+    await flush()
+    expect(badge()).toBeDefined()
+    attempts[0]!.reject(new Error('Fixture failure'))
+    await flush()
+    expect(badge()).toBeUndefined() // even if another operation keeps the peer transport active
+    click(all().find(node => node.tag === 'button' && content(node) === 'Retry')!)
+    await flush()
+    expect(submit).toHaveBeenCalledTimes(2)
+    expect(badge()).toBeDefined()
+    const id = submit.mock.calls[1]![0].id
+    attempts[1]!.resolve({ data: { sendChatItems: [{
+      id, status: 'SENT', content: { __typename: 'ChatMessageContent', text: 'fixture', items: [] },
+    }] } })
+    await flush()
+    expect(badge()).toBeUndefined()
+    expect(slot()).toBe(reserved)
+    for (const target of ['peer:local', 'channel:fixture']) {
+      destination.value = target
+      await flush()
+      expect(slot()).toBeUndefined()
+    }
+    destination.value = 'peer:first'
+    await flush()
+    localTransportMode.value = false
+    await flush()
+    expect(slot()).toBeUndefined()
+  } finally {
+    uploaded.resolve()
+    for (const attempt of attempts) attempt.resolve({ data: { sendChatItems: [] } })
+    peerCacher.setCurrentTransports({ active: [] })
+    localTransportMode.value = false
+    destination.value = 'peer:first'
+    view.unmount()
+    vi.unstubAllGlobals()
   }
 })

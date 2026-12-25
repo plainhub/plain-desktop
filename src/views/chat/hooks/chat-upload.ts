@@ -274,5 +274,10 @@ export function useChatUpload(chatId: ComputedRef<string>, channelId: ComputedRe
     for (const id of outgoing.keys()) tasks.cancel(id)
   })
 
-  return { isLocalOutgoing: (id: string) => outgoing.has(id) && !chatItems.value.some(row => row.id === id), messages, sendMessage, retrySend, sendingText, downloadProgress, handleDownloadAction }
+  function isPendingPeerSend(item: IChatItem) {
+    return item.fromId === 'me' && item.status === ChatStatus.PENDING &&
+      (outgoing.get(item.id)?.uploads.every(upload => !!upload.fileHash) ?? true)
+  }
+
+  return { isLocalOutgoing: (id: string) => outgoing.has(id) && !chatItems.value.some(row => row.id === id), isPendingPeerSend, messages, sendMessage, retrySend, sendingText, downloadProgress, handleDownloadAction }
 }

@@ -6,6 +6,9 @@ import { PeerStatus } from '@/lib/status'
 import { chatCacher } from './chat-cacher'
 
 export type PeerTransportType = 'LAN' | 'AWARE' | 'BLE'
+export interface PeerTransportSnapshot {
+  active: Array<{ peerId: string; transport: PeerTransportType }>
+}
 
 export interface PeerRuntime {
   peer: IPeer
@@ -102,19 +105,8 @@ class PeerCacher {
     return next
   }
 
-  setCurrentTransport(peerId: string, transportType: PeerTransportType | null): void {
-    const current = this.currentTransportMap.value
-    if (transportType === null) {
-      if (!current.has(peerId)) return
-      const next = new Map(current)
-      next.delete(peerId)
-      this.currentTransportMap.value = next
-      return
-    }
-    if (current.get(peerId) === transportType) return
-    const next = new Map(current)
-    next.set(peerId, transportType)
-    this.currentTransportMap.value = next
+  setCurrentTransports({ active }: PeerTransportSnapshot): void {
+    this.currentTransportMap.value = new Map(active.map(({ peerId, transport }) => [peerId, transport]))
   }
 
   getPeer(peerId: string): IPeer | null {

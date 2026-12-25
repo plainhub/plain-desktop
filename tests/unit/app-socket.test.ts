@@ -5,6 +5,7 @@ const mock = vi.hoisted(() => ({
   mounted: [] as Array<() => void>,
   unmounted: [] as Array<() => void>,
   listeners: new Map<string, (value: any) => void | Promise<unknown>>(),
+  nativeEvents: new Map<string, (event: any) => void>(),
   route: { name: 'home' },
   emit: vi.fn(),
   changeColor: vi.fn(),
@@ -51,11 +52,15 @@ vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({ label: mock.currentLabel, requestUserAttention: mock.requestUserAttention }),
   UserAttentionType: { Informational: 2 },
 }))
-vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }))
+vi.mock('@tauri-apps/api/event', () => ({ listen: async (name: string, handler: (event: any) => void) => {
+  mock.nativeEvents.set(name, handler)
+  return () => { mock.nativeEvents.delete(name) }
+} }))
 vi.mock('@/lib/api/local-server', () => ({ readLocalServer: async () => ({ httpPort: 8080, httpsPort: 8443 }) }))
 vi.mock('@/lib/api/native-invoke', () => ({ invoke: async () => 1, Channel: class {} }))
 
 import { useAppSocket } from '../../src/hooks/app-socket'
+import { peerCacher } from '@/lib/chat/peer-cacher'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { subscriptionOperations } from '@/lib/api/subscription-operations'
 import type { SubscriptionCallbacks } from '@/lib/api/subscription-connection'
@@ -65,6 +70,8 @@ beforeEach(() => {
   mock.mounted.length = 0
   mock.unmounted.length = 0
   mock.listeners.clear()
+  mock.nativeEvents.clear()
+  peerCacher.setCurrentTransports({ active: [] })
   mock.emit.mockClear()
   mock.changeColor.mockClear()
   mock.getCurrentMode.mockReturnValue('OFF')
@@ -307,4 +314,27 @@ it('refreshes hardware candidates when the phone comes online after desktop star
     client.stop()
     subscribe.mockRestore()
   }
+})
+
+
+it('projects native peer transport snapshots in order and removes its listener when the view closes', async () => {
+  vi.stubGlobal('__IS_TAURI__', true)
+  mock.localMode = true
+  useAppSocket()
+  mock.mounted.forEach(fn => fn())
+  await vi.advanceTimersByTimeAsync(0)
+  const forward = mock.nativeEvents.get('peerTransportsChanged')!
+  expect(forward).toBeTypeOf('function')
+  forward({ payload: { active: [{ peerId: 'first', transport: 'LAN' }, { peerId: 'second', transport: 'BLE' }] } })
+  expect([...peerCacher.currentTransportMap.value]).toEqual([['first', 'LAN'], ['second', 'BLE']])
+  forward({ payload: { active: [{ peerId: 'first', transport: 'AWARE' }] } })
+  expect([...peerCacher.currentTransportMap.value]).toEqual([['first', 'AWARE']])
+  forward({ payload: { active: [] } })
+  expect(peerCacher.currentTransportMap.value.size).toBe(0)
+  forward({ payload: { active: [{ peerId: 'first', transport: 'BLE' }] } })
+  mock.unmounted.forEach(fn => fn())
+  expect(mock.nativeEvents.has('peerTransportsChanged')).toBe(false)
+  expect(peerCacher.currentTransportMap.value.size).toBe(0)
+  forward({ payload: { active: [{ peerId: 'first', transport: 'BLE' }] } })
+  expect(peerCacher.currentTransportMap.value.size).toBe(0)
 })

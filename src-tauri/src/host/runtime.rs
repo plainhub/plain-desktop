@@ -52,13 +52,18 @@ impl Runtime {
             | "dlnaRendererChanged"
             | "dlnaRendererRefresh"
             | "downloadsRefresh"
-            | "peerTransportsChanged"
             | "appUpdateDownloadChanged"
             | "dlnaSenderChanged"
             | "feedSyncChanged"
             | "audioPlaybackRefresh"
             | "audioLibraryRefresh"
             | "pairingSucceeded" => Ok(Value::Null),
+            "peerTransportsChanged" => {
+                self.app
+                    .emit("peerTransportsChanged", params)
+                    .map_err(|error| error.to_string())?;
+                Ok(Value::Null)
+            }
             "prefsChanged" => {
                 self.app
                     .emit("prefsChanged", ())
