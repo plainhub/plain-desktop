@@ -47,7 +47,6 @@ function onCoverError(src: string) {
   gap: 2px;
   border-radius: 10px;
   overflow: hidden;
-  background: color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent);
 
   &.count-1 {
     grid-template-columns: minmax(0, 1fr);
