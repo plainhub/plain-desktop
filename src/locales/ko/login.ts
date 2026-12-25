@@ -15,6 +15,8 @@ export default {
     REJECTED: '로그인 요청이 거부되었습니다.',
     INVALID_PASSWORD: '잘못된 비밀번호입니다.',
     TOO_MANY_LOGIN_ATTEMPTS: '로그인 시도가 너무 많습니다. 1분 후 다시 시도해 주세요.',
+    compare_code: '로그인을 허용하기 전에 두 기기의 코드를 비교하세요.',
+    approval_title: '이 컴퓨터에 대한 접근을 허용하시겠습니까?',
   },
   device_discovery: {
     qr_pair_title: '휴대폰으로 스캔하여 연결',

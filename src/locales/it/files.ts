@@ -100,4 +100,6 @@ export default {
   invalid_file_path: 'Percorso file non valido',
   file_types: 'Tipi di file',
   supports_online_preview: 'Supporta l\'anteprima online',
+  system_and_apps: 'Sistema e app',
+  rename_failed: 'Impossibile rinominare. Controlla se la destinazione esiste già.',
 }

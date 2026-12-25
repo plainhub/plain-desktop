@@ -1,0 +1,20 @@
+export default {
+  session_management: {
+    last_active: '最終アクティブ',
+    offline: 'オフライン',
+    online: 'オンライン',
+    title: 'セッション',
+    token: 'トークン',
+    revoke_session: 'このセッションを取り消す',
+    view_raw: '生データを表示',
+    api_tokens: 'API トークン',
+    app: 'アプリ',
+    confirm_revoke: '{name} のアクセスを取り消しますか？',
+    copy_new_token: '今すぐこのトークンをコピーして保存してください。このウィンドウを閉じると再表示されません。',
+    create_token: 'API トークンを作成',
+    online_failed: 'オンライン状態を取得できませんでした',
+    operation_failed: 'セッションを変更できませんでした。更新してもう一度お試しください。',
+    revoke_token: 'API トークンを取り消す',
+    token_created: 'API トークンを作成しました',
+  },
+}

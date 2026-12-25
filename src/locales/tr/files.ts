@@ -100,4 +100,6 @@ export default {
   invalid_file_path: 'Geçersiz dosya yolu',
   file_types: 'Dosya türleri',
   supports_online_preview: 'Çevrimiçi önizleme destekleniyor',
+  system_and_apps: 'Sistem ve uygulamalar',
+  rename_failed: 'Yeniden adlandırma başarısız. Hedefin zaten var olup olmadığını kontrol edin.',
 }

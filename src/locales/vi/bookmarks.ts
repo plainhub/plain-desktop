@@ -25,4 +25,5 @@ export default {
   confirm_delete_group: 'Bạn có chắc chắn muốn xóa nhóm này? Dấu trang trong nhóm này sẽ được chuyển sang chưa nhóm.',
   group_name: 'Tên nhóm',
   group_name_placeholder: 'Nhập tên nhóm',
+  add_to_bookmarks: 'Thêm vào dấu trang',
 }

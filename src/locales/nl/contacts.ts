@@ -90,4 +90,17 @@ export default {
   phone_geo: 'GEO',
   avatar: 'Avatar',
   make_a_phone_call: 'Telefoongesprek voeren',
+  phone_number_type: {
+    MOBILE: 'Mobiel',
+    PAGER: 'Pieper',
+    VOIP: 'VoIP',
+    FIXED_LINE: 'Vaste lijn',
+    FIXED_LINE_OR_MOBILE: 'Vast of mobiel',
+    PERSONAL_NUMBER: 'Persoonlijk nummer',
+    PREMIUM_RATE: 'Betaalnummer',
+    SHARED_COST: 'Gedeelde kosten',
+    TOLL_FREE: 'Gratis nummer',
+    UAN: 'Universeel toegangsnummer',
+    VOICEMAIL: 'Voicemail',
+  },
 }

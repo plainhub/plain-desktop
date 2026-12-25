@@ -43,4 +43,5 @@ export default {
   show_info: '情報を表示',
   hide_info: '情報を非表示',
   pausing: '一時停止しています…',
+  open_in_window: 'ウィンドウで開く',
 }

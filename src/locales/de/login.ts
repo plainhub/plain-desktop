@@ -15,6 +15,8 @@ export default {
     REJECTED: 'Anfrage zur Anmeldung wurde abgelehnt.',
     INVALID_PASSWORD: 'Falsches Passwort.',
     TOO_MANY_LOGIN_ATTEMPTS: 'Zu viele Anmeldeversuche. Bitte in 1 Minute erneut versuchen.',
+    compare_code: 'Vergleiche diesen Code auf beiden Geräten, bevor du die Anmeldung erlaubst.',
+    approval_title: 'Zugriff auf diesen Computer erlauben?',
   },
   device_discovery: {
     qr_pair_title: 'Mit dem Handy scannen und verbinden',

@@ -25,4 +25,5 @@ export default {
   confirm_delete_group: 'このグループを削除してもよろしいですか？このグループのブックマークは未グループ化に移動されます。',
   group_name: 'グループ名',
   group_name_placeholder: 'グループ名を入力',
+  add_to_bookmarks: 'ブックマークに追加',
 }

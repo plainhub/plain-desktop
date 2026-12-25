@@ -43,4 +43,5 @@ export default {
   play_pause_video: '播放/暂停视频',
   show_info: '显示信息',
   hide_info: '隐藏信息',
+  open_in_window: '在窗口中打开',
 }

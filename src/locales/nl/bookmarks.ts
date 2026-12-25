@@ -25,4 +25,5 @@ export default {
   confirm_delete_group: 'Weet u zeker dat u deze groep wilt verwijderen? Bladwijzers in deze groep worden verplaatst naar niet-gegroepeerd.',
   group_name: 'Groepsnaam',
   group_name_placeholder: 'Groepsnaam invoeren',
+  add_to_bookmarks: 'Toevoegen aan bladwijzers',
 }

@@ -90,4 +90,17 @@ export default {
   phone_geo: 'GEO',
   avatar: 'Avatar',
   make_a_phone_call: 'Telefonanruf tätigen',
+  phone_number_type: {
+    MOBILE: 'Mobil',
+    VOIP: 'VoIP',
+    FIXED_LINE: 'Festnetz',
+    FIXED_LINE_OR_MOBILE: 'Festnetz oder Mobilfunk',
+    PAGER: 'Pager',
+    PERSONAL_NUMBER: 'Persönliche Nummer',
+    PREMIUM_RATE: 'Mehrwertnummer',
+    SHARED_COST: 'Geteilte Kosten',
+    TOLL_FREE: 'Kostenfrei',
+    UAN: 'Universelle Zugangsnummer',
+    VOICEMAIL: 'Mailbox',
+  },
 }

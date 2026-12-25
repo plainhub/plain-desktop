@@ -1,0 +1,20 @@
+export default {
+  session_management: {
+    last_active: 'Dernière activité',
+    offline: 'Hors ligne',
+    online: 'En ligne',
+    token: 'Jeton',
+    revoke_session: 'Révoquer cette session',
+    view_raw: 'Voir les données brutes',
+    api_tokens: 'Jetons d’API',
+    app: 'Application',
+    confirm_revoke: 'Révoquer l’accès de {name} ?',
+    copy_new_token: 'Copiez et enregistrez ce jeton maintenant. Il ne sera plus affiché après la fermeture de cette fenêtre.',
+    create_token: 'Créer un jeton d’API',
+    online_failed: 'Impossible de lire l’état de connexion',
+    operation_failed: 'Impossible de modifier la session. Actualisez et réessayez.',
+    revoke_token: 'Révoquer le jeton d’API',
+    title: 'Sessions',
+    token_created: 'Jeton d’API créé',
+  },
+}

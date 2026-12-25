@@ -100,4 +100,6 @@ export default {
   invalid_file_path: 'Đường dẫn tệp không hợp lệ',
   file_types: 'Loại tệp',
   supports_online_preview: 'Hỗ trợ xem trước trực tuyến',
+  system_and_apps: 'Hệ thống và ứng dụng',
+  rename_failed: 'Đổi tên thất bại. Kiểm tra xem đích đã tồn tại chưa.',
 }

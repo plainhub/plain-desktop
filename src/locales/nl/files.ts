@@ -100,4 +100,6 @@ export default {
   invalid_file_path: 'Ongeldig bestandspad',
   file_types: 'Bestandstypen',
   supports_online_preview: 'Ondersteunt online voorvertoning',
+  system_and_apps: 'Systeem en apps',
+  rename_failed: 'Naam wijzigen mislukt. Controleer of de bestemming al bestaat.',
 }

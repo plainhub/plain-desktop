@@ -90,4 +90,17 @@ export default {
   phone_geo: 'Гео',
   avatar: 'Аватар',
   make_a_phone_call: 'Сделать звонок',
+  phone_number_type: {
+    MOBILE: 'Мобильный',
+    PAGER: 'Пейджер',
+    VOICEMAIL: 'Голосовая почта',
+    VOIP: 'VoIP',
+    FIXED_LINE: 'Стационарный телефон',
+    FIXED_LINE_OR_MOBILE: 'Стационарный или мобильный',
+    PERSONAL_NUMBER: 'Личный номер',
+    PREMIUM_RATE: 'Платный номер',
+    SHARED_COST: 'Разделение стоимости',
+    TOLL_FREE: 'Бесплатный номер',
+    UAN: 'Универсальный номер доступа',
+  },
 }

@@ -1,0 +1,20 @@
+export default {
+  session_management: {
+    last_active: 'अंतिम सक्रिय',
+    online: 'ऑनलाइन',
+    title: 'सत्र',
+    token: 'टोकन',
+    offline: 'ऑफलाइन',
+    revoke_session: 'इस सत्र को रद्द करें',
+    view_raw: 'मूल डेटा देखें',
+    api_tokens: 'API टोकन',
+    app: 'ऐप',
+    confirm_revoke: '{name} की पहुँच रद्द करें?',
+    copy_new_token: 'इस टोकन को अभी कॉपी करके सेव करें। यह विंडो बंद होने के बाद दोबारा नहीं दिखेगा।',
+    create_token: 'API टोकन बनाएँ',
+    online_failed: 'ऑनलाइन स्थिति नहीं पढ़ी जा सकी',
+    operation_failed: 'सत्र नहीं बदला जा सका। रीफ़्रेश करके फिर कोशिश करें।',
+    revoke_token: 'API टोकन रद्द करें',
+    token_created: 'API टोकन बनाया गया',
+  },
+}

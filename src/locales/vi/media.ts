@@ -43,4 +43,5 @@ export default {
   show_info: 'Hiện thông tin',
   hide_info: 'Ẩn thông tin',
   pausing: 'Đang tạm dừng...',
+  open_in_window: 'Mở trong cửa sổ',
 }

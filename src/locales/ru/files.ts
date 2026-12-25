@@ -100,4 +100,6 @@ export default {
   invalid_file_path: 'Неверный путь к файлу',
   file_types: 'Типы файлов',
   supports_online_preview: 'Поддерживает онлайн-просмотр',
+  system_and_apps: 'Система и приложения',
+  rename_failed: 'Не удалось переименовать. Проверьте, существует ли уже целевой файл или папка.',
 }

@@ -78,5 +78,11 @@ export default {
     more_options: 'மேலும் விருப்பங்கள்',
     rotation: 'சுழற்சி',
     letter_spacing: 'இடைவெளி',
+    bg_image_mode: 'பின்னணிப் படம்',
+    delete_layer: 'லேயரை நீக்கு',
+    toggle_visibility: 'தெரிவுநிலையை மாற்று',
+    edit_text: 'உரையைத் திருத்து',
+    bg_color_mode: 'ஒற்றை நிறம்',
+    start_editing: 'திருத்தத் தொடங்குங்கள்',
   },
 }

@@ -78,5 +78,11 @@ export default {
     more_options: 'Tùy chọn khác',
     rotation: 'Xoay',
     letter_spacing: 'Khoảng cách',
+    bg_image_mode: 'Ảnh nền',
+    delete_layer: 'Xóa lớp',
+    edit_text: 'Chỉnh sửa văn bản',
+    toggle_visibility: 'Bật/tắt hiển thị',
+    bg_color_mode: 'Màu đặc',
+    start_editing: 'Bắt đầu chỉnh sửa',
   },
 }

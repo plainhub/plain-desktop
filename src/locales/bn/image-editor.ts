@@ -78,5 +78,11 @@ export default {
     more_options: 'আরও বিকল্প',
     rotation: 'ঘূর্ণন',
     letter_spacing: 'বিরতি',
+    bg_image_mode: 'পটভূমির ছবি',
+    delete_layer: 'লেয়ার মুছুন',
+    toggle_visibility: 'দৃশ্যমানতা টগল',
+    edit_text: 'টেক্সট সম্পাদনা করুন',
+    bg_color_mode: 'এক রং',
+    start_editing: 'সম্পাদনা শুরু করুন',
   },
 }

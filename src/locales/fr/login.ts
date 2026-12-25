@@ -15,6 +15,8 @@ export default {
     REJECTED: 'La demande de connexion a été rejetée.',
     INVALID_PASSWORD: 'Mot de passe incorrect.',
     TOO_MANY_LOGIN_ATTEMPTS: 'Trop de tentatives de connexion. Réessayez dans 1 minute.',
+    compare_code: 'Comparez ce code sur les deux appareils avant d’autoriser la connexion.',
+    approval_title: 'Autoriser l’accès à cet ordinateur ?',
   },
   device_discovery: {
     qr_pair_title: 'Scannez avec votre téléphone pour vous connecter',

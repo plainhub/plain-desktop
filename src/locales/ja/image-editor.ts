@@ -78,5 +78,11 @@ export default {
     more_options: 'その他のオプション',
     rotation: '回転',
     letter_spacing: '字間',
+    bg_image_mode: '背景画像',
+    delete_layer: 'レイヤーを削除',
+    edit_text: 'テキストを編集',
+    toggle_visibility: '表示切替',
+    bg_color_mode: '単色',
+    start_editing: '編集を開始',
   },
 }

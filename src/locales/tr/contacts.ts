@@ -90,4 +90,17 @@ export default {
   phone_geo: 'GEO',
   avatar: 'Avatar',
   make_a_phone_call: 'Telefonla ara',
+  phone_number_type: {
+    MOBILE: 'Cep',
+    PAGER: 'Bildirim cihazı',
+    VOICEMAIL: 'Sesli mesaj',
+    VOIP: 'VoIP',
+    FIXED_LINE: 'Sabit hat',
+    FIXED_LINE_OR_MOBILE: 'Sabit hat veya cep telefonu',
+    PERSONAL_NUMBER: 'Kişisel numara',
+    PREMIUM_RATE: 'Özel ücretli numara',
+    SHARED_COST: 'Paylaşımlı ücret',
+    TOLL_FREE: 'Ücretsiz hat',
+    UAN: 'Evrensel erişim numarası',
+  },
 }

@@ -25,4 +25,5 @@ export default {
   confirm_delete_group: 'क्या आप वाकई इस ग्रुप को हटाना चाहते हैं? इस ग्रुप के बुकमार्क अनग्रुप में चले जाएंगे।',
   group_name: 'ग्रुप नाम',
   group_name_placeholder: 'ग्रुप नाम दर्ज करें',
+  add_to_bookmarks: 'बुकमार्क में जोड़ें',
 }

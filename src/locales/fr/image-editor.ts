@@ -78,5 +78,11 @@ export default {
     more_options: 'Plus d\'options',
     rotation: 'Rotation',
     letter_spacing: 'Espacement',
+    bg_image_mode: 'Image d’arrière-plan',
+    delete_layer: 'Supprimer le calque',
+    edit_text: 'Modifier le texte',
+    toggle_visibility: 'Basculer la visibilité',
+    bg_color_mode: 'Couleur unie',
+    start_editing: 'Commencer la modification',
   },
 }

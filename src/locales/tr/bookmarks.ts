@@ -25,4 +25,5 @@ export default {
   confirm_delete_group: 'Bu grubu silmek istediğinizden emin misiniz? Bu gruptaki yer imleri gruplanmamışa taşınacaktır.',
   group_name: 'Grup adı',
   group_name_placeholder: 'Grup adını girin',
+  add_to_bookmarks: 'Yer imlerine ekle',
 }

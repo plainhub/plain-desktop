@@ -78,5 +78,11 @@ export default {
     more_options: 'अधिक विकल्प',
     rotation: 'घूर्णन',
     letter_spacing: 'अंतराल',
+    bg_image_mode: 'पृष्ठभूमि चित्र',
+    delete_layer: 'लेयर हटाएँ',
+    toggle_visibility: 'दृश्यता टॉगल करें',
+    edit_text: 'टेक्स्ट संपादित करें',
+    bg_color_mode: 'ठोस रंग',
+    start_editing: 'संपादन शुरू करें',
   },
 }

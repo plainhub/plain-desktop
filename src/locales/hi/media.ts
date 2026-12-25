@@ -43,4 +43,5 @@ export default {
   show_info: 'जानकारी दिखाएँ',
   hide_info: 'जानकारी छिपाएँ',
   pausing: 'रोक रहा है...',
+  open_in_window: 'विंडो में खोलें',
 }

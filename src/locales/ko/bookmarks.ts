@@ -25,4 +25,5 @@ export default {
   confirm_delete_group: '이 그룹을 삭제하시겠습니까? 이 그룹의 북마크는 그룹화되지 않음으로 이동됩니다.',
   group_name: '그룹 이름',
   group_name_placeholder: '그룹 이름 입력',
+  add_to_bookmarks: '북마크에 추가',
 }

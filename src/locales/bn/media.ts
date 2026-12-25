@@ -43,4 +43,5 @@ export default {
   show_info: 'তথ্য দেখান',
   hide_info: 'তথ্য লুকান',
   pausing: 'বিরতি হচ্ছে...',
+  open_in_window: 'উইন্ডোতে খুলুন',
 }

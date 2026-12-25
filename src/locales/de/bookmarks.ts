@@ -25,4 +25,5 @@ export default {
   confirm_delete_group: 'Sind Sie sicher, dass Sie diese Gruppe löschen möchten? Lesezeichen in dieser Gruppe werden in nicht gruppiert verschoben.',
   group_name: 'Gruppenname',
   group_name_placeholder: 'Gruppennamen eingeben',
+  add_to_bookmarks: 'Zu Lesezeichen hinzufügen',
 }

@@ -79,5 +79,10 @@ export default {
     more_options: '更多選項',
     rotation: '旋轉',
     letter_spacing: '字距',
+    bg_image_mode: '背景圖片',
+    delete_layer: '刪除圖層',
+    toggle_visibility: '切換可見度',
+    edit_text: '編輯文字',
+    bg_color_mode: '純色',
   },
 }

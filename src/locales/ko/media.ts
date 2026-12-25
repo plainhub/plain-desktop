@@ -43,4 +43,5 @@ export default {
   show_info: '정보 표시',
   hide_info: '정보 숨기기',
   pausing: '일시 정지 중...',
+  open_in_window: '창에서 열기',
 }

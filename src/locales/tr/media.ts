@@ -43,4 +43,5 @@ export default {
   show_info: 'Bilgileri göster',
   hide_info: 'Bilgileri gizle',
   pausing: 'Duraklatılıyor...',
+  open_in_window: 'Pencerede aç',
 }

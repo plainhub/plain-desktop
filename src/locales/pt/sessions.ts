@@ -1,0 +1,20 @@
+export default {
+  session_management: {
+    last_active: 'Última atividade',
+    offline: 'Off-line',
+    title: 'Sessões',
+    revoke_session: 'Revogar esta sessão',
+    view_raw: 'Ver dados brutos',
+    api_tokens: 'Tokens de API',
+    app: 'Aplicativo',
+    confirm_revoke: 'Revogar o acesso de {name}?',
+    copy_new_token: 'Copie e salve este token agora. Ele não será mostrado novamente após fechar esta janela.',
+    create_token: 'Criar token de API',
+    online: 'Online',
+    online_failed: 'Não foi possível ler o estado da conexão',
+    operation_failed: 'Não foi possível alterar a sessão. Atualize e tente novamente.',
+    revoke_token: 'Revogar token de API',
+    token: 'Token',
+    token_created: 'Token de API criado',
+  },
+}

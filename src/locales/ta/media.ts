@@ -43,4 +43,5 @@ export default {
   show_info: 'தகவலைக் காட்டு',
   hide_info: 'தகவலை மறை',
   pausing: 'இடைநிறுத்துகிறது...',
+  open_in_window: 'சாளரத்தில் திறக்கவும்',
 }

@@ -15,6 +15,8 @@ export default {
     REJECTED: 'Solicitação de login foi rejeitada.',
     INVALID_PASSWORD: 'Senha incorreta.',
     TOO_MANY_LOGIN_ATTEMPTS: 'Muitas tentativas de login. Tente novamente em 1 minuto.',
+    compare_code: 'Compare este código nos dois dispositivos antes de permitir o login.',
+    approval_title: 'Permitir acesso a este computador?',
   },
   device_discovery: {
     qr_pair_title: 'Escaneie com o telefone para conectar',

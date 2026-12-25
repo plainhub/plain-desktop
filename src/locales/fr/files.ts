@@ -100,4 +100,6 @@ export default {
   invalid_file_path: 'Chemin de fichier invalide',
   file_types: 'Types de fichiers',
   supports_online_preview: 'Prévisualisation en ligne disponible',
+  system_and_apps: 'Système et applications',
+  rename_failed: 'Échec du renommage. Vérifiez si la destination existe déjà.',
 }

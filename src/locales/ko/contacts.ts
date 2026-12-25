@@ -90,4 +90,17 @@ export default {
   phone_geo: 'GEO',
   avatar: '아바타',
   make_a_phone_call: '전화 걸기',
+  phone_number_type: {
+    MOBILE: '모바일',
+    PAGER: '페이저',
+    VOICEMAIL: '음성 메일',
+    VOIP: 'VoIP',
+    FIXED_LINE: '유선 전화',
+    FIXED_LINE_OR_MOBILE: '유선 또는 휴대 전화',
+    PERSONAL_NUMBER: '개인 번호',
+    PREMIUM_RATE: '유료 서비스 번호',
+    SHARED_COST: '요금 분담',
+    TOLL_FREE: '무료 전화',
+    UAN: '범용 접속 번호',
+  },
 }

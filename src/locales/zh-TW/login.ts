@@ -15,6 +15,8 @@ export default {
     REJECTED: '登入請求被拒絕。',
     INVALID_PASSWORD: '密碼錯誤。',
     TOO_MANY_LOGIN_ATTEMPTS: '登入嘗試次數過多，請在 1 分鐘後再試。',
+    compare_code: '允許登入之前，請確認兩台裝置上的驗證碼相同。',
+    approval_title: '允許存取這部電腦嗎？',
   },
   device_discovery: {
     qr_pair_title: '用手機掃碼直連',

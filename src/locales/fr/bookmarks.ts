@@ -25,4 +25,5 @@ export default {
   confirm_delete_group: 'Êtes-vous sûr de vouloir supprimer ce groupe ? Les favoris de ce groupe seront déplacés vers non groupé.',
   group_name: 'Nom du groupe',
   group_name_placeholder: 'Entrez le nom du groupe',
+  add_to_bookmarks: 'Ajouter aux favoris',
 }

@@ -90,4 +90,17 @@ export default {
   phone_geo: 'VỊ TRÍ ĐIỆN THOẠI',
   avatar: 'Ảnh đại diện',
   make_a_phone_call: 'Thực hiện cuộc gọi điện thoại',
+  phone_number_type: {
+    MOBILE: 'Di động',
+    PAGER: 'Bíp',
+    VOICEMAIL: 'Hòm thư thoại',
+    VOIP: 'VoIP',
+    FIXED_LINE: 'Điện thoại cố định',
+    FIXED_LINE_OR_MOBILE: 'Cố định hoặc di động',
+    PERSONAL_NUMBER: 'Số cá nhân',
+    PREMIUM_RATE: 'Số tính phí cao',
+    SHARED_COST: 'Chi phí chia sẻ',
+    TOLL_FREE: 'Miễn phí',
+    UAN: 'Số truy cập toàn cầu',
+  },
 }

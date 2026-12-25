@@ -100,4 +100,6 @@ export default {
   invalid_file_path: 'অবৈধ ফাইল পাথ',
   file_types: 'ফাইলের ধরন',
   supports_online_preview: 'অনলাইন প্রিভিউ সমর্থিত',
+  system_and_apps: 'সিস্টেম ও অ্যাপ',
+  rename_failed: 'নাম পরিবর্তন ব্যর্থ। গন্তব্য আগে থেকেই আছে কি না দেখুন।',
 }

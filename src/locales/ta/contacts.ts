@@ -90,4 +90,17 @@ export default {
   phone_geo: 'GEO',
   avatar: 'அவதாரம்',
   make_a_phone_call: 'தொலைபேசி அழைப்பு செய்',
+  phone_number_type: {
+    MOBILE: 'மொபைல்',
+    PAGER: 'பேஜர்',
+    VOICEMAIL: 'வாய்செய்திகள்',
+    VOIP: 'VoIP',
+    FIXED_LINE: 'தரைவழித் தொலைபேசி',
+    FIXED_LINE_OR_MOBILE: 'தரைவழி அல்லது கைப்பேசி',
+    PERSONAL_NUMBER: 'தனிப்பட்ட எண்',
+    PREMIUM_RATE: 'சிறப்புக் கட்டணம்',
+    SHARED_COST: 'பகிரப்பட்ட கட்டணம்',
+    TOLL_FREE: 'கட்டணமில்லா எண்',
+    UAN: 'உலகளாவிய அணுகல் எண்',
+  },
 }

@@ -1,0 +1,20 @@
+export default {
+  session_management: {
+    last_active: 'Laatst actief',
+    title: 'Sessies',
+    revoke_session: 'Deze sessie intrekken',
+    view_raw: 'Ruwe gegevens bekijken',
+    api_tokens: 'API-tokens',
+    app: 'App',
+    confirm_revoke: 'Toegang voor {name} intrekken?',
+    copy_new_token: 'Kopieer en bewaar dit token nu. Na het sluiten van dit venster wordt het niet meer weergegeven.',
+    create_token: 'API-token maken',
+    offline: 'Offline',
+    online: 'Online',
+    online_failed: 'Verbindingsstatus kon niet worden gelezen',
+    operation_failed: 'De sessie kon niet worden gewijzigd. Vernieuw en probeer het opnieuw.',
+    revoke_token: 'API-token intrekken',
+    token: 'Token',
+    token_created: 'API-token gemaakt',
+  },
+}

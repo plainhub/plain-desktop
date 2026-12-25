@@ -100,4 +100,6 @@ export default {
   invalid_file_path: 'Ungültiger Dateipfad',
   file_types: 'Dateitypen',
   supports_online_preview: 'Unterstützt Online-Vorschau',
+  system_and_apps: 'System und Apps',
+  rename_failed: 'Umbenennen fehlgeschlagen. Prüfe, ob das Ziel bereits vorhanden ist.',
 }

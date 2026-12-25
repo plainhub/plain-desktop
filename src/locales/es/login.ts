@@ -15,6 +15,8 @@ export default {
     REJECTED: 'La solicitud de inicio de sesión ha sido rechazada.',
     INVALID_PASSWORD: 'Contraseña incorrecta.',
     TOO_MANY_LOGIN_ATTEMPTS: 'Demasiados intentos de inicio de sesión. Inténtalo de nuevo en 1 minuto.',
+    compare_code: 'Compara este código en ambos dispositivos antes de permitir el inicio de sesión.',
+    approval_title: '¿Permitir el acceso a este ordenador?',
   },
   device_discovery: {
     qr_pair_title: 'Escanea con tu teléfono para conectar',

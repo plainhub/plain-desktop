@@ -100,4 +100,6 @@ export default {
   invalid_file_path: 'अमान्य फ़ाइल पथ',
   file_types: 'फ़ाइल प्रकार',
   supports_online_preview: 'ऑनलाइन पूर्वावलोकन समर्थित',
+  system_and_apps: 'सिस्टम और ऐप्स',
+  rename_failed: 'नाम बदलना विफल रहा। जाँचें कि लक्ष्य पहले से मौजूद तो नहीं है।',
 }

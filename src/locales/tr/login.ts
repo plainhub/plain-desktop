@@ -15,6 +15,8 @@ export default {
     REJECTED: 'Giriş isteği reddedildi.',
     INVALID_PASSWORD: 'Yanlış şifre.',
     TOO_MANY_LOGIN_ATTEMPTS: 'Çok fazla giriş denemesi. Lütfen 1 dakika sonra tekrar deneyin.',
+    compare_code: 'Oturum açmaya izin vermeden önce bu kodu her iki cihazda karşılaştırın.',
+    approval_title: 'Bu bilgisayara erişime izin verilsin mi?',
   },
   device_discovery: {
     qr_pair_title: 'Bağlanmak için telefonla tarayın',

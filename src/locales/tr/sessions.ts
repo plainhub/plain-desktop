@@ -1,0 +1,20 @@
+export default {
+  session_management: {
+    last_active: 'Son etkin',
+    offline: 'Çevrimdışı',
+    online: 'Çevrimiçi',
+    title: 'Oturumlar',
+    token: 'Belirteç',
+    revoke_session: 'Bu oturumu iptal et',
+    view_raw: 'Ham verileri görüntüle',
+    api_tokens: 'API belirteçleri',
+    app: 'Uygulama',
+    confirm_revoke: '{name} için erişim iptal edilsin mi?',
+    copy_new_token: 'Bu belirteci hemen kopyalayıp kaydedin. Pencereyi kapattıktan sonra tekrar gösterilmeyecek.',
+    create_token: 'API belirteci oluştur',
+    online_failed: 'Çevrimiçi durum okunamadı',
+    operation_failed: 'Oturum değiştirilemedi. Yenileyip tekrar deneyin.',
+    revoke_token: 'API belirtecini iptal et',
+    token_created: 'API belirteci oluşturuldu',
+  },
+}

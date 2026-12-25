@@ -25,4 +25,5 @@ export default {
   confirm_delete_group: 'আপনি কি নিশ্চিত যে আপনি এই গ্রুপটি মুছতে চান? এই গ্রুপের বুকমার্কগুলি গ্রুপবিহীনে সরানো হবে।',
   group_name: 'গ্রুপের নাম',
   group_name_placeholder: 'গ্রুপের নাম লিখুন',
+  add_to_bookmarks: 'বুকমার্কে যোগ করুন',
 }

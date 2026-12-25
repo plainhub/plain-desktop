@@ -100,4 +100,6 @@ export default {
   invalid_file_path: 'Caminho de arquivo inválido',
   file_types: 'Tipos de arquivo',
   supports_online_preview: 'Suporta visualização online',
+  system_and_apps: 'Sistema e apps',
+  rename_failed: 'Falha ao renomear. Verifique se o destino já existe.',
 }

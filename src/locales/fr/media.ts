@@ -43,4 +43,5 @@ export default {
   show_info: 'Afficher les infos',
   hide_info: 'Masquer les infos',
   pausing: 'Mise en pause…',
+  open_in_window: 'Ouvrir dans une fenêtre',
 }

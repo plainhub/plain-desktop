@@ -1,0 +1,20 @@
+export default {
+  session_management: {
+    last_active: 'Zuletzt aktiv',
+    title: 'Sitzungen',
+    revoke_session: 'Diese Sitzung widerrufen',
+    view_raw: 'Rohdaten anzeigen',
+    api_tokens: 'API-Token',
+    app: 'App',
+    confirm_revoke: 'Zugriff für {name} widerrufen?',
+    copy_new_token: 'Kopiere und speichere dieses Token jetzt. Nach dem Schließen dieses Fensters wird es nicht mehr angezeigt.',
+    create_token: 'API-Token erstellen',
+    offline: 'Offline',
+    online: 'Online',
+    online_failed: 'Online-Status konnte nicht gelesen werden',
+    operation_failed: 'Die Sitzung konnte nicht geändert werden. Aktualisiere die Ansicht und versuche es erneut.',
+    revoke_token: 'API-Token widerrufen',
+    token: 'Token',
+    token_created: 'API-Token erstellt',
+  },
+}

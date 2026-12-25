@@ -496,4 +496,12 @@ export default {
     server_copy_https_url: '复制 HTTPS 地址',
     server_url_copied: '地址已复制',
   },
+  user: '用户',
+  screen_capture_permission_description: 'PlainApp 需要 macOS 的屏幕录制权限，才能截取和标注屏幕。',
+  screen_capture_permission_request_failed: '无法请求屏幕录制权限。请打开“系统设置” > “隐私与安全性” > “屏幕与系统音频录制”。',
+  screen_capture_permission_settings_failed: '无法打开屏幕录制设置。请打开“系统设置” > “隐私与安全性” > “屏幕与系统音频录制”。',
+  screen_capture_permission_step_1: '点击“授予权限”，让 macOS 请求屏幕录制权限。',
+  screen_capture_permission_step_2: '在“隐私与安全性” > “屏幕与系统音频录制”中打开 PlainApp 的权限。',
+  screen_capture_permission_step_3: '退出并重新打开 PlainApp，然后再次截图。',
+  screen_capture_permission_title: '需要屏幕录制权限',
 }

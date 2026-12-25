@@ -1,0 +1,20 @@
+export default {
+  session_management: {
+    last_active: 'Hoạt động gần đây',
+    offline: 'Ngoại tuyến',
+    online: 'Trực tuyến',
+    title: 'Phiên',
+    token: 'Mã thông báo',
+    revoke_session: 'Thu hồi phiên này',
+    view_raw: 'Xem dữ liệu gốc',
+    api_tokens: 'Mã thông báo API',
+    app: 'Ứng dụng',
+    confirm_revoke: 'Thu hồi quyền truy cập của {name}?',
+    copy_new_token: 'Sao chép và lưu mã thông báo này ngay. Sau khi đóng cửa sổ, mã sẽ không được hiển thị lại.',
+    create_token: 'Tạo mã thông báo API',
+    online_failed: 'Không thể đọc trạng thái trực tuyến',
+    operation_failed: 'Không thể thay đổi phiên. Làm mới và thử lại.',
+    revoke_token: 'Thu hồi mã thông báo API',
+    token_created: 'Đã tạo mã thông báo API',
+  },
+}

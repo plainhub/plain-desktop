@@ -122,4 +122,13 @@ export default {
   pair_expired: "配对请求已过期，请重新配对。",
   pair_rejected: "配对请求被拒绝。",
   pair_too_many_attempts: "配对尝试次数过多，请在 1 分钟后重试。",
+  files: '文件',
+  images: '图片',
+  rescan: '重新扫描',
+  videos: '视频',
+  found_devices: '找到 {count} 台设备',
+  pairing_canceled: '已取消配对。',
+  pairing_connecting: '正在发送配对请求…',
+  pairing_timed_out: '配对超时，另一台设备未响应。',
+  pairing_waiting: '正在等待响应…',
 }

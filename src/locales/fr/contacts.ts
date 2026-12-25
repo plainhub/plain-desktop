@@ -90,4 +90,17 @@ export default {
   phone_geo: 'GEO',
   avatar: 'Avatar',
   make_a_phone_call: 'Passer un appel',
+  phone_number_type: {
+    PAGER: 'Localisateur',
+    VOICEMAIL: 'Boîte vocale',
+    VOIP: 'VoIP',
+    FIXED_LINE: 'Téléphone fixe',
+    FIXED_LINE_OR_MOBILE: 'Fixe ou mobile',
+    MOBILE: 'Mobile',
+    PERSONAL_NUMBER: 'Numéro personnel',
+    PREMIUM_RATE: 'Numéro surtaxé',
+    SHARED_COST: 'Coût partagé',
+    TOLL_FREE: 'Numéro gratuit',
+    UAN: 'Numéro d’accès universel',
+  },
 }

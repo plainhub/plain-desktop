@@ -1,0 +1,20 @@
+export default {
+  session_management: {
+    last_active: 'Ultima attività',
+    offline: 'E-mail',
+    online: 'Audio',
+    title: 'Sessioni',
+    token: 'Gettone',
+    revoke_session: 'Revoca questa sessione',
+    view_raw: 'Visualizza dati grezzi',
+    api_tokens: 'Token API',
+    app: 'App',
+    confirm_revoke: 'Revocare l’accesso di {name}?',
+    copy_new_token: 'Copia e salva subito questo token. Una volta chiusa questa finestra non verrà più mostrato.',
+    create_token: 'Crea token API',
+    online_failed: 'Impossibile leggere lo stato della connessione',
+    operation_failed: 'Impossibile modificare la sessione. Aggiorna e riprova.',
+    revoke_token: 'Revoca token API',
+    token_created: 'Token API creato',
+  },
+}

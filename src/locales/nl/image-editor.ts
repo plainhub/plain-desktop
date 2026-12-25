@@ -78,5 +78,11 @@ export default {
     more_options: 'Meer opties',
     rotation: 'Rotatie',
     letter_spacing: 'Spatiëring',
+    bg_image_mode: 'Achtergrondafbeelding',
+    delete_layer: 'Laag verwijderen',
+    edit_text: 'Tekst bewerken',
+    toggle_visibility: 'Zichtbaarheid wisselen',
+    bg_color_mode: 'Effen kleur',
+    start_editing: 'Bewerken starten',
   },
 }

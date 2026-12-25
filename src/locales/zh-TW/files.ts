@@ -101,4 +101,5 @@ export default {
   invalid_file_path: '文件路徑無效',
   file_types: '檔案類型',
   supports_online_preview: '支援線上預覽',
+  rename_failed: '重新命名失敗，請確認目標名稱是否已存在。',
 }

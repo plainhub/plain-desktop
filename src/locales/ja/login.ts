@@ -15,6 +15,8 @@ export default {
     REJECTED: 'ログイン要求が拒否されました。',
     INVALID_PASSWORD: 'パスワードが間違っています。',
     TOO_MANY_LOGIN_ATTEMPTS: 'ログイン試行回数が多すぎます。1分後にもう一度お試しください。',
+    compare_code: 'ログインを許可する前に、両方のデバイスでこのコードを照合してください。',
+    approval_title: 'このコンピューターへのアクセスを許可しますか？',
   },
   device_discovery: {
     qr_pair_title: 'スマホでスキャンして接続',

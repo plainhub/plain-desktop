@@ -15,6 +15,8 @@ export default {
     REJECTED: 'Inlogverzoek is afgewezen.',
     INVALID_PASSWORD: 'Onjuist wachtwoord.',
     TOO_MANY_LOGIN_ATTEMPTS: 'Te veel inlogpogingen. Probeer het over 1 minuut opnieuw.',
+    compare_code: 'Vergelijk deze code op beide apparaten voordat je aanmelding toestaat.',
+    approval_title: 'Toegang tot deze computer toestaan?',
   },
   device_discovery: {
     qr_pair_title: 'Scan met je telefoon om te verbinden',

@@ -78,5 +78,11 @@ export default {
     more_options: 'Más opciones',
     rotation: 'Rotación',
     letter_spacing: 'Espaciado',
+    bg_image_mode: 'Imagen de fondo',
+    delete_layer: 'Eliminar capa',
+    edit_text: 'Editar texto',
+    toggle_visibility: 'Alternar visibilidad',
+    bg_color_mode: 'Color sólido',
+    start_editing: 'Empezar a editar',
   },
 }

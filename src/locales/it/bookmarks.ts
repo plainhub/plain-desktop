@@ -25,4 +25,5 @@ export default {
   confirm_delete_group: 'Sei sicuro di voler eliminare questo gruppo? I segnalibri in questo gruppo saranno spostati in non raggruppato.',
   group_name: 'Nome del gruppo',
   group_name_placeholder: 'Inserisci nome del gruppo',
+  add_to_bookmarks: 'Aggiungi ai segnalibri',
 }

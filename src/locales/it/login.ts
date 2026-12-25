@@ -15,6 +15,8 @@ export default {
     REJECTED: 'Richiesta di accesso rifiutata.',
     INVALID_PASSWORD: 'Password errata.',
     TOO_MANY_LOGIN_ATTEMPTS: 'Troppi tentativi di accesso. Riprova tra 1 minuto.',
+    compare_code: 'Confronta questo codice su entrambi i dispositivi prima di consentire l’accesso.',
+    approval_title: 'Consentire l’accesso a questo computer?',
   },
   device_discovery: {
     qr_pair_title: 'Scansiona con il telefono per connetterti',

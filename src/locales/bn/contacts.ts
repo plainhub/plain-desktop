@@ -90,4 +90,17 @@ export default {
   phone_geo: 'GEO',
   avatar: 'অবতার',
   make_a_phone_call: 'ফোন করুন',
+  phone_number_type: {
+    MOBILE: 'মোবাইল',
+    PAGER: 'পেজার',
+    VOICEMAIL: 'ভয়েসমেইল',
+    VOIP: 'VoIP',
+    FIXED_LINE: 'ল্যান্ডলাইন',
+    FIXED_LINE_OR_MOBILE: 'ল্যান্ডলাইন বা মোবাইল',
+    PERSONAL_NUMBER: 'ব্যক্তিগত নম্বর',
+    PREMIUM_RATE: 'প্রিমিয়াম রেট',
+    SHARED_COST: 'ভাগ করা খরচ',
+    TOLL_FREE: 'টোল-ফ্রি',
+    UAN: 'সর্বজনীন অ্যাক্সেস নম্বর',
+  },
 }

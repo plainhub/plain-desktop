@@ -1,0 +1,20 @@
+export default {
+  session_management: {
+    last_active: 'শেষ সক্রিয়',
+    offline: 'অফলাইন',
+    online: 'অনলাইন',
+    title: 'সেশনগুলি',
+    token: 'টোকেন',
+    revoke_session: 'এই সেশন প্রত্যাহার করুন',
+    view_raw: 'মূল ডেটা দেখুন',
+    api_tokens: 'API টোকেন',
+    app: 'অ্যাপ',
+    confirm_revoke: '{name}-এর অ্যাক্সেস প্রত্যাহার করবেন?',
+    copy_new_token: 'এখনই এই টোকেনটি কপি করে সেভ করুন। উইন্ডো বন্ধ করার পরে এটি আর দেখানো হবে না।',
+    create_token: 'API টোকেন তৈরি করুন',
+    online_failed: 'অনলাইন অবস্থা পড়া যায়নি',
+    operation_failed: 'সেশন পরিবর্তন করা যায়নি। রিফ্রেশ করে আবার চেষ্টা করুন।',
+    revoke_token: 'API টোকেন প্রত্যাহার করুন',
+    token_created: 'API টোকেন তৈরি হয়েছে',
+  },
+}

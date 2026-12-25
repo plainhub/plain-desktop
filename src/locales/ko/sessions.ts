@@ -1,0 +1,20 @@
+export default {
+  session_management: {
+    last_active: '마지막 활동',
+    offline: '오프라인',
+    online: '온라인',
+    title: '세션',
+    token: '토큰',
+    revoke_session: '이 세션 취소',
+    view_raw: '원본 데이터 보기',
+    api_tokens: 'API 토큰',
+    app: '앱',
+    confirm_revoke: '{name}의 접근 권한을 취소하시겠습니까?',
+    copy_new_token: '지금 이 토큰을 복사해 저장하세요. 이 창을 닫으면 다시 표시되지 않습니다.',
+    create_token: 'API 토큰 만들기',
+    online_failed: '온라인 상태를 읽을 수 없음',
+    operation_failed: '세션을 변경할 수 없습니다. 새로 고침 후 다시 시도하세요.',
+    revoke_token: 'API 토큰 취소',
+    token_created: 'API 토큰 생성됨',
+  },
+}

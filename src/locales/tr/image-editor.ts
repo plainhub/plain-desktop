@@ -78,5 +78,11 @@ export default {
     more_options: 'Daha fazla seçenek',
     rotation: 'Döndürme',
     letter_spacing: 'Aralık',
+    bg_image_mode: 'Arka plan resmi',
+    delete_layer: 'Katmanı sil',
+    edit_text: 'Metni düzenle',
+    toggle_visibility: 'Görünürlüğü değiştir',
+    bg_color_mode: 'Düz renk',
+    start_editing: 'Düzenlemeye başla',
   },
 }

@@ -15,6 +15,8 @@ export default {
     REJECTED: 'Yêu cầu đăng nhập bị từ chối.',
     INVALID_PASSWORD: 'Mật khẩu sai.',
     TOO_MANY_LOGIN_ATTEMPTS: 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau 1 phút.',
+    compare_code: 'So sánh mã này trên cả hai thiết bị trước khi cho phép đăng nhập.',
+    approval_title: 'Cho phép truy cập máy tính này?',
   },
   device_discovery: {
     qr_pair_title: 'Quét bằng điện thoại để kết nối',

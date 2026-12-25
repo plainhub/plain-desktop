@@ -1,0 +1,20 @@
+export default {
+  session_management: {
+    last_active: 'Последняя активность',
+    offline: 'Не в сети',
+    title: 'Сессии',
+    token: 'Токен',
+    online: 'В сети',
+    revoke_session: 'Отозвать этот сеанс',
+    view_raw: 'Просмотреть исходные данные',
+    api_tokens: 'Токены API',
+    app: 'Приложение',
+    confirm_revoke: 'Отозвать доступ для {name}?',
+    copy_new_token: 'Скопируйте и сохраните этот токен сейчас. После закрытия этого окна он больше не будет показан.',
+    create_token: 'Создать токен API',
+    online_failed: 'Не удалось получить сетевой статус',
+    operation_failed: 'Не удалось изменить сеанс. Обновите и повторите попытку.',
+    revoke_token: 'Отозвать токен API',
+    token_created: 'Токен API создан',
+  },
+}

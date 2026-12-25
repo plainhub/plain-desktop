@@ -78,5 +78,11 @@ export default {
     more_options: 'Дополнительные параметры',
     rotation: 'Поворот',
     letter_spacing: 'Межбуквенный интервал',
+    bg_image_mode: 'Фоновое изображение',
+    delete_layer: 'Удалить слой',
+    toggle_visibility: 'Показать/скрыть',
+    edit_text: 'Редактировать текст',
+    bg_color_mode: 'Сплошной цвет',
+    start_editing: 'Начать редактирование',
   },
 }

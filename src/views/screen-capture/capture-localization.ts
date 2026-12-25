@@ -62,7 +62,7 @@ export interface CaptureLocaleModule {
   screen_capture: { ui: CaptureUiMessages }
 }
 
-export const CAPTURE_LOCALE_CODES = ['bn', 'de', 'en-US', 'es', 'fr', 'hi', 'it', 'ja', 'ko', 'nl', 'pt', 'ru', 'ta', 'tr', 'vi', 'zh-CN', 'zh-TW'] as const
+export const CAPTURE_LOCALE_CODES = ['ar', 'bn', 'de', 'en-US', 'es', 'fr', 'hi', 'it', 'ja', 'ko', 'nl', 'pt', 'ru', 'ta', 'tr', 'vi', 'zh-CN', 'zh-TW'] as const
 
 const localeModules = import.meta.glob<CaptureMessages>('./locales/*.ts', {
   eager: true,

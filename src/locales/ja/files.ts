@@ -100,4 +100,6 @@ export default {
   invalid_file_path: '無効なファイルパス',
   file_types: 'ファイル種類',
   supports_online_preview: 'オンラインプレビューに対応',
+  system_and_apps: 'システムとアプリ',
+  rename_failed: '名前を変更できませんでした。変更先がすでに存在していないか確認してください。',
 }

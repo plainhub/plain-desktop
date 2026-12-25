@@ -100,4 +100,6 @@ export default {
   invalid_file_path: '잘못된 파일 경로',
   file_types: '파일 유형',
   supports_online_preview: '온라인 미리보기 지원',
+  system_and_apps: '시스템 및 앱',
+  rename_failed: '이름을 변경하지 못했습니다. 대상이 이미 있는지 확인하세요.',
 }

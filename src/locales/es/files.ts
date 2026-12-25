@@ -100,4 +100,6 @@ export default {
   invalid_file_path: 'Ruta de archivo no válida',
   file_types: 'Tipos de archivo',
   supports_online_preview: 'Admite vista previa en línea',
+  system_and_apps: 'Sistema y aplicaciones',
+  rename_failed: 'No se pudo cambiar el nombre. Comprueba si el destino ya existe.',
 }

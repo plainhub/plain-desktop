@@ -43,4 +43,5 @@ export default {
   show_info: 'Info tonen',
   hide_info: 'Info verbergen',
   pausing: 'Pauzeren…',
+  open_in_window: 'In venster openen',
 }

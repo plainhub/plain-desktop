@@ -84,5 +84,6 @@ export default {
     delete_layer: '删除图层',
     bg_color_mode: '纯色背景',
     bg_image_mode: '图片背景',
+    drop_orBrowse: '将图片拖到此处或点击选择',
   },
 }
