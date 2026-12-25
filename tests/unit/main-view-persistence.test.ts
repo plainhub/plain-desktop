@@ -2,11 +2,11 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { createRenderer, h, nextTick, reactive, ref } from 'vue'
 
 const queue = vi.hoisted(() => ({ refetch: vi.fn(), stop: vi.fn(), subscribe: vi.fn() }))
-const fixture = vi.hoisted(() => ({ store: null as any, remote: null as any, handle: null as any, replace: vi.fn(), requiresDeveloperMode: false, path: '/', stateKey: 'main_state:test' as string | undefined }))
+const fixture = vi.hoisted(() => ({ store: null as any, remote: null as any, handle: null as any, replace: vi.fn(), requiresDeveloperMode: false, path: '/', stateKey: 'main_state:test' as string | undefined, route: null as any }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => fixture.store }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref(null), urlTokenKey: ref(null) }) }))
 vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }))
-vi.mock('vue-router', () => ({ useRouter: () => ({ currentRoute: ref({ fullPath: fixture.path, path: fixture.path, query: {}, matched: [], meta: { requiresDeveloperMode: fixture.requiresDeveloperMode } }), replace: fixture.replace }) }))
+vi.mock('vue-router', () => ({ useRouter: () => ({ currentRoute: fixture.route ?? ref({ fullPath: fixture.path, path: fixture.path, query: {}, matched: [], meta: { requiresDeveloperMode: fixture.requiresDeveloperMode } }), replace: fixture.replace }) }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => false }))
 vi.mock('@/lib/api/api', () => ({ setUrlToken: vi.fn() }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: { subscribe: (field: string, ...args: unknown[]) => {
@@ -25,7 +25,7 @@ vi.mock('@/lib/media/library-updates', () => ({ subscribeMediaLibraryUpdates: ()
 vi.mock('@/hooks/remote-prefs', () => ({ useRemotePrefs: () => fixture.remote }))
 import { useMainView } from '@/hooks/main-view'
 
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); fixture.requiresDeveloperMode = false; fixture.path = '/'; fixture.replace.mockClear(); fixture.stateKey = 'main_state:test' })
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); fixture.requiresDeveloperMode = false; fixture.path = '/'; fixture.replace.mockClear(); fixture.stateKey = 'main_state:test'; fixture.route = null })
 
 it('refreshes the shared queue on attachment, push and reconnect and releases it on unmount', () => {
   fixture.stateKey = undefined
@@ -185,4 +185,28 @@ it('starts a right drag at the displayed width when the saved width exceeds avai
     window.dispatchEvent(new Event('mouseup'))
     app.unmount()
   }
+})
+
+
+it('reuses the feed sidebar across filters without changing other sidebar cache keys', () => {
+  fixture.stateKey = undefined
+  vi.stubGlobal('window', new EventTarget())
+  fixture.store = { $state: reactive({}) }
+  fixture.remote = ref(false)
+  fixture.route = ref({ path: '/feeds', matched: [{ path: '/feeds' }], meta: { group: 'feeds' }, query: {} })
+  const renderer = createRenderer<any, any>({ insert: vi.fn(), remove: vi.fn(), createElement: () => ({}), createText: () => ({}), createComment: () => ({}), setText: vi.fn(), setElementText: vi.fn(), parentNode: () => null, nextSibling: () => null, patchProp: vi.fn() })
+  let key!: ReturnType<typeof useMainView>['getSidebar2CacheKey']
+  const app = renderer.createApp({ setup() { key = useMainView().getSidebar2CacheKey; return () => null } })
+  app.mount({})
+  try {
+    const all = key()
+    fixture.route.value.query = { q: 'bbc' }
+    expect(key()).toBe(all)
+    fixture.route.value.matched = [{ path: '/feeds/:feedId/entries/:id' }]
+    expect(key()).not.toBe(all)
+    fixture.route.value = { path: '/notes', matched: [{ path: '/notes' }], meta: { group: 'notes' }, query: {} }
+    const notes = key()
+    fixture.route.value.query = { q: 'tag' }
+    expect(key()).not.toBe(notes)
+  } finally { app.unmount() }
 })

@@ -1,5 +1,5 @@
 <template>
-  <Sidebar2 class="card" detail>
+  <Sidebar2 class="card" detail :inert="switching">
     <ListTopBar
       :title="$t('page_title.feeds')"
       :total="total"
@@ -24,7 +24,7 @@
     <div v-if="showSkeleton" class="scroller">
       <Sidebar2ItemSkeleton v-for="i in 20" :key="i" :index="i" />
     </div>
-    <VirtualList v-if="items.length > 0" class="scroller" :data-key="'id'" :data-sources="items" :estimate-size="100" :keeps="renderedRows" @tobottom="loadMore">
+    <VirtualList v-if="items.length > 0" :key="displayedQuery" class="scroller" :data-key="'id'" :data-sources="items" :estimate-size="100" :keeps="renderedRows" @tobottom="loadMore">
       <template #item="{ index, item }">
         <Sidebar2ListItem
           :item="item"
@@ -55,7 +55,7 @@
         <v-circular-progress v-if="!noMore" indeterminate class="sm" />
       </template>
     </VirtualList>
-    <NoDataPlaceholder :placeholder-key="listError" v-if="!listLoading && items.length === 0" :loading="listLoading" />
+    <NoDataPlaceholder :placeholder-key="listError" v-if="!listLoading && !switching && items.length === 0" :loading="listLoading" />
   </Sidebar2>
 </template>
 
@@ -77,7 +77,7 @@ const renderedRows = useVirtualRowCount(100)
 
 const {
   items, filter, q, tags, feedsMap, feedsSyncing,
-  listError, listLoading, loadMore, noMore, fetch, dataType, route, limit,
+  listError, listLoading, displayedQuery, switching, loadMore, noMore, fetch, dataType, route, limit,
   selectedIds, allChecked, realAllChecked, selectRealAll, allCheckedAlertVisible,
   clearSelection, toggleAllChecked, toggleSelect, total, checked,
   shiftEffectingIds, handleItemClick, handleMouseOver, shouldSelect,

@@ -1,7 +1,7 @@
 import { useListError } from '@/hooks/list-error'
 import { feedEntriesGQL, initLazyQuery } from '@/lib/api/query'
 import type { IFeedEntry } from '@/lib/interfaces'
-import { ref, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 
 export const useList = (items: Ref<IFeedEntry[]>, q: Ref<string>, total: Ref<number>) => {
   const { listError, setListError } = useListError(items, total)
@@ -9,21 +9,27 @@ export const useList = (items: Ref<IFeedEntry[]>, q: Ref<string>, total: Ref<num
   const page = ref(1)
   const limit = 100
   const noMore = ref(false)
-  const { loading, fetch } = initLazyQuery({
-    handle: (data: { items: IFeedEntry[]; total: number }, error: string) => {
+  const displayedQuery = ref(q.value)
+  const switching = computed(() => displayedQuery.value !== q.value)
+  const { loading, fetch: fetchList } = initLazyQuery({
+    handle: (data: { items: IFeedEntry[]; total: number }, error: string, context) => {
+      if (context?.variables?.query !== q.value) return
+      if (switching.value && (error || !data)) {
+        items.value = []
+        total.value = 0
+      }
       setListError(error)
       if (!error && data) {
-        if (data.items.length < limit) {
-          noMore.value = true
-        }
+        noMore.value = data.items.length < limit
         const newItems = data.items
-        if (page.value === 1) {
+        if (context.variables?.offset === 0) {
           items.value = newItems
         } else {
           items.value = items.value.concat(newItems)
         }
         total.value = data.total
       }
+      displayedQuery.value = q.value
     },
     document: feedEntriesGQL,
     variables: () => ({
@@ -39,10 +45,10 @@ export const useList = (items: Ref<IFeedEntry[]>, q: Ref<string>, total: Ref<num
   return {
     listError, page,
     noMore,
-    loading,
-    fetch,
+    loading, displayedQuery, switching,
+    fetch: () => fetchList(undefined, { latest: true }),
     loadMore: () => {
-      if (noMore.value || loading.value) {
+      if (switching.value || noMore.value || loading.value) {
         return
       }
       page.value++

@@ -41,7 +41,7 @@ export function useFeedEntriesData(onDelete: () => void) {
   const isActive = ref(false)
 
   const selectable = useSelectable(items)
-  const { page: listPage, listError, loading: listLoading, loadMore, fetch: fetchList, noMore } = useList(items, q, selectable.total)
+  const { page: listPage, listError, loading: listLoading, displayedQuery, switching, loadMore, fetch: fetchList, noMore } = useList(items, q, selectable.total)
 
   const gotoPage = (value: number) => {
     page.value = value
@@ -86,7 +86,9 @@ export function useFeedEntriesData(onDelete: () => void) {
     if (route.path !== '/feeds' && !route.path.startsWith('/feeds/')) return
     const nextPage = parseInt(route.query.page?.toString() ?? '1')
     page.value = Number.isFinite(nextPage) && nextPage > 0 ? nextPage : 1
-    q.value = decodeBase64(route.query.q?.toString() ?? '')
+    const nextQuery = decodeBase64(route.query.q?.toString() ?? '')
+    if (nextQuery !== q.value) selectable.clearSelection()
+    q.value = nextQuery
     parseQ(filter, q.value)
     fetch()
   }
@@ -102,6 +104,7 @@ export function useFeedEntriesData(onDelete: () => void) {
     }
   }
   let stopFeedsFetched: (() => void) | undefined
+  const keyDown = (event: KeyboardEvent) => { if (!switching.value) pageKeyDown(event) }
 
   onActivated(() => {
     const scroller = document.getElementsByClassName('scroller')?.[0]
@@ -113,7 +116,7 @@ export function useFeedEntriesData(onDelete: () => void) {
     emitter.on('items_tags_updated', itemsTagsUpdatedHandler)
     emitter.on('refetch_tags', refetchTagsHandler)
     stopFeedsFetched = graphqlSubscriptions.subscribe('feedsFetched', feedsFetchedHandler)
-    window.addEventListener('keydown', pageKeyDown)
+    window.addEventListener('keydown', keyDown)
     window.addEventListener('keyup', pageKeyUp)
   })
 
@@ -125,13 +128,13 @@ export function useFeedEntriesData(onDelete: () => void) {
     emitter.off('items_tags_updated', itemsTagsUpdatedHandler)
     emitter.off('refetch_tags', refetchTagsHandler)
     stopFeedsFetched?.()
-    window.removeEventListener('keydown', pageKeyDown)
+    window.removeEventListener('keydown', keyDown)
     window.removeEventListener('keyup', pageKeyUp)
   })
 
   return {
     items, filter, page, limit, q, tags, feeds, feedsMap, feedsSyncing,
-    listError, listLoading, loadMore, noMore, fetch, dataType, route,
+    listError, listLoading, displayedQuery, switching, loadMore, noMore, fetch, dataType, route,
     ...selectable,
   }
 }

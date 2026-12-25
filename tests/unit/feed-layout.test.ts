@@ -10,7 +10,7 @@ import Sidebar2ItemSkeleton from '@/components/Sidebar2ItemSkeleton.vue'
 const fixture = vi.hoisted(() => {
   const viewport = Object.assign(new EventTarget(), { innerWidth: 1200, innerHeight: 800 })
   vi.stubGlobal('window', viewport)
-  return { items: [] as { id: string; image: string }[], listLoading: true, viewport, itemsRef: undefined as unknown as Ref<{ id: string; image: string }[]>, loadingRef: undefined as unknown as Ref<boolean>, errorRef: undefined as unknown as Ref<string> }
+  return { items: [] as { id: string; image: string }[], listLoading: true, viewport, itemsRef: undefined as unknown as Ref<{ id: string; image: string }[]>, loadingRef: undefined as unknown as Ref<boolean>, errorRef: undefined as unknown as Ref<string>, switchingRef: undefined as unknown as Ref<boolean>, displayedQueryRef: undefined as unknown as Ref<string> }
 })
 
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({}) }))
@@ -22,9 +22,11 @@ vi.mock('@/views/feeds/hooks/useFeedEntriesData', async () => {
     const items = fixture.itemsRef = ref(fixture.items)
     const listLoading = fixture.loadingRef = ref(fixture.listLoading)
     const listError = fixture.errorRef = ref('')
+    const switching = fixture.switchingRef = ref(false)
+    const displayedQuery = fixture.displayedQueryRef = ref('')
     onActivated(() => { listLoading.value = fixture.listLoading })
     onDeactivated(() => { listLoading.value = false })
-    return { items, listLoading, listError, route: { params: { id: 'entry' } } }
+    return { items, listLoading, listError, switching, displayedQuery, route: { params: { id: 'entry' } } }
   } }
 })
 vi.mock('@/components/virtualscroll', async () => {
@@ -61,7 +63,7 @@ function mountFeedSidebar(visible = ref(true)) {
   const components = Object.fromEntries(['ListTopBar', 'BulkDeleteButton', 'BulkTagDropdown', 'FeedSaveToNotesButton', 'VIconButton', 'Sidebar2ListItem', 'ItemTags', 'VCircularProgress'].map(name => [name, { render: () => null }]))
   const view = renderView(defineComponent({ setup: () => () => h(KeepAlive, null, { default: () => visible.value ? h(sidebar) : h('aside') }) }), {}, {
     ...components,
-    Sidebar2: (_, { slots }) => slots.default!(),
+    Sidebar2: (_, { attrs, slots }) => h('aside', attrs, slots.default!()),
     Sidebar2ItemSkeleton,
     NoDataPlaceholder: { props: ['placeholderKey'], render() { return h('div', { 'data-empty': this.placeholderKey || 'empty' }) } },
   })
@@ -136,6 +138,32 @@ it('cancels the delayed skeleton when leaving or unmounting a loading feed sideb
     expect(vi.getTimerCount()).toBe(0)
     vi.useRealTimers()
   }
+})
+
+it('keeps the sidebar and old rows inert until a new filter result replaces the virtual list in one render', async () => {
+  fixture.items = [{ id: 'all', image: '' }]
+  fixture.listLoading = false
+  const view = mountFeedSidebar()
+  try {
+    const sidebar = nodes(view.root).find(node => node.tag === 'aside')!
+    const oldRows = view.rows()
+    expect(oldRows?.props['data-items']).toBe(1)
+    fixture.switchingRef.value = true
+    fixture.loadingRef.value = true
+    await nextTick()
+    expect(sidebar.props.inert).toBe(true)
+    expect(view.rows()).toBe(oldRows)
+    expect(view.empty()).toBeUndefined()
+    fixture.itemsRef.value = [{ id: 'bbc', image: '' }]
+    fixture.displayedQueryRef.value = 'feed_id:bbc'
+    fixture.switchingRef.value = false
+    fixture.loadingRef.value = false
+    await nextTick()
+    expect(nodes(view.root).find(node => node.tag === 'aside')).toBe(sidebar)
+    expect(sidebar.props.inert).toBe(false)
+    expect(view.rows()).not.toBe(oldRows)
+    expect(view.rows()?.props['data-items']).toBe(1)
+  } finally { view.unmount() }
 })
 
 it('bounds the rendered feed rows by viewport height without dropping data', async () => {

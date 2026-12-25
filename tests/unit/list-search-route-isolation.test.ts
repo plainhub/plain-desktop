@@ -25,7 +25,7 @@ vi.mock('@/lib/api/query', () => ({
   } }),
 }))
 vi.mock('@/lib/api/mutation', () => ({ deleteContactsGQL: 'deleteContacts', deleteCallsGQL: 'deleteCalls' }))
-vi.mock('@/hooks/list', () => ({ useSelectable: () => ({ total: ref(0) }), useDelete: () => ({}) }))
+vi.mock('@/hooks/list', () => ({ useSelectable: () => ({ total: ref(0), clearSelection: vi.fn() }), useDelete: () => ({}) }))
 vi.mock('@/hooks/key-events', () => ({ useKeyEvents: () => ({ keyDown: vi.fn(), keyUp: vi.fn() }) }))
 vi.mock('@/hooks/feed-entries', () => ({ useList: (_items: unknown, query: { value: string }) => ({
   page: ref(1), loading: ref(false), noMore: ref(false),

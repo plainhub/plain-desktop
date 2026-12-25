@@ -51,7 +51,7 @@ export function useMainView() {
   function getSidebar2CacheKey() {
     const route = router.currentRoute.value
     const matchedPath = route.matched[route.matched.length - 1]?.path ?? ''
-    return (route.meta.group ?? '') + matchedPath + (route.query.q ?? '')
+    return (route.meta.group ?? '') + matchedPath + (route.meta.group === 'feeds' ? '' : route.query.q ?? '')
   }
 
   function toggleQuick(name: string) {
