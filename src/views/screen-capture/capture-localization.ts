@@ -1,3 +1,5 @@
+import { matchLocale } from '@/lib/locale'
+
 export interface CaptureMessages {
   a11y: {
     toolbar: string
@@ -79,21 +81,9 @@ const messagesByLocale = Object.fromEntries(
 
 export const defaultCaptureMessages = messagesByLocale['en-US']!
 
-function preferredLocale(language: string): string | undefined {
-  const normalized = language.replace('_', '-').toLowerCase()
-  const exact = CAPTURE_LOCALE_CODES.find((code) => code.toLowerCase() === normalized)
-  if (exact) return exact
-
-  if (normalized.startsWith('zh-hant') || normalized === 'zh-hk' || normalized === 'zh-mo') return 'zh-TW'
-  if (normalized.startsWith('zh')) return 'zh-CN'
-
-  const base = normalized.split('-')[0]
-  return CAPTURE_LOCALE_CODES.find((code) => code.toLowerCase().split('-')[0] === base)
-}
-
 export function captureMessagesForLanguages(languages: readonly string[]): CaptureMessages {
   for (const language of languages) {
-    const locale = preferredLocale(language)
+    const locale = matchLocale(language, CAPTURE_LOCALE_CODES)
     if (locale) return messagesByLocale[locale] ?? defaultCaptureMessages
   }
   return defaultCaptureMessages

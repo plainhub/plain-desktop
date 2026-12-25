@@ -2,6 +2,7 @@ import { createI18n } from 'vue-i18n'
 import { watch } from 'vue'
 import { get as prefsGet } from '@/lib/prefs/appearance'
 import en_US from '@/locales/en-US'
+import { resolveLocale } from '@/lib/locale'
 
 const FALLBACK_LOCALE: string = 'en-US'
 
@@ -34,15 +35,12 @@ export const SUPPORTED_LOCALES: Array<{ code: string; name: string }> = [
   { code: 'ar', name: 'العربية' },
 ].filter((l) => l.code === FALLBACK_LOCALE || localeLoader(l.code))
 
-const localeCodes = new Set(SUPPORTED_LOCALES.map(locale => locale.code))
+const localeCodes = SUPPORTED_LOCALES.map(locale => locale.code)
 
 const initialLocale = (() => {
   const persisted = prefsGet('locale', '')
-  if (persisted && localeCodes.has(persisted)) return persisted
-  const nav = typeof navigator !== 'undefined' ? navigator.language : ''
-  if (localeCodes.has(nav)) return nav
-  const base = nav.split('-')[0]?.toLowerCase()
-  return base && localeCodes.has(base) ? base : FALLBACK_LOCALE
+  const nav = typeof navigator !== 'undefined' ? navigator.language ?? '' : ''
+  return resolveLocale(persisted, nav, localeCodes) ?? FALLBACK_LOCALE
 })()
 
 export const i18n = createI18n({
@@ -100,7 +98,7 @@ export function isLocaleLoaded(locale: string): boolean {
 
 export function syncLocaleFromPrefs(): string {
   const persisted = prefsGet('locale', '')
-  if (persisted && localeCodes.has(persisted)) {
+  if (persisted && localeCodes.includes(persisted)) {
     if (i18n.global.locale.value !== persisted) {
       i18n.global.locale.value = persisted
     }

@@ -1,5 +1,6 @@
 import type { TimeagoMessages } from './interface'
 import enUSMessages from '@/locales/en-US/timeago'
+import { resolveLocale } from '@/lib/locale'
 
 const messages = new Map<string, TimeagoMessages>([['en-US', enUSMessages]])
 
@@ -10,6 +11,12 @@ export function getMessages(locale: string): TimeagoMessages | undefined {
 const timeagoLoaders = import.meta.glob<{ default: TimeagoMessages }>([
   '/src/locales/*/timeago.ts', '!/src/locales/en-US/timeago.ts',
 ])
+
+const localeCodes = ['en-US', ...Object.keys(timeagoLoaders).map(path => path.split('/')[3]!)]
+
+export function resolveTimeagoLocale(saved: string, language: string): string {
+  return resolveLocale(saved, language, localeCodes) ?? 'en-US'
+}
 
 const inflight = new Map<string, Promise<void>>()
 

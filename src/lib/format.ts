@@ -1,4 +1,4 @@
-import { format as timeagoFormat, getMessages } from './timeago'
+import { format as timeagoFormat, getMessages, resolveTimeagoLocale } from './timeago'
 import type { TimeagoStyle } from './timeago'
 import { get as prefsGet } from '@/lib/prefs/appearance'
 
@@ -35,9 +35,8 @@ export function formatTimeAgo(str: string, style: TimeagoStyle = 'short') {
   if (!str || str === '1970-01-01T00:00:00Z') {
     return ''
   }
-  const locale = getLocale()
-  // The timeago locale chunk is loaded lazily; the requested locale (e.g.
-  // navigator.language "en-GB") may not have a registered messages bundle.
+  const locale = resolveTimeagoLocale(prefsGet('locale', ''), typeof navigator !== 'undefined' ? navigator.language ?? '' : '')
+  // The timeago locale chunk is loaded lazily; it may not be registered yet.
   // Fall back to en-US, then to an empty string — never crash on `m.now`
   // (the old `!` assertion threw "undefined is not an object", which cascaded
   // into a stale-element `el.__vnode` render error after channel creation).
