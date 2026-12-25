@@ -476,6 +476,7 @@ it.each(['send', 'picker-cancel', 'share-cancel', 'switch-chat', 'switch-device'
     expect(nodes(share).map(node => node.tag)).toContain('i-lucide:folders')
     click(share)
     click(share)
+    await vi.dynamicImportSettled()
     expect(prompt).toHaveBeenCalledExactlyOnceWith(expect.any(Object), { allowRoot: false })
     expect(sends()).toHaveLength(0)
     picker.resolve(action === 'picker-cancel' ? undefined : '/media/fixture/Reports')

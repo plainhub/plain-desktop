@@ -49,6 +49,7 @@ it.each(['copy', 'move'] as const)('opens a picker and submits one batch for %s'
   let finish!: (value: any) => void
   vi.mocked(gqlFetch).mockImplementation(() => new Promise(resolve => { finish = resolve }))
   const completed = action === 'copy' ? f.view.copyItems() : f.view.moveItems()
+  await vi.dynamicImportSettled()
   expect(target.prompt.mock.calls[0][1]).toMatchObject({
     initialPath: '/source', action, files: sources,
   })
@@ -148,6 +149,7 @@ it('preserves a new selection while a previous batch starts', async () => {
   let finish!: (value: unknown) => void
   vi.mocked(gqlFetch).mockImplementation(() => new Promise(resolve => { finish = resolve }))
   const transfer = f.view.copyItems()
+  await vi.dynamicImportSettled()
   await flush()
   f.selection.value = ['other']
   finish({ data: { copyFiles: { status: 'DONE', completedPaths: sources.map(file => file.path) } } })

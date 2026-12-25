@@ -68,6 +68,7 @@ it('adds excluded folders only to the copy and saves the existing mutation', asy
     expect(content(view.root)).toContain('Fixture volume')
     mocks.pick.mockResolvedValue('/fixture/private')
     click(button(view.root, 'file_index.exclude_folder'))
+    await vi.dynamicImportSettled()
     await flush()
     expect(mocks.pick).toHaveBeenCalledWith(expect.anything(), { initialPath: '/fixture', volume: { mountPoint: '/fixture', name: 'Fixture volume' } })
     expect(view.volume.excludedDirs).toEqual(['/fixture/ignored'])
@@ -93,6 +94,7 @@ it('does not enable a disabled volume or save an empty selection; retains the dr
     expect(button(view.root, 'save').props.disabled).toBe(true)
     mocks.pick.mockResolvedValue('/fixture/photos')
     click(button(view.root, 'file_index.select_folder'))
+    await vi.dynamicImportSettled()
     await flush()
     expect(button(view.root, 'save').props.disabled).toBe(false)
     expect(content(view.root).match(/file_index\.includes_subfolders/g)).toHaveLength(1)
@@ -133,6 +135,7 @@ it('turns off only the selected volume from settings without saving draft folder
   try {
     mocks.pick.mockResolvedValue('/fixture/unsaved')
     click(button(view.root, 'file_index.exclude_folder'))
+    await vi.dynamicImportSettled()
     await flush()
     click(button(view.root, 'file_index.disable'))
     await flush()

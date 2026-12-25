@@ -30,7 +30,7 @@
       </template>
       <span v-else-if="clientsFailed">{{ $t('remote_access_clients_unavailable') }}</span>
       <span v-else-if="count === null">{{ $t('loading') }}</span>
-      <v-text-button v-if="localMode" class="access-settings-action" @click="openModal(AccessSettingsDialog)">{{ $t('access_settings') }}</v-text-button>
+      <v-text-button v-if="localMode" class="access-settings-action" @click="openAccessSettings">{{ $t('access_settings') }}</v-text-button>
     </footer>
   </section>
 </template>
@@ -46,13 +46,16 @@ import RemoteAccessAddresses from './RemoteAccessAddresses.vue'
 import MdnsDebugModal from './MdnsDebugModal.vue'
 import MdnsHostnameDialog from './MdnsHostnameDialog.vue'
 import PortEditDialog from './PortEditDialog.vue'
-import AccessSettingsDialog from './AccessSettingsDialog.vue'
 
 const localMode = isLocalMode()
 const { enabled, hostname, saving, save } = useRemoteAccess()
 const { httpPort, httpsPort, httpAddresses, httpsAddresses, httpPortOptions, httpsPortOptions, savePort, loadingIps, addressError, loadIps, count, clientsFailed } = useHttpServer()
 const { saveHostname } = useMdns()
 const online = computed(() => !clientsFailed.value && count.value !== null && count.value > 0)
+
+async function openAccessSettings() {
+  await openModal((await import('./AccessSettingsDialog.vue')).default)
+}
 
 function editPort(kind: 'http' | 'https') {
   void openModal(PortEditDialog, {

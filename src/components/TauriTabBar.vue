@@ -86,7 +86,6 @@ import { switchDevice } from '@/lib/device/switch-device'
 import { useTempStore } from '@/stores/temp'
 import { storeToRefs } from 'pinia'
 import { pushModal } from '@/components/modal'
-import NearbyView from '@/views/chat/NearbyView.vue'
 import i18n from '@/plugins/i18n'
 import { readNativeDevice, type NativeDevice } from '@/lib/device/native-device'
 import { usbPeerId } from '@/lib/device/usb-route'
@@ -201,9 +200,9 @@ watch(homeDeviceMenuOpen, async (open, _, onCleanup) => {
   }
 })
 
-function openNearbyDevices() {
+async function openNearbyDevices() {
   homeDeviceMenuOpen.value = false
-  pushModal(NearbyView)
+  await pushModal((await import('@/views/chat/NearbyView.vue')).default)
 }
 
 function handleOpenTab(e: Event) {

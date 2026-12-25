@@ -203,6 +203,7 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
     expect(localRow()?.title).toBe('Renamed workstation')
     expect(options().map(item => item.title)).toEqual(['Remote device', 'Renamed workstation'])
     descendants(root).find(item => item.className === 'v-text-button')!.onClick!()
+    await vi.dynamicImportSettled()
     await nextTick()
     expect(fixture.pushModal).toHaveBeenCalledExactlyOnceWith(NearbyView)
     expect(options()).toHaveLength(0)

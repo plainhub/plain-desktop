@@ -1,5 +1,4 @@
 import { ref, type Ref } from 'vue'
-import DirectoryPickerModal from '@/components/DirectoryPickerModal.vue'
 import { promptModal } from '@/components/modal'
 import { showActionError } from '@/hooks/show-action-error'
 import { getGraphqlContextKey } from '@/lib/api/gql-client'
@@ -21,6 +20,7 @@ export function useChatFolderShare(chatId: Readonly<Ref<string>>) {
     const sameChat = () => chatId.value === target && getGraphqlContextKey() === context
     sharingFolder.value = true
     try {
+      const { default: DirectoryPickerModal } = await import('@/components/DirectoryPickerModal.vue')
       let path = await promptModal<string | undefined>(DirectoryPickerModal, { allowRoot: false })
       let initialName: string | undefined
       let initialExpiryHours: number | undefined

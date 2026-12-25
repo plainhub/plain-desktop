@@ -31,6 +31,7 @@ it('adds and removes device media exclusions through preferences without index o
   expect(nodes(root).some(node => node.tag === 'strong' && content(node) === 'hidden')).toBe(true)
   mock.picker.mockResolvedValueOnce('/another')
   click(nodes(root).find(node => node.tag === 'button' && content(node) === 'file_index.add_directory')!)
+  await vi.dynamicImportSettled()
   await flush()
   expect(mock.set).toHaveBeenLastCalledWith('media_excluded_dirs', ['/hidden', '/another'])
   expect(content(root)).toContain('/another')
@@ -54,7 +55,7 @@ it('ignores a cancelled picker and duplicate paths and reflects device preferenc
   await flush()
   const add = () => click(nodes(root).find(node => node.tag === 'button' && content(node) === 'file_index.add_directory')!)
   mock.picker.mockResolvedValueOnce(undefined).mockResolvedValueOnce('/hidden')
-  add(); await flush(); add(); await flush()
+  add(); await vi.dynamicImportSettled(); await flush(); add(); await vi.dynamicImportSettled(); await flush()
   expect(mock.set).not.toHaveBeenCalled()
   mock.values.media_excluded_dirs = ['/updated']
   await flush()

@@ -1,6 +1,6 @@
 import { onDeactivated, onUnmounted, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import FileTransferModal, { type FileDestination } from '../FileTransferModal.vue'
+import type { FileDestination } from '../FileTransferModal.vue'
 import { promptModal } from '@/components/modal'
 import toast from '@/components/toaster'
 import { showActionError } from '@/hooks/show-action-error'
@@ -30,7 +30,7 @@ export function useFileTransfer(
     const current = () => isActive.value && page === activation && owner === getGraphqlContextKey()
     const move = action === 'move'
     const src = files.map(file => file.path)
-    const destination = action === 'duplicate' ? { dstDir: getDirFromPath(src[0]) } : await promptModal<FileDestination | undefined>(FileTransferModal, {
+    const destination = action === 'duplicate' ? { dstDir: getDirFromPath(src[0]) } : await promptModal<FileDestination | undefined>((await import('../FileTransferModal.vue')).default, {
       title: t(move ? 'move_to' : 'copy_to'),
       files, action,
       initialPath: filter.parent,

@@ -7,10 +7,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { defineAsyncComponent, ref } from 'vue'
 import { useImageSearchStatus } from '@/hooks/ai/use-image-search-status'
 import { ImageSearchStatusType } from '@/lib/status'
-import AIImageSearchModal from './AIImageSearchModal.vue'
+const AIImageSearchModal = defineAsyncComponent(() => import('./AIImageSearchModal.vue'))
 
 const modalOpen = ref(false)
 const { status } = useImageSearchStatus()

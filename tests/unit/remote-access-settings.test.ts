@@ -57,6 +57,7 @@ it.each([true, false])('offers Access Settings only when local mode is %s', asyn
     if (local) {
       expect(settings).toBeDefined()
       click(settings!)
+      await vi.dynamicImportSettled()
       expect(mock.modal).toHaveBeenCalledOnce()
     } else {
       expect(settings).toBeUndefined()

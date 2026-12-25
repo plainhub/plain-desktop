@@ -14,7 +14,7 @@
       v-tooltip="$t('device_discovery.change_device')"
       class="device-action"
       :aria-label="$t('device_discovery.change_device')"
-      @click="pushModal(NearbyView, { origin: true })"
+      @click="openNearby"
     >
       <i-lucide:arrow-left-right />
     </button>
@@ -30,7 +30,6 @@ import { useI18n } from 'vue-i18n'
 import { findLoginPeer } from '@/lib/device/login-peers'
 import { getRemoteClientId } from '@/lib/device/client-id'
 import { pushModal, openModal } from '@/components/modal'
-import NearbyView from '@/views/chat/NearbyView.vue'
 import EditValueModal from '@/components/EditValueModal.vue'
 import { initMutation, updateDeviceNameGQL } from '@/lib/api/mutation'
 
@@ -38,6 +37,10 @@ const isTauri = __IS_TAURI__
 const { t } = useI18n()
 const { app } = storeToRefs(useTempStore())
 const currentSession = computed(() => findLoginPeer(getRemoteClientId()))
+
+async function openNearby() {
+  await pushModal((await import('@/views/chat/NearbyView.vue')).default, { origin: true })
+}
 
 function editDeviceName() {
   openModal(EditValueModal, {

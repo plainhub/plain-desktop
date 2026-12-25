@@ -33,15 +33,18 @@ it('keeps app entry points free of unrelated features and bounds media requests'
     return [...files].join('\n')
   }
   const loaded = new Set<string>()
-  const startup = load(loaded, '/src/main.ts', '/bootstrap/full-app.ts', '/home/HomeView.vue')
+  const startup = load(loaded, '/src/main.ts', '/bootstrap/full-app.ts', '/home/HomeView.vue', '/home/HomeSidebar.vue')
   for (const suffix of capture) expect.soft(startup).not.toContain(suffix)
   // Only Web groups shared chunks to limit HTTP requests.
   if (!isTauri) expect.soft(loaded.size).toBeLessThanOrEqual(20)
   expect.soft(startup).not.toMatch(/emoji-shortcodes-iamcal|ImagesView\.vue|TerminalView\.vue|\/locales\/(?!en-US\/)/)
   expect.soft(startup.match(/@noble\/curves/)?.[0]).toBeUndefined()
   expect.soft(startup.match(/@tauri-apps\/api\/window\.js/)?.[0]).toBeUndefined()
+  const optionalDialogs = /(?:NearbyView|AccessSettingsDialog|AIImageSearchModal|DirectoryPickerModal|FileTransferModal)\.vue/
+  expect.soft(startup).not.toMatch(optionalDialogs)
   const chat = load(new Set(loaded), '/ChatView.vue', '/ChatSidebar.vue')
   expect.soft(chat.match(/CaptureShortcutModal|shortcut-recorder|MediaToolbar|media-(?:list|selection|updates|download|page-upload)\.ts/)?.[0]).toBeUndefined()
+  expect.soft(chat).not.toMatch(optionalDialogs)
   const textFile = load(new Set(loaded), '/TextFileView.vue')
   for (const modules of [chat, textFile]) {
     expect.soft(modules.match(/katex|markdown-renderer|markdown-it/)?.[0]).toBeUndefined()
@@ -51,6 +54,7 @@ it('keeps app entry points free of unrelated features and bounds media requests'
     const route = new Set(loaded)
     const modules = load(route, `/${page}View.vue`, `/${page}Sidebar.vue`)
     if (!isTauri) expect.soft(route.size - before).toBeLessThanOrEqual(12)
+    expect.soft(modules).not.toMatch(optionalDialogs)
     if (page === 'Files') expect(modules.match(/MediaToolbar\.vue|katex|markdown-renderer|emoji-shortcodes-iamcal/)?.[0]).toBeUndefined()
   }
 }, 30000)

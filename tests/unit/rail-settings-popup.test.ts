@@ -61,6 +61,7 @@ it.each([true, false])('edits the device name and offers the Home header picker 
       expect(picker).toBeUndefined()
     } else {
       click(picker)
+      await vi.dynamicImportSettled()
       expect(pushModal).toHaveBeenLastCalledWith(NearbyView, { origin: true })
     }
   } finally {

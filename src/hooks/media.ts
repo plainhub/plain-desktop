@@ -4,7 +4,6 @@ import { showActionError } from '@/hooks/show-action-error'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
 import { promptModal } from '@/components/modal'
-import DirectoryPickerModal from '@/components/DirectoryPickerModal.vue'
 import { deleteMediaItemsGQL, initMutation, moveMediaItemsGQL } from '@/lib/api/mutation'
 import emitter from '@/plugins/eventbus'
 import type { DataType } from '@/lib/data'
@@ -117,7 +116,7 @@ export const useMoveToFolder = (modalId: string) => {
   const onMoveClick = async (type: string, ids: string[], realAllChecked: boolean, query: string) => {
     const q = moveItems(type, ids, realAllChecked, query)
     if (q === undefined) return
-    const destDir = await promptModal<string | undefined>(DirectoryPickerModal, {
+    const destDir = await promptModal<string | undefined>((await import('@/components/DirectoryPickerModal.vue')).default, {
       title: t('move_to_folder'),
       modalId,
     })

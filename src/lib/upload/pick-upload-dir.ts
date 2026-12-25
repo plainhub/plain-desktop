@@ -1,5 +1,4 @@
 import { promptModal } from '@/components/modal'
-import DirectoryPickerModal from '@/components/DirectoryPickerModal.vue'
 
 export async function pickUploadDir(options: {
   title?: string
@@ -10,7 +9,7 @@ export async function pickUploadDir(options: {
 }): Promise<string | undefined> {
   const saved = options.getValue ? String(options.getValue() || '').trim() : ''
 
-  const selected = await promptModal<string | undefined>(DirectoryPickerModal, {
+  const selected = await promptModal<string | undefined>((await import('@/components/DirectoryPickerModal.vue')).default, {
     title: options.title,
     initialPath: saved || options.initialPath,
     modalId: options.modalId || 'directory-picker',

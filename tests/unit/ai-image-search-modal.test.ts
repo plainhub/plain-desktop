@@ -50,6 +50,7 @@ it('removes the installation actions when the model becomes ready even if scanni
   })
   try {
     click(nodes(view.root).find(node => node.tag === 'button')!)
+    await vi.dynamicImportSettled()
     await flush()
     const buttonLabels = () => nodes(view.root).filter(node => node.tag === 'button').map(content)
     const download = 'ai.activate_download · Google SigLIP 2 Base (256)'

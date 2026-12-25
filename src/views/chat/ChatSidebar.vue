@@ -51,7 +51,6 @@ import SidebarChannelListItem from './components/SidebarChannelListItem.vue'
 import SidebarPeerListItem from './components/SidebarPeerListItem.vue'
 import SidebarLocalListItem from './components/SidebarLocalListItem.vue'
 import CreateChannelModal from './CreateChannelModal.vue'
-import NearbyView from './NearbyView.vue'
 import PeerInfoModal from './PeerInfoModal.vue'
 import ChannelInfoModal from './ChannelInfoModal.vue'
 
@@ -126,7 +125,7 @@ function openCreateChannel() {
 }
 
 async function openNearby() {
-  openModal(NearbyView)
+  await openModal((await import('./NearbyView.vue')).default)
 }
 
 const actionItems = computed(() => [

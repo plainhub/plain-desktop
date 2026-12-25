@@ -26,7 +26,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { promptModal } from '@/components/modal'
-import DirectoryPickerModal from '@/components/DirectoryPickerModal.vue'
 import { getFileName } from '@/lib/file-path'
 import * as prefs from '@/lib/prefs/core'
 
@@ -60,7 +59,7 @@ async function save(paths: string[]) {
 }
 
 async function add() {
-  const path = await promptModal<string | undefined>(DirectoryPickerModal, {})
+  const path = await promptModal<string | undefined>((await import('@/components/DirectoryPickerModal.vue')).default, {})
   if (typeof path === 'string' && path && !directories.value.includes(path)) {
     await save([...directories.value, path])
   }

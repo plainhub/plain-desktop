@@ -18,12 +18,11 @@
 <script setup lang="ts">
 import { popModal, pushModal } from '@/components/modal'
 import { switchDevice } from '@/lib/device/switch-device'
-import NearbyView from '@/views/chat/NearbyView.vue'
 
 defineProps<{ peerName?: string; originName?: string }>()
 
 async function pairAgain() {
   await popModal()
-  await pushModal(NearbyView, { origin: true })
+  await pushModal((await import('@/views/chat/NearbyView.vue')).default, { origin: true })
 }
 </script>

@@ -54,7 +54,6 @@ import { computed, ref, useId } from 'vue'
 import { closeById, modalQueue, promptModal } from '@/components/modal'
 import FileIndexDefaults from './FileIndexDefaults.vue'
 import type { FileIndexDefaults as DefaultRules } from '@/lib/api/file-index'
-import DirectoryPickerModal from '@/components/DirectoryPickerModal.vue'
 import { bindGraphqlClient } from '@/lib/api/gql-client'
 import { saveFileIndexVolume, type FileIndexVolume } from '@/lib/api/file-index'
 
@@ -76,7 +75,7 @@ const canDisable = computed(() => props.volume.indexMode === 'ALLOWLIST' || prop
 const canSave = computed(() => mode.value === 'BLOCKLIST' || (mode.value === 'ALLOWLIST' && draft.value.includedDirs.length > 0))
 
 async function add(field: 'includedDirs' | 'excludedDirs') {
-  const path = await promptModal<string | undefined>(DirectoryPickerModal, {
+  const path = await promptModal<string | undefined>((await import('@/components/DirectoryPickerModal.vue')).default, {
     initialPath: draft.value.path,
     volume: { mountPoint: props.volume.path, name: props.volumeName },
   })
