@@ -35,8 +35,7 @@ it('keeps app entry points free of unrelated features and bounds media requests'
   const loaded = new Set<string>()
   const startup = load(loaded, '/src/main.ts', '/bootstrap/full-app.ts', '/home/HomeView.vue', '/home/HomeSidebar.vue')
   for (const suffix of capture) expect.soft(startup).not.toContain(suffix)
-  // Only Web groups shared chunks to limit HTTP requests.
-  if (!isTauri) expect.soft(loaded.size).toBeLessThanOrEqual(20)
+  expect.soft(loaded.size).toBeLessThanOrEqual(20)
   expect.soft(startup).not.toMatch(/emoji-shortcodes-iamcal|ImagesView\.vue|TerminalView\.vue|\/locales\/(?!en-US\/)/)
   expect.soft(startup.match(/@noble\/curves/)?.[0]).toBeUndefined()
   expect.soft(startup.match(/@tauri-apps\/api\/window\.js/)?.[0]).toBeUndefined()
@@ -50,10 +49,10 @@ it('keeps app entry points free of unrelated features and bounds media requests'
     expect.soft(modules.match(/katex|markdown-renderer|markdown-it/)?.[0]).toBeUndefined()
   }
   const before = loaded.size
-  for (const page of ['Images', 'Files']) {
+  for (const page of ['Images', 'Videos', 'Files']) {
     const route = new Set(loaded)
     const modules = load(route, `/${page}View.vue`, `/${page}Sidebar.vue`)
-    if (!isTauri) expect.soft(route.size - before).toBeLessThanOrEqual(12)
+    expect.soft(route.size - before).toBeLessThanOrEqual(12)
     expect.soft(modules).not.toMatch(optionalDialogs)
     if (page === 'Files') expect(modules.match(/MediaToolbar\.vue|katex|markdown-renderer|emoji-shortcodes-iamcal/)?.[0]).toBeUndefined()
   }

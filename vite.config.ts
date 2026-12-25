@@ -87,7 +87,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
         // Android Java-resource packaging excludes underscore-prefixed names.
         // Name every chunk safely before imports and hashes are generated.
         chunkFileNames: 'assets/chunk-[name]-[hash].js',
-        codeSplitting: isTauriMode ? undefined : {
+        codeSplitting: {
           groups: [
             { name: 'framework', test: /node_modules\/(?:@vue|vue-router|vue-i18n|@intlify|pinia)\// },
             { name: 'full-app', test: /src\/bootstrap\/full-app\.ts$/ },
