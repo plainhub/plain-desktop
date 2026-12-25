@@ -69,6 +69,7 @@ import { useTempStore } from '@/stores/temp'
 import { selectionQueryForWrite } from '@/hooks/list'
 import VirtualList from '@/components/virtualscroll'
 import { useVirtualRowCount } from '@/hooks/device'
+import { useDelayedEmptyListSkeleton } from '@/hooks/list-loading'
 import { useFeedEntriesData } from './hooks/useFeedEntriesData'
 import { useFeedEntriesActions } from './hooks/useFeedEntriesActions'
 
@@ -85,14 +86,7 @@ const {
   deleteItems()
 })
 
-const showSkeleton = ref(false)
-watch(() => listLoading.value && items.value.length === 0, (loading, _, onCleanup) => {
-  showSkeleton.value = false
-  if (loading) {
-    const timer = setTimeout(() => { showSkeleton.value = true }, 100)
-    onCleanup(() => clearTimeout(timer))
-  }
-}, { immediate: true, flush: 'sync' })
+const showSkeleton = useDelayedEmptyListSkeleton(listLoading, items)
 
 const {
   deleteItems, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems, syncFeeds,

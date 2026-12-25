@@ -2,6 +2,10 @@ import type { ISmsConversation } from '@/lib/interfaces'
 import { getConversationAddresses } from '@/lib/contact/name-resolution'
 import { addressesMatch } from '@/lib/sms-state-sync'
 
+export function smsConversationQueryKey(archived: boolean, query: string) {
+  return archived ? 'archived' : 'normal:' + query
+}
+
 export function mergeConversationPage(
   existing: ISmsConversation[],
   incoming: ISmsConversation[],

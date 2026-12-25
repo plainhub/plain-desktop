@@ -1,4 +1,5 @@
 import { useListError } from '@/hooks/list-error'
+import { useListQueryScope } from '@/hooks/list-loading'
 import { computed, onActivated, onDeactivated, reactive, ref, watch } from 'vue'
 import { notesGQL, initLazyQuery } from '@/lib/api/query'
 import { mediaPageKey } from '@/lib/media/preview-route'
@@ -29,6 +30,7 @@ export function useNotesData(onDelete: () => void) {
 
   const selectable = useSelectable(items)
   const { listError, setListError } = useListError(items, selectable.total)
+  const { displayedQuery, switching, clearStaleItems, commitQuery } = useListQueryScope(q, items, selectable.total)
 
   const gotoPage = (p: number) => {
     const qVal = route.query.q
@@ -47,17 +49,20 @@ export function useNotesData(onDelete: () => void) {
 
   const isDetail = computed(() => !!route.params.id)
   const pageKeyDown = (e: KeyboardEvent) => {
-    if (isDetail.value) return
+    if (isDetail.value || switching.value) return
     listKeyDown(e)
   }
 
-  const { loading, fetch } = initLazyQuery({
-    handle: (data: { notes: INote[]; noteCount: number }, error: string) => {
+  const { loading, fetch: fetchList } = initLazyQuery({
+    handle: (data: { notes: INote[]; noteCount: number }, error: string, context) => {
+      if (context?.variables?.query !== q.value) return
+      if (error || !data) clearStaleItems()
       setListError(error)
       if (!error && data) {
         items.value = data.notes
         selectable.total.value = data.noteCount
       }
+      commitQuery()
     },
     document: notesGQL,
     variables: () => ({
@@ -67,11 +72,16 @@ export function useNotesData(onDelete: () => void) {
     }),
   })
 
+  loading.value = true
+  const fetch = () => fetchList(undefined, { latest: true })
+
   function applyRouteQuery() {
     if (route.path !== '/notes' && !route.path.startsWith('/notes/')) return
     const nextPage = parseInt(route.query.page?.toString() ?? '1')
     page.value = Number.isFinite(nextPage) && nextPage > 0 ? nextPage : 1
-    q.value = decodeBase64(route.query.q?.toString() ?? '')
+    const nextQuery = decodeBase64(route.query.q?.toString() ?? '')
+    if (nextQuery !== q.value) selectable.clearSelection()
+    q.value = nextQuery
     parseQ(filter, q.value)
     if (filter.trash === undefined) {
       filter.trash = false
@@ -123,7 +133,7 @@ export function useNotesData(onDelete: () => void) {
   })
 
   return {
-    items, listError, filter, page, limit, q, loading, fetch, tags, dataType, route,
+    items, listError, filter, page, limit, q, loading, displayedQuery, switching, fetch, tags, dataType, route,
     gotoPage, onChangePageSize, ...selectable,
   }
 }

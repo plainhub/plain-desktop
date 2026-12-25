@@ -1,5 +1,5 @@
 <template>
-  <Sidebar2 class="card notes-list" detail>
+  <Sidebar2 class="card notes-list" detail :inert="switching">
     <ListTopBar
       :title="$t('page_title.notes')"
       :total="total"
@@ -35,10 +35,10 @@
         <NoteCreateButton v-if="!filter.trash"><i-lucide:plus />{{ $t('create') }}</NoteCreateButton>
       </template>
     </ListTopBar>
-    <div v-if="loading && items.length === 0" class="scroller">
+    <div v-if="showSkeleton" class="scroller">
       <Sidebar2ItemSkeleton v-for="i in 20" :key="i" :index="i" :image="false" />
     </div>
-    <VirtualList v-if="items.length" class="scroller" :data-key="'id'" :data-sources="items" :estimate-size="100" :class="{ 'select-mode': checked }">
+    <VirtualList v-if="items.length" :key="displayedQuery" class="scroller" :data-key="'id'" :data-sources="items" :estimate-size="100" :class="{ 'select-mode': checked }">
       <template #item="{ index, item }">
         <Sidebar2ListItem
           :item="item"
@@ -64,7 +64,7 @@
         <v-pagination v-if="total > limit" :page="page" :go="gotoPage" :total="total" :limit="limit" :page-size="limit" :on-change-page-size="onChangePageSize" />
       </template>
     </VirtualList>
-    <NoDataPlaceholder :placeholder-key="listError" v-if="!loading && items.length === 0" :loading="loading" />
+    <NoDataPlaceholder :placeholder-key="listError" v-if="!loading && !switching && items.length === 0" :loading="loading" />
   </Sidebar2>
 </template>
 
@@ -74,12 +74,13 @@ import VirtualList from '@/components/virtualscroll'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import { formatNotePreview } from '@/lib/strutil'
 import { formatTimeAgo, formatDateTime } from '@/lib/format'
+import { useDelayedEmptyListSkeleton } from '@/hooks/list-loading'
 import { useNotesData } from './hooks/useNotesData'
 import { useNotesActions } from './hooks/useNotesActions'
 
 
 const {
-  items, listError, filter, page, limit, q, loading, fetch, tags, dataType, route,
+  items, listError, filter, page, limit, q, loading, displayedQuery, switching, fetch, tags, dataType, route,
   selectedIds, allChecked, realAllChecked, selectRealAll, allCheckedAlertVisible,
   clearSelection, toggleAllChecked, toggleSelect, total, checked,
   shiftEffectingIds, handleItemClick, handleMouseOver, shouldSelect,
@@ -87,6 +88,8 @@ const {
 } = useNotesData(() => {
   deleteItems()
 })
+
+const showSkeleton = useDelayedEmptyListSkeleton(loading, items)
 
 const {
   deleteItems, confirmingDelete, deleteCount, deleteLoading, doDeleteItems, cancelDeleteItems,

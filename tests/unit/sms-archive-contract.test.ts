@@ -52,3 +52,32 @@ it('fetches the full trash count alongside box counts and refreshes down to zero
     expect(sms.trashCount).toBe(0)
   } finally { sms.$dispose() }
 })
+
+it('holds old conversations until the latest filter completes and never publishes a late or failed filter as current', async () => {
+  const sms = useSmsStore(createPinia())
+  const pending: Array<(data: unknown) => void> = []
+  gqlFetch.mockReset().mockImplementation(() => new Promise(resolve => pending.push(resolve)))
+  const result = (id: string) => ({ data: { smsConversations: [{ id, address: 'synthetic', snippet: id, lastMessageAt: '', messageCount: 1, read: true }], smsConversationCount: 1 } })
+  try {
+    const all = sms.fetchConversations('', true, true)
+    pending[0]!(result('all'))
+    await all
+    const inbox = sms.fetchConversations('type:INBOX', true, true)
+    expect(sms.conversations.map(i => i.id)).toEqual(['all'])
+    expect(sms.switching).toBe(true)
+    const sent = sms.fetchConversations('type:SENT', true, true)
+    pending[2]!(result('sent'))
+    await sent
+    pending[1]!(result('inbox'))
+    await inbox
+    expect(sms.conversations.map(i => i.id)).toEqual(['sent'])
+    expect(sms.switching).toBe(false)
+    const draft = sms.fetchConversations('type:DRAFT', true, true)
+    pending[3]!({ errors: [{ message: 'NETWORK_ERROR' }] })
+    await draft
+    expect(sms.conversations).toEqual([])
+    expect(sms.conversationCount).toBe(0)
+    expect(sms.listError).toBe('NETWORK_ERROR')
+    expect(sms.switching).toBe(false)
+  } finally { sms.$dispose() }
+})

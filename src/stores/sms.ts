@@ -13,13 +13,15 @@ import {
 import { initMutation, archiveSmsConversationGQL, unarchiveSmsConversationGQL } from '@/lib/api/mutation'
 import type { ISmsConversation, SmsType } from '@/lib/interfaces'
 import { useListError } from '@/hooks/list-error'
+import { useListQueryScope } from '@/hooks/list-loading'
 import { AccessErrorCode } from '@/lib/api/access-error-code'
 import { useTempStore } from '@/stores/temp'
 import { deleteCachedByPrefix, getCached, setCached } from '@/lib/api/cache'
 import type { GqlResultType } from '@/lib/api/graphql/operations'
-import { mergeConversationPage } from '@/lib/sms-conversation-sync'
+import { mergeConversationPage, smsConversationQueryKey } from '@/lib/sms-conversation-sync'
 
 const LIMIT = 50
+
 
 type SmsCountsCache = GqlResultType<'smsCountGQL'>
 type ConversationsCache = { conversations: ISmsConversation[]; count: number }
@@ -49,7 +51,9 @@ export const useSmsStore = defineStore('sms', () => {
   const noMore = ref(false)
   let generation = 0
   let archiveOperationSequence = 0
-  let currentMode: ViewMode = 'normal'
+  const currentMode = ref<ViewMode>('normal')
+  const requestedQuery = computed(() => smsConversationQueryKey(currentMode.value === 'archived', q.value))
+  const { displayedQuery, switching, clearStaleItems, commitQuery } = useListQueryScope(requestedQuery, conversations, conversationCount, '')
   const participantFieldsSupported = ref<boolean | undefined>()
   const archiveTombstones = new Map<string, ArchiveTombstone>()
 
@@ -84,11 +88,13 @@ export const useSmsStore = defineStore('sms', () => {
         participantFieldsSupported.value = false
         void fetchNormalLegacy(context?.variables, meta)
       } else {
+        clearStaleItems()
         failConversations(error)
+        commitQuery()
       }
       return
     }
-    if (!data) return
+    if (!data) { clearStaleItems(); commitQuery(); return }
     setListError('')
     if (meta.enhanced) participantFieldsSupported.value = true
 
@@ -110,6 +116,7 @@ export const useSmsStore = defineStore('sms', () => {
       if (tombstone.mode === 'normal' && !tombstone.confirmed && tombstone.query === meta.query) hiddenIds.add(id)
     }
     conversationCount.value = Math.max(items.length, data.smsConversationCount - hiddenIds.size)
+    commitQuery()
   }
 
   const enhancedNormalQuery = initLazyQuery({ handle: handleNormal, document: smsConversationsWithAddressesGQL })
@@ -139,11 +146,13 @@ export const useSmsStore = defineStore('sms', () => {
           meta: { ...meta, enhanced: false },
         })
       } else {
+        clearStaleItems()
         failConversations(error)
+        commitQuery()
       }
       return
     }
-    if (!data) return
+    if (!data) { clearStaleItems(); commitQuery(); return }
     setListError('')
     if (meta.enhanced) participantFieldsSupported.value = true
     const items = filterTombstones(data.archivedSmsConversations.map((item) => ({ ...item })), 'archived')
@@ -152,6 +161,7 @@ export const useSmsStore = defineStore('sms', () => {
     noMore.value = true
     setCached<ISmsConversation[]>('sms:archived', items)
     releaseConfirmedTombstones('archived')
+    commitQuery()
   }
 
   const enhancedArchivedQuery = initLazyQuery({ handle: handleArchived, document: archivedSmsConversationsWithAddressesGQL })
@@ -186,12 +196,12 @@ export const useSmsStore = defineStore('sms', () => {
   }
 
   function fetchConversations(query = '', reset = true, force = false) {
-    const limit = reset && force && currentMode === 'normal' && query === q.value
+    const limit = reset && force && currentMode.value === 'normal' && query === q.value
       ? Math.max(LIMIT, conversations.value.length)
       : LIMIT
     if (reset) {
       generation++
-      currentMode = 'normal'
+      currentMode.value = 'normal'
       q.value = query
       if (!force) {
         const cached = getCached<ConversationsCache>(`sms:conversations:${query}`)
@@ -199,6 +209,7 @@ export const useSmsStore = defineStore('sms', () => {
           conversations.value = filterTombstones(cached.conversations, 'normal')
           conversationCount.value = cached.count
           noMore.value = cached.conversations.length >= cached.count
+          commitQuery()
         } else {
           conversations.value = []
           noMore.value = false
@@ -209,19 +220,20 @@ export const useSmsStore = defineStore('sms', () => {
   }
 
   function fetchMoreConversations() {
-    if (noMore.value || normalLoading.value) return
+    if (switching.value || noMore.value || normalLoading.value) return
     return fetchConversations(q.value, false, false)
   }
 
   function fetchArchived(force = false) {
     generation++
-    currentMode = 'archived'
+    currentMode.value = 'archived'
     if (!force) {
       const cached = getCached<ISmsConversation[]>('sms:archived')
       if (cached) {
         conversations.value = filterTombstones(cached, 'archived')
         conversationCount.value = cached.length
         noMore.value = true
+        commitQuery()
       } else {
         conversations.value = []
         noMore.value = false
@@ -247,7 +259,7 @@ export const useSmsStore = defineStore('sms', () => {
   async function archiveConversations(ids: string[]) {
     const operationId = ++archiveOperationSequence
     const operationGeneration = generation
-    const operationMode = currentMode
+    const operationMode = currentMode.value
     const operationQuery = q.value
     const originals = ids.flatMap((id) => {
       const index = conversations.value.findIndex((item) => item.id === id)
@@ -276,7 +288,7 @@ export const useSmsStore = defineStore('sms', () => {
         if (tombstone?.operationId === operationId) tombstone.confirmed = true
       } else {
         const canRollback = generation === operationGeneration
-          && currentMode === operationMode
+          && currentMode.value === operationMode
           && q.value === operationQuery
           && tombstone?.operationId === operationId
           && tombstone?.generation === operationGeneration
@@ -290,7 +302,7 @@ export const useSmsStore = defineStore('sms', () => {
       }
       return result != null
     }))
-    if (currentMode === 'archived') void fetchArchived(true)
+    if (currentMode.value === 'archived') void fetchArchived(true)
     else void fetchConversations(q.value, true, true)
     return results.every(Boolean)
   }
@@ -298,7 +310,7 @@ export const useSmsStore = defineStore('sms', () => {
   async function unarchiveConversations(ids: string[]) {
     const operationId = ++archiveOperationSequence
     const operationGeneration = generation
-    const operationMode = currentMode
+    const operationMode = currentMode.value
     const operationQuery = q.value
     const originals = ids.flatMap((id) => {
       const index = conversations.value.findIndex((item) => item.id === id)
@@ -327,7 +339,7 @@ export const useSmsStore = defineStore('sms', () => {
         if (tombstone?.operationId === operationId) tombstone.confirmed = true
       } else {
         const canRollback = generation === operationGeneration
-          && currentMode === operationMode
+          && currentMode.value === operationMode
           && q.value === operationQuery
           && tombstone?.operationId === operationId
           && tombstone?.generation === operationGeneration
@@ -341,7 +353,7 @@ export const useSmsStore = defineStore('sms', () => {
       }
       return result != null
     }))
-    if (currentMode === 'archived') void fetchArchived(true)
+    if (currentMode.value === 'archived') void fetchArchived(true)
     else void fetchConversations(q.value, true, true)
     return results.every(Boolean)
   }
@@ -352,7 +364,7 @@ export const useSmsStore = defineStore('sms', () => {
 
   return {
     conversations,
-    conversationCount, listError,
+    conversationCount, listError, displayedQuery, switching,
     typesCount, trashCount,
     noMore,
     loading,

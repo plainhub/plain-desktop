@@ -1,5 +1,5 @@
 <template>
-  <Sidebar2 :detail="!!route.params.threadId">
+  <Sidebar2 :detail="!!route.params.threadId" :inert="switching">
     <ListTopBar
       v-if="!isArchived"
       :title="$t('page_title.conversations')"
@@ -57,9 +57,9 @@
       </template>
     </ListTopBar>
 
-    <conversation-skeleton-list v-if="loading && conversations.length === 0" />
+    <conversation-skeleton-list v-if="showSkeleton" />
 
-    <VirtualList v-if="conversations.length > 0" class="scroller" :data-key="'id'" :data-sources="sortedConversations" :estimate-size="80" @tobottom="loadMore">
+    <VirtualList v-if="conversations.length > 0" :key="displayedQuery" class="scroller" :data-key="'id'" :data-sources="sortedConversations" :estimate-size="80" @tobottom="loadMore">
       <template #item="{ index, item }">
         <a class="item-link" :href="`/messages/${isArchived ? 'archived/' : ''}${item.id}`" @click.prevent="openConversation(item)">
           <MessageListItem
@@ -82,7 +82,7 @@
       </template>
     </VirtualList>
 
-    <template v-if="!loading && conversations.length === 0">
+    <template v-if="!loading && !switching && conversations.length === 0">
       <NoDataPlaceholder :placeholder-key="listError" :loading="loading" :access="app.access" feature="SMS" />
     </template>
   </Sidebar2>
@@ -92,17 +92,19 @@
 import { formatTimeAgo, formatDateTime } from '@/lib/format'
 import NoDataPlaceholder from '@/components/NoDataPlaceholder.vue'
 import VirtualList from '@/components/virtualscroll'
+import { useDelayedEmptyListSkeleton } from '@/hooks/list-loading'
 import { sortItems, useMessagesSidebar } from '@/hooks/messages-sidebar'
 import MessageListItem from './MessageListItem.vue'
 import ConversationSkeletonList from './ConversationSkeletonList.vue'
 
 const {
   mainStore, app, route, isArchived,
-  sortMenuVisible, noMore, conversations, sortedConversations, loading, listError,
+  sortMenuVisible, noMore, conversations, sortedConversations, loading, listError, displayedQuery, switching,
   getConversationDisplayName,
   loadMore, openConversation, openSendSms, openExport,
   archiveConversations, unarchiveConversations,
   total, selectedIds, allChecked, realAllChecked, checked, shouldSelect, shiftEffectingIds,
   toggleAllChecked, toggleSelect, handleItemClick, handleMouseOver,
 } = useMessagesSidebar()
+const showSkeleton = useDelayedEmptyListSkeleton(loading, conversations)
 </script>

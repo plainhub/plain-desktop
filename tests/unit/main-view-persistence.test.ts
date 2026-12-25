@@ -188,7 +188,7 @@ it('starts a right drag at the displayed width when the saved width exceeds avai
 })
 
 
-it('reuses the feed sidebar across filters without changing other sidebar cache keys', () => {
+it('reuses feed, note and SMS sidebars across filters without changing other sidebar cache keys', () => {
   fixture.stateKey = undefined
   vi.stubGlobal('window', new EventTarget())
   fixture.store = { $state: reactive({}) }
@@ -207,6 +207,16 @@ it('reuses the feed sidebar across filters without changing other sidebar cache 
     fixture.route.value = { path: '/notes', matched: [{ path: '/notes' }], meta: { group: 'notes' }, query: {} }
     const notes = key()
     fixture.route.value.query = { q: 'tag' }
-    expect(key()).not.toBe(notes)
+    expect(key()).toBe(notes)
+    fixture.route.value = { path: '/messages', matched: [{ path: '/messages' }], meta: { group: 'messages' }, query: {} }
+    const messages = key()
+    fixture.route.value.query = { q: 'inbox' }
+    expect(key()).toBe(messages)
+    fixture.route.value.matched = [{ path: '/messages/archived' }]
+    expect(key()).not.toBe(messages)
+    fixture.route.value = { path: '/contacts', matched: [{ path: '/contacts' }], meta: { group: 'contacts' }, query: {} }
+    const contacts = key()
+    fixture.route.value.query = { q: 'tag' }
+    expect(key()).not.toBe(contacts)
   } finally { app.unmount() }
 })

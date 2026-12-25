@@ -1,7 +1,8 @@
 import { useListError } from '@/hooks/list-error'
 import { feedEntriesGQL, initLazyQuery } from '@/lib/api/query'
 import type { IFeedEntry } from '@/lib/interfaces'
-import { computed, ref, type Ref } from 'vue'
+import { ref, type Ref } from 'vue'
+import { useListQueryScope } from '@/hooks/list-loading'
 
 export const useList = (items: Ref<IFeedEntry[]>, q: Ref<string>, total: Ref<number>) => {
   const { listError, setListError } = useListError(items, total)
@@ -9,15 +10,11 @@ export const useList = (items: Ref<IFeedEntry[]>, q: Ref<string>, total: Ref<num
   const page = ref(1)
   const limit = 100
   const noMore = ref(false)
-  const displayedQuery = ref(q.value)
-  const switching = computed(() => displayedQuery.value !== q.value)
+  const { displayedQuery, switching, clearStaleItems, commitQuery } = useListQueryScope(q, items, total)
   const { loading, fetch: fetchList } = initLazyQuery({
     handle: (data: { items: IFeedEntry[]; total: number }, error: string, context) => {
       if (context?.variables?.query !== q.value) return
-      if (switching.value && (error || !data)) {
-        items.value = []
-        total.value = 0
-      }
+      if (error || !data) clearStaleItems()
       setListError(error)
       if (!error && data) {
         noMore.value = data.items.length < limit
@@ -29,7 +26,7 @@ export const useList = (items: Ref<IFeedEntry[]>, q: Ref<string>, total: Ref<num
         }
         total.value = data.total
       }
-      displayedQuery.value = q.value
+      commitQuery()
     },
     document: feedEntriesGQL,
     variables: () => ({
