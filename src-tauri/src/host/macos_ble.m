@@ -454,14 +454,12 @@ void plain_macos_ble_start(bool scan, PlainBleState state, PlainBleAdvertisement
     radio.availability = availability;
     radio.peripheralBytes = peripheral;
     radio.opened = opened;
-    if (scan) {
-        radio.scanning = YES;
-        if (!radio.manager) {
-            radio.manager = [[CBCentralManager alloc] initWithDelegate:radio queue:nil
-                options:@{CBCentralManagerOptionShowPowerAlertKey: @NO}];
-        } else {
-            [radio centralManagerDidUpdateState:radio.manager];
-        }
+    if (scan) radio.scanning = YES;
+    if (!radio.manager) {
+        radio.manager = [[CBCentralManager alloc] initWithDelegate:radio queue:nil
+            options:@{CBCentralManagerOptionShowPowerAlertKey: @NO}];
+    } else {
+        [radio centralManagerDidUpdateState:radio.manager];
     }
     if (!radio.peripheralManager) {
         radio.peripheralManager = [[CBPeripheralManager alloc] initWithDelegate:radio queue:nil

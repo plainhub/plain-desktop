@@ -4,7 +4,8 @@
 
 static CBManagerAuthorization authorization;
 static NSUInteger peripheralStarts, centralStarts, stateReports, scanStarts;
-static BOOL peripheralPowerAlertDisabled, acceptChannel;
+static BOOL peripheralPowerAlertDisabled, centralPowerAlertDisabled, acceptChannel;
+static NSInteger lastCentralState;
 static NSMutableArray<NSNumber *> *availabilityReports;
 
 @interface TestPeripheral : NSObject
@@ -38,6 +39,7 @@ static NSMutableArray<NSNumber *> *availabilityReports;
     self.delegate = delegate;
     self.state = CBManagerStatePoweredOn;
     centralStarts++;
+    centralPowerAlertDisabled = [options[CBCentralManagerOptionShowPowerAlertKey] isEqual:@NO];
     return self;
 }
 - (void)scanForPeripheralsWithServices:(NSArray *)services options:(NSDictionary *)options {
@@ -73,7 +75,7 @@ static CBManagerAuthorization fakeAuthorization(id cls, SEL sel) { return author
 static __attribute__((ns_returns_retained)) id fakePeripheral(id cls, SEL sel, NSZone *zone) { return [TestPeripheral alloc]; }
 static __attribute__((ns_returns_retained)) id fakeCentral(id cls, SEL sel, NSZone *zone) { return [TestCentral alloc]; }
 
-static void stateChanged(NSInteger state) { stateReports++; }
+static void stateChanged(NSInteger state) { stateReports++; lastCentralState = state; }
 static bool sighting(const char *peer, const char *service) { return false; }
 static void bytes(uint64_t connection, const void *data, size_t size) {}
 static void completed(uint64_t operation, size_t value) {}
@@ -94,28 +96,38 @@ int main(void) {
         class_replaceMethod(object_getClass(CBPeripheralManager.class), @selector(allocWithZone:), (IMP)fakePeripheral, "@@:^v");
         class_replaceMethod(object_getClass(CBCentralManager.class), @selector(allocWithZone:), (IMP)fakeCentral, "@@:^v");
 
-        // Startup must never request permission or allocate a central scanner.
+        // Startup without prior authorization must never request permission or allocate managers.
         for (NSNumber *state in @[@(CBManagerAuthorizationNotDetermined), @(CBManagerAuthorizationDenied), @(CBManagerAuthorizationRestricted)]) {
             authorization = state.integerValue;
             start(false);
             CHECK(peripheralStarts == 0 && centralStarts == 0 && availabilityReports.count == 0);
         }
 
-        // An already authorized cold start must report receive availability without scanning.
+        // Authorized cold start must report both roles' availability without scanning.
         authorization = CBManagerAuthorizationAllowedAlways;
         start(false);
-        CHECK(peripheralStarts == 1 && centralStarts == 0 && scanStarts == 0 && peripheralPowerAlertDisabled);
+        CHECK(peripheralStarts == 1 && centralStarts == 1 && scanStarts == 0);
+        CHECK(peripheralPowerAlertDisabled && centralPowerAlertDisabled);
         [radio peripheralManagerDidUpdateState:radio.peripheralManager];
-        CHECK([availabilityReports isEqualToArray:@[@YES]] && stateReports == 0);
+        [radio centralManagerDidUpdateState:radio.manager];
+        CHECK([availabilityReports isEqualToArray:@[@YES]]);
+        CHECK(stateReports == 1 && lastCentralState == CBManagerStatePoweredOn && scanStarts == 0);
 
-        // Bluetooth power changes must report availability again, with no new scanner.
+        // Bluetooth power changes must report availability again without starting a scan.
         TestPeripheral *peripheral = (id)radio.peripheralManager;
         peripheral.state = CBManagerStatePoweredOff;
         [radio peripheralManagerDidUpdateState:radio.peripheralManager];
         peripheral.state = CBManagerStatePoweredOn;
         [radio peripheralManagerDidUpdateState:radio.peripheralManager];
         CHECK([availabilityReports isEqualToArray:(@[@YES, @NO, @YES])]);
-        CHECK(centralStarts == 0 && scanStarts == 0);
+        TestCentral *central = (id)radio.manager;
+        central.state = CBManagerStatePoweredOff;
+        [radio centralManagerDidUpdateState:radio.manager];
+        CHECK(lastCentralState == CBManagerStatePoweredOff);
+        central.state = CBManagerStatePoweredOn;
+        [radio centralManagerDidUpdateState:radio.manager];
+        CHECK(lastCentralState == CBManagerStatePoweredOn && stateReports == 3);
+        CHECK(centralStarts == 1 && scanStarts == 0);
 
         // CoreBluetooth delivers the live connection in a callback. Retain it until
         // the PlainLink is closed, not merely for the duration of that callback.
