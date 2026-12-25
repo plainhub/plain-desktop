@@ -95,6 +95,8 @@ pub fn initialize(
         radio().server.clear();
         radio().platform.shutdown();
     });
+    #[cfg(target_os = "macos")]
+    radio().platform.start(false)?;
     Ok(())
 }
 

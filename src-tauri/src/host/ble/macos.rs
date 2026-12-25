@@ -14,6 +14,7 @@ use tokio::sync::{mpsc, oneshot, watch};
 
 unsafe extern "C" {
     fn plain_macos_ble_start(
+        scan: bool,
         state: extern "C" fn(isize),
         advertisement: extern "C" fn(*const c_char, *const c_char) -> bool,
         frame: extern "C" fn(u64, *const u8, usize),
@@ -60,10 +61,15 @@ pub(super) struct Radio {
 
 impl Radio {
     pub(super) fn start_scan(&self) -> Result<(), String> {
-        on_main(|| {
-            if scan_active() {
+        self.start(true)
+    }
+
+    pub(super) fn start(&self, scan: bool) -> Result<(), String> {
+        on_main(move || {
+            if !scan || scan_active() {
                 unsafe {
                     plain_macos_ble_start(
+                        scan,
                         state_changed,
                         sighting,
                         received,
@@ -426,3 +432,7 @@ extern "C" fn channel_opened(address: *const c_char) -> bool {
     });
     true
 }
+
+#[cfg(test)]
+#[path = "../../../tests/unit/host/ble/macos_lifecycle.rs"]
+mod tests;

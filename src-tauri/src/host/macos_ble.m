@@ -428,9 +428,17 @@ static PlainBleRadio *radio;
 }
 @end
 
-void plain_macos_ble_start(PlainBleState state, PlainBleAdvertisement advertisement, PlainBleBytes bytes,
+void plain_macos_ble_start(bool scan, PlainBleState state, PlainBleAdvertisement advertisement, PlainBleBytes bytes,
         PlainBleCompletion completion, PlainBleAvailability availability, PlainBlePeripheralBytes peripheral,
         PlainBleOpened opened) {
+    // Only an explicit scan may initiate Bluetooth permission requests.
+    if (!scan) {
+        if (@available(macOS 10.15, *)) {
+            if (CBManager.authorization != CBManagerAuthorizationAllowedAlways) return;
+        } else {
+            return;
+        }
+    }
     if (!radio) {
         radio = [PlainBleRadio new];
         radio.discovered = [NSMutableDictionary dictionary];
@@ -443,15 +451,18 @@ void plain_macos_ble_start(PlainBleState state, PlainBleAdvertisement advertisem
     radio.availability = availability;
     radio.peripheralBytes = peripheral;
     radio.opened = opened;
-    radio.scanning = YES;
-    if (!radio.manager) {
-        radio.manager = [[CBCentralManager alloc] initWithDelegate:radio queue:nil
-            options:@{CBCentralManagerOptionShowPowerAlertKey: @NO}];
-    } else {
-        [radio centralManagerDidUpdateState:radio.manager];
+    if (scan) {
+        radio.scanning = YES;
+        if (!radio.manager) {
+            radio.manager = [[CBCentralManager alloc] initWithDelegate:radio queue:nil
+                options:@{CBCentralManagerOptionShowPowerAlertKey: @NO}];
+        } else {
+            [radio centralManagerDidUpdateState:radio.manager];
+        }
     }
     if (!radio.peripheralManager) {
-        radio.peripheralManager = [[CBPeripheralManager alloc] initWithDelegate:radio queue:nil options:nil];
+        radio.peripheralManager = [[CBPeripheralManager alloc] initWithDelegate:radio queue:nil
+            options:@{CBPeripheralManagerOptionShowPowerAlertKey: @NO}];
     } else {
         [radio peripheralManagerDidUpdateState:radio.peripheralManager];
     }
