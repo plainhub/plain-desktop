@@ -55,6 +55,7 @@
           </div>
           <div v-else-if="current && imagePreview" v-show="!status.loading && !status.loadError" class="v-img-wrapper" :class="{ sideways: imgWrapperState.rotateDeg % 180 !== 0 }" :style="imgWrapperStyle">
             <img
+              v-if="imgSrc"
               ref="imgRef"
               draggable="false"
               class="v-img"
