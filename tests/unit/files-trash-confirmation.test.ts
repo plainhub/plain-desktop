@@ -27,23 +27,28 @@ const state = vi.hoisted(() => ({
   requestAccess: vi.fn(),
   error: '',
   list: vi.fn(),
+  listGate: null as Promise<void> | null,
   mediaUpdated: (_change: { types: string[] }) => {},
   tasks: (_rows: unknown[]) => {},
   attached: () => {},
   accessUpdated: () => {},
 }))
 
+const context = ref('test')
+const app = ref({ access: ['FILES'] })
+
 vi.mock('@/lib/api/query', () => ({ trashedFilesGQL: 'list' }))
 vi.mock('@/lib/api/mutation', () => ({
   deleteFilesGQL: 'purge', restoreFilesGQL: 'restore', requestAccessGQL: 'requestAccess',
   initMutation: () => ({ loading: ref(false), mutate: state.requestAccess }),
 }))
-vi.mock('@/lib/api/gql-client', () => ({ getGraphqlContextKey: () => 'test', gqlFetch: async (operation: string, parameters: unknown, ...options: unknown[]) => {
+vi.mock('@/lib/api/gql-client', () => ({ getGraphqlContextKey: () => context.value, gqlFetch: async (operation: string, parameters: unknown, ...options: unknown[]) => {
   if (operation === 'restore') return state.restore(parameters)
   if (operation === 'purge') return state.purge(parameters)
   if (operation === 'list') state.list(parameters, ...options)
-  if (operation === 'list' && state.error) return { errors: [{ message: state.error, extensions: { code: state.error } }] }
-  return { data: { trashedFiles: state.rows } }
+  const result = state.error ? { errors: [{ message: state.error, extensions: { code: state.error } }] } : { data: { trashedFiles: state.rows } }
+  if (state.listGate) await state.listGate
+  return result
 } }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {
   subscribe: (event: string, refresh: (change?: unknown) => void, _end?: () => void, ready?: () => void) => {
@@ -63,7 +68,7 @@ vi.mock('@/plugins/tapphone', () => ({ default: vi.fn() }))
 vi.mock('@/lib/api/peer-client', () => ({ gqlFetchPeer: vi.fn() }))
 vi.mock('@/lib/device/login-peers', () => ({ findLoginPeer: vi.fn() }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
-vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ urlTokenKey: ref(null), app: ref({ access: ['FILES'] }) }) }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ urlTokenKey: ref(null), app }) }))
 vi.mock('pinia', () => ({ storeToRefs: (value: unknown) => value }))
 vi.mock('@/components/OnlinePreviewIcon.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/lib/api/text-file', () => ({ getTextFileId: (_key: unknown, path: string) => path }))
@@ -96,6 +101,9 @@ beforeEach(() => {
   state.requestAccess.mockReset().mockResolvedValue({ data: { requestAccess: true } })
   state.error = ''
   state.list.mockClear()
+  state.listGate = null
+  context.value = 'test'
+  app.value = { access: ['FILES'] }
   state.mediaUpdated = () => {}
   state.accessUpdated = () => {}
   vi.mocked(showActionError).mockClear()
@@ -103,14 +111,17 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
-function mountTrash(isPhone = false) {
+const OtherPage = { render: () => h('div', 'other page') }
+
+function mountTrash(isPhone = false, active = ref(true)) {
   return renderView({ setup() {
     const player = provideFileAudio(state.audio)
     provide('compactLayout', ref(isPhone))
-    return () => h('main', [h('audio', { ref: player.element }), h(KeepAlive, null, () => h(FilesTrashView))])
+    return () => h('main', [h('audio', { ref: player.element }), h(KeepAlive, null, () => active.value ? h(FilesTrashView) : h(OtherPage))])
   } }, {}, {
     DownloadButton: () => null,
     NoDataPlaceholder,
+    FileSkeletonItem: { render: () => h('div', { class: 'file-skeleton' }) },
     VCircularProgress: () => null,
     VTextButton: { setup: (_, { slots }) => () => h('button', slots.default?.()) },
     FileThumb: { render: () => h('span') },
@@ -126,6 +137,108 @@ function mountTrash(isPhone = false) {
     if (element.tag === 'audio') Object.assign(element, { play: vi.fn(), pause: vi.fn(), removeEventListener: vi.fn() })
   })
 }
+
+it('uses the file skeleton only on first load and keeps rows during reactivation', async () => {
+  const initial = Promise.withResolvers<void>()
+  state.listGate = initial.promise
+  const active = ref(true)
+  const view = mountTrash(false, active)
+  const skeletons = () => nodes(view.root).filter(node => node.props.class === 'file-skeleton')
+  try {
+    await flush()
+    expect(skeletons()).toHaveLength(20)
+    expect(content(view.root)).not.toContain('loading')
+    initial.resolve()
+    await flush()
+    expect(content(view.root)).toContain('a.txt')
+    expect(skeletons()).toHaveLength(0)
+    active.value = false
+    await flush()
+    state.rows = [state.rows[1]!]
+    const refresh = Promise.withResolvers<void>()
+    state.listGate = refresh.promise
+    active.value = true
+    await flush()
+    expect(state.list).toHaveBeenCalledTimes(2)
+    expect(content(view.root)).toContain('a.txt')
+    expect(content(view.root)).not.toContain('loading')
+    expect(skeletons()).toHaveLength(0)
+    refresh.resolve()
+    await flush()
+    expect(content(view.root)).not.toContain('a.txt')
+    expect(content(view.root)).toContain('b.txt')
+  } finally { view.unmount() }
+})
+
+it('preserves the empty state while reloading the same trash', async () => {
+  state.rows = []
+  const active = ref(true)
+  const view = mountTrash(false, active)
+  try {
+    await flush()
+    expect(content(view.root)).toContain('no_data')
+    active.value = false
+    await flush()
+    const refresh = Promise.withResolvers<void>()
+    state.listGate = refresh.promise
+    active.value = true
+    await flush()
+    expect(content(view.root)).toContain('no_data')
+    expect(content(view.root)).not.toContain('loading')
+    refresh.resolve()
+    await flush()
+  } finally { view.unmount() }
+})
+
+it('drops the previous device rows and ignores an in-flight result when the device changes', async () => {
+  const active = ref(true)
+  const view = mountTrash(false, active)
+  try {
+    await flush()
+    const old = Promise.withResolvers<void>()
+    state.listGate = old.promise
+    state.accessUpdated()
+    await flush()
+    active.value = false
+    await flush()
+    context.value = 'another-device'
+    state.rows = [{ ...state.rows[0]!, path: '/other/other.txt', name: 'other.txt' }]
+    const refresh = Promise.withResolvers<void>()
+    state.listGate = refresh.promise
+    active.value = true
+    await flush()
+    expect(content(view.root)).not.toContain('a.txt')
+    expect(content(view.root)).not.toContain('b.txt')
+    expect(nodes(view.root).filter(node => node.props.class === 'file-skeleton')).toHaveLength(20)
+    old.resolve()
+    await flush()
+    expect(content(view.root)).not.toContain('a.txt')
+    refresh.resolve()
+    await flush()
+    expect(content(view.root)).toContain('other.txt')
+  } finally { view.unmount() }
+})
+
+it('clears cached rows before returning to a device whose file access was revoked', async () => {
+  const active = ref(true)
+  const view = mountTrash(false, active)
+  try {
+    await flush()
+    expect(content(view.root)).toContain('a.txt')
+    active.value = false
+    await flush()
+    app.value = { access: [] }
+    state.error = 'NO_PERMISSION'
+    const refresh = Promise.withResolvers<void>()
+    state.listGate = refresh.promise
+    active.value = true
+    await flush()
+    expect(content(view.root)).not.toContain('a.txt')
+    refresh.resolve()
+    await flush()
+    expect(content(view.root)).toContain('NO_PERMISSION')
+  } finally { view.unmount() }
+})
 
 it('ignores media index updates but refreshes after trash content changes', async () => {
   const view = mountTrash()
