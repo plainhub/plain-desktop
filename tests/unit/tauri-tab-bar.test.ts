@@ -12,9 +12,13 @@ import * as Vue from 'vue'
 import { createRenderer, defineComponent, h, nextTick, reactive, ssrContextKey } from 'vue'
 import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 import TauriTabBar from '@/components/TauriTabBar.vue'
-import WindowsWindowControls from '@/components/WindowsWindowControls.vue'
-import controlsSource from '@/components/WindowsWindowControls.vue?raw'
+import WindowControls from '@/components/WindowControls.vue'
+import controlsSource from '@/components/WindowControls.vue?raw'
 import source from '@/components/TauriTabBar.vue?raw'
+import titleBarCapability from '../../src-tauri/capabilities/windows-titlebar.json'
+import generatedCapabilities from '../../src-tauri/gen/schemas/capabilities.json'
+import tauriConfig from '../../src-tauri/tauri.conf.json'
+import defaultCapability from '../../src-tauri/capabilities/default.json'
 
 const fixture = vi.hoisted(() => ({
   store: { app: { deviceName: '', capabilities: [] as string[] } },
@@ -68,9 +72,9 @@ function compileRender(source: string, filename: string) {
 }
 DeviceTransportIcon.render = compileRender(iconSource, 'DeviceTransportIcon.vue')
 TauriTabBar.render = compileRender(source, 'TauriTabBar.vue')
-WindowsWindowControls.render = compileRender(controlsSource, 'WindowsWindowControls.vue')
+WindowControls.render = compileRender(controlsSource, 'WindowControls.vue')
 
-type Node = { className?: string; text: string; children: Node[]; parent?: Node; title?: string; onClick?: () => void }
+type Node = { tag?: string; className?: string; dragRegion?: string | null; text: string; children: Node[]; parent?: Node; title?: string; onClick?: () => void }
 const node = (text = ''): Node => ({ text, children: [] })
 function remove(child: Node) {
   const siblings = child.parent?.children
@@ -85,7 +89,7 @@ const renderer = createRenderer<Node, Node>({
     parent.children.splice(anchor ? parent.children.indexOf(anchor) : parent.children.length, 0, child)
   },
   remove,
-  createElement: () => node(),
+  createElement: tag => ({ ...node(), tag }),
   createText: node,
   createComment: () => node(),
   setText: (target, text) => { target.text = text },
@@ -94,6 +98,7 @@ const renderer = createRenderer<Node, Node>({
   nextSibling: child => child.parent?.children[child.parent.children.indexOf(child) + 1] ?? null,
   patchProp: (target, key, _, value) => {
     if (key === 'class') target.className = value
+    if (key === 'data-tauri-drag-region') target.dragRegion = value
     if (key === 'onClick') target.onClick = value
     if (key === 'title' || key === 'aria-label') target.title = value
   },
@@ -206,13 +211,17 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
   }
 })
 
-it('uses the tab bar as the Windows caption only while mounted', async () => {
+it.each([
+  { platform: 'windows', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
+  { platform: 'linux', userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15' },
+])('uses the tab bar as the $platform caption only while mounted', async ({ platform, userAgent }) => {
   vi.stubGlobal('__IS_TAURI__', true)
-  vi.stubGlobal('navigator', { userAgent: 'Windows NT 10.0' })
+  vi.stubGlobal('navigator', { userAgent })
   vi.stubGlobal('window', Object.assign(new EventTarget(), { location: { pathname: '/' } }))
   fixture.store = reactive({ app: { deviceName: 'PC', capabilities: [] as string[] } })
   const win = fixture.win
   const unlisten = vi.fn()
+  win.setDecorations.mockResolvedValue(undefined)
   win.onResized.mockResolvedValue(unlisten)
   win.isMaximized.mockResolvedValue(false)
   const app = renderer.createApp(TauriTabBar)
@@ -222,10 +231,26 @@ it('uses the tab bar as the Windows caption only while mounted', async () => {
   const root = node()
   app.mount(root)
   try {
-    await vi.waitFor(() => expect(win.isMaximized).toHaveBeenCalledOnce())
-    expect(win.setDecorations).toHaveBeenCalledWith(false)
+    await vi.waitFor(() => expect(win.setDecorations).toHaveBeenCalledWith(false))
+    expect(win.isMaximized).toHaveBeenCalledOnce()
+    await nextTick()
     const button = (title: string) => descendants(root).find(item => item.title === title)!
     const bar = root.children[0]
+    expect(bar.className?.split(' ')).toContain(platform)
+    expect(bar.dragRegion).toBe('')
+    expect(descendants(bar).find(item => item.className === 'tabs-row')?.dragRegion).toBe('')
+    expect(descendants(bar).find(item => item.className === 'tab-spacer')?.dragRegion).toBe('')
+    expect(button('menu.minimize').dragRegion).toBeUndefined()
+    expect(button('menu.maximize_window').dragRegion).toBeUndefined()
+    expect(button('menu.close_window').dragRegion).toBeUndefined()
+    if (platform === 'linux') {
+      expect(descendants(button('menu.minimize')).map(item => item.tag)).toContain('i-material-symbols:remove-rounded')
+      expect(descendants(button('menu.maximize_window')).map(item => item.tag)).toContain('i-material-symbols:crop-square-rounded')
+      expect(descendants(button('menu.close_window')).map(item => item.tag)).toContain('i-material-symbols:close-rounded')
+    } else {
+      expect(descendants(button('menu.minimize')).map(item => item.text)).toContain('\uE921')
+      expect(descendants(button('menu.maximize_window')).map(item => item.text)).toContain('\uE922')
+    }
     expect(descendants(bar).some(child => child.text === 'Update')).toBe(false)
     fixture.store.app.capabilities.push(Capability.APP_UPDATES)
     await nextTick()
@@ -236,6 +261,8 @@ it('uses the tab bar as the Windows caption only while mounted', async () => {
     win.isMaximized.mockResolvedValue(true)
     await win.onResized.mock.calls[0][0]()
     await nextTick()
+    if (platform === 'linux') expect(descendants(button('menu.restore_window')).map(item => item.tag)).toContain('i-material-symbols:filter-none-rounded')
+    else expect(descendants(button('menu.restore_window')).map(item => item.text)).toContain('\uE923')
     button('menu.restore_window').onClick!()
     button('menu.close_window').onClick!()
     expect(win.minimize).toHaveBeenCalledOnce()
@@ -246,4 +273,82 @@ it('uses the tab bar as the Windows caption only while mounted', async () => {
   }
   expect(unlisten).toHaveBeenCalledOnce()
   expect(win.setDecorations).toHaveBeenLastCalledWith(true)
+})
+
+
+function mountCaption(userAgent: string) {
+  vi.stubGlobal('__IS_TAURI__', true)
+  vi.stubGlobal('navigator', { userAgent })
+  vi.stubGlobal('window', Object.assign(new EventTarget(), { location: { pathname: '/' } }))
+  fixture.store = reactive({ app: { deviceName: 'PC', capabilities: [] as string[] } })
+  const app = renderer.createApp(TauriTabBar)
+  app.provide(ssrContextKey, { modules: new Set() })
+  app.config.globalProperties.$t = (key: string) => key
+  app.component('VDropdown', defineComponent(() => () => null))
+  const root = node()
+  app.mount(root)
+  return { app, root }
+}
+
+it.each([
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+  'Mozilla/5.0 (Linux; Android 15; Pixel 9)',
+])('leaves the native caption alone on %s', async userAgent => {
+  const { app, root } = mountCaption(userAgent)
+  try {
+    await new Promise<void>(resolve => setImmediate(resolve))
+    expect(fixture.win.setDecorations).not.toHaveBeenCalled()
+    expect(descendants(root).some(item => item.title === 'menu.minimize')).toBe(false)
+    expect(root.children[0]?.dragRegion).toBeNull()
+    expect(root.children[0]?.className?.split(' ')).not.toContain('linux')
+  } finally {
+    app.unmount()
+  }
+})
+
+it('preserves the native Linux caption when the custom caption cannot be enabled', async () => {
+  const win = fixture.win
+  const unlisten = vi.fn()
+  win.onResized.mockResolvedValue(unlisten)
+  win.isMaximized.mockResolvedValue(false)
+  win.setDecorations.mockRejectedValueOnce(new Error('Fixture unsupported compositor')).mockResolvedValue(undefined)
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { app, root } = mountCaption('Mozilla/5.0 (X11; Linux x86_64)')
+  try {
+    await vi.waitFor(() => expect(win.setDecorations).toHaveBeenCalledWith(true))
+    expect(descendants(root).some(item => item.title === 'menu.close_window')).toBe(false)
+    expect(unlisten).toHaveBeenCalledOnce()
+  } finally {
+    app.unmount()
+  }
+})
+
+it('restores native decorations even if Linux caption initialization finishes after unmount', async () => {
+  const win = fixture.win
+  const unlisten = vi.fn()
+  const replacing = Promise.withResolvers<void>()
+  win.onResized.mockResolvedValue(unlisten)
+  win.isMaximized.mockResolvedValue(false)
+  win.setDecorations.mockImplementationOnce(() => replacing.promise).mockResolvedValue(undefined)
+  const { app } = mountCaption('Mozilla/5.0 (X11; Linux x86_64)')
+  await vi.waitFor(() => expect(win.setDecorations).toHaveBeenCalledWith(false))
+  app.unmount()
+  replacing.resolve()
+  await vi.waitFor(() => expect(win.setDecorations).toHaveBeenLastCalledWith(true))
+  expect(unlisten).toHaveBeenCalledOnce()
+})
+
+it('uses the existing scoped caption permissions and keeps Tauri native window resizing enabled', () => {
+  expect(titleBarCapability.platforms).toEqual(['windows', 'linux'])
+  expect(generatedCapabilities['windows-titlebar'].platforms).toEqual(titleBarCapability.platforms)
+  expect(titleBarCapability.windows).toEqual(['main', 'window-*'])
+  expect(titleBarCapability.permissions).toEqual([
+    'core:window:allow-set-decorations',
+    'core:window:allow-minimize',
+    'core:window:allow-close',
+  ])
+  expect(defaultCapability.permissions).toContain('core:window:allow-start-dragging')
+  expect(defaultCapability.permissions).toContain('core:window:allow-toggle-maximize')
+  expect(defaultCapability.permissions).toContain('core:default')
+  expect(tauriConfig.app.windows[0]?.resizable).toBe(true)
 })

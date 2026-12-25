@@ -9,6 +9,7 @@
 
 const MAC_RE = /Mac|iPhone|iPad|iPod/
 const WINDOWS_RE = /Windows NT/
+const LINUX_RE = /Linux/
 const MOBILE_RE = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i
 
 export function isMacPlatform(): boolean {
@@ -17,6 +18,10 @@ export function isMacPlatform(): boolean {
 
 export function isWindowsPlatform(): boolean {
   return typeof navigator !== 'undefined' && WINDOWS_RE.test(navigator.userAgent)
+}
+
+export function isLinuxPlatform(): boolean {
+  return typeof navigator !== 'undefined' && LINUX_RE.test(navigator.userAgent) && !isMobilePlatform()
 }
 
 export function isMobilePlatform(): boolean {

@@ -1,5 +1,5 @@
 <template>
-  <div class="tauri-tab-bar" :class="{ windows }" :data-tauri-drag-region="windows ? '' : null">
+  <div class="tauri-tab-bar" :class="{ windows, linux }" :data-tauri-drag-region="customCaption ? '' : null">
     <div class="left-controls">
       <button class="bar-btn" :title="$t('back')" @click="goBack">
         <i-material-symbols:arrow-back-ios-new-rounded />
@@ -12,7 +12,7 @@
       </button>
     </div>
 
-    <div class="tabs-row" :data-tauri-drag-region="windows ? '' : null">
+    <div class="tabs-row" :data-tauri-drag-region="customCaption ? '' : null">
       <template v-for="tab in mainStore.tabs" :key="tab.id">
         <v-dropdown v-if="tab.id === 'home'" v-model="homeDeviceMenuOpen" align-left>
           <template #trigger>
@@ -67,7 +67,7 @@
 
     <div class="tab-spacer" data-tauri-drag-region />
     <DesktopUpdateButton v-if="localMode && hasFeature(Capability.APP_UPDATES, app?.capabilities)" class="update-button" />
-    <WindowsWindowControls v-if="windows" />
+    <WindowControls v-if="customCaption" :linux="linux" />
   </div>
 </template>
 
@@ -94,11 +94,13 @@ import { isLocalMode } from '@/lib/device/local-mode'
 import DesktopUpdateButton from '@/views/about/DesktopUpdateButton.vue'
 import { Capability } from '@/lib/data'
 import { hasFeature } from '@/lib/feature'
-import WindowsWindowControls from './WindowsWindowControls.vue'
-import { isWindowsPlatform } from '@/lib/platform'
+import WindowControls from './WindowControls.vue'
+import { isLinuxPlatform, isWindowsPlatform } from '@/lib/platform'
 import { contextmenu } from '@/components/contextmenu'
 
 const windows = isWindowsPlatform()
+const linux = isLinuxPlatform()
+const customCaption = windows || linux
 const router = useRouter()
 const route = useRoute()
 const mainStore = useMainStore()
@@ -244,7 +246,8 @@ function refreshPage() {
   -webkit-app-region: drag;
 }
 
-.tauri-tab-bar.windows {
+.tauri-tab-bar.windows,
+.tauri-tab-bar.linux {
   padding-inline: 8px 0;
 
   .tabs-row {
