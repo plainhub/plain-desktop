@@ -7,6 +7,11 @@ it('keeps app entry points free of unrelated features and bounds media requests'
   if (!('output' in result)) throw new Error('Expected a single Web build')
   const chunks = result.output.filter(chunk => chunk.type === 'chunk')
   const isTauri = isTauriBuildMode('production', process.env.VITE_APP_MODE)
+  const icons = ['bluetooth-rounded', 'wifi-rounded', 'wifi-tethering-rounded']
+  if (isTauri) icons.push('remove-rounded', 'filter-none-outline-rounded', 'crop-square-outline', 'close-rounded')
+  for (const icon of icons) {
+    expect(chunks.some(chunk => chunk.moduleIds.includes('\0plain-icon:material-symbols/' + icon)), icon).toBe(true)
+  }
   const capture = ['/screen-capture/bootstrap.ts', '/ChatCaptureButton.vue']
   for (const suffix of capture) {
     expect(chunks.some(chunk => chunk.moduleIds.some(id => id.endsWith(suffix))), suffix).toBe(isTauri)

@@ -6,8 +6,8 @@
     </button>
     <button type="button" :title="$t(maximized ? 'menu.restore_window' : 'menu.maximize_window')" @click="win.toggleMaximize()">
       <template v-if="linux">
-        <i-material-symbols:filter-none-rounded v-if="maximized" aria-hidden="true" />
-        <i-material-symbols:crop-square-rounded v-else aria-hidden="true" />
+        <i-material-symbols:filter-none-outline-rounded v-if="maximized" aria-hidden="true" />
+        <i-material-symbols:crop-square-outline v-else aria-hidden="true" />
       </template>
       <span v-else aria-hidden="true">{{ maximized ? '\uE923' : '\uE922' }}</span>
     </button>

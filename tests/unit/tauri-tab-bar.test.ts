@@ -245,7 +245,7 @@ it.each([
     expect(button('menu.close_window').dragRegion).toBeUndefined()
     if (platform === 'linux') {
       expect(descendants(button('menu.minimize')).map(item => item.tag)).toContain('i-material-symbols:remove-rounded')
-      expect(descendants(button('menu.maximize_window')).map(item => item.tag)).toContain('i-material-symbols:crop-square-rounded')
+      expect(descendants(button('menu.maximize_window')).map(item => item.tag)).toContain('i-material-symbols:crop-square-outline')
       expect(descendants(button('menu.close_window')).map(item => item.tag)).toContain('i-material-symbols:close-rounded')
     } else {
       expect(descendants(button('menu.minimize')).map(item => item.text)).toContain('\uE921')
@@ -261,7 +261,7 @@ it.each([
     win.isMaximized.mockResolvedValue(true)
     await win.onResized.mock.calls[0][0]()
     await nextTick()
-    if (platform === 'linux') expect(descendants(button('menu.restore_window')).map(item => item.tag)).toContain('i-material-symbols:filter-none-rounded')
+    if (platform === 'linux') expect(descendants(button('menu.restore_window')).map(item => item.tag)).toContain('i-material-symbols:filter-none-outline-rounded')
     else expect(descendants(button('menu.restore_window')).map(item => item.text)).toContain('\uE923')
     button('menu.restore_window').onClick!()
     button('menu.close_window').onClick!()

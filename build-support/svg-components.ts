@@ -8,8 +8,10 @@ export const iconComponents = Object.entries(iconAssets.components)
 
 export function iconComponent(tag: string) {
   const match = /^i-(lucide|material-symbols)[:-]([a-z0-9-]+)$/.exec(tag)
-  const name = match && `${match[1]}/${match[2]}`
-  return name && icons.has(name) ? `~icons/${name}` : undefined
+  if (!match) return
+  const name = `${match[1]}/${match[2]}`
+  if (!icons.has(name)) throw new Error(`Unknown icon: ${name}`)
+  return `~icons/${name}`
 }
 const iconPrefix = '\0plain-icon:'
 
