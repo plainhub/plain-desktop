@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useMarkdown, useSafeMarkdown } from '@/hooks/markdown'
 import { renderChatMarkdown } from '@/lib/chat/chat-markdown'
-import { markdownHeadingLine } from '@/lib/markdown-headings'
+import { findHeadingAnchor } from '@/lib/markdown-headings'
 
 vi.mock('@/lib/api/file', () => ({ getFileUrlByPath: vi.fn() }))
 
@@ -25,15 +25,17 @@ describe('Markdown formatting and heading anchors', () => {
     expect(renderChatMarkdown('<sup>[2](https://example.org/paper.pdf)</sup>')).toContain('<sup><a href="https://example.org/paper.pdf">2</a></sup>')
   })
 
-  it('resolves exact and legacy anchors to the correct heading lines in the editor', async () => {
+  it('resolves exact and legacy anchors from the actual reading headings', async () => {
     const text = '# [A](https://example.org)\n\n# A\n\n# A-1\n\n```md\n# fake\n```\n\n## 点 & 叉'
-    expect(await markdownHeadingLine(text, '#a')).toBe(1)
-    expect(await markdownHeadingLine(text, '#a-1')).toBe(3)
-    expect(await markdownHeadingLine(text, '#a-1-1')).toBe(5)
-    expect(await markdownHeadingLine(text, '#%E7%82%B9--%E5%8F%89')).toBe(11)
-    expect(await markdownHeadingLine(text, '#点-叉')).toBe(11)
-    expect(await markdownHeadingLine(text, '#fake')).toBeUndefined()
-    expect(await markdownHeadingLine(text, '#%ZZ')).toBeUndefined()
+    const html = await useMarkdown(ref({ appDir: '' }), ref(null)).render(text)
+    const headings = [...html.matchAll(/<h[1-6] id="([^"]+)">/g)].map((match, index) => ({ id: match[1], index }))
+    expect(findHeadingAnchor(headings, '#a')?.index).toBe(0)
+    expect(findHeadingAnchor(headings, '#a-1')?.index).toBe(1)
+    expect(findHeadingAnchor(headings, '#a-1-1')?.index).toBe(2)
+    expect(findHeadingAnchor(headings, '#%E7%82%B9--%E5%8F%89')?.index).toBe(3)
+    expect(findHeadingAnchor(headings, '#点-叉')?.index).toBe(3)
+    expect(findHeadingAnchor(headings, '#fake')).toBeUndefined()
+    expect(findHeadingAnchor(headings, '#%ZZ')).toBeUndefined()
   })
 
   it('preserves each space after punctuation removal, as GitHub does, and avoids duplicate IDs', async () => {

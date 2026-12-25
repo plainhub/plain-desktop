@@ -46,11 +46,10 @@
 import { ref, shallowRef, onMounted, onUnmounted, watch } from 'vue'
 import { EditorView, keymap, scrollPastEnd, placeholder as cmPlaceholder } from '@codemirror/view'
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
-import type { SyntaxNode } from '@lezer/common'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { languages } from '@codemirror/language-data'
 import { defaultKeymap, indentWithTab, history, historyKeymap } from '@codemirror/commands'
-import { defaultHighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language'
+import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search'
 import emitter from '@/plugins/eventbus'
@@ -63,7 +62,6 @@ import {
   toggleLink,
   insertImageAtCursor,
 } from '@/lib/md-editor'
-import { markdownHeadingLine } from '@/lib/markdown-headings'
 import { isNoteMedia } from '@/lib/note-media'
 import { mdCodeHighlight } from '@/lib/md-code-highlight'
 import { livePreviewPlugin } from './markdown-editor/decorations'
@@ -205,45 +203,16 @@ function onEditorScroll() {
   menu.onScroll()
 }
 
-async function onEditorClick(e: MouseEvent) {
-  const el = (e.target as HTMLElement)?.closest('.cm-md-link') as HTMLElement | null
-  const v = view.value
-  if (!el || !v || props.source) return
-  const pos = v.posAtDOM(el)
-  let link: SyntaxNode | null = syntaxTree(v.state).resolveInner(pos, 1)
-  while (link && link.name !== 'Link') link = link.parent
-  if (!link) return
-  let href = ''
-  for (let child = link.firstChild; child; child = child.nextSibling) {
-    if (child.name === 'URL') href = v.state.sliceDoc(child.from, child.to)
-  }
-  if (!href) return
-  e.preventDefault()
-  if (href.startsWith('#')) {
-    const doc = v.state.doc
-    const number = await markdownHeadingLine(doc.toString(), href)
-    if (view.value !== v || v.state.doc !== doc) return
-    if (number !== undefined) {
-      const line = doc.line(number)
-      v.dispatch({ selection: { anchor: line.from }, effects: EditorView.scrollIntoView(line.from, { y: 'start' }) })
-    }
-    return
-  }
-  if (/^https?:\/\//.test(href)) window.open(href, '_blank', 'noopener')
-}
-
 onMounted(() => {
   createEditor()
   if (props.autofocus) view.value?.focus()
   editorContainer.value?.addEventListener('scroll', onEditorScroll, true)
-  editorContainer.value?.addEventListener('click', onEditorClick)
   emitter.on('color_mode_changed', colorModeChangedHandler)
   rootClassObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 })
 
 onUnmounted(() => {
   editorContainer.value?.removeEventListener('scroll', onEditorScroll, true)
-  editorContainer.value?.removeEventListener('click', onEditorClick)
   rootClassObserver.disconnect()
   view.value?.destroy()
   emitter.off('color_mode_changed', colorModeChangedHandler)
