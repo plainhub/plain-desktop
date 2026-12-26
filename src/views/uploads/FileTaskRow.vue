@@ -14,7 +14,7 @@
         {{ detail }}
       </RawDataPopup>
       <span v-if="task.status !== 'DONE'" class="status-badge nowrap" :class="statusTone[task.status]">{{ statusLabel }}</span>
-      <VIconButton v-tooltip="actionLabel" :aria-label="actionLabel" :loading="removing" @click.stop="remove">
+      <VIconButton v-tooltip="actionLabel" :ariaLabel="actionLabel" :loading="removing" @click.stop="remove">
         <i-material-symbols:close-rounded />
       </VIconButton>
     </div>

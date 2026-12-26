@@ -2,12 +2,12 @@
   <section class="card hardware-sharing-card">
     <header class="card-header">
       <h2 class="card-title">{{ $t('hardware_sharing') }}</h2>
-      <VIconButton v-if="inputs && !hasSettings" v-tooltip="$t('hardware_help')" :aria-label="$t('hardware_help')" @click="refreshInputs(); help = true">
+      <VIconButton v-if="inputs && !hasSettings" v-tooltip="$t('hardware_help')" :ariaLabel="$t('hardware_help')" @click="refreshInputs(); help = true">
         <i-material-symbols:help-outline-rounded aria-hidden="true" />
       </VIconButton>
       <VDropdown v-if="hasSettings" v-model="menu" @update:model-value="open => open && refreshInputs()">
         <template #trigger>
-          <VIconButton :aria-label="$t('show_more')"><i-material-symbols:more-horiz /></VIconButton>
+          <VIconButton :ariaLabel="$t('show_more')"><i-material-symbols:more-horiz /></VIconButton>
         </template>
         <button v-if="hasSettings" class="dropdown-item driver-action" @click="openSettings(speaker)">{{ $t('hardware_open_sound_settings') }}</button>
         <button class="dropdown-item driver-action" @click="menu = false; help = true">{{ $t('hardware_help') }}</button>
@@ -36,10 +36,10 @@
           <template v-if="!compact">
             <div v-if="row.session && row.target" class="session" :class="{ pending: row === speaker && state === 'select-output', active: !row.target.offline && (row === speaker ? state === 'playing' : row.session.status === 'ACTIVE') }">
               <span>{{ row.target.name }}</span>
-              <VIconButton v-if="((row !== camera && hasSettings) || (inputs?.routing === 'loopback' && (row === speaker || (row === microphone && inputs.usesCable)))) && row.session.status === 'ACTIVE'" v-tooltip="$t('hardware_open_sound_settings')" :aria-label="$t('hardware_open_sound_settings')" :disabled="row.busy" @click="openSettings(row)">
+              <VIconButton v-if="((row !== camera && hasSettings) || (inputs?.routing === 'loopback' && (row === speaker || (row === microphone && inputs.usesCable)))) && row.session.status === 'ACTIVE'" v-tooltip="$t('hardware_open_sound_settings')" :ariaLabel="$t('hardware_open_sound_settings')" :disabled="row.busy" @click="openSettings(row)">
                 <i-material-symbols:settings-outline-rounded />
               </VIconButton>
-              <VIconButton v-else-if="row === camera && nextFacing" v-tooltip="$t('hardware_flip_camera')" :aria-label="$t('hardware_flip_camera')" :disabled="row.busy" @click="flipCamera">
+              <VIconButton v-else-if="row === camera && nextFacing" v-tooltip="$t('hardware_flip_camera')" :ariaLabel="$t('hardware_flip_camera')" :disabled="row.busy" @click="flipCamera">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M3 11V8a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v3m0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3" />
                   <path d="M8 12a4 4 0 0 1 7-2l1 2m0-3v3h-3m3 2a4 4 0 0 1-7 2l-1-2m0 3v-3h3" />

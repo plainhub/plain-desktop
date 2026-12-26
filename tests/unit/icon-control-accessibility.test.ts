@@ -22,6 +22,11 @@ function attribute(node: ElementNode, name: string) {
   return prop?.type === NodeTypes.ATTRIBUTE ? prop.value?.content : prop?.exp?.type === NodeTypes.SIMPLE_EXPRESSION ? prop.exp.content : undefined
 }
 
+function hasName(node: ElementNode, name: string) {
+  const value = attribute(node, name)?.trim()
+  return !!value && !/^(?:null|undefined|false|(["'`])\s*\1)$/.test(value)
+}
+
 function text(node: TemplateChildNode): string {
   if (node.type === NodeTypes.TEXT) return node.content.trim()
   if (node.type === NodeTypes.INTERPOLATION) return '{{text}}'
@@ -30,7 +35,7 @@ function text(node: TemplateChildNode): string {
 }
 
 const namedSlotWrappers = new Set([
-  'src/components/base/VIconButton.vue', 'src/components/base/VFilledButton.vue',
+  'src/components/base/VFilledButton.vue',
   'src/components/base/VOutlinedButton.vue', 'src/components/base/VTextButton.vue',
   'src/components/Sidebar2ListItem.vue', 'src/views/notes/NoteCreateButton.vue',
 ])
@@ -40,39 +45,69 @@ function isIconChild(node: TemplateChildNode): boolean {
     || node.children.some(isIconChild))
 }
 
-it('requires a real accessible name for icon-only controls and selection checkboxes', () => {
+function missingNames(file: string, source: string) {
   const missing: string[] = []
-  for (const file of vueFiles('src')) {
-    const template = parse(readFileSync(file, 'utf8')).descriptor.template
-    const visit = (node: TemplateChildNode, insideLabel = false) => {
-      if (node.type !== NodeTypes.ELEMENT) return
-      const tag = node.tag.replaceAll('-', '').toLowerCase()
-      const role = attribute(node, 'role')
-      const iconButton = tag === 'viconbutton'
-      const checkbox = tag === 'vcheckbox'
-      const button = iconButton || checkbox || tag === 'button' || /^v(?:filled|outlined|text)button$/.test(tag)
-        || role === 'button' || tag === 'a' && !!attribute(node, 'href') || tag === 'routerlink'
-      const click = node.props.some(p => p.type === NodeTypes.DIRECTIVE && p.name === 'on'
-        && p.arg?.type === NodeTypes.SIMPLE_EXPRESSION && p.arg.content === 'click' && !!p.exp)
-      if (click && attribute(node, 'class')?.split(' ').includes('dropdown-item') && tag === 'div' && role !== 'option') {
-        missing.push(`${file}:${node.loc.start.line} non-button dropdown action`)
-      }
-      const graphic = click && !node.children.some(child => child.type === NodeTypes.ELEMENT && child.tag === 'input') && /^(?:div|span|i-|svg)/.test(node.tag) && (node.tag.startsWith('i-') || node.children.some(isIconChild)
-        || /(?:context-menu-updown|color-dot)/.test(attribute(node, 'class') ?? ''))
-      const explicit = checkbox ? attribute(node, 'label') || attribute(node, 'labelled-by') || attribute(node, 'labelledBy')
-        : attribute(node, 'aria-label') || attribute(node, 'aria-labelledby') || attribute(node, 'title')
-      const visibleText = node.children.map(text).join(' ').trim()
-      const meaningful = !!visibleText && !/^(?:[BIU!✓×+←→‹›…])$/.test(visibleText)
-      const slotWrapper = namedSlotWrappers.has(file) && node.loc.source.includes('<slot')
-      if ((button || graphic && !meaningful) && !explicit && !slotWrapper && !(checkbox && insideLabel)
-        && (checkbox || !meaningful || iconButton && !!attribute(node, 'loading'))) {
-        missing.push(`${file}:${node.loc.start.line} <${node.tag}>`)
-      }
-      node.children.forEach(child => visit(child, insideLabel || node.tag === 'label' && !!node.children.map(text).join(' ').trim()))
+  const { descriptor: { template }, errors } = parse(source, { filename: file })
+  if (errors.length) throw new Error(file + ' ' + errors.join(' '))
+  const visit = (node: TemplateChildNode, insideLabel = false) => {
+    if (node.type !== NodeTypes.ELEMENT) return
+    const tag = node.tag.replaceAll('-', '').toLowerCase()
+    const target = tag === 'component' ? attribute(node, 'is') ?? '' : ''
+    const dynamicButton = /\bbutton\b/i.test(target)
+    const role = attribute(node, 'role')
+    const iconButton = tag === 'viconbutton' || /\bv-?icon-?button\b/i.test(target)
+    if (iconButton && !hasName(node, 'aria-label') && !hasName(node, 'ariaLabel')) {
+      missing.push(`${file}:${node.loc.start.line} <${node.tag}> requires aria-label`)
     }
-    template?.ast?.children.forEach(child => visit(child))
+    const checkbox = tag === 'vcheckbox'
+    const button = checkbox || dynamicButton && !iconButton || tag === 'button' || /^v(?:filled|outlined|text)button$/.test(tag)
+      || role === 'button' || tag === 'a' && !!attribute(node, 'href') || tag === 'routerlink'
+    const click = node.props.some(p => p.type === NodeTypes.DIRECTIVE && p.name === 'on'
+      && p.arg?.type === NodeTypes.SIMPLE_EXPRESSION && p.arg.content === 'click' && !!p.exp)
+    if (click && attribute(node, 'class')?.split(' ').includes('dropdown-item') && tag === 'div' && role !== 'option') {
+      missing.push(`${file}:${node.loc.start.line} non-button dropdown action`)
+    }
+    const graphic = click && !node.children.some(child => child.type === NodeTypes.ELEMENT && child.tag === 'input') && /^(?:div|span|i-|svg)/.test(node.tag) && (node.tag.startsWith('i-') || node.children.some(isIconChild)
+      || /(?:context-menu-updown|color-dot)/.test(attribute(node, 'class') ?? ''))
+    const explicit = checkbox ? hasName(node, 'label') || hasName(node, 'labelled-by') || hasName(node, 'labelledBy')
+      : hasName(node, 'aria-label') || hasName(node, 'aria-labelledby')
+    const visibleText = node.children.map(text).join(' ').trim()
+    const meaningful = tag === 'vlistitem' && hasName(node, 'title')
+      || !!visibleText && !/^(?:[BIU!✓×+←→‹›…])$/.test(visibleText)
+    const slotWrapper = namedSlotWrappers.has(file) && node.loc.source.includes('<slot')
+    if ((button || graphic && !meaningful) && !explicit && !slotWrapper && !(checkbox && insideLabel)
+      && (checkbox || !meaningful)) {
+      missing.push(`${file}:${node.loc.start.line} <${node.tag}>`)
+    }
+    node.children.forEach(child => visit(child, insideLabel || node.tag === 'label' && !!node.children.map(text).join(' ').trim()))
   }
+  template?.ast?.children.forEach(child => visit(child))
+  return missing
+}
+
+it.each([
+  '<component :is="VIconButton" />',
+  '<component is="button"><i-lucide-trash /></component>',
+  '<v-checkbox label=" " />',
+  '<VIconButton v-tooltip="action" />',
+  '<v-icon-button title="Copy"><svg /></v-icon-button>',
+  '<v-icon-button aria-label="  " />',
+  `<v-icon-button :aria-label="''" />`,
+  '<v-icon-button :aria-label="undefined" />',
+  '<v-icon-button :loading="busy">Copy</v-icon-button>',
+  '<button title="Delete"><i-lucide-trash /></button>',
+  '<button><svg aria-hidden="true" /></button>',
+])('rejects unnamed controls in any template branch: %s', markup => {
+  expect(missingNames('fixture.vue', `<template><div v-if="shown">${markup}</div></template>`)).toHaveLength(1)
+})
+
+it('requires a real accessible name for icon-only controls and selection checkboxes', () => {
+  const missing = vueFiles('src').flatMap(file => missingNames(file, readFileSync(file, 'utf8')))
   expect(missing, missing.join('\n')).toEqual([])
+})
+
+it('makes the accessible label a required component prop', () => {
+  expect(VIconButton.props.ariaLabel).toMatchObject({ type: String, required: true })
 })
 
 it('preserves the caller name, toggle and loading state while the icon changes', async () => {
@@ -101,13 +136,13 @@ it('preserves the caller name, toggle and loading state while the icon changes',
 it('leaves aria-labelledby and meaningful button text intact', () => {
   const component = clientTemplate(VIconButton, 'src/components/base/VIconButton.vue')
   const view = renderView({ render: () => h('section', [
-    h(component, { 'aria-labelledby': 'action-title' }, { default: () => h('i-test-icon') }),
-    h(component, null, { default: () => 'Open' }),
+    h(component, { ariaLabel: 'Open file', 'aria-labelledby': 'action-title' }, { default: () => h('i-test-icon') }),
+    h(component, { ariaLabel: 'Open' }, { default: () => 'Open' }),
   ]) }, {}, { VCircularProgress: { render: () => h('i-spinner') } })
   try {
     const buttons = nodes(view.root).filter(node => node.tag === 'button')
     expect(buttons[0]?.props['aria-labelledby']).toBe('action-title')
-    expect(buttons[1]?.props['aria-label']).toBeUndefined()
+    expect(buttons[1]?.props['aria-label']).toBe('Open')
     expect(content(buttons[1]!)).toBe('Open')
   } finally { view.unmount() }
 })
@@ -134,7 +169,7 @@ it('requires intentional alternatives for application-authored images and SVGs',
       if (node.type !== NodeTypes.ELEMENT) return
       if (node.tag === 'img' && attribute(node, 'alt') === undefined
         || node.tag === 'svg' && attribute(node, 'aria-hidden') !== 'true'
-          && !attribute(node, 'aria-label') && !attribute(node, 'aria-labelledby')) {
+          && !hasName(node, 'aria-label') && !hasName(node, 'aria-labelledby')) {
         missing.push(`${file}:${node.loc.start.line} <${node.tag}>`)
       }
       node.children.forEach(visit)

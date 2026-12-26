@@ -33,7 +33,7 @@
     </ux-code-block>
 
     <h3>CSS: .top-app-bar</h3>
-    <ux-code-block code="<div class=&quot;top-app-bar&quot;>&#10;  <v-icon-button>...</v-icon-button>&#10;  <div class=&quot;title&quot;>Page Title</div>&#10;  <div class=&quot;actions&quot;>...</div>&#10;</div>">
+    <ux-code-block code="<div class=&quot;top-app-bar&quot;>&#10;  <v-icon-button :aria-label=&quot;$t('back')&quot;>...</v-icon-button>&#10;  <div class=&quot;title&quot;>Page Title</div>&#10;  <div class=&quot;actions&quot;>...</div>&#10;</div>">
       <div class="top-app-bar" style="width: 100%">
         <v-icon-button :aria-label="$t('back')"><i-material-symbols:arrow-back-rounded /></v-icon-button>
         <div class="title">Page Title</div>

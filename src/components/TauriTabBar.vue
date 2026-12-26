@@ -1,13 +1,13 @@
 <template>
   <div class="tauri-tab-bar" :class="{ windows, linux }" :data-tauri-drag-region="customCaption ? '' : null">
     <div class="left-controls">
-      <button class="bar-btn" :title="$t('back')" @click="goBack">
+      <button class="bar-btn" :aria-label="$t('back')" :title="$t('back')" @click="goBack">
         <i-material-symbols:arrow-back-ios-new-rounded />
       </button>
-      <button class="bar-btn" :title="$t('menu.forward')" @click="goForward">
+      <button class="bar-btn" :aria-label="$t('menu.forward')" :title="$t('menu.forward')" @click="goForward">
         <i-material-symbols:arrow-forward-ios-rounded />
       </button>
-      <button class="bar-btn" :title="$t('refresh')" @click="refreshPage">
+      <button class="bar-btn" :aria-label="$t('refresh')" :title="$t('refresh')" @click="refreshPage">
         <i-material-symbols:refresh-rounded />
       </button>
     </div>

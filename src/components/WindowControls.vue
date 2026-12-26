@@ -1,17 +1,17 @@
 <template>
   <div v-if="enabled" class="window-controls" :class="{ linux }" dir="ltr">
-    <button type="button" :title="$t('menu.minimize')" @click="win.minimize()">
+    <button type="button" :aria-label="$t('menu.minimize')" :title="$t('menu.minimize')" @click="win.minimize()">
       <i-material-symbols:remove-rounded v-if="linux" aria-hidden="true" />
       <span v-else aria-hidden="true">&#xE921;</span>
     </button>
-    <button type="button" :title="$t(maximized ? 'menu.restore_window' : 'menu.maximize_window')" @click="win.toggleMaximize()">
+    <button type="button" :aria-label="$t(maximized ? 'menu.restore_window' : 'menu.maximize_window')" :title="$t(maximized ? 'menu.restore_window' : 'menu.maximize_window')" @click="win.toggleMaximize()">
       <template v-if="linux">
         <i-material-symbols:filter-none-outline-rounded v-if="maximized" aria-hidden="true" />
         <i-material-symbols:crop-square-outline v-else aria-hidden="true" />
       </template>
       <span v-else aria-hidden="true">{{ maximized ? '\uE923' : '\uE922' }}</span>
     </button>
-    <button type="button" class="close" :title="$t('menu.close_window')" @click="win.close()">
+    <button type="button" class="close" :aria-label="$t('menu.close_window')" :title="$t('menu.close_window')" @click="win.close()">
       <i-material-symbols:close-rounded v-if="linux" aria-hidden="true" />
       <span v-else aria-hidden="true">&#xE8BB;</span>
     </button>

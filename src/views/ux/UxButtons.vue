@@ -18,7 +18,7 @@
       <v-outlined-button class="danger">Danger</v-outlined-button>
     </ux-code-block>
 
-    <ux-code-block code="<v-icon-button>&#10;  <i-material-symbols:settings-rounded />&#10;</v-icon-button>">
+    <ux-code-block code="<v-icon-button :aria-label=&quot;$t('settings')&quot;>&#10;  <i-material-symbols:settings-rounded />&#10;</v-icon-button>">
       <v-icon-button :aria-label="$t('settings')"><i-material-symbols:settings-rounded /></v-icon-button>
       <v-icon-button :aria-label="$t('edit')"><i-material-symbols:edit-rounded /></v-icon-button>
       <v-icon-button :aria-label="$t('delete')"><i-material-symbols:delete-outline-rounded /></v-icon-button>

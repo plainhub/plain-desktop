@@ -84,7 +84,10 @@ vi.mock('@/components/base/VFilledButton.vue', () => ({
   default: { setup: (_: any, { slots }: any) => () => h('button', slots.default()) },
 }))
 vi.mock('@/components/base/VIconButton.vue', () => ({
-  default: { setup: (_: any, { slots }: any) => () => h('button', slots.default()) },
+  default: {
+    props: { ariaLabel: { type: String, required: true } },
+    setup: (props: { ariaLabel: string }, { slots }: any) => () => h('button', { 'aria-label': props.ariaLabel }, slots.default()),
+  },
 }))
 vi.mock('@/components/base/VTextButton.vue', () => ({
   default: { setup: (_: any, { slots }: any) => () => h('button', slots.default()) },

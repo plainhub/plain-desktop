@@ -1,6 +1,6 @@
 <template>
   <span ref="target" class="task-indicator" :class="{ busy: active }">
-    <VIconButton v-tooltip="label" :aria-label="label" class="task-button" :class="{ selected }">
+    <VIconButton v-tooltip="label" :ariaLabel="label" class="task-button" :class="{ selected }">
       <i-material-symbols:check-rounded v-if="success && !active && !failed" class="success" />
       <slot v-else />
     </VIconButton>
