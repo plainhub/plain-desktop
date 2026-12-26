@@ -29,7 +29,7 @@
 
         <!-- Circular timer -->
         <div class="timer-circle">
-          <svg class="circle-progress" :class="{ adjustable: totalTime > 0 }" width="240" height="240" viewBox="0 0 240 240" @click="totalTime > 0 ? handleClick($event) : null">
+          <svg role="img" :aria-label="$t('pomodoro_timer') + ': ' + formatTime(timeLeft)" class="circle-progress" :class="{ adjustable: totalTime > 0 }" width="240" height="240" viewBox="0 0 240 240" @click="totalTime > 0 ? handleClick($event) : null">
             <circle cx="120" cy="120" r="110" fill="none" stroke="var(--md-sys-color-surface-variant)" stroke-width="8" />
             <circle
               cx="120"

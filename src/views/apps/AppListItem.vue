@@ -11,7 +11,7 @@
       <field-id :id="index + 1" class="number" :raw="item" />
     </div>
 
-    <img class="image" width="50" height="50" :src="item.icon" />
+    <img alt="" class="image" width="50" height="50" :src="item.icon" />
 
     <div class="title">{{ appListTitle(item) }}</div>
 
@@ -40,7 +40,7 @@
     @checkbox-click="(event: MouseEvent) => toggleSelect(event, item, index)"
   >
     <template #image>
-      <img class="image" :src="item.icon" />
+      <img alt="" class="image" :src="item.icon" />
     </template>
 
     <template #title>{{ appListTitle(item) }}</template>

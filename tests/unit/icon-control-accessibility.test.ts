@@ -4,6 +4,8 @@ import { parse } from '@vue/compiler-sfc'
 import { NodeTypes, type ElementNode, type TemplateChildNode } from '@vue/compiler-dom'
 import { h, nextTick, ref } from 'vue'
 import { expect, it } from 'vitest'
+import CheckIcon from '~icons/lucide/check'
+import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
 import VCheckbox from '@/components/base/VCheckbox.vue'
 import VIconButton from '@/components/base/VIconButton.vue'
 import { clientTemplate, content, nodes, renderView } from '../helpers/vue-node-renderer'
@@ -119,5 +121,55 @@ it('names the native checkbox by its visible row title or explicit action', () =
     expect(inputs[0]?.props.checked).toBe(true)
     expect(inputs[1]?.props['aria-label']).toBe('Select all')
     expect(inputs[1]?.props.disabled).toBe(true)
+  } finally { view.unmount() }
+})
+
+it('requires intentional alternatives for application-authored images and SVGs', () => {
+  const missing: string[] = []
+  for (const file of vueFiles('src')) {
+    const visit = (node: TemplateChildNode) => {
+      if (node.type !== NodeTypes.ELEMENT) return
+      if (node.tag === 'img' && attribute(node, 'alt') === undefined
+        || node.tag === 'svg' && attribute(node, 'aria-hidden') !== 'true'
+          && !attribute(node, 'aria-label') && !attribute(node, 'aria-labelledby')) {
+        missing.push(`${file}:${node.loc.start.line} <${node.tag}>`)
+      }
+      node.children.forEach(visit)
+    }
+    parse(readFileSync(file, 'utf8')).descriptor.template?.ast?.children.forEach(visit)
+  }
+  expect(missing, missing.join('\n')).toEqual([])
+})
+
+it('hides generated decorative icons but retains explicit image and action semantics', () => {
+  const view = renderView({ render: () => h('section', [
+    h(CheckIcon),
+    h(CheckIcon, { role: 'img', 'aria-label': 'Current device' }),
+    h(CheckIcon, { role: 'button', 'aria-label': 'Clear tag', tabindex: 0 }),
+    h(CheckIcon, { 'aria-labelledby': 'label' }),
+  ]) })
+  try {
+    const icons = nodes(view.root).filter(node => node.tag === 'svg')
+    expect(icons).toHaveLength(4)
+    expect(icons[0]?.props['aria-hidden']).toBe('true')
+    expect(icons[1]?.props['aria-hidden']).toBeUndefined()
+    expect(icons[1]?.props['aria-label']).toBe('Current device')
+    expect(icons[2]?.props['aria-hidden']).toBeUndefined()
+    expect(icons[2]?.props.role).toBe('button')
+    expect(icons[2]?.props.tabindex).toBe(0)
+    expect(icons[3]?.props['aria-hidden']).toBeUndefined()
+    expect(icons[3]?.props['aria-labelledby']).toBe('label')
+  } finally { view.unmount() }
+})
+
+it('keeps decorative thumbnails silent and exposes filenames for informative previews', () => {
+  const component = clientTemplate(MediaThumbnail, 'src/components/media/MediaThumbnail.vue')
+  const view = renderView({ render: () => h('section', [
+    h(component, { src: '/folder.jpg' }),
+    h(component, { src: '/photo.jpg', alt: 'Weekend photo.jpg' }),
+  ]) })
+  try {
+    const images = nodes(view.root).filter(node => node.tag === 'img')
+    expect(images.map(img => img.props.alt)).toEqual(['', 'Weekend photo.jpg'])
   } finally { view.unmount() }
 })

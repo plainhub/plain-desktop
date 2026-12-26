@@ -46,7 +46,7 @@
       </div>
       <div v-else class="image-mode">
         <div class="image-row">
-          <img :src="photoSrc" class="thumb" alt="" />
+          <img :src="photoSrc" class="thumb" :alt="$t('image_editor.background')" />
           <label class="replace-btn">
             <i-lucide-arrow-left-right />
             {{ $t('image_editor.replace_image') }}

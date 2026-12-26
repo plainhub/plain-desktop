@@ -47,7 +47,7 @@
             <item-tags :tags="item.tags" :type="dataType" :only-links="true" />
           </template>
           <template #end>
-            <img v-if="item.image" class="image" :src="imageUrl(item.image)" />
+            <img alt="" v-if="item.image" class="image" :src="imageUrl(item.image)" />
           </template>
         </Sidebar2ListItem>
       </template>

@@ -6,7 +6,7 @@
       'determinate': !indeterminate 
     }"
   >
-    <svg class="circular" :width="size" :height="size" viewBox="0 0 50 50">
+    <svg aria-hidden="true" class="circular" :width="size" :height="size" viewBox="0 0 50 50">
       <circle
         class="path"
         cx="24"

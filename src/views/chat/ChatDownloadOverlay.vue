@@ -1,6 +1,6 @@
 <template>
   <div v-if="isActive" class="download-overlay" role="button" tabindex="0" :aria-label="$t(downloadInfo?.status === 'PAUSED' ? 'resume' : ['DOWNLOADING', 'PENDING'].includes(downloadInfo?.status || '') ? 'pause' : 'retry')" :style="{ borderRadius }" @keydown.enter.stop.prevent="onClick" @keydown.space.stop.prevent="onClick" @click.stop="onClick">
-    <svg
+    <svg aria-hidden="true"
       class="progress-ring"
       :class="{ spinning: downloadInfo?.status === 'PENDING' }"
       :width="ringSize"

@@ -59,6 +59,7 @@
               ref="imgRef"
               draggable="false"
               class="v-img"
+              :alt="current.name || $t('md_image')"
               :style="isSvg(current.name) ? 'min-width: ' + imgState.width + 'px;' : ''"
               :src="imgSrc"
               @mousedown="onMouseDown"

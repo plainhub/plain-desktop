@@ -1,7 +1,7 @@
 <template>
   <span class="media-thumbnail" :class="{ loaded }">
     <canvas v-if="thumbHash && !loaded" :key="thumbHash" v-thumb-hash="thumbHash" aria-hidden="true" />
-    <img :key="src" :src="src" alt="" @load="loadedSrc = src" @error="onError" />
+    <img :key="src" :src="src" :alt="alt || ''" @load="loadedSrc = src" @error="onError" />
   </span>
 </template>
 
@@ -19,7 +19,7 @@ const vThumbHash: ObjectDirective<HTMLCanvasElement, string> = {
   },
 }
 
-const props = defineProps<{ src: string; thumbHash?: string | null }>()
+const props = defineProps<{ src: string; alt?: string; thumbHash?: string | null }>()
 const emit = defineEmits<{ error: [] }>()
 const loadedSrc = ref<string | null>(null)
 const loaded = computed(() => loadedSrc.value === props.src)

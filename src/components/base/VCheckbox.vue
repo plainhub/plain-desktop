@@ -13,10 +13,10 @@
       @click="$emit('click', $event)"
     />
     <div class="checkbox-visual" :class="{ indeterminate, checked: isChecked }">
-      <svg v-if="indeterminate" class="checkbox-icon" viewBox="0 0 24 24">
+      <svg aria-hidden="true" v-if="indeterminate" class="checkbox-icon" viewBox="0 0 24 24">
         <path d="M19 13H5v-4h14v2z" fill="currentColor"/>
       </svg>
-      <svg v-else-if="isChecked" class="checkbox-icon" viewBox="0 0 24 24">
+      <svg aria-hidden="true" v-else-if="isChecked" class="checkbox-icon" viewBox="0 0 24 24">
         <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" fill="currentColor" stroke="currentColor" stroke-width="1"/>
       </svg>
     </div>

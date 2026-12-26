@@ -1,6 +1,6 @@
 <template>
-  <WebHttpsWarningDark v-if="isDark" />
-  <WebHttpsWarningLight v-else />
+  <WebHttpsWarningDark aria-hidden="true" v-if="isDark" />
+  <WebHttpsWarningLight aria-hidden="true" v-else />
 </template>
 
 <script setup lang="ts">

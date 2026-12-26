@@ -10,7 +10,7 @@
       <v-checkbox :label="(fullName(item)) || $t('a11y.select_item')" class="checkbox" touch-target="wrapper" :checked="shiftEffectingIds.includes(item.id) ? shouldSelect : selectedIds.includes(item.id)" @click.stop="toggleSelect($event, item, index)" />
       <field-id :id="index + 1" class="number" :raw="item" />
     </div>
-    <img v-if="avatarUrl" class="image" :src="avatarUrl" width="50" loading="lazy" decoding="async" />
+    <img alt="" v-if="avatarUrl" class="image" :src="avatarUrl" width="50" loading="lazy" decoding="async" />
     <i-material-symbols:contact-page-outline-rounded v-else class="image" />
     <div class="title">{{ fullName(item) }}</div>
     <div class="subtitle">
@@ -61,7 +61,7 @@
     @checkbox-click="(event: MouseEvent) => toggleSelect(event, item, index)"
   >
     <template #image>
-      <img v-if="avatarUrl" class="image" :src="avatarUrl" width="50" loading="lazy" decoding="async" />
+      <img alt="" v-if="avatarUrl" class="image" :src="avatarUrl" width="50" loading="lazy" decoding="async" />
       <i-material-symbols:contact-page-outline-rounded v-else class="image" />
     </template>
     

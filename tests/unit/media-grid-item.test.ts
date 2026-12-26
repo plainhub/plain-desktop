@@ -9,7 +9,7 @@ import { formatFileSize } from '@/lib/format'
 import { clientTemplate, content, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 vi.mock('@/components/media/MediaThumbnail.vue', () => ({ default: { render: () => h('img') } }))
-vi.mock('@/lib/api/file', () => ({ getFileUrl: () => '/thumbnail.png' }))
+vi.mock('@/lib/api/file', () => ({ getFileUrl: () => '/thumbnail.png', getFileName: (path: string) => path.split('/').pop() || '' }))
 clientTemplate(MediaGridItem, 'src/components/media/MediaGridItem.vue')
 
 function mountTile() {
@@ -38,6 +38,7 @@ it('omits empty overlays and renders tags and size as they arrive', async () => 
   const info = () => nodes(view.root).find(node => String(node.props.class).split(' ').includes('info'))
   try {
     expect(info()).toBeUndefined()
+    expect(nodes(view.root).find(node => node.tag === 'img')?.props.alt).toBe('photo.jpg')
     item.tags = [{ id: 'tag', name: 'Travel', count: 1 }]
     await flush()
     expect(content(info()!)).toBe('Travel')

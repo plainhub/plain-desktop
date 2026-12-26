@@ -1,6 +1,6 @@
 <template>
   <section class="media-item" :class="{ selected, selecting }" @click.stop="click" @mouseenter.stop="mouseEnter">
-    <MediaThumbnail class="image image-thumb" :src="thumbnail" :thumb-hash="item.thumbHash" />
+    <MediaThumbnail class="image image-thumb" :src="thumbnail" :alt="mediaFileName(item) || $t('md_image')" :thumb-hash="item.thumbHash" />
     <v-icon-button :aria-label="$t(checked ? 'a11y.deselect_item' : 'a11y.select_item') + ': ' + (item.title || item.path.split('/').pop())" class="btn-checkbox" :aria-pressed="checked" @click.stop="toggle">
       <v-check-circle :checked="checked" />
     </v-icon-button>
@@ -18,6 +18,7 @@
 import { computed } from 'vue'
 import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
 import { useMediaItem, type MediaItem } from '@/hooks/media-item'
+import { mediaFileName } from '@/lib/media/file-name'
 import { formatDurationMs, formatFileSize } from '@/lib/format'
 
 const props = defineProps<{ item: MediaItem; index: number; showSize?: boolean }>()

@@ -13,7 +13,7 @@
           >
             <span class="jv-indent" :style="{ width: `${row.depth * 20}px` }" />
             <span v-if="row.kind === 'open'" class="jv-arrow" :class="{ open: !row.isCollapsed }">
-              <svg viewBox="0 0 12 12"><path d="M4 2l4 4-4 4z" /></svg>
+              <svg aria-hidden="true" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4z" /></svg>
             </span>
             <span v-else class="jv-arrow" />
 

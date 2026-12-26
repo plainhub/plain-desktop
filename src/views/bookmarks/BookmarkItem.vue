@@ -2,7 +2,7 @@
   <div class="bookmark-item" @click="$emit('click')">
     <!-- Favicon -->
     <div class="favicon-wrap">
-      <img
+      <img alt=""
         v-if="faviconUrl"
         :src="faviconUrl"
         class="favicon"

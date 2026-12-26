@@ -31,7 +31,7 @@ export function svgComponents(): Plugin {
       if (!icon && !id.endsWith('.svg?component')) return
       const filename = icon ? icon.replace('/', '-') + '.vue' : id.slice(0, -'?component'.length)
       // Vue removes literal style tags from templates, including SVG animations.
-      const source = icon ? icons.get(icon)! : readFileSync(filename, 'utf8')
+      const source = icon ? icons.get(icon)!.replace('<svg ', `<svg :aria-hidden="$attrs.role || $attrs['aria-label'] || $attrs['aria-labelledby'] ? undefined : 'true'" `) : readFileSync(filename, 'utf8')
         .replace(/<style>/g, '<component is="style">').replace(/<\/style>/g, '</component>')
       const { code, errors } = compileTemplate({
         source,

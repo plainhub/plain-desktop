@@ -36,7 +36,7 @@
         </v-outlined-button>
         <div v-if="pendingFiles.length" class="attachment-list">
           <div v-for="(file, idx) in pendingFiles" :key="idx" class="attachment-item">
-            <img v-if="file.type.startsWith('image/')" :src="filePreviewUrl(file)" class="attachment-thumb" />
+            <img alt="" v-if="file.type.startsWith('image/')" :src="filePreviewUrl(file)" class="attachment-thumb" />
             <i-material-symbols:attach-file-rounded v-else />
             <span class="attachment-name">{{ file.name }}</span>
             <span class="attachment-size" :class="{ warn: !file.type.startsWith('image/') && file.size > MMS_WARN_SIZE }">{{ formatFileSize(file.size) }}</span>

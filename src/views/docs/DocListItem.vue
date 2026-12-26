@@ -12,7 +12,7 @@
   >
     <template #image>
       <div class="doc-icon">
-        <img :src="`/ficons/${item.extension}.svg`" class="svg" @error="onIconError" />
+        <img alt="" :src="`/ficons/${item.extension}.svg`" class="svg" @error="onIconError" />
       </div>
     </template>
     <template #title>

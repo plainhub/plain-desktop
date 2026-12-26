@@ -1,6 +1,6 @@
 <template>
-  <MobileWarningDark v-if="isDark" />
-  <MobileWarningLight v-else />
+  <MobileWarningDark aria-hidden="true" v-if="isDark" />
+  <MobileWarningLight aria-hidden="true" v-else />
 </template>
 
 <script setup lang="ts">

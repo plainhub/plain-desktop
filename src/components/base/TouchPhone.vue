@@ -1,6 +1,6 @@
 <template>
-  <TouchPhoneDark v-if="isDark" />
-  <TouchPhoneLight v-else />
+  <TouchPhoneDark aria-hidden="true" v-if="isDark" />
+  <TouchPhoneLight aria-hidden="true" v-else />
 </template>
 
 <script setup lang="ts">

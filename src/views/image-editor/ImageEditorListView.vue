@@ -34,7 +34,7 @@
               <img
                 v-if="p.previewDataUrl"
                 :src="p.previewDataUrl"
-                alt=""
+                :alt="$t('preview') + ' · ' + formatTimeAgo(new Date(p.updatedAt).toISOString())"
                 class="thumb-img"
               />
               <i-lucide-image v-else class="thumb-placeholder" />
