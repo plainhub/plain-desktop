@@ -6,6 +6,7 @@
       type="checkbox"
       :disabled="disabled"
       :aria-label="label"
+      :aria-labelledby="labelledBy"
       :checked="isChecked"
       :indeterminate="indeterminate"
       @change="handleChange"
@@ -28,6 +29,7 @@ import { ref, computed, watch } from 'vue'
 interface Props {
   disabled?: boolean
   label?: string
+  labelledBy?: string
   checked?: boolean
   modelValue?: boolean
   indeterminate?: boolean

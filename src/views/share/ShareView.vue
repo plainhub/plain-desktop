@@ -2,7 +2,7 @@
   <LayoutPanel v-slot="{ compact }" as="main" class="share-page main-files">
     <div class="top-app-bar">
       <div class="title">
-        <v-icon-button v-if="breadcrumbs.length > 1" v-tooltip="$t('back')" @click="goUp">
+        <v-icon-button :aria-label="$t('back')" v-if="breadcrumbs.length > 1" v-tooltip="$t('back')" @click="goUp">
           <i-material-symbols:arrow-back-rounded />
         </v-icon-button>
         <span v-if="info?.readOnly" class="share-meta subtle">{{ $t('share_read_only') }}</span>

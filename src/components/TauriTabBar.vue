@@ -58,7 +58,7 @@
           @contextmenu="onTabContextMenu($event, tab)"
         >
           <span class="tab-title">{{ tab.title }}</span>
-          <button v-if="tab.closeable" class="tab-close" @click.stop="closeTab(tab.id)">
+          <button :aria-label="$t('close') + ': ' + tab.title" v-if="tab.closeable" class="tab-close" @click.stop="closeTab(tab.id)">
             <i-material-symbols:close-small-rounded />
           </button>
         </div>

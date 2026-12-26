@@ -1,17 +1,17 @@
 <template>
   <div class="theme-changer">
     <div class="button-group">
-      <button 
+      <button :aria-label="$t('theme.dark')" :aria-pressed="selectedColorMode === 'ON'"
         :class="{ 'selected': selectedColorMode === 'ON' }"
         @click="selectColorMode('ON')">
         <i-material-symbols:dark-mode-outline-rounded />
       </button>
-      <button 
+      <button :aria-label="$t('theme.system')" :aria-pressed="selectedColorMode === 'USE_DEVICE_THEME'"
         :class="{ 'selected': selectedColorMode === 'USE_DEVICE_THEME' }"
         @click="selectColorMode('USE_DEVICE_THEME')">
         <i-material-symbols:brightness-6-outline-rounded />
       </button>
-      <button 
+      <button :aria-label="$t('theme.light')" :aria-pressed="selectedColorMode === 'OFF'"
         :class="{ 'selected': selectedColorMode === 'OFF' }"
         @click="selectColorMode('OFF')">
         <i-material-symbols:sunny-outline-rounded />

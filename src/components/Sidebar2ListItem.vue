@@ -1,13 +1,13 @@
 <template>
-  <a class="item-link" :href="href" @click.stop.prevent="$emit('item-click', $event)">
+  <a :aria-labelledby="checkboxTitleId" class="item-link" :href="href" @click.stop.prevent="$emit('item-click', $event)">
     <article
       class="sidebar2-item selectable-card"
       :class="{ selected, selecting, 'read-only': !selectable }"
       @mouseenter.stop="$emit('mouse-over', $event)"
     >
       <div class="title">
-        <v-checkbox v-if="selectable" class="checkbox" touch-target="wrapper" :checked="checkboxChecked" @click.stop="$emit('toggle-select', $event)" />
-        <div class="text"><slot name="title" /></div>
+        <v-checkbox :labelled-by="checkboxTitleId" v-if="selectable" class="checkbox" touch-target="wrapper" :checked="checkboxChecked" @click.stop="$emit('toggle-select', $event)" />
+        <div :id="checkboxTitleId" class="text"><slot name="title" /></div>
       </div>
       <div class="subtitle">
         <span v-if="selectable" class="number"><field-id :id="index + 1" :raw="item" /></span>
@@ -21,7 +21,10 @@
 </template>
 
 <script setup lang="ts">
+import { useId } from 'vue'
 import type { IData } from '@/lib/interfaces'
+
+const checkboxTitleId = useId()
 
 interface Props {
   item: IData

@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "Предыдущая страница",
+    next_page: "Следующая страница",
+    previous_item: "Предыдущий элемент",
+    next_item: "Следующий элемент",
+    scroll_up: "Прокрутить вверх",
+    scroll_down: "Прокрутить вниз",
+    select_item: "Выбрать элемент",
+    deselect_item: "Снять выбор элемента",
+    line_width: "Толщина линии",
+    align_left: "Выровнять по левому краю",
+    align_center: "Выровнять по центру",
+    align_right: "Выровнять по правому краю",
+    underline: "Подчеркнуть",
+  },
   media_drive_root: 'Корень диска {drive}',
   media_exclusions: {
     title: 'Исключённые папки медиа',

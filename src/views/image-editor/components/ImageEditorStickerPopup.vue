@@ -9,7 +9,7 @@
       >
         <div class="header" @pointerdown.prevent="onDragStart">
           <span class="title">{{ $t('image_editor.tool_sticker') }}</span>
-          <button v-tooltip="$t('image_editor.close')" class="close-btn" @click="$emit('close')">
+          <button :aria-label="$t('image_editor.close')" v-tooltip="$t('image_editor.close')" class="close-btn" @click="$emit('close')">
             <i-lucide-x />
           </button>
         </div>
@@ -21,22 +21,22 @@
         </div>
 
         <div class="toggles">
-          <button
+          <button :aria-label="$t('md_bold')"
             class="toggle-btn bold"
-            :class="{ active: layer.fontWeight === EditorFontWeight.BOLD }"
+            :class="{ active: layer.fontWeight === EditorFontWeight.BOLD }" :aria-pressed="layer.fontWeight === EditorFontWeight.BOLD"
             @click="toggleBold"
           >B</button>
-          <button
+          <button :aria-label="$t('md_italic')"
             class="toggle-btn italic"
-            :class="{ active: layer.fontStyle === EditorFontStyle.ITALIC }"
+            :class="{ active: layer.fontStyle === EditorFontStyle.ITALIC }" :aria-pressed="layer.fontStyle === EditorFontStyle.ITALIC"
             @click="toggleItalic"
           >I</button>
           <div class="divider" />
-          <button
+          <button :aria-label="$t('color') + ': ' + c"
             v-for="c in COLORS"
             :key="c"
             class="swatch"
-            :class="{ active: layer.color === c }"
+            :class="{ active: layer.color === c }" :aria-pressed="layer.color === c"
             :style="{ backgroundColor: c }"
             @click="onColor(c)"
           />

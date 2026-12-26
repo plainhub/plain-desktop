@@ -31,7 +31,7 @@
   <div v-if="selectedName" class="selected-contact-hint">
     <i-material-symbols:person-outline-rounded />
     <span>{{ selectedName }}</span>
-    <v-icon-button class="clear-contact" @click="$emit('clear')">
+    <v-icon-button :aria-label="$t('remove')" class="clear-contact" @click="$emit('clear')">
       <i-material-symbols:close-rounded />
     </v-icon-button>
   </div>

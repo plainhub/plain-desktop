@@ -1,7 +1,7 @@
 <template>
   <div class="card layout-panel note-edit-page">
     <div class="top-app-bar">
-      <v-icon-button v-tooltip="$t('back')" @click.prevent="backToList">
+      <v-icon-button :aria-label="$t('back')" v-tooltip="$t('back')" @click.prevent="backToList">
         <i-material-symbols:arrow-back-rounded />
       </v-icon-button>
       <div class="title">

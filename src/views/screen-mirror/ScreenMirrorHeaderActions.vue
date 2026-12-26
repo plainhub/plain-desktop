@@ -3,18 +3,18 @@
     <template v-if="mirroring">
       <!-- Media Controls -->
       <div v-if="!showLoading" class="action-group">
-        <v-icon-button v-tooltip="paused ? $t('play') : $t('pause')" @click="$emit('togglePlay')">
+        <v-icon-button :aria-label="paused ? $t('play') : $t('pause')" v-tooltip="paused ? $t('play') : $t('pause')" @click="$emit('togglePlay')">
           <i-material-symbols:play-arrow-rounded v-if="paused" />
           <i-material-symbols:pause-rounded v-else />
         </v-icon-button>
         <WarningDropdown v-if="!audioAvailable" v-model="audioMenuVisible" message="mirror_audio_not_supported">
           <template #trigger>
-            <button class="btn-icon" disabled>
+            <button :aria-label="$t('mirror_audio_not_supported')" class="btn-icon" disabled>
               <i-material-symbols:volume-off-rounded />
             </button>
           </template>
         </WarningDropdown>
-        <v-icon-button v-else v-tooltip="muted ? $t('unmute') : $t('mute')" @click="$emit('toggleMute')">
+        <v-icon-button :aria-label="muted ? $t('unmute') : $t('mute')" v-else v-tooltip="muted ? $t('unmute') : $t('mute')" @click="$emit('toggleMute')">
           <i-material-symbols:volume-off-rounded v-if="muted" />
           <i-material-symbols:volume-up-rounded v-else />
         </v-icon-button>
@@ -23,20 +23,20 @@
 
       <!-- Navigation (when remote control enabled) -->
       <div v-if="controlEnabled && !showLoading" class="action-group">
-        <v-icon-button v-tooltip="$t('nav_back')" @click="$emit('nav', 'BACK')"><i-material-symbols:arrow-back-rounded /></v-icon-button>
-        <v-icon-button v-tooltip="$t('nav_home')" @click="$emit('nav', 'HOME')"><i-material-symbols:circle-outline /></v-icon-button>
-        <v-icon-button v-tooltip="$t('nav_recents')" @click="$emit('nav', 'RECENTS')"><i-material-symbols:crop-square-outline /></v-icon-button>
+        <v-icon-button :aria-label="$t('nav_back')" v-tooltip="$t('nav_back')" @click="$emit('nav', 'BACK')"><i-material-symbols:arrow-back-rounded /></v-icon-button>
+        <v-icon-button :aria-label="$t('nav_home')" v-tooltip="$t('nav_home')" @click="$emit('nav', 'HOME')"><i-material-symbols:circle-outline /></v-icon-button>
+        <v-icon-button :aria-label="$t('nav_recents')" v-tooltip="$t('nav_recents')" @click="$emit('nav', 'RECENTS')"><i-material-symbols:crop-square-outline /></v-icon-button>
       </div>
 
       <!-- Recording indicator -->
-      <button v-if="recording" class="btn-recording" @click="$emit('toggleRecording')">
+      <button :aria-label="$t('stop_recording')" v-if="recording" class="btn-recording" @click="$emit('toggleRecording')">
         <span class="recording-dot" />{{ recordingTime }}
       </button>
 
       <!-- More Menu -->
       <v-dropdown v-model="moreMenuVisible">
         <template #trigger>
-          <v-icon-button><i-material-symbols:more-horiz /></v-icon-button>
+          <v-icon-button :aria-label="$t('actions')"><i-material-symbols:more-horiz /></v-icon-button>
         </template>
         <div class="dropdown-item" :class="{ active: qualityMode === 'HD' }" @click="setQuality('HD')">
           {{ $t('mirror_hd') }}<i-material-symbols:check-rounded v-if="qualityMode === 'HD'" />
@@ -63,7 +63,7 @@
       </v-dropdown>
 
       <!-- Stop Button -->
-      <v-icon-button v-tooltip="$t('stop_mirror')" :disabled="stopServiceLoading" class="btn-stop" @click="$emit('stopService')">
+      <v-icon-button :aria-label="$t('stop_mirror')" v-tooltip="$t('stop_mirror')" :disabled="stopServiceLoading" class="btn-stop" @click="$emit('stopService')">
         <i-material-symbols:stop-rounded />
       </v-icon-button>
     </template>

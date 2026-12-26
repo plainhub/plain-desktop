@@ -6,7 +6,7 @@
     :data-tauri-drag-region="isTauri"
   >
     <div v-if="current.name && !popup" class="source-name">
-      <v-icon-button v-tooltip="$t('back')" class="close-btn" @click="$emit('close')">
+      <v-icon-button :aria-label="$t('back')" v-tooltip="$t('back')" class="close-btn" @click="$emit('close')">
         <i-material-symbols:arrow-back-rounded />
       </v-icon-button>
       <div class="name-block">
@@ -20,7 +20,7 @@
     </div>
 
     <div class="actions">
-      <v-icon-button v-if="!popup && isTauri" v-tooltip="$t('open_in_window')" :disabled="readOnly && !current.imageOrigin" @click="$emit('open-in-window')">
+      <v-icon-button :aria-label="$t('open_in_window')" v-if="!popup && isTauri" v-tooltip="$t('open_in_window')" :disabled="readOnly && !current.imageOrigin" @click="$emit('open-in-window')">
         <i-material-symbols:open-in-new-rounded />
       </v-icon-button>
       <DownloadButton @download="$emit('download')" />

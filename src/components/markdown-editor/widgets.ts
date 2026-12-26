@@ -108,6 +108,7 @@ export class CodeHeaderWidget extends WidgetType {
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'cm-md-codeblock-copy'
+    btn.setAttribute('aria-label', i18n.global.t('copy_code'))
     btn.textContent = i18n.global.t('copy')
     btn.addEventListener('click', (e) => {
       e.stopPropagation()

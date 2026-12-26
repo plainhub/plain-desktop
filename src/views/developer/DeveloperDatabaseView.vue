@@ -2,7 +2,7 @@
   <Teleport v-if="isActive" to="#header-end-slot" defer>
     <v-dropdown v-if="dbPath" v-model="pathOpen">
       <template #trigger>
-        <v-icon-button>
+        <v-icon-button :aria-label="$t('path')">
           <i-lucide:info />
         </v-icon-button>
       </template>
@@ -13,7 +13,7 @@
         </div>
       </section>
     </v-dropdown>
-    <v-icon-button v-tooltip="$t('refresh')" :loading="tablesLoading || rowsLoading" @click="refreshData">
+    <v-icon-button :aria-label="$t('refresh')" v-tooltip="$t('refresh')" :loading="tablesLoading || rowsLoading" @click="refreshData">
       <i-material-symbols:refresh-rounded />
     </v-icon-button>
   </Teleport>

@@ -1,6 +1,6 @@
 <template>
   <Teleport v-if="isActive" to="#header-end-slot" defer>
-    <v-icon-button v-tooltip="$t('refresh')" :loading="loading" @click="refetch">
+    <v-icon-button :aria-label="$t('refresh')" v-tooltip="$t('refresh')" :loading="loading" @click="refetch">
       <i-material-symbols:refresh-rounded />
     </v-icon-button>
   </Teleport>
@@ -29,7 +29,7 @@
             <div class="key">{{ $t('error') }}</div>
             <div class="value">
               {{ dlnaStartError }}
-              <v-icon-button v-tooltip="$t('retry')" :loading="dlnaRetrying" @click="toggleDlna">
+              <v-icon-button :aria-label="$t('retry')" v-tooltip="$t('retry')" :loading="dlnaRetrying" @click="toggleDlna">
                 <i-material-symbols:refresh-rounded />
               </v-icon-button>
             </div>

@@ -1,6 +1,6 @@
 <template>
   <div class="capture-split">
-    <button
+    <button :aria-label="$t('screenshot')"
       v-tooltip="captureTooltip"
       type="button"
       class="btn-icon capture-main"
@@ -10,7 +10,7 @@
       <i-material-symbols:content-cut-rounded />
       <span
         v-if="shortcutStatus && !shortcutStatus.registered"
-        class="capture-error-badge"
+        class="capture-error-badge" aria-hidden="true"
         data-testid="capture-shortcut-error-badge"
       >!</span>
     </button>

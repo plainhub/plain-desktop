@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "الصفحة السابقة",
+    next_page: "الصفحة التالية",
+    previous_item: "العنصر السابق",
+    next_item: "العنصر التالي",
+    scroll_up: "تمرير لأعلى",
+    scroll_down: "تمرير لأسفل",
+    select_item: "تحديد العنصر",
+    deselect_item: "إلغاء تحديد العنصر",
+    line_width: "عرض الخط",
+    align_left: "محاذاة لليسار",
+    align_center: "توسيط",
+    align_right: "محاذاة لليمين",
+    underline: "تسطير",
+  },
   media_drive_root: 'جذر محرك الأقراص {drive}',
   media_exclusions: {
     title: 'مجلدات الوسائط المستثناة',

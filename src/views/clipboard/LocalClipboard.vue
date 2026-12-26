@@ -1,7 +1,7 @@
 <template>
   <div class="quick-content-main">
     <div class="top-app-bar">
-      <button v-tooltip="$t('close')" class="btn-icon" @click.prevent="store.quick = ''">
+      <button :aria-label="$t('close')" v-tooltip="$t('close')" class="btn-icon" @click.prevent="store.quick = ''">
         <i-material-symbols:arrow-back-rounded />
       </button>
       <div class="title">

@@ -1,5 +1,5 @@
 <template>
-  <v-icon-button :id="btnId" v-tooltip="$t('delete')" :loading="loading" @click.stop="$emit('click')">
+  <v-icon-button :aria-label="$t('delete')" :id="btnId" v-tooltip="$t('delete')" :loading="loading" @click.stop="$emit('click')">
     <i-material-symbols:delete-forever-outline-rounded />
   </v-icon-button>
   <delete-confirm-popup

@@ -1,9 +1,9 @@
 <template>
   <div class="actions">
-    <v-icon-button :id="deleteAnchor" v-tooltip="$t('delete')" @click.stop="confirming = true">
+    <v-icon-button :aria-label="$t('delete')" :id="deleteAnchor" v-tooltip="$t('delete')" @click.stop="confirming = true">
       <i-material-symbols:delete-forever-outline-rounded />
     </v-icon-button>
-    <v-icon-button v-tooltip="$t('make_a_phone_call')" :loading="callLoading && callId === item.id" @click.stop="call">
+    <v-icon-button :aria-label="$t('make_a_phone_call')" v-tooltip="$t('make_a_phone_call')" :loading="callLoading && callId === item.id" @click.stop="call">
       <i-material-symbols:call-outline-rounded />
     </v-icon-button>
     <TagRelationsDropdown :type="dataType" :tags="tags" :item="{ key: item.id }" :selected="item.tags" />

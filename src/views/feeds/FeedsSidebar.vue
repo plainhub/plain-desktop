@@ -1,6 +1,6 @@
 <template>
   <Teleport v-if="isActive" to="#header-start-slot" defer>
-    <v-icon-button id="add-feed-ref" v-tooltip="$t('add_subscription')" @click="() => (addMenuVisible = true)">
+    <v-icon-button :aria-label="$t('add_subscription')" id="add-feed-ref" v-tooltip="$t('add_subscription')" @click="() => (addMenuVisible = true)">
       <i-material-symbols:add-rounded />
     </v-icon-button>
     <v-dropdown-menu v-model="addMenuVisible" anchor="add-feed-ref">
@@ -48,7 +48,7 @@
             <span v-if="getFeedCount(item.id) >= 0" class="count">{{ getFeedCount(item.id).toLocaleString() }}</span>
           </template>
           <template #actions>
-            <v-icon-button :id="'feed-' + item.id" v-tooltip="$t('actions')" class="sm" @click.prevent.stop="showFeedMenu(item)">
+            <v-icon-button :aria-label="$t('actions')" :id="'feed-' + item.id" v-tooltip="$t('actions')" class="sm" @click.prevent.stop="showFeedMenu(item)">
               <i-material-symbols:more-horiz />
             </v-icon-button>
           </template>

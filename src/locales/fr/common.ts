@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "Page précédente",
+    next_page: "Page suivante",
+    previous_item: "Élément précédent",
+    next_item: "Élément suivant",
+    scroll_up: "Défiler vers le haut",
+    scroll_down: "Défiler vers le bas",
+    select_item: "Sélectionner l’élément",
+    deselect_item: "Désélectionner l’élément",
+    line_width: "Épaisseur du trait",
+    align_left: "Aligner à gauche",
+    align_center: "Centrer",
+    align_right: "Aligner à droite",
+    underline: "Souligner",
+  },
   media_drive_root: 'Racine de {drive}',
   media_exclusions: {
     title: 'Dossiers multimédias exclus',

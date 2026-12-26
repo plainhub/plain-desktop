@@ -23,11 +23,11 @@
     </ux-code-block>
 
     <ux-code-block code="<v-checkbox v-model=&quot;checked&quot; />">
-      <v-checkbox v-model="checked" /> <span>Checkbox ({{ checked ? 'checked' : 'unchecked' }})</span>
+      <v-checkbox :label="$t('a11y.select_item')" v-model="checked" /> <span>Checkbox ({{ checked ? 'checked' : 'unchecked' }})</span>
     </ux-code-block>
 
     <ux-code-block code="<v-checkbox indeterminate />">
-      <v-checkbox indeterminate /> <span>Indeterminate</span>
+      <v-checkbox :label="$t('a11y.select_item')" indeterminate /> <span>Indeterminate</span>
     </ux-code-block>
 
     <h3>CSS: .form-row / .form-label</h3>

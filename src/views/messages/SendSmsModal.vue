@@ -40,7 +40,7 @@
             <i-material-symbols:attach-file-rounded v-else />
             <span class="attachment-name">{{ file.name }}</span>
             <span class="attachment-size" :class="{ warn: !file.type.startsWith('image/') && file.size > MMS_WARN_SIZE }">{{ formatFileSize(file.size) }}</span>
-            <v-icon-button class="attachment-remove" @click="removePendingFile(idx)">
+            <v-icon-button :aria-label="$t('remove')" class="attachment-remove" @click="removePendingFile(idx)">
               <i-material-symbols:close-rounded />
             </v-icon-button>
           </div>

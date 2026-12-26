@@ -2,7 +2,7 @@
   <div class="q-action">
     <v-dropdown v-model="menuVisible">
       <template #trigger>
-        <v-icon-button id="menu-ref" v-tooltip="t('settings')">
+        <v-icon-button :aria-label="t('settings')" id="menu-ref" v-tooltip="t('settings')">
           <i-material-symbols:more-horiz />
         </v-icon-button>
       </template>

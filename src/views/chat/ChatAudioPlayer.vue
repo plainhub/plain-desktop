@@ -17,7 +17,7 @@
           <span class="time">{{ formatDurationMs(Math.floor(durationMs)) }}</span>
         </div>
       </div>
-      <button class="play-btn" @click="toggle">
+      <button :aria-label="$t(playing ? 'pause' : 'play')" class="play-btn" @click="toggle">
         <i-material-symbols:pause-rounded v-if="playing" />
         <i-material-symbols:play-arrow-rounded v-else />
       </button>

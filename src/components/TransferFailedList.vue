@@ -5,7 +5,7 @@
         <div class="failed-name">{{ transferFileName(it) }}</div>
         <div class="failed-error">{{ 'file' in it ? uploadErrorText(t, it.error) : it.error }}</div>
       </div>
-      <v-icon-button v-tooltip="$t('retry')" class="failed-retry-btn" @click="$emit('retry', it)">
+      <v-icon-button :aria-label="$t('retry')" v-tooltip="$t('retry')" class="failed-retry-btn" @click="$emit('retry', it)">
         <i-material-symbols:refresh-rounded />
       </v-icon-button>
     </div>

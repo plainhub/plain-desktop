@@ -13,12 +13,12 @@
       <template #bulk>
         <template v-if="filter.trash">
           <bulk-delete-button :confirming="confirmingDelete" :count="deleteCount" :loading="deleteLoading" @click="deleteItems" @confirm="doDeleteItems" @cancel="cancelDeleteItems" />
-          <v-icon-button v-tooltip="$t('restore')" :loading="restoreLoading(getQuery())" @click.stop="restore(getQuery())">
+          <v-icon-button :aria-label="$t('restore')" v-tooltip="$t('restore')" :loading="restoreLoading(getQuery())" @click.stop="restore(getQuery())">
             <i-material-symbols:restore-from-trash-outline-rounded />
           </v-icon-button>
         </template>
         <template v-else>
-          <v-icon-button v-tooltip="$t('move_to_trash')" @click.stop="trash(getQuery())">
+          <v-icon-button :aria-label="$t('move_to_trash')" v-tooltip="$t('move_to_trash')" @click.stop="trash(getQuery())">
             <i-material-symbols:delete-outline-rounded />
           </v-icon-button>
           <BulkTagDropdown :type="dataType" :tags="tags" :items="items" :selected-ids="selectedIds" :real-all-checked="realAllChecked" :q="q" />

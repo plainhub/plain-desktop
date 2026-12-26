@@ -9,7 +9,7 @@
       <v-checkbox
         v-if="showCheckbox"
         touch-target="wrapper" 
-        :label="checkboxLabel"
+        :label="checkboxLabel" :labelled-by="checkboxLabel ? undefined : checkboxTitleId"
         :disabled="checkboxDisabled"
         :checked="checkboxChecked" 
         @click.stop="$emit('checkboxClick', $event)" 
@@ -18,7 +18,7 @@
     </div>
     
     <div class="phone-content">
-      <div class="title">
+      <div class="title" :id="checkboxTitleId">
         <slot name="title" />
       </div>
       
@@ -33,6 +33,9 @@
 </template>
 
 <script setup lang="ts">
+import { useId } from 'vue'
+
+const checkboxTitleId = useId()
 interface Props {
   isSelected?: boolean
   isSelecting?: boolean

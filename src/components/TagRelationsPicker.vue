@@ -17,7 +17,7 @@
         :class="{ 'is-loading': loading }"
         @click="toggleTag(tag)"
       >
-        <v-checkbox class="tag-checkbox" :checked="selectedTagIds.includes(tag.id)" />
+        <v-checkbox :label="tag.name" class="tag-checkbox" :checked="selectedTagIds.includes(tag.id)" />
         <span class="tag-name">{{ tag.name }}</span>
       </div>
       <div v-if="canCreate" class="tag-picker-item create-item" @click="createAndAdd">

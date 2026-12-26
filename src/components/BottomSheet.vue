@@ -3,7 +3,7 @@
     <div class="bottom-sheet-container" @click.stop>
       <!-- Header -->
       <div class="bottom-sheet-header">
-        <v-icon-button @click="closeSheet">
+        <v-icon-button :aria-label="$t('close')" @click="closeSheet">
           <i-lucide:x />
         </v-icon-button>
         <h2 class="bottom-sheet-title">{{ title }}</h2>

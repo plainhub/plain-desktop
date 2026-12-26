@@ -1,6 +1,6 @@
 <template>
   <div class="pagination">
-    <button class="btn-icon" :disabled="!isPrevActive" @click.prevent="prev">
+    <button :aria-label="$t('a11y.previous_page')" class="btn-icon" :disabled="!isPrevActive" @click.prevent="prev">
       <i-material-symbols:skip-previous-outline-rounded />
     </button>
     <template v-for="(index, i) in pagination" :key="i">
@@ -9,7 +9,7 @@
         {{ index }}
       </button>
     </template>
-    <button class="btn-icon" :disabled="!isNextActive" @click.prevent="next">
+    <button :aria-label="$t('a11y.next_page')" class="btn-icon" :disabled="!isNextActive" @click.prevent="next">
       <i-material-symbols:skip-next-outline-rounded />
     </button>
     <template v-if="onChangePageSize != null">

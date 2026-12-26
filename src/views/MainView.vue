@@ -65,7 +65,7 @@
             @click="toggleQuick(action.id)">
             <component :is="action.icon" />
           </TransferIndicators>
-          <v-icon-button v-else v-tooltip="$t(action.tooltipKey)" class="q-action" toggle
+          <v-icon-button :aria-label="$t(action.tooltipKey)" v-else v-tooltip="$t(action.tooltipKey)" class="q-action" toggle
             :class="{ selected: store.quick === action.id }" @click="toggleQuick(action.id)">
             <component :is="action.icon" />
           </v-icon-button>

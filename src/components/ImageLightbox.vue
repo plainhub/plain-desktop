@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <div v-if="modelValue" class="lightbox" @click.self="close">
-      <button v-tooltip="$t('image_editor.close')" class="overlay-btn close-btn" @click="close">
+      <button :aria-label="$t('image_editor.close')" v-tooltip="$t('image_editor.close')" class="overlay-btn close-btn" @click="close">
         <i-lucide-x />
       </button>
 
@@ -17,12 +17,12 @@
         />
       </div>
 
-      <div v-if="images.length > 1" class="nav prev" @click="prev">
+      <button v-if="images.length > 1" type="button" class="nav prev" :aria-label="$t('a11y.previous_item')" @click="prev">
         <i-lucide-chevron-left />
-      </div>
-      <div v-if="images.length > 1" class="nav next" @click="next">
+      </button>
+      <button v-if="images.length > 1" type="button" class="nav next" :aria-label="$t('a11y.next_item')" @click="next">
         <i-lucide-chevron-right />
-      </div>
+      </button>
 
       <div v-if="currentImage.label" class="caption">
         {{ currentImage.label }}
@@ -121,6 +121,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 }
 
 .nav {
+  padding: 0;
   position: absolute;
   top: 50%;
   transform: translateY(-50%);

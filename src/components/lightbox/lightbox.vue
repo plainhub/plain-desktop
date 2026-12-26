@@ -33,12 +33,12 @@
           @edit-image="onEditImage"
         />
         <section class="content" v-on="touchHandlers" @wheel="imagePreview && onWheel($event)" @click.self="onBackdropClick">
-          <div v-if="showArrows && (loop || imgIndex > 0)" class="btn-prev" @touchstart.stop @click="onPrev">
+          <button v-if="showArrows && (loop || imgIndex > 0)" type="button" class="btn-prev" :aria-label="$t('a11y.previous_item')" @keydown.space.stop @keydown.enter.stop @touchstart.stop @click="onPrev">
             <i-material-symbols:chevron-left-rounded />
-          </div>
-          <div v-if="showArrows && (loop || imgIndex < sources.length - 1)" class="btn-next" @touchstart.stop @click="onNext">
+          </button>
+          <button v-if="showArrows && (loop || imgIndex < sources.length - 1)" type="button" class="btn-next" :aria-label="$t('a11y.next_item')" @keydown.space.stop @keydown.enter.stop @touchstart.stop @click="onNext">
             <i-material-symbols:chevron-right-rounded />
-          </div>
+          </button>
           <div v-if="status.loading" class="loading">
             <v-circular-progress indeterminate />
           </div>
@@ -424,6 +424,8 @@ const touchHandlers = {
 
 .btn-prev,
 .btn-next {
+  border: 0;
+  padding: 0;
   user-select: none;
   position: absolute;
   top: 50%;

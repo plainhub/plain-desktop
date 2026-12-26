@@ -6,7 +6,7 @@
     @mouseenter.stop="handleMouseOver($event, index)"
   >
     <div class="start">
-      <v-checkbox class="checkbox" touch-target="wrapper" :checked="shiftEffectingIds.includes(item.id) ? shouldSelect : selectedIds.includes(item.id)" @click.stop="toggleSelect($event, item, index)" />
+      <v-checkbox :label="(item.fileName) || $t('a11y.select_item')" class="checkbox" touch-target="wrapper" :checked="shiftEffectingIds.includes(item.id) ? shouldSelect : selectedIds.includes(item.id)" @click.stop="toggleSelect($event, item, index)" />
       <field-id :id="index + 1" class="number" :raw="item" />
     </div>
 

@@ -13,7 +13,7 @@
             <field-id :id="display(row[col])" :raw="String(row[col] ?? '')" />
           </td>
           <td v-if="canDelete" class="col-action">
-            <v-icon-button
+            <v-icon-button :aria-label="$t('delete')"
               v-tooltip="$t('delete')"
               class="delete-btn"
               :loading="deletingRow === row"

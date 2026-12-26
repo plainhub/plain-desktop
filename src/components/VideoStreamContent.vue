@@ -11,7 +11,7 @@
       </div>
       <template v-else>
         <div v-if="idle && !active && !failed" class="idle-screen">
-          <button class="start-button" @click="$emit('start')">
+          <button :aria-label="$t('start')" class="start-button" @click="$emit('start')">
             <i-material-symbols:cast-rounded class="start-icon" />
           </button>
           <p class="idle-title">{{ $t('screen_mirror') }}</p>

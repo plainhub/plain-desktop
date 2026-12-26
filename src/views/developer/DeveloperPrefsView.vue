@@ -1,6 +1,6 @@
 <template>
   <Teleport v-if="isActive" to="#header-end-slot" defer>
-    <v-icon-button v-tooltip="$t('refresh')" :loading="loading" @click="refetch">
+    <v-icon-button :aria-label="$t('refresh')" v-tooltip="$t('refresh')" :loading="loading" @click="refetch">
       <i-material-symbols:refresh-rounded />
     </v-icon-button>
   </Teleport>

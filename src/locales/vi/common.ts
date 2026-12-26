@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "Trang trước",
+    next_page: "Trang tiếp theo",
+    previous_item: "Mục trước",
+    next_item: "Mục tiếp theo",
+    scroll_up: "Cuộn lên",
+    scroll_down: "Cuộn xuống",
+    select_item: "Chọn mục",
+    deselect_item: "Bỏ chọn mục",
+    line_width: "Độ rộng nét",
+    align_left: "Căn trái",
+    align_center: "Căn giữa",
+    align_right: "Căn phải",
+    underline: "Gạch chân",
+  },
   media_drive_root: 'Thư mục gốc của {drive}',
   media_exclusions: {
     title: 'Thư mục phương tiện bị loại trừ',

@@ -1,6 +1,6 @@
 <template>
   <Teleport v-if="isActive" to="#header-start-slot" defer>
-    <v-icon-button id="chat-sidebar-add-ref" v-tooltip="$t('create_channel')" @click="() => (addMenuVisible = true)">
+    <v-icon-button :aria-label="$t('create_channel')" id="chat-sidebar-add-ref" v-tooltip="$t('create_channel')" @click="() => (addMenuVisible = true)">
       <i-material-symbols:add-rounded />
     </v-icon-button>
     <v-dropdown-menu v-model="addMenuVisible" anchor="chat-sidebar-add-ref">

@@ -3,7 +3,7 @@
     <div class="header">
       <label class="section-label">{{ $t('image_editor.background') }}</label>
       <div class="mode-toggle">
-        <button
+        <button :aria-label="$t('image_editor.bg_color_mode')"
           v-tooltip="$t('image_editor.bg_color_mode')"
           class="mode-btn"
           :class="{ active: bgMode === 'color' }"
@@ -11,7 +11,7 @@
         >
           <i-lucide-palette />
         </button>
-        <button
+        <button :aria-label="$t('image_editor.bg_image_mode')"
           v-tooltip="$t('image_editor.bg_image_mode')"
           class="mode-btn"
           :class="{ active: bgMode === 'image' }"
@@ -25,11 +25,11 @@
     <div v-if="bgMode === 'color'" class="color-mode">
       <input v-model="bgColor" type="color" class="color-input" />
       <div class="swatches">
-        <button
+        <button :aria-label="$t('color') + ': ' + c"
           v-for="c in PRESET_COLORS"
           :key="c"
           class="swatch"
-          :class="{ active: bgColor === c }"
+          :class="{ active: bgColor === c }" :aria-pressed="bgColor === c"
           :style="{ backgroundColor: c }"
           @click="bgColor = c"
         />
@@ -52,7 +52,7 @@
             {{ $t('image_editor.replace_image') }}
             <input type="file" accept="image/*" class="hidden-input" @change="$emit('photoSelect', $event)" />
           </label>
-          <button v-tooltip="$t('image_editor.delete')" class="remove-btn" @click="$emit('removePhoto')">
+          <button :aria-label="$t('image_editor.delete')" v-tooltip="$t('image_editor.delete')" class="remove-btn" @click="$emit('removePhoto')">
             <i-lucide-circle-x />
           </button>
         </div>

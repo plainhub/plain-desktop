@@ -16,7 +16,7 @@
         <FeedSaveToNotesButton :query="selectionQueryForWrite(realAllChecked, q, selectedIds)" />
       </template>
       <template #actions>
-        <v-icon-button v-tooltip="$t('sync_feeds')" :loading="feedsSyncing" @click.prevent="syncFeeds">
+        <v-icon-button :aria-label="$t('sync_feeds')" v-tooltip="$t('sync_feeds')" :loading="feedsSyncing" @click.prevent="syncFeeds">
           <i-material-symbols:sync-rounded />
         </v-icon-button>
       </template>

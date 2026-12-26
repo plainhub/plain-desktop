@@ -1,6 +1,6 @@
 <template>
   <CollectionItemLayout
-    :item="item" :index="index" :title="displayTitle" :compact="compact"
+    :item="item" :index="index" :title="displayTitle" :checkbox-label="displayTitle || mediaFileName(item)" :compact="compact"
     :selected="selected" :selecting="selecting" :checked="checked"
     @click="click" @mouseenter="mouseEnter" @checkbox-click="toggle">
     <template #image>
@@ -29,7 +29,7 @@ import MediaThumbnail from '@/components/media/MediaThumbnail.vue'
 import { useMediaItem, type MediaItem } from '@/hooks/media-item'
 import { useCompactLayout } from '@/hooks/panel-layout'
 import { formatFileSize, formatDateTime, formatDurationMs, formatTimeAgo } from '@/lib/format'
-import { mediaDisplayTitle } from '@/lib/media/file-name'
+import { mediaDisplayTitle, mediaFileName } from '@/lib/media/file-name'
 
 const props = defineProps<{ item: MediaItem; index: number }>()
 const compact = useCompactLayout()

@@ -7,12 +7,12 @@
       <i-lucide:trash-2 />{{ $t('developer.clear_logs') }}
     </v-text-button>
     <DownloadButton v-if="!local && canManageLogs && logPath" @download="downloadLogs" />
-    <v-icon-button v-if="!local && canManageLogs && lines.length > 0" v-tooltip="$t('developer.clear_logs')" :loading="clearing" @click="clearLogs">
+    <v-icon-button :aria-label="$t('developer.clear_logs')" v-if="!local && canManageLogs && lines.length > 0" v-tooltip="$t('developer.clear_logs')" :loading="clearing" @click="clearLogs">
       <i-lucide:trash-2 />
     </v-icon-button>
     <v-dropdown v-if="canManageLogs && logPath" v-model="pathOpen">
       <template #trigger>
-        <v-icon-button>
+        <v-icon-button :aria-label="$t('path')">
           <i-lucide:info />
         </v-icon-button>
       </template>
@@ -23,7 +23,7 @@
         </div>
       </section>
     </v-dropdown>
-    <v-icon-button v-tooltip="$t('refresh')" :loading="loading" @click="reload">
+    <v-icon-button :aria-label="$t('refresh')" v-tooltip="$t('refresh')" :loading="loading" @click="reload">
       <i-material-symbols:refresh-rounded />
     </v-icon-button>
   </Teleport>

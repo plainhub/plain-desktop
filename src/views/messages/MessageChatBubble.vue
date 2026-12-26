@@ -24,7 +24,7 @@
       <span v-tooltip="formatDateTime(item.sentAt)" class="chat-time">{{ formatTime(item.sentAt) }}</span>
       <template v-if="!isDraftOrPending">
         <TagRelationsDropdown :type="type" :tags="tags" :item="{ key: item.id }" :selected="item.tags ?? []" />
-        <v-icon-button v-tooltip="$t('trash_message')" class="sm" @click.stop="emit('trash', item)">
+        <v-icon-button :aria-label="$t('trash_message')" v-tooltip="$t('trash_message')" class="sm" @click.stop="emit('trash', item)">
           <i-material-symbols:delete-outline-rounded />
         </v-icon-button>
       </template>

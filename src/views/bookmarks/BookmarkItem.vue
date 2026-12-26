@@ -19,7 +19,7 @@
 
     <v-dropdown v-model="menuVisible" :class="{ 'menu-open': menuVisible }" @click.stop>
       <template #trigger>
-        <v-icon-button class="icon more-trigger">
+        <v-icon-button :aria-label="$t('actions')" class="icon more-trigger">
           <i-material-symbols:more-horiz />
         </v-icon-button>
       </template>

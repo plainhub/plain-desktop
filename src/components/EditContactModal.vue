@@ -12,7 +12,7 @@
         <v-text-field v-if="complexName" v-model="editItem.middleName" :label="$t('middle_name')" />
         <v-text-field v-model="editItem.lastName" :label="$t('last_name')" />
         <div v-if="!complexName" class="v-center">
-          <button class="btn-icon" @click="complexName = true">
+          <button :aria-label="$t('show_more')" class="btn-icon" @click="complexName = true">
             
             <i-material-symbols:keyboard-double-arrow-down-rounded />
           </button>
@@ -22,7 +22,7 @@
         <v-text-field v-model="editItem.prefix" :label="$t('prefix')" />
         <v-text-field v-model="editItem.suffix" :label="$t('suffix')" />
         <div class="v-center">
-          <button class="btn-icon" @click="complexName = false">
+          <button :aria-label="$t('show_less')" class="btn-icon" @click="complexName = false">
             
             <i-material-symbols:keyboard-double-arrow-up-rounded />
           </button>

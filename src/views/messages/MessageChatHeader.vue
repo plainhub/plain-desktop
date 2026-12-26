@@ -1,6 +1,6 @@
 <template>
   <div class="chat-header">
-    <v-icon-button v-tooltip="$t('back')" @click.stop="$emit('back')">
+    <v-icon-button :aria-label="$t('back')" v-tooltip="$t('back')" @click.stop="$emit('back')">
       <i-material-symbols:arrow-back-rounded />
     </v-icon-button>
     <div class="chat-header-info">
@@ -8,16 +8,16 @@
       <span v-if="address" class="chat-header-address">{{ address }}</span>
     </div>
     <div class="chat-header-actions">
-      <v-icon-button v-tooltip="$t('export_sms')" @click.stop="$emit('export')">
+      <v-icon-button :aria-label="$t('export_sms')" v-tooltip="$t('export_sms')" @click.stop="$emit('export')">
         <i-material-symbols:download-rounded />
       </v-icon-button>
-      <v-icon-button v-tooltip="$t('review_mode')" @click.stop="$emit('review')">
+      <v-icon-button :aria-label="$t('review_mode')" v-tooltip="$t('review_mode')" @click.stop="$emit('review')">
         <i-material-symbols:reviews-outline-rounded />
       </v-icon-button>
-      <v-icon-button v-tooltip="$t('archive_conversation')" @click.stop="$emit('archive')">
+      <v-icon-button :aria-label="$t('archive_conversation')" v-tooltip="$t('archive_conversation')" @click.stop="$emit('archive')">
         <i-lucide:archive />
       </v-icon-button>
-      <v-icon-button v-tooltip="$t('call')" @click.stop="$emit('call')">
+      <v-icon-button :aria-label="$t('call')" v-tooltip="$t('call')" @click.stop="$emit('call')">
         <i-material-symbols:call-outline-rounded />
       </v-icon-button>
     </div>

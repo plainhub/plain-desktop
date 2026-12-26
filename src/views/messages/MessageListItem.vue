@@ -1,8 +1,8 @@
 <template>
   <article class="conversation-item selectable-card" :class="{ selected, selecting }">
     <div class="title">
-      <v-checkbox class="checkbox" touch-target="wrapper" :checked="checked" @click.stop="$emit('toggle', $event)" />
-      <div class="text"><slot name="title" /></div>
+      <v-checkbox :labelled-by="checkboxTitleId" class="checkbox" touch-target="wrapper" :checked="checked" @click.stop="$emit('toggle', $event)" />
+      <div :id="checkboxTitleId" class="text"><slot name="title" /></div>
       <slot name="time" />
       <slot name="actions" />
     </div>
@@ -11,6 +11,9 @@
 </template>
 
 <script setup lang="ts">
+import { useId } from 'vue'
+
+const checkboxTitleId = useId()
 defineProps<{ selected: boolean; selecting: boolean; checked: boolean }>()
 defineEmits<{ toggle: [event: MouseEvent] }>()
 </script>

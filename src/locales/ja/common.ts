@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "前のページ",
+    next_page: "次のページ",
+    previous_item: "前の項目",
+    next_item: "次の項目",
+    scroll_up: "上にスクロール",
+    scroll_down: "下にスクロール",
+    select_item: "項目を選択",
+    deselect_item: "項目の選択を解除",
+    line_width: "線の太さ",
+    align_left: "左揃え",
+    align_center: "中央揃え",
+    align_right: "右揃え",
+    underline: "下線",
+  },
   media_drive_root: '{drive} のルート',
   media_exclusions: {
     title: 'メディアの除外フォルダ',

@@ -1,5 +1,5 @@
 <template>
-  <v-icon-button v-tooltip="$t('ai.image_search')" @click="modalOpen = true">
+  <v-icon-button :aria-label="$t('ai.image_search')" v-tooltip="$t('ai.image_search')" @click="modalOpen = true">
     <i-lucide:brain />
     <span v-if="status?.status === ImageSearchStatusType.READY" class="ai-dot" />
   </v-icon-button>

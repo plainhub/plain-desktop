@@ -10,10 +10,10 @@
     </template>
     <template #extra-actions>
       <AudioPlaylistRemoveButton :ids="selection.selectedIds" :all="selection.realAllChecked" />
-      <v-icon-button v-if="!filter.trash" v-tooltip="$t('add_to_playlist')" @click.stop="queue.addItemsToPlaylist($event, selection.selectedIds, selection.realAllChecked, q)">
+      <v-icon-button :aria-label="$t('add_to_playlist')" v-if="!filter.trash" v-tooltip="$t('add_to_playlist')" @click.stop="queue.addItemsToPlaylist($event, selection.selectedIds, selection.realAllChecked, q)">
         <i-material-symbols:playlist-add />
       </v-icon-button>
-      <v-icon-button v-if="!filter.trash && hasMediaMove(app)" v-tooltip="$t('move_to_folder')" :loading="actions.moveLoading" @click.stop="actions.moveSelected">
+      <v-icon-button :aria-label="$t('move_to_folder')" v-if="!filter.trash && hasMediaMove(app)" v-tooltip="$t('move_to_folder')" :loading="actions.moveLoading" @click.stop="actions.moveSelected">
         <i-material-symbols:drive-file-move-outline-rounded />
       </v-icon-button>
     </template>

@@ -1,10 +1,10 @@
 <template>
   <section class="media-item" :class="{ selected, selecting }" @click.stop="click" @mouseenter.stop="mouseEnter">
     <MediaThumbnail class="image image-thumb" :src="thumbnail" :thumb-hash="item.thumbHash" />
-    <v-icon-button class="btn-checkbox" @click.stop="toggle">
+    <v-icon-button :aria-label="$t(checked ? 'a11y.deselect_item' : 'a11y.select_item') + ': ' + (item.title || item.path.split('/').pop())" class="btn-checkbox" :aria-pressed="checked" @click.stop="toggle">
       <v-check-circle :checked="checked" />
     </v-icon-button>
-    <v-icon-button v-if="selection?.checked" v-tooltip="$t('open')" class="btn-zoom sm" @click.stop="view(index)">
+    <v-icon-button :aria-label="$t('open')" v-if="selection?.checked" v-tooltip="$t('open')" class="btn-zoom sm" @click.stop="view(index)">
       <i-material-symbols:zoom-in-rounded />
     </v-icon-button>
     <div v-if="item.tags.length || info" class="info" :class="{ 'has-tags': item.tags.length }">

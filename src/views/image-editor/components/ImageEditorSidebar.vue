@@ -43,7 +43,7 @@
     <div class="section">
       <div class="layers-header">
         <label class="section-label">{{ $t('image_editor.layers') }}</label>
-        <button
+        <button :aria-label="$t('image_editor.clear_all')"
           v-tooltip="$t('image_editor.clear_all')"
           class="clear-btn"
           :disabled="!layers.length"
@@ -77,7 +77,7 @@
             <i-lucide-grip-vertical class="grip" />
 
             <template v-if="isEditorTextLayer(layer)">
-              <div
+              <button type="button" :aria-label="$t('image_editor.edit_text')"
                 class="color-dot"
                 :style="{ backgroundColor: layer.color }"
                 @click.stop="$emit('openTextEditor', layer.id)"
@@ -91,7 +91,7 @@
                 @input="$emit('updateLayerText', layer.id, ($event.target as HTMLInputElement).value)"
                 @click.stop
               />
-              <button
+              <button :aria-label="$t('image_editor.edit_text')"
                 v-tooltip="$t('image_editor.edit_text')"
                 class="icon-action"
                 @click.stop="$emit('openTextEditor', layer.id)"
@@ -122,7 +122,7 @@
               <span class="layer-name" :class="{ 'line-through': !layer.visible }">{{ layer.name }}</span>
             </template>
 
-            <button
+            <button :aria-label="$t('image_editor.toggle_visibility')"
               v-tooltip="$t('image_editor.toggle_visibility')"
               class="icon-action"
               @click.stop="$emit('toggleVisibility', layer.id)"
@@ -130,7 +130,7 @@
               <i-lucide-eye v-if="layer.visible" />
               <i-lucide-eye-off v-else />
             </button>
-            <button
+            <button :aria-label="$t('image_editor.delete_layer')"
               v-tooltip="$t('image_editor.delete_layer')"
               class="icon-action danger"
               @click.stop="$emit('removeLayer', realIndex(idx))"
@@ -393,6 +393,7 @@ const { fromIndex, toIndex, itemStyle, start } = useDragSort({
 }
 
 .color-dot {
+  padding: 0;
   width: 14px;
   height: 14px;
   border-radius: 50%;

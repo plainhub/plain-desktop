@@ -7,11 +7,11 @@
     v-else-if="!compact" :class="[kind + '-item', 'selectable-card', { selected, selecting }]"
     @click.stop="emit('click', $event)" @mouseenter.stop="emit('mouseenter', $event)">
     <div v-if="showSelection" class="start">
-      <v-checkbox class="checkbox" touch-target="wrapper" :label="checkboxLabel" :disabled="!item" :checked="checked" @click.stop="emit('checkboxClick', $event)" />
+      <v-checkbox class="checkbox" touch-target="wrapper" :label="checkboxLabel" :labelled-by="checkboxLabel ? undefined : checkboxTitleId" :disabled="!item" :checked="checked" @click.stop="emit('checkboxClick', $event)" />
       <field-id v-if="item && index !== undefined" :id="index + 1" class="number" :raw="item" />
     </div>
     <slot name="image" />
-    <div class="title"><slot name="title">{{ title }}</slot></div>
+    <div class="title" :id="checkboxTitleId"><slot name="title">{{ title }}</slot></div>
     <slot name="path" />
     <div class="subtitle" :class="{ nowrap: !!$slots.path }"><slot name="metadata" /><slot name="links" /></div>
     <slot name="actions" />
@@ -37,6 +37,9 @@
 </template>
 
 <script setup lang="ts">
+import { useId } from 'vue'
+
+const checkboxTitleId = useId()
 withDefaults(defineProps<{
   kind?: 'grid' | 'file' | 'media' | 'doc'
   item?: object

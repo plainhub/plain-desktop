@@ -3,13 +3,13 @@
     <DownloadButton small @download="item.isDir ? downloadDir(item.path) : downloadFile(item.path)" />
     <TransferDropdown v-if="item.isDir && !inZip" mode="upload" :inert="!!deleting" small :destination="item.path" @first="uploadFiles(item.path)" @second="uploadDir(item.path)" />
 
-    <v-icon-button v-if="!inZip" v-tooltip="$t('move_to_trash')" class="sm" :loading="deleting === 'row'" :disabled="!!deleting" @click.stop="$emit('trashItem', item)">
+    <v-icon-button :aria-label="$t('move_to_trash')" v-if="!inZip" v-tooltip="$t('move_to_trash')" class="sm" :loading="deleting === 'row'" :disabled="!!deleting" @click.stop="$emit('trashItem', item)">
       <i-material-symbols:delete-outline-rounded />
     </v-icon-button>
 
     <v-dropdown v-model="infoMenuVisible">
       <template #trigger>
-        <v-icon-button v-tooltip="$t('info')" class="sm">
+        <v-icon-button :aria-label="$t('info')" v-tooltip="$t('info')" class="sm">
           <i-material-symbols:info-outline-rounded />
         </v-icon-button>
       </template>
@@ -25,7 +25,7 @@
 
     <v-dropdown v-if="!inZip" v-model="actionsMenuVisible">
       <template #trigger>
-        <v-icon-button v-tooltip="$t('actions')" :disabled="!!deleting" class="sm">
+        <v-icon-button :aria-label="$t('actions')" v-tooltip="$t('actions')" :disabled="!!deleting" class="sm">
           <i-material-symbols:more-horiz />
         </v-icon-button>
       </template>

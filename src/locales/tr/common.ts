@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "Önceki sayfa",
+    next_page: "Sonraki sayfa",
+    previous_item: "Önceki öğe",
+    next_item: "Sonraki öğe",
+    scroll_up: "Yukarı kaydır",
+    scroll_down: "Aşağı kaydır",
+    select_item: "Öğeyi seç",
+    deselect_item: "Öğe seçimini kaldır",
+    line_width: "Çizgi kalınlığı",
+    align_left: "Sola hizala",
+    align_center: "Ortala",
+    align_right: "Sağa hizala",
+    underline: "Altı çizili",
+  },
   media_drive_root: '{drive} kök dizini',
   media_exclusions: {
     title: 'Hariç tutulan medya klasörleri',

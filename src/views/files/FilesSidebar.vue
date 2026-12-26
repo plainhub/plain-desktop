@@ -21,7 +21,7 @@
 
       <div class="section-title">
         {{ $t('volumes') }}
-        <v-icon-button v-if="hasDiskManager" v-tooltip="$t('disk_manager')" class="sm" @click.stop="openDiskManager">
+        <v-icon-button :aria-label="$t('disk_manager')" v-if="hasDiskManager" v-tooltip="$t('disk_manager')" class="sm" @click.stop="openDiskManager">
           <i-material-symbols:settings-outline-rounded />
         </v-icon-button>
       </div>
@@ -54,7 +54,7 @@
             @click="openLink(item)"
           >
             <template #actions>
-              <v-icon-button
+              <v-icon-button :aria-label="$t('actions')"
                 :id="'favorite-' + item.fullPath" v-tooltip="$t('actions')" class="sm"
                 @click.prevent.stop="showFavoriteMenu(item)"
               >

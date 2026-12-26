@@ -11,14 +11,14 @@
       :toggle-all-checked="toggleAllChecked"
     >
       <template #bulk>
-        <v-icon-button v-tooltip="$t('archive_conversation')" @click.stop="archiveConversations(selectedIds)">
+        <v-icon-button :aria-label="$t('archive_conversation')" v-tooltip="$t('archive_conversation')" @click.stop="archiveConversations(selectedIds)">
           <i-lucide:archive />
         </v-icon-button>
       </template>
       <template #actions>
         <v-dropdown v-model="sortMenuVisible">
           <template #trigger>
-            <v-icon-button v-tooltip="$t('sort')">
+            <v-icon-button :aria-label="$t('sort')" v-tooltip="$t('sort')">
               <i-material-symbols:sort-rounded />
             </v-icon-button>
           </template>
@@ -32,10 +32,10 @@
             {{ $t(item.label) }}
           </div>
         </v-dropdown>
-        <v-icon-button v-tooltip="$t('export_sms')" @click.stop="openExport">
+        <v-icon-button :aria-label="$t('export_sms')" v-tooltip="$t('export_sms')" @click.stop="openExport">
           <i-material-symbols:download-rounded />
         </v-icon-button>
-        <v-icon-button v-tooltip="$t('send_sms')" @click.stop="openSendSms()">
+        <v-icon-button :aria-label="$t('send_sms')" v-tooltip="$t('send_sms')" @click.stop="openSendSms()">
           <i-material-symbols:sms-outline-rounded />
         </v-icon-button>
       </template>
@@ -51,7 +51,7 @@
       :toggle-all-checked="toggleAllChecked"
     >
       <template #bulk>
-        <v-icon-button v-tooltip="$t('unarchive')" @click.stop="unarchiveConversations(selectedIds)">
+        <v-icon-button :aria-label="$t('unarchive')" v-tooltip="$t('unarchive')" @click.stop="unarchiveConversations(selectedIds)">
           <i-material-symbols:unarchive-outline-rounded />
         </v-icon-button>
       </template>
@@ -61,7 +61,7 @@
 
     <VirtualList v-if="conversations.length > 0" :key="displayedQuery" class="scroller" :data-key="'id'" :data-sources="sortedConversations" :estimate-size="80" @tobottom="loadMore">
       <template #item="{ index, item }">
-        <a class="item-link" :href="`/messages/${isArchived ? 'archived/' : ''}${item.id}`" @click.prevent="openConversation(item)">
+        <a :aria-label="getConversationDisplayName(item)" class="item-link" :href="`/messages/${isArchived ? 'archived/' : ''}${item.id}`" @click.prevent="openConversation(item)">
           <MessageListItem
             :selected="selectedIds.includes(item.id) || item.id == route.params.threadId"
             :selecting="shiftEffectingIds.includes(item.id)"

@@ -21,7 +21,7 @@
         />
       </div>
       <div class="actions">
-        <button v-tooltip="$t('close')" class="btn-icon" @click.prevent="$emit('close')">
+        <button :aria-label="$t('close')" v-tooltip="$t('close')" class="btn-icon" @click.prevent="$emit('close')">
           <i-material-symbols:close-rounded />
         </button>
       </div>

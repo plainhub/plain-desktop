@@ -1,21 +1,21 @@
 <template>
   <div class="action-buttons">
     <TagRelationsDropdown :type="dataType" :tags="tags" :item="{ key: entry.id }" :selected="entry.tags ?? []" />
-    <v-icon-button v-tooltip="$t('sync_content')" :loading="syncContentLoading" @click.prevent="$emit('syncContent')">
+    <v-icon-button :aria-label="$t('sync_content')" v-tooltip="$t('sync_content')" :loading="syncContentLoading" @click.prevent="$emit('syncContent')">
       <i-material-symbols:sync-rounded />
     </v-icon-button>
-    <a v-tooltip="$t('view_original_article')" :href="entry?.url" class="btn-icon" target="_blank">
-      <v-icon-button class="sm">
+    <a :aria-label="$t('view_original_article')" v-tooltip="$t('view_original_article')" :href="entry?.url" class="btn-icon" target="_blank">
+      <span class="btn-icon sm" aria-hidden="true">
         <i-material-symbols:open-in-new-rounded />
-      </v-icon-button>
+      </span>
     </a>
     <FeedSaveToNotesButton :key="entry.id" :query="`ids:${entry.id}`" class="sm" />
-    <v-icon-button v-tooltip="$t('print')" class="sm" @click.prevent="$emit('print')">
+    <v-icon-button :aria-label="$t('print')" v-tooltip="$t('print')" class="sm" @click.prevent="$emit('print')">
       <i-material-symbols:print-outline-rounded />
     </v-icon-button>
     <v-dropdown v-model="fontSizeMenuVisible">
       <template #trigger>
-        <v-icon-button v-tooltip="$t('font_size')" class="sm">
+        <v-icon-button :aria-label="$t('font_size')" v-tooltip="$t('font_size')" class="sm">
           <i-material-symbols:format-size-rounded />
         </v-icon-button>
       </template>

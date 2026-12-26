@@ -2,7 +2,7 @@
   <v-modal @close="popModal">
     <template #headline>
       {{ $t('disk_manager') }}
-      <v-icon-button v-tooltip="$t('refresh')" class="sm" :disabled="loading" @click.stop="refetch">
+      <v-icon-button :aria-label="$t('refresh')" v-tooltip="$t('refresh')" class="sm" :disabled="loading" @click.stop="refetch">
         <i-material-symbols:refresh-rounded />
       </v-icon-button>
     </template>
@@ -26,7 +26,7 @@
                   @update:model-value="helpOpenId = helpOpenId === disk.id ? '' : disk.id"
                 >
                   <template #trigger>
-                    <v-icon-button class="btn-help sm">
+                    <v-icon-button :aria-label="$t('show_info') + ': ' + diskTitle(disk, idx)" class="btn-help sm">
                       <i-material-symbols:help-outline-rounded />
                     </v-icon-button>
                   </template>

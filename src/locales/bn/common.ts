@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "আগের পৃষ্ঠা",
+    next_page: "পরের পৃষ্ঠা",
+    previous_item: "আগের আইটেম",
+    next_item: "পরের আইটেম",
+    scroll_up: "উপরে স্ক্রল করুন",
+    scroll_down: "নিচে স্ক্রল করুন",
+    select_item: "আইটেম নির্বাচন করুন",
+    deselect_item: "আইটেমের নির্বাচন বাতিল করুন",
+    line_width: "লাইনের প্রস্থ",
+    align_left: "বামে সারিবদ্ধ করুন",
+    align_center: "মাঝখানে সারিবদ্ধ করুন",
+    align_right: "ডানে সারিবদ্ধ করুন",
+    underline: "আন্ডারলাইন",
+  },
   media_drive_root: '{drive} ড্রাইভের মূল ফোল্ডার',
   media_exclusions: {
     title: 'বাদ দেওয়া মিডিয়া ফোল্ডার',

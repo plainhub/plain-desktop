@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "Pagina precedente",
+    next_page: "Pagina successiva",
+    previous_item: "Elemento precedente",
+    next_item: "Elemento successivo",
+    scroll_up: "Scorri verso l’alto",
+    scroll_down: "Scorri verso il basso",
+    select_item: "Seleziona elemento",
+    deselect_item: "Deseleziona elemento",
+    line_width: "Spessore della linea",
+    align_left: "Allinea a sinistra",
+    align_center: "Centra",
+    align_right: "Allinea a destra",
+    underline: "Sottolinea",
+  },
   media_drive_root: 'Radice di {drive}',
   media_exclusions: {
     title: 'Cartelle multimediali escluse',

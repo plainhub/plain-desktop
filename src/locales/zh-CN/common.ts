@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "上一页",
+    next_page: "下一页",
+    previous_item: "上一项",
+    next_item: "下一项",
+    scroll_up: "向上滚动",
+    scroll_down: "向下滚动",
+    select_item: "选择项目",
+    deselect_item: "取消选择项目",
+    line_width: "线条宽度",
+    align_left: "左对齐",
+    align_center: "居中对齐",
+    align_right: "右对齐",
+    underline: "下划线",
+  },
   media_drive_root: '{drive} 根目录',
   media_exclusions: {
     title: '媒体排除目录',

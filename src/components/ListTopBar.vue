@@ -1,6 +1,6 @@
 <template>
   <div class="top-app-bar">
-    <v-checkbox touch-target="wrapper" :checked="allChecked" :indeterminate="!allChecked && checked" @change="toggleAllChecked" />
+    <v-checkbox :label="$t('select_all')" touch-target="wrapper" :checked="allChecked" :indeterminate="!allChecked && checked" @change="toggleAllChecked" />
     <div class="title">
       <span v-if="selectedIds.length">{{ $t('x_selected', { count: (realAllChecked ? total : selectedIds.length).toLocaleString() }) }}</span>
       <span v-else>{{ title }} ({{ total.toLocaleString() }})</span>

@@ -1,7 +1,7 @@
 <template>
   <div class="toolbar">
     <div class="tool-group">
-      <button
+      <button :aria-label="$t(tool.labelKey)"
         v-for="tool in TOOL_LIST"
         :key="tool.id"
         v-tooltip="$t(tool.labelKey)"
@@ -38,11 +38,11 @@
         @input="$emit('update:activeColor', ($event.target as HTMLInputElement).value)"
       />
       <div class="quick-colors">
-        <button
+        <button :aria-label="$t('color') + ': ' + c"
           v-for="c in quickColors"
           :key="c"
           class="quick-color"
-          :class="{ active: activeColor === c }"
+          :class="{ active: activeColor === c }" :aria-pressed="activeColor === c"
           :style="{ backgroundColor: c }"
           @click="$emit('update:activeColor', c)"
         />
@@ -52,12 +52,12 @@
     <div class="separator" />
 
     <div class="width-section" :class="{ disabled: isCropping }">
-      <button
+      <button :aria-label="$t('a11y.line_width') + ': ' + lw + 'px'"
         v-for="lw in lineWidths"
         :key="lw"
         v-tooltip="lw + 'px'"
         class="width-btn"
-        :class="{ active: activeLineWidth === lw }"
+        :class="{ active: activeLineWidth === lw }" :aria-pressed="activeLineWidth === lw"
         @click="$emit('update:activeLineWidth', lw)"
       >
         <div class="width-dot" :style="{ width: Math.min(lw, 24) + 'px', height: Math.min(lw, 24) + 'px' }" />
@@ -67,7 +67,7 @@
     <div class="spacer" />
 
     <div class="actions">
-      <button
+      <button :aria-label="$t('undo')"
         v-tooltip="$t('image_editor.undo')"
         :disabled="!canUndo || isCropping"
         class="action-btn"
@@ -76,7 +76,7 @@
       >
         <i-lucide-undo-2 />
       </button>
-      <button
+      <button :aria-label="$t('menu.redo')"
         v-tooltip="$t('image_editor.redo')"
         :disabled="!canRedo || isCropping"
         class="action-btn"

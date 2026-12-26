@@ -1,6 +1,6 @@
 <template>
   <div class="top-app-bar">
-    <v-checkbox touch-target="wrapper" :checked="allChecked" :indeterminate="!allChecked && checked" @change="toggleAllChecked" />
+    <v-checkbox :label="$t('select_all')" touch-target="wrapper" :checked="allChecked" :indeterminate="!allChecked && checked" @change="toggleAllChecked" />
     <div class="title">
       <span v-if="bulkTrashing">{{ $t('move_to_trash') }}</span>
       <span v-else-if="selectedIds.length">{{ $t('x_selected', { count: realAllChecked ? total.toLocaleString() : selectedIds.length.toLocaleString() }) }}</span>
@@ -13,7 +13,7 @@
       <template v-if="checked">
         <v-icon-button v-if="!inZip" v-tooltip="$t('copy_to')" :aria-label="$t('copy_to')" @click.stop="copyItems"><i-material-symbols:content-copy-outline-rounded /></v-icon-button>
         <v-icon-button v-if="!inZip" v-tooltip="$t('move_to')" :aria-label="$t('move_to')" @click.stop="moveItems"><i-material-symbols:drive-file-move-outline-rounded /></v-icon-button>
-        <v-icon-button v-if="!inZip" v-tooltip="$t('move_to_trash')" :loading="bulkTrashing" @click.stop="trashItems">
+        <v-icon-button :aria-label="$t('move_to_trash')" v-if="!inZip" v-tooltip="$t('move_to_trash')" :loading="bulkTrashing" @click.stop="trashItems">
           <i-material-symbols:delete-outline-rounded />
         </v-icon-button>
         <download-button :single="selectedIds.length === 1" :loading="downloadLoading" @download="downloadSelectedItems" @download-each="downloadSelectedItems" @download-zip="downloadZipItems" />

@@ -1,14 +1,14 @@
 <template>
   <div class="actions" :class="{ 'is-confirming': confirming }">
     <template v-if="filter.trash">
-      <v-icon-button :id="deleteAnchor" v-tooltip="$t('delete')" class="sm" @click.stop="confirming = true">
+      <v-icon-button :aria-label="$t('delete')" :id="deleteAnchor" v-tooltip="$t('delete')" class="sm" @click.stop="confirming = true">
         <i-material-symbols:delete-forever-outline-rounded />
       </v-icon-button>
-      <v-icon-button v-tooltip="$t('restore')" class="sm" :loading="restoreLoading(query)" @click.stop="restore(dataType, query)">
+      <v-icon-button :aria-label="$t('restore')" v-tooltip="$t('restore')" class="sm" :loading="restoreLoading(query)" @click.stop="restore(dataType, query)">
         <i-material-symbols:restore-from-trash-outline-rounded />
       </v-icon-button>
     </template>
-    <v-icon-button v-else-if="!grouped" v-tooltip="$t('move_to_trash')" class="sm" :loading="trashLoading(query)" @click.stop="trash(dataType, query)">
+    <v-icon-button :aria-label="$t('move_to_trash')" v-else-if="!grouped" v-tooltip="$t('move_to_trash')" class="sm" :loading="trashLoading(query)" @click.stop="trash(dataType, query)">
       <i-material-symbols:delete-outline-rounded />
     </v-icon-button>
     <DownloadButton v-if="!grouped || filter.trash" small @download="downloadMediaFile(item)" />

@@ -6,7 +6,7 @@
       </RawDataPopup>
       <span class="name">{{ item.appName }}</span>
       <time v-tooltip="formatDateTimeFull(item.postedAt)" class="nowrap">{{ formatTimeAgo(item.postedAt) }}</time>
-      <button v-if="deletable" v-tooltip="$t('delete')" class="btn-icon del" @click.stop="$emit('delete')">
+      <button :aria-label="$t('delete')" v-if="deletable" v-tooltip="$t('delete')" class="btn-icon del" @click.stop="$emit('delete')">
         <i-material-symbols:close-rounded />
       </button>
     </div>

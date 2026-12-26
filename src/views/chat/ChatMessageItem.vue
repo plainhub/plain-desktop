@@ -7,15 +7,15 @@
       </RawDataPopup>
       <time v-tooltip="formatDateTimeFull(data.createdAt)" class="time">{{ formatTime(data.createdAt) }}</time>
       <span v-if="showSending" class="sending">{{ sendingStatus }}</span>
-      <span
+      <button type="button"
         v-else-if="data.fromId === 'me' && (data.status === ChatStatus.FAILED || data.status === ChatStatus.PARTIAL)"
         :id="errorAnchorId"
-        class="btn-icon send-error"
+        class="btn-icon send-error" :aria-label="$t('delivery_status')"
         @click.prevent.stop="showErrorMenu"
       >
         <i-material-symbols:warning-rounded />
-      </span>
-      <button class="btn-icon more-btn" type="button" @click.stop="openMoreMenu">
+      </button>
+      <button :aria-label="$t('actions')" class="btn-icon more-btn" type="button" @click.stop="openMoreMenu">
         <i-material-symbols:more-horiz aria-hidden="true" />
       </button>
     </div>

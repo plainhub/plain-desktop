@@ -1,10 +1,10 @@
 <template>
-  <v-icon-button v-tooltip="$t('install_app')" @click="install">
+  <v-icon-button :aria-label="$t('install_app')" v-tooltip="$t('install_app')" @click="install">
     <i-material-symbols:upload-rounded />
   </v-icon-button>
   <v-dropdown v-model="sortMenuVisible">
     <template #trigger>
-      <v-icon-button v-tooltip="$t('sort')" :loading="sorting">
+      <v-icon-button :aria-label="$t('sort')" v-tooltip="$t('sort')" :loading="sorting">
         <i-material-symbols:sort-rounded />
       </v-icon-button>
     </template>

@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "上一頁",
+    next_page: "下一頁",
+    previous_item: "上一項",
+    next_item: "下一項",
+    scroll_up: "向上捲動",
+    scroll_down: "向下捲動",
+    select_item: "選取項目",
+    deselect_item: "取消選取項目",
+    line_width: "線條寬度",
+    align_left: "靠左對齊",
+    align_center: "置中對齊",
+    align_right: "靠右對齊",
+    underline: "底線",
+  },
   media_drive_root: '{drive} 根目錄',
   media_exclusions: {
     title: '媒體排除目錄',

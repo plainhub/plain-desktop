@@ -1,9 +1,9 @@
 <template>
   <div class="button-group">
-    <button :class="{ 'selected': !isCardView }" @click="$emit('update:cardView', false)">
+    <button :aria-label="$t('grid_view')" :aria-pressed="!isCardView" :class="{ 'selected': !isCardView }" @click="$emit('update:cardView', false)">
       <i-material-symbols:grid-view-outline-rounded />
     </button>
-    <button :class="{ 'selected': isCardView }" @click="$emit('update:cardView', true)">
+    <button :aria-label="$t('card_view')" :aria-pressed="isCardView" :class="{ 'selected': isCardView }" @click="$emit('update:cardView', true)">
       <i-material-symbols:splitscreen-outline />
     </button>
   </div>

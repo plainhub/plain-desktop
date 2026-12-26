@@ -1,7 +1,7 @@
 <template>
   <v-dropdown v-model="isOpen">
     <template #trigger>
-      <v-icon-button v-tooltip="$t('view_options')">
+      <v-icon-button :aria-label="$t('view_options')" v-tooltip="$t('view_options')">
         <i-material-symbols:tune-rounded />
       </v-icon-button>
     </template>

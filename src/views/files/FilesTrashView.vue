@@ -1,6 +1,6 @@
 <template>
   <div class="top-app-bar">
-    <v-checkbox touch-target="wrapper" :checked="allChecked" :indeterminate="!allChecked && checked" @change="toggleAllChecked" />
+    <v-checkbox :label="$t('select_all')" touch-target="wrapper" :checked="allChecked" :indeterminate="!allChecked && checked" @change="toggleAllChecked" />
     <div class="title">
       <span>{{ selectedIds.length ? $t('x_selected', { count: selectedIds.length }) : $t('trash') }}</span>
       <FileTrashActions v-if="selectedIds.length" bulk :busy="!availableSelection.length"

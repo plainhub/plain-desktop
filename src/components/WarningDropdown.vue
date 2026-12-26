@@ -2,7 +2,7 @@
   <v-dropdown v-model="open" class="warning-indicator">
     <template #trigger>
       <slot name="trigger">
-        <button class="btn-icon warning-icon"><i-material-symbols:warning-outline /></button>
+        <button :aria-label="$t('show_info')" class="btn-icon warning-icon"><i-material-symbols:warning-outline /></button>
       </slot>
     </template>
     <div class="warning-dropdown">

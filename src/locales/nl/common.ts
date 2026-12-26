@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "Vorige pagina",
+    next_page: "Volgende pagina",
+    previous_item: "Vorig item",
+    next_item: "Volgend item",
+    scroll_up: "Omhoog scrollen",
+    scroll_down: "Omlaag scrollen",
+    select_item: "Item selecteren",
+    deselect_item: "Item deselecteren",
+    line_width: "Lijndikte",
+    align_left: "Links uitlijnen",
+    align_center: "Centreren",
+    align_right: "Rechts uitlijnen",
+    underline: "Onderstrepen",
+  },
   media_drive_root: 'Hoofdmap van {drive}',
   media_exclusions: {
     title: 'Uitgesloten mediamappen',

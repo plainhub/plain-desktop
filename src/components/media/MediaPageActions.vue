@@ -30,7 +30,7 @@
     <template v-if="filterTrash">
       <v-dropdown v-model="moreMenu">
         <template #trigger>
-          <v-icon-button v-tooltip="$t('sort')">
+          <v-icon-button :aria-label="$t('sort')" v-tooltip="$t('sort')">
             <i-material-symbols:sort-rounded />
           </v-icon-button>
         </template>

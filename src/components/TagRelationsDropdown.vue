@@ -1,7 +1,7 @@
 <template>
   <v-dropdown v-model="visible" @click.stop>
     <template #trigger>
-      <v-icon-button v-tooltip="$t('add_to_tags')" class="sm">
+      <v-icon-button :aria-label="$t('add_to_tags')" v-tooltip="$t('add_to_tags')" class="sm">
         <i-material-symbols:label-outline-rounded />
       </v-icon-button>
     </template>

@@ -9,7 +9,7 @@
       >
         <div class="header" @pointerdown.prevent="onDragStart">
           <span class="title">{{ $t('image_editor.text_style') }}</span>
-          <button v-tooltip="$t('image_editor.close')" class="close-btn" @click="$emit('close')">
+          <button :aria-label="$t('image_editor.close')" v-tooltip="$t('image_editor.close')" class="close-btn" @click="$emit('close')">
             <i-lucide-x />
           </button>
         </div>
@@ -25,29 +25,29 @@
         </div>
 
         <div class="toggles">
-          <button
+          <button :aria-label="$t('a11y.align_' + a.toLowerCase())"
             v-for="a in Object.values(EditorTextAlign)"
             :key="a"
             class="toggle-btn"
-            :class="{ active: layer.textAlign === a }"
+            :class="{ active: layer.textAlign === a }" :aria-pressed="layer.textAlign === a"
             @click="setProperty('textAlign', a)"
           >
             <component :is="ALIGN_ICONS[a]" />
           </button>
           <div class="divider" />
-          <button
+          <button :aria-label="$t('md_bold')"
             class="toggle-btn bold"
-            :class="{ active: layer.fontWeight === EditorFontWeight.BOLD }"
+            :class="{ active: layer.fontWeight === EditorFontWeight.BOLD }" :aria-pressed="layer.fontWeight === EditorFontWeight.BOLD"
             @click="setProperty('fontWeight', layer.fontWeight === EditorFontWeight.BOLD ? EditorFontWeight.NORMAL : EditorFontWeight.BOLD)"
           >B</button>
-          <button
+          <button :aria-label="$t('md_italic')"
             class="toggle-btn italic"
-            :class="{ active: layer.fontStyle === EditorFontStyle.ITALIC }"
+            :class="{ active: layer.fontStyle === EditorFontStyle.ITALIC }" :aria-pressed="layer.fontStyle === EditorFontStyle.ITALIC"
             @click="setProperty('fontStyle', layer.fontStyle === EditorFontStyle.ITALIC ? EditorFontStyle.NORMAL : EditorFontStyle.ITALIC)"
           >I</button>
-          <button
+          <button :aria-label="$t('a11y.underline')"
             class="toggle-btn underline"
-            :class="{ active: layer.textDecoration === EditorTextDecoration.UNDERLINE }"
+            :class="{ active: layer.textDecoration === EditorTextDecoration.UNDERLINE }" :aria-pressed="layer.textDecoration === EditorTextDecoration.UNDERLINE"
             @click="setProperty('textDecoration', layer.textDecoration === EditorTextDecoration.UNDERLINE ? EditorTextDecoration.NONE : EditorTextDecoration.UNDERLINE)"
           >U</button>
         </div>

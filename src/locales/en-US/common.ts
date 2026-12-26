@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "Previous page",
+    next_page: "Next page",
+    previous_item: "Previous item",
+    next_item: "Next item",
+    scroll_up: "Scroll up",
+    scroll_down: "Scroll down",
+    select_item: "Select item",
+    deselect_item: "Deselect item",
+    line_width: "Line width",
+    align_left: "Align left",
+    align_center: "Align center",
+    align_right: "Align right",
+    underline: "Underline",
+  },
   media_drive_root: '{drive} root',
   media_exclusions: {
     title: 'Excluded media directories',

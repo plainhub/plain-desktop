@@ -5,7 +5,7 @@
       &nbsp;<v-outlined-button @click.stop="cancelUninstall">{{ $t('cancel') }}</v-outlined-button>
     </template>
     <template v-else>
-      <v-icon-button v-tooltip="$t('uninstall')" class="sm" @click.stop="uninstall">
+      <v-icon-button :aria-label="$t('uninstall')" v-tooltip="$t('uninstall')" class="sm" @click.stop="uninstall">
         <i-material-symbols:delete-forever-outline-rounded />
       </v-icon-button>
       <DownloadButton small @download="download" />

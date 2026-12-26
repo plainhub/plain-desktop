@@ -1,16 +1,16 @@
 <template>
   <div class="top-app-bar">
-    <v-checkbox touch-target="wrapper" :checked="selection.allChecked" :indeterminate="!selection.allChecked && selection.checked" @change="selection.toggleAllChecked" />
+    <v-checkbox :label="$t('select_all')" touch-target="wrapper" :checked="selection.allChecked" :indeterminate="!selection.allChecked && selection.checked" @change="selection.toggleAllChecked" />
     <div class="title">
       <span v-if="selectedCount > 0">{{ $t('x_selected', { count: (selection.realAllChecked ? selection.total : selectedCount).toLocaleString() }) }}</span>
       <span v-else>{{ $t(pageTitle) }} ({{ selection.total.toLocaleString() }})</span>
       <template v-if="selection.checked">
         <template v-if="filterTrash">
           <bulk-delete-button :confirming="actions.confirmingDelete" :count="actions.deleteCount" :loading="actions.deleteLoading" @click="actions.deleteItems" @confirm="actions.doDeleteItems" @cancel="actions.cancelDeleteItems" />
-          <v-icon-button v-tooltip="$t('restore')" :loading="actions.restoreLoading(actions.query)" @click.stop="actions.restoreSelected"><i-material-symbols:restore-from-trash-outline-rounded /></v-icon-button>
+          <v-icon-button :aria-label="$t('restore')" v-tooltip="$t('restore')" :loading="actions.restoreLoading(actions.query)" @click.stop="actions.restoreSelected"><i-material-symbols:restore-from-trash-outline-rounded /></v-icon-button>
         </template>
         <template v-else>
-          <v-icon-button v-tooltip="$t('move_to_trash')" :loading="actions.trashLoading(actions.query)" @click.stop="actions.trashSelected"><i-material-symbols:delete-outline-rounded /></v-icon-button>
+          <v-icon-button :aria-label="$t('move_to_trash')" v-tooltip="$t('move_to_trash')" :loading="actions.trashLoading(actions.query)" @click.stop="actions.trashSelected"><i-material-symbols:delete-outline-rounded /></v-icon-button>
           <slot name="tag-action" />
         </template>
         <download-button :single="selection.realAllChecked || selectedCount === 1" @download="download.selected" @download-each="download.each" @download-zip="download.selected" />

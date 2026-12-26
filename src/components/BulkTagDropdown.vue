@@ -1,7 +1,7 @@
 <template>
   <v-dropdown v-model="visible" @click.stop>
     <template #trigger>
-      <v-icon-button v-tooltip="$t('add_to_tags')">
+      <v-icon-button :aria-label="$t('add_to_tags')" v-tooltip="$t('add_to_tags')">
         <i-material-symbols:label-outline-rounded />
       </v-icon-button>
     </template>
@@ -24,9 +24,9 @@
           :class="{ 'is-loading': adding || removing || creating }"
           @click.stop="toggleTag(tag)"
         >
-          <v-checkbox class="tag-checkbox" :checked="getTagState(tag) === 'all'" :indeterminate="getTagState(tag) === 'some'" />
+          <v-checkbox :label="tag.name" class="tag-checkbox" :checked="getTagState(tag) === 'all'" :indeterminate="getTagState(tag) === 'some'" />
           <span class="tag-name">{{ tag.name }}</span>
-          <i-lucide:circle-minus v-if="getTagState(tag) === 'some'" v-tooltip="$t('clear_tags_from_selected')" class="clear-icon" @click.stop="clearTag(tag)" />
+          <i-lucide:circle-minus v-if="getTagState(tag) === 'some'" v-tooltip="$t('clear_tags_from_selected')" class="clear-icon" role="button" tabindex="0" :aria-label="$t('clear_tags_from_selected') + ': ' + tag.name" @keydown.enter.stop.prevent="clearTag(tag)" @keydown.space.stop.prevent="clearTag(tag)" @click.stop="clearTag(tag)" />
         </div>
         <div v-if="canCreate" class="tag-picker-item create-item" @click.stop="createAndAdd">
           <i-material-symbols:add class="add-icon" />

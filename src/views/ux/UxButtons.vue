@@ -19,10 +19,10 @@
     </ux-code-block>
 
     <ux-code-block code="<v-icon-button>&#10;  <i-material-symbols:settings-rounded />&#10;</v-icon-button>">
-      <v-icon-button><i-material-symbols:settings-rounded /></v-icon-button>
-      <v-icon-button><i-material-symbols:edit-rounded /></v-icon-button>
-      <v-icon-button><i-material-symbols:delete-outline-rounded /></v-icon-button>
-      <v-icon-button :loading="true" />
+      <v-icon-button :aria-label="$t('settings')"><i-material-symbols:settings-rounded /></v-icon-button>
+      <v-icon-button :aria-label="$t('edit')"><i-material-symbols:edit-rounded /></v-icon-button>
+      <v-icon-button :aria-label="$t('delete')"><i-material-symbols:delete-outline-rounded /></v-icon-button>
+      <v-icon-button :aria-label="$t('loading')" :loading="true" />
     </ux-code-block>
 
     <h3>.button-group</h3>

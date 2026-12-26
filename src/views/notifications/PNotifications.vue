@@ -1,7 +1,7 @@
 <template>
   <div class="quick-content-main">
     <div class="top-app-bar">
-      <button v-tooltip="$t('close')" class="btn-icon" @click.prevent="store.quick = ''">
+      <button :aria-label="$t('close')" v-tooltip="$t('close')" class="btn-icon" @click.prevent="store.quick = ''">
         <i-material-symbols:arrow-back-rounded />
       </button>
       <div class="title">
@@ -17,7 +17,7 @@
       </div>
       <div class="actions">
         <volume-button v-model="notificationVolume" :label="$t(notificationVolume === 0 ? 'notification_sound_off' : 'notification_sound_on')" />
-        <button v-if="notifications.length" v-tooltip="$t('clear_list')" class="btn-icon" @click.prevent="clearAll">
+        <button :aria-label="$t('clear_list')" v-if="notifications.length" v-tooltip="$t('clear_list')" class="btn-icon" @click.prevent="clearAll">
           <i-material-symbols:delete-forever-outline-rounded />
         </button>
       </div>

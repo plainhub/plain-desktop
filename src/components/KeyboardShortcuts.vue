@@ -2,7 +2,7 @@
   <v-dropdown v-if="hasKeyboard" v-model="shortcutsMenuVisible">
     <template #trigger>
       <slot name="trigger">
-        <v-icon-button v-tooltip="$t('keyboard_shortcuts')">
+        <v-icon-button :aria-label="$t('keyboard_shortcuts')" v-tooltip="$t('keyboard_shortcuts')">
           <i-lucide:keyboard />
         </v-icon-button>
       </slot>

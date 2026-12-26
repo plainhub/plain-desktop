@@ -4,13 +4,13 @@
       <v-icon-button :id="deleteAnchor" v-tooltip="$t('delete')" class="sm" :aria-label="$t('delete')" @click.stop="confirming = true">
         <i-material-symbols:delete-forever-outline-rounded />
       </v-icon-button>
-      <v-icon-button v-tooltip="$t('restore')" class="sm" :loading="restoreLoading(`ids:${item.id}`)" @click.stop="restore(dataType, `ids:${item.id}`)">
+      <v-icon-button :aria-label="$t('restore')" v-tooltip="$t('restore')" class="sm" :loading="restoreLoading(`ids:${item.id}`)" @click.stop="restore(dataType, `ids:${item.id}`)">
         <i-material-symbols:restore-from-trash-outline-rounded />
       </v-icon-button>
       <DownloadButton small @download="$emit('download-file', item.path)" />
     </template>
     <template v-else>
-      <v-icon-button
+      <v-icon-button :aria-label="$t('move_to_trash')"
         v-tooltip="$t('move_to_trash')"
         class="sm"
         :loading="trashLoading(`ids:${item.id}`)"
@@ -23,7 +23,7 @@
 
       <v-dropdown v-model="infoVisible">
         <template #trigger>
-          <v-icon-button v-tooltip="$t('info')" class="sm">
+          <v-icon-button :aria-label="$t('info')" v-tooltip="$t('info')" class="sm">
             <i-material-symbols:info-outline-rounded />
           </v-icon-button>
         </template>
@@ -45,7 +45,7 @@
 
       <v-dropdown v-model="moreVisible">
         <template #trigger>
-          <v-icon-button v-tooltip="$t('actions')" class="sm">
+          <v-icon-button :aria-label="$t('actions')" v-tooltip="$t('actions')" class="sm">
             <i-material-symbols:more-horiz />
           </v-icon-button>
         </template>

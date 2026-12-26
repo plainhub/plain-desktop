@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "Vorherige Seite",
+    next_page: "Nächste Seite",
+    previous_item: "Vorheriges Element",
+    next_item: "Nächstes Element",
+    scroll_up: "Nach oben scrollen",
+    scroll_down: "Nach unten scrollen",
+    select_item: "Element auswählen",
+    deselect_item: "Element abwählen",
+    line_width: "Linienstärke",
+    align_left: "Linksbündig",
+    align_center: "Zentriert",
+    align_right: "Rechtsbündig",
+    underline: "Unterstreichen",
+  },
   media_drive_root: 'Stammverzeichnis von {drive}',
   media_exclusions: {
     title: 'Ausgeschlossene Medienordner',

@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "이전 페이지",
+    next_page: "다음 페이지",
+    previous_item: "이전 항목",
+    next_item: "다음 항목",
+    scroll_up: "위로 스크롤",
+    scroll_down: "아래로 스크롤",
+    select_item: "항목 선택",
+    deselect_item: "항목 선택 해제",
+    line_width: "선 두께",
+    align_left: "왼쪽 정렬",
+    align_center: "가운데 정렬",
+    align_right: "오른쪽 정렬",
+    underline: "밑줄",
+  },
   media_drive_root: '{drive} 루트',
   media_exclusions: {
     title: '미디어 제외 폴더',

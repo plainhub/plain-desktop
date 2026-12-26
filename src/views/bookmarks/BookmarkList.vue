@@ -1,14 +1,14 @@
 <template>
   <div class="quick-content-main">
     <div class="top-app-bar">
-      <v-icon-button v-tooltip="$t('close')" @click="store.quick = ''">
+      <v-icon-button :aria-label="$t('close')" v-tooltip="$t('close')" @click="store.quick = ''">
         <i-material-symbols:arrow-back-rounded />
       </v-icon-button>
       <div class="title">{{ $t('bookmarks') }}</div>
       <div class="actions">
         <v-dropdown v-model="sortMenuVisible">
           <template #trigger>
-            <v-icon-button v-tooltip="$t('bookmark_sort_order')">
+            <v-icon-button :aria-label="$t('bookmark_sort_order')" v-tooltip="$t('bookmark_sort_order')">
               <i-material-symbols:sort-rounded />
             </v-icon-button>
           </template>
@@ -21,7 +21,7 @@
         </v-dropdown>
         <v-dropdown v-model="addMenuVisible">
           <template #trigger>
-            <v-icon-button v-tooltip="$t('add_bookmarks')">
+            <v-icon-button :aria-label="$t('add_bookmarks')" v-tooltip="$t('add_bookmarks')">
               <i-material-symbols:add-rounded />
             </v-icon-button>
           </template>
@@ -92,7 +92,7 @@
             <span class="group-name">{{ group.name }}</span>
             <v-dropdown v-model="groupMenus[group.id]" @click.stop>
               <template #trigger>
-                <v-icon-button class="icon more-trigger">
+                <v-icon-button :aria-label="$t('actions')" class="icon more-trigger">
                   <i-material-symbols:more-horiz />
                 </v-icon-button>
               </template>

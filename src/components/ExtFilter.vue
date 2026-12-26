@@ -2,7 +2,7 @@
   <div v-if="extGroups.length > 0">
     <div class="section-title">
       {{ $t('file_types') }}
-      <v-icon-button v-tooltip="isCollapsed ? $t('expand_all') : $t('collapse_all')" @click.prevent="toggleCollapsed">
+      <v-icon-button :aria-label="isCollapsed ? $t('expand_all') : $t('collapse_all')" v-tooltip="isCollapsed ? $t('expand_all') : $t('collapse_all')" @click.prevent="toggleCollapsed">
         <i-material-symbols:expand-more-rounded v-if="isCollapsed" />
         <i-material-symbols:expand-less-rounded v-else />
       </v-icon-button>

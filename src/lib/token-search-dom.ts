@@ -84,7 +84,7 @@ export function makeTokenFactory(
     close.className = 'token-remove'
     close.type = 'button'
     close.textContent = '×'
-    close.setAttribute('aria-label', 'Remove')
+    close.setAttribute('aria-label', t('remove'))
     close.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation() })
     close.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); onRemove(span) })
 

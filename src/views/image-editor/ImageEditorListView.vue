@@ -42,7 +42,7 @@
             <div class="info">
               <span>{{ formatTimeAgo(new Date(p.updatedAt).toISOString()) }}</span>
             </div>
-            <button
+            <button :aria-label="$t('image_editor.delete')"
               :id="`project-delete-${p.id}`"
               v-tooltip="$t('image_editor.delete')"
               class="delete-btn"

@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "पिछला पृष्ठ",
+    next_page: "अगला पृष्ठ",
+    previous_item: "पिछला आइटम",
+    next_item: "अगला आइटम",
+    scroll_up: "ऊपर स्क्रॉल करें",
+    scroll_down: "नीचे स्क्रॉल करें",
+    select_item: "आइटम चुनें",
+    deselect_item: "आइटम का चयन हटाएँ",
+    line_width: "रेखा की चौड़ाई",
+    align_left: "बाएँ संरेखित करें",
+    align_center: "बीच में संरेखित करें",
+    align_right: "दाएँ संरेखित करें",
+    underline: "रेखांकित करें",
+  },
   media_drive_root: '{drive} का रूट फ़ोल्डर',
   media_exclusions: {
     title: 'बाहर रखे गए मीडिया फ़ोल्डर',

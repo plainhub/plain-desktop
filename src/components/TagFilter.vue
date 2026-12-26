@@ -1,7 +1,7 @@
 <template>
   <div class="section-title">
     {{ $t('tags') }}
-    <v-icon-button v-tooltip="$t('add_tag')" @click.prevent="add">
+    <v-icon-button :aria-label="$t('add_tag')" v-tooltip="$t('add_tag')" @click.prevent="add">
       <i-material-symbols:add-rounded />
     </v-icon-button>
   </div>
@@ -18,7 +18,7 @@
         <span class="count">{{ item.count.toLocaleString() }}</span>
       </template>
       <template #actions>
-        <v-icon-button :id="'tag-' + item.id" v-tooltip="$t('actions')" class="sm" @click.prevent.stop="showMenu(item)">
+        <v-icon-button :aria-label="$t('actions')" :id="'tag-' + item.id" v-tooltip="$t('actions')" class="sm" @click.prevent.stop="showMenu(item)">
           <i-material-symbols:more-horiz />
         </v-icon-button>
       </template>

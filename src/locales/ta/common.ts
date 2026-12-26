@@ -1,4 +1,19 @@
 export default {
+  a11y: {
+    previous_page: "முந்தைய பக்கம்",
+    next_page: "அடுத்த பக்கம்",
+    previous_item: "முந்தைய உருப்படி",
+    next_item: "அடுத்த உருப்படி",
+    scroll_up: "மேலே உருட்டு",
+    scroll_down: "கீழே உருட்டு",
+    select_item: "உருப்படியைத் தேர்ந்தெடு",
+    deselect_item: "உருப்படியின் தேர்வை நீக்கு",
+    line_width: "கோட்டின் அகலம்",
+    align_left: "இடதுபுறம் சீரமை",
+    align_center: "மையத்தில் சீரமை",
+    align_right: "வலதுபுறம் சீரமை",
+    underline: "அடிக்கோடிடு",
+  },
   media_drive_root: '{drive} இயக்ககத்தின் மூலக் கோப்புறை',
   media_exclusions: {
     title: 'விலக்கப்பட்ட ஊடகக் கோப்புறைகள்',

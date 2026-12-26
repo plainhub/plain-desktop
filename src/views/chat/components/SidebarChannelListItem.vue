@@ -12,7 +12,7 @@
       <span v-if="time" v-tooltip="formatDateTime(time)" class="chat-time">{{ formatTimeAgo(time) }}</span>
     </template>
     <template #actions>
-      <v-icon-button :id="anchorId" v-tooltip="$t('actions')" class="sm" @click.prevent.stop="showMenu">
+      <v-icon-button :aria-label="$t('actions')" :id="anchorId" v-tooltip="$t('actions')" class="sm" @click.prevent.stop="showMenu">
         <i-material-symbols:more-horiz />
       </v-icon-button>
       <delete-confirm-popup
