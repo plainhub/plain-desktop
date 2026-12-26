@@ -49,15 +49,15 @@
             <i-material-symbols:more-horiz />
           </v-icon-button>
         </template>
-        <div class="dropdown-item" @click.stop="$emit('open-file', item); moreVisible = false">
+        <button type="button" class="dropdown-item" @click.stop="$emit('open-file', item); moreVisible = false">
           {{ $t('open') }}
-        </div>
-        <div class="dropdown-item" @click.stop="$emit('rename-item', item); moreVisible = false">
+        </button>
+        <button type="button" class="dropdown-item" @click.stop="$emit('rename-item', item); moreVisible = false">
           {{ $t('rename') }}
-        </div>
-        <div class="dropdown-item" @click.stop="$emit('duplicate-item', item); moreVisible = false">
+        </button>
+        <button type="button" class="dropdown-item" @click.stop="$emit('duplicate-item', item); moreVisible = false">
           {{ $t('duplicate') }}
-        </div>
+        </button>
       </v-dropdown>
     </template>
     <delete-confirm-popup v-model="confirming" :anchor="deleteAnchor" :name="item.title" :loading="deleting" @confirm="onConfirmDelete" />

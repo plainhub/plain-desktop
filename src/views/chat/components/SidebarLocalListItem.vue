@@ -19,9 +19,9 @@
         @confirm="doClear" @cancel="confirmingClear = false"
       >
         <template #menu>
-          <div class="dropdown-item" @click="confirmingClear = true">
+          <button type="button" class="dropdown-item" @click="confirmingClear = true">
             {{ $t('clear_messages') }}
-          </div>
+          </button>
         </template>
       </delete-confirm-popup>
     </template>

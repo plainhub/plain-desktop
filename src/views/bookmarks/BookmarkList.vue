@@ -12,12 +12,12 @@
               <i-material-symbols:sort-rounded />
             </v-icon-button>
           </template>
-          <div class="dropdown-item" :class="{ selected: bmStore.sortOrder === 'AZ' }" @click="setSortOrder('AZ'); sortMenuVisible = false">
+          <button type="button" class="dropdown-item" :class="{ selected: bmStore.sortOrder === 'AZ' }" :aria-pressed="bmStore.sortOrder === 'AZ'" @click="setSortOrder('AZ'); sortMenuVisible = false">
             {{ $t('sort_by.name_asc') }}
-          </div>
-          <div class="dropdown-item" :class="{ selected: bmStore.sortOrder === 'RECENT_CLICK' }" @click="setSortOrder('RECENT_CLICK'); sortMenuVisible = false">
+          </button>
+          <button type="button" class="dropdown-item" :class="{ selected: bmStore.sortOrder === 'RECENT_CLICK' }" :aria-pressed="bmStore.sortOrder === 'RECENT_CLICK'" @click="setSortOrder('RECENT_CLICK'); sortMenuVisible = false">
             {{ $t('bookmark_sort_recent') }}
-          </div>
+          </button>
         </v-dropdown>
         <v-dropdown v-model="addMenuVisible">
           <template #trigger>
@@ -25,23 +25,23 @@
               <i-material-symbols:add-rounded />
             </v-icon-button>
           </template>
-          <div class="dropdown-item" @click="openAddDialog(''); addMenuVisible = false">
+          <button type="button" class="dropdown-item" @click="openAddDialog(''); addMenuVisible = false">
             {{ $t('add_bookmarks') }}
-          </div>
-          <div class="dropdown-item" @click="openAddGroupDialog(); addMenuVisible = false">
+          </button>
+          <button type="button" class="dropdown-item" @click="openAddGroupDialog(); addMenuVisible = false">
             {{ $t('add_bookmark_group') }}
-          </div>
-          <div class="dropdown-item" @click="doImport(); addMenuVisible = false">
+          </button>
+          <button type="button" class="dropdown-item" @click="doImport(); addMenuVisible = false">
             {{ $t('import_bookmarks') }}
-          </div>
+          </button>
           <DownloadButton nested @download="doExport(); addMenuVisible = false">
             <template #trigger>
               <button class="dropdown-item">{{ $t('export_bookmarks') }}</button>
             </template>
           </DownloadButton>
-          <div class="dropdown-item danger" @click="clearAllBookmarks(); addMenuVisible = false">
+          <button type="button" class="dropdown-item danger" @click="clearAllBookmarks(); addMenuVisible = false">
             {{ $t('clear_bookmarks') }}
-          </div>
+          </button>
         </v-dropdown>
       </div>
     </div>
@@ -96,18 +96,18 @@
                   <i-material-symbols:more-horiz />
                 </v-icon-button>
               </template>
-              <div class="dropdown-item" @click="openAddDialog(group.id); groupMenus[group.id] = false">
+              <button type="button" class="dropdown-item" @click="openAddDialog(group.id); groupMenus[group.id] = false">
                 {{ $t('add_bookmarks') }}
-              </div>
-              <div class="dropdown-item" @click="startEditGroup(group); groupMenus[group.id] = false">
+              </button>
+              <button type="button" class="dropdown-item" @click="startEditGroup(group); groupMenus[group.id] = false">
                 {{ $t('edit') }}
-              </div>
-              <div class="dropdown-item danger" @click="clearGroupBookmarks(group.id); groupMenus[group.id] = false">
+              </button>
+              <button type="button" class="dropdown-item danger" @click="clearGroupBookmarks(group.id); groupMenus[group.id] = false">
                 {{ $t('clear_group_bookmarks') }}
-              </div>
-              <div class="dropdown-item danger" @click="deleteGroup(group.id); groupMenus[group.id] = false">
+              </button>
+              <button type="button" class="dropdown-item danger" @click="deleteGroup(group.id); groupMenus[group.id] = false">
                 {{ $t('delete') }}
-              </div>
+              </button>
             </v-dropdown>
           </div>
           <transition name="collapse">

@@ -2,6 +2,7 @@
   <button 
     class="v-filter-chip" 
     :class="{ selected }"
+    :aria-pressed="selected"
     @click="$emit('click', $event)"
   >
     <slot />

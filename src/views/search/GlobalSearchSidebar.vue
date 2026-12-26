@@ -2,10 +2,10 @@
   <LeftSidebar v-model:collapsed="collapsed">
     <template #body>
       <ul class="nav">
-        <SidebarListItem :title="$t('all')" :active="domain === 'all'" tabindex="0" @keydown.enter="selectType()" @click="selectType()">
+        <SidebarListItem :title="$t('all')" :active="domain === 'all'" @click="selectType()">
           <template #start><i-lucide:layout-grid /></template>
         </SidebarListItem>
-        <SidebarListItem v-for="kind in searchDomains" :key="kind" :title="$t(`page_title.${kind}`)" :active="domain === kind" tabindex="0" @keydown.enter="selectType(kind)" @click="selectType(kind)">
+        <SidebarListItem v-for="kind in searchDomains" :key="kind" :title="$t(`page_title.${kind}`)" :active="domain === kind" @click="selectType(kind)">
           <template #start>
             <i-lucide:image v-if="kind === 'images'" />
             <i-lucide:video v-else-if="kind === 'videos'" />

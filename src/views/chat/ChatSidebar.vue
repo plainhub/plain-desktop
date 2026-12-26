@@ -4,9 +4,9 @@
       <i-material-symbols:add-rounded />
     </v-icon-button>
     <v-dropdown-menu v-model="addMenuVisible" anchor="chat-sidebar-add-ref">
-      <div v-for="item in actionItems" :key="item.text" class="dropdown-item" @click="item.click(); addMenuVisible = false">
+      <button v-for="item in actionItems" :key="item.text" type="button" class="dropdown-item" @click="item.click(); addMenuVisible = false">
         {{ $t(item.text) }}
-      </div>
+      </button>
     </v-dropdown-menu>
   </Teleport>
   <left-sidebar>

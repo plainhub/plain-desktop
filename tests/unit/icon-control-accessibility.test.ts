@@ -54,6 +54,9 @@ it('requires a real accessible name for icon-only controls and selection checkbo
         || role === 'button' || tag === 'a' && !!attribute(node, 'href') || tag === 'routerlink'
       const click = node.props.some(p => p.type === NodeTypes.DIRECTIVE && p.name === 'on'
         && p.arg?.type === NodeTypes.SIMPLE_EXPRESSION && p.arg.content === 'click' && !!p.exp)
+      if (click && attribute(node, 'class')?.split(' ').includes('dropdown-item') && tag === 'div' && role !== 'option') {
+        missing.push(`${file}:${node.loc.start.line} non-button dropdown action`)
+      }
       const graphic = click && !node.children.some(child => child.type === NodeTypes.ELEMENT && child.tag === 'input') && /^(?:div|span|i-|svg)/.test(node.tag) && (node.tag.startsWith('i-') || node.children.some(isIconChild)
         || /(?:context-menu-updown|color-dot)/.test(attribute(node, 'class') ?? ''))
       const explicit = checkbox ? attribute(node, 'label') || attribute(node, 'labelled-by') || attribute(node, 'labelledBy')

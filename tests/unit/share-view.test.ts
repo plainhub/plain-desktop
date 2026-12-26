@@ -88,6 +88,8 @@ it.each([false, true])('renders share status, file rows, and directory navigatio
     expect(nodes(rows[1]!).find(node => node.tag === 'img')?.props.src).toBe('/fixture-thumbnail')
     expect(nodes(view.root).filter(node => node.tag === 'input')).toHaveLength(0)
 
+    const openFolder = nodes(rows[0]!).find(node => node.tag === 'button' && node.props['aria-label'] === 'Samples')
+    expect(openFolder).toBeDefined()
     click(rows[0]!)
     await flush()
     expect(toolbarOrder()).toEqual(['share_read_only', 'share_expires_on', 'breadcrumb'])

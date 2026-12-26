@@ -19,18 +19,18 @@
           <i-material-symbols:format-size-rounded />
         </v-icon-button>
       </template>
-      <div class="dropdown-item" @click="$emit('decreaseFontSize')">
+      <button type="button" class="dropdown-item" @click="$emit('decreaseFontSize')">
         <i-material-symbols:text-decrease-rounded />
         {{ $t('decrease_font_size') }}
-      </div>
-      <div class="dropdown-item" @click="$emit('increaseFontSize')">
+      </button>
+      <button type="button" class="dropdown-item" @click="$emit('increaseFontSize')">
         <i-material-symbols:text-increase-rounded />
         {{ $t('increase_font_size') }}
-      </div>
-      <div class="dropdown-item" @click="$emit('resetFontSize')">
+      </button>
+      <button type="button" class="dropdown-item" @click="$emit('resetFontSize')">
         <i-material-symbols:refresh-rounded />
         {{ $t('reset_font_size') }}
-      </div>
+      </button>
     </v-dropdown>
   </div>
 </template>

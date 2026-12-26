@@ -1,5 +1,5 @@
 <template>
-  <v-modal width="480px" :background-close="!saving" @close="cancel">
+  <v-modal width="480px" modal :background-close="!saving" @close="cancel">
     <template #headline>
       <div class="file-access-title">
         <i-lucide:folder-lock aria-hidden="true" />
@@ -14,14 +14,14 @@
       </div>
     </template>
     <template #actions>
-      <v-text-button :loading="pending === 'dismiss'" :disabled="saving" @click="submit('dismiss')">{{ $t('file_index_setup_dismiss') }}</v-text-button>
+      <v-text-button ref="dismiss" :loading="pending === 'dismiss'" :disabled="saving" @click="submit('dismiss')">{{ $t('file_index_setup_dismiss') }}</v-text-button>
       <v-filled-button :loading="pending === 'continue'" :disabled="saving" @click="submit('continue')">{{ $t('file_index_setup_continue') }}</v-filled-button>
     </template>
   </v-modal>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
 import { closeById, modalQueue } from '@/components/modal'
 
 const props = defineProps<{ modalId: string; onContinue: () => Promise<void>; onDismiss: () => Promise<void> }>()
@@ -29,6 +29,19 @@ const modalId = Number(props.modalId.replace(/\D/g, ''))
 const pending = ref<'continue' | 'dismiss' | null>(null)
 const saving = computed(() => pending.value !== null)
 const failed = ref<'continue' | 'dismiss' | null>(null)
+
+const dismiss = useTemplateRef<{ $el: HTMLButtonElement }>('dismiss')
+const app = document.getElementById('app')!
+const previous = document.activeElement
+onMounted(() => {
+  app.inert = true
+  dismiss.value?.$el.focus()
+})
+onUnmounted(() => {
+  app.inert = false
+  const target = previous === document.body ? app.querySelector('.app-rail .rail-item.active') : previous
+  if (target instanceof HTMLElement) target.focus({ preventScroll: true })
+})
 
 function cancel() {
   if (!saving.value) void closeById(modalId)

@@ -36,10 +36,10 @@
         </div>
       </div>
       <div v-else class="status-error">{{ errorMessage }}</div>
-      <div class="dropdown-item" @click="doRetry">
+      <button type="button" class="dropdown-item" @click="doRetry">
         <i-lucide:rotate-ccw class="status-retry-icon" />
         {{ $t('try_again') }}
-      </div>
+      </button>
     </v-dropdown-menu>
     <div class="chat-content">
       <template v-if="data.content.__typename === 'ChatMessageContent'">

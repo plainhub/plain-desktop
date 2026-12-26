@@ -9,10 +9,10 @@
     <div class="view-options-panel">
       <!-- Keyboard Shortcuts -->
       <div class="panel-section">
-        <div class="dropdown-item panel-action-item" @click="handleKeyboardShortcuts">
+        <button type="button" class="dropdown-item panel-action-item" @click="handleKeyboardShortcuts">
           <i-material-symbols:keyboard-outline-rounded class="panel-item-icon" />
           {{ $t('keyboard_shortcuts') }}
-        </div>
+        </button>
       </div>
 
       <!-- Group By -->
@@ -20,16 +20,17 @@
         <div class="panel-divider" />
         <div class="panel-section">
           <div class="panel-section-title">{{ $t('group_by.label') }}</div>
-          <div
+          <button
             v-for="item in groupByItems"
             :key="item.value"
+            type="button"
             class="dropdown-item option-row"
-            @click="emit('update:groupBy', item.value)"
+            :aria-pressed="groupBy === item.value" @click="emit('update:groupBy', item.value)"
           >
             <i-material-symbols:radio-button-checked v-if="groupBy === item.value" class="radio-icon active" />
             <i-material-symbols:radio-button-unchecked v-else class="radio-icon" />
             {{ $t(item.label) }}
-          </div>
+          </button>
         </div>
       </template>
 
@@ -38,20 +39,22 @@
       <!-- Paging Mode -->
       <div class="panel-section">
         <div class="panel-section-title">{{ $t('paging.label') }}</div>
-        <div
+        <button
+          type="button"
           class="dropdown-item option-row"
           :class="{ 'option-disabled': isGroupMode }"
+          :disabled="isGroupMode" :aria-pressed="!effectiveScrollPaging"
           @click="handleNumberPaging"
         >
           <i-material-symbols:radio-button-checked v-if="!effectiveScrollPaging" class="radio-icon active" />
           <i-material-symbols:radio-button-unchecked v-else class="radio-icon" />
           {{ $t('paging.number') }}
-        </div>
-        <div class="dropdown-item option-row" @click="emit('update:scrollPaging', true)">
+        </button>
+        <button type="button" class="dropdown-item option-row" :aria-pressed="effectiveScrollPaging" @click="emit('update:scrollPaging', true)">
           <i-material-symbols:radio-button-checked v-if="effectiveScrollPaging" class="radio-icon active" />
           <i-material-symbols:radio-button-unchecked v-else class="radio-icon" />
           {{ $t('paging.scroll') }}
-        </div>
+        </button>
       </div>
 
       <!-- Sort By – hidden when grouped -->
@@ -59,16 +62,17 @@
         <div class="panel-divider" />
         <div class="panel-section">
           <div class="panel-section-title">{{ $t('sort') }}</div>
-          <div
+          <button
             v-for="item in sortItems"
             :key="item.value"
+            type="button"
             class="dropdown-item option-row"
-            @click="emit('update:sortBy', item.value)"
+            :aria-pressed="sortBy === item.value" @click="emit('update:sortBy', item.value)"
           >
             <i-material-symbols:radio-button-checked v-if="sortBy === item.value" class="radio-icon active" />
             <i-material-symbols:radio-button-unchecked v-else class="radio-icon" />
             {{ $t(item.label) }}
-          </div>
+          </button>
         </div>
       </template>
     </div>

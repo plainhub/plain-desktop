@@ -29,27 +29,27 @@
           <i-material-symbols:more-horiz />
         </v-icon-button>
       </template>
-      <div class="dropdown-item" @click.stop="$emit('duplicateItem', item); actionsMenuVisible = false">
+      <button type="button" class="dropdown-item" @click.stop="$emit('duplicateItem', item); actionsMenuVisible = false">
         {{ $t('duplicate') }}
-      </div>
-      <div class="dropdown-item" @click.stop="$emit('moveItem', item); actionsMenuVisible = false">
+      </button>
+      <button type="button" class="dropdown-item" @click.stop="$emit('moveItem', item); actionsMenuVisible = false">
         {{ $t('move_to') }}
-      </div>
-      <div class="dropdown-item" @click.stop="$emit('copyItem', item); actionsMenuVisible = false">
+      </button>
+      <button type="button" class="dropdown-item" @click.stop="$emit('copyItem', item); actionsMenuVisible = false">
         {{ $t('copy_to') }}
-      </div>
-      <div v-if="!item.isDir && isTauri" class="dropdown-item" @click.stop="saveAs(item); actionsMenuVisible = false">
+      </button>
+      <button v-if="!item.isDir && isTauri" type="button" class="dropdown-item" @click.stop="saveAs(item); actionsMenuVisible = false">
         {{ $t('save_as') }}
-      </div>
-      <div v-if="!item.isDir" class="dropdown-item" @click.stop="copyLink(item); actionsMenuVisible = false">
+      </button>
+      <button v-if="!item.isDir" type="button" class="dropdown-item" @click.stop="copyLink(item); actionsMenuVisible = false">
         {{ $t('copy_link') }}
-      </div>
-      <div v-if="item.isDir" class="dropdown-item" @click.stop="addToFavorites(item); actionsMenuVisible = false">
+      </button>
+      <button v-if="item.isDir" type="button" class="dropdown-item" @click.stop="addToFavorites(item); actionsMenuVisible = false">
         {{ $t('add_to_favorites') }}
-      </div>
-      <div class="dropdown-item" @click.stop="renameItem(item); actionsMenuVisible = false">
+      </button>
+      <button type="button" class="dropdown-item" @click.stop="renameItem(item); actionsMenuVisible = false">
         {{ $t('rename') }}
-      </div>
+      </button>
     </v-dropdown>
   </div>
 </template>

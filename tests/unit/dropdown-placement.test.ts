@@ -208,3 +208,41 @@ it('keeps a side menu next to its external anchor and flips it on resize', async
     expect(menu.props.style).toMatchObject({ left: '36px', top: '200px' })
   } finally { view.unmount() }
 })
+
+it('opens dropdown actions from the keyboard and returns focus on Escape', async () => {
+  const open = ref(false)
+  class Element {}
+  vi.stubGlobal('HTMLElement', Element)
+  const doc = Object.assign(new EventTarget(), { activeElement: null as unknown, body: {} })
+  vi.stubGlobal('document', doc)
+  vi.stubGlobal('window', Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 600 }))
+  const view = renderView({
+    render: () => h(Dropdown, { modelValue: open.value, 'onUpdate:modelValue': (value: boolean) => { open.value = value } }, {
+      trigger: () => h('button', 'Sort'),
+      default: () => h('button', { class: 'dropdown-item' }, 'Name'),
+    }),
+  }, {}, {}, element => {
+    Object.assign(element, {
+      tagName: element.tag.toUpperCase(),
+      focus() { doc.activeElement = element },
+      contains: (target: unknown) => nodes(element).some(node => node === target),
+      querySelector: () => nodes(element).find(node => node.tag === 'button'),
+      getBoundingClientRect: () => ({ width: 200, left: 20, right: 220, top: 80, bottom: 112 }),
+      scrollHeight: 60, offsetHeight: 60, clientHeight: 60,
+    })
+  })
+  try {
+    const trigger = nodes(view.root).find(node => node.tag === 'button')!
+    Object.setPrototypeOf(trigger, Element.prototype)
+    doc.activeElement = trigger
+    click(trigger.parent!)
+    await flush()
+    const action = nodes(view.portal).find(node => node.props.class === 'dropdown-item')!
+    expect(doc.activeElement === action).toBe(true)
+    doc.activeElement = doc.body
+    fire(action.parent!, 'onKeydown', { key: 'Escape', stopPropagation() {}, preventDefault() {} })
+    await flush()
+    expect(open.value).toBe(false)
+    expect(doc.activeElement === trigger).toBe(true)
+  } finally { view.unmount() }
+})

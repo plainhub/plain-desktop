@@ -12,9 +12,10 @@ vi.mock('pinia', () => ({ storeToRefs: (store: object) => store }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({ railFeatures: ['IMAGES', 'VIDEOS'], lastRoutes: {} }) }))
 vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ capabilities: [], deviceName: 'Test tablet' }) }) }))
 vi.mock('@/views/app-rail/RailSettingsPopup.vue', () => ({ default: { render: () => null } }))
-vi.mock('@/views/home/home', () => ({ useHomeData: () => ({ storageVolumes: ref([]) }) }))
+vi.mock('@/views/home/home', () => ({ useHomeData: () => ({ storageVolumes: ref([]), storage: ref({ free: 32, total: 64 }) }) }))
 vi.mock('@/views/home/useHomeFeatureCards', () => ({
-  useHomeFeatureCards: () => ({ homeFeatureCards: ref([{ id: 'images', sectionType: 'feature', titleKey: 'images', to: '/images' }]) }),
+  useHomeFeatureCards: () => ({ homeFeatureCards: ref([{ id: 'images', sectionType: 'feature', titleKey: 'images', to: '/images', count: 0 },
+    { id: 'files', sectionType: 'feature', titleKey: 'Files', to: '/files', showStorageInfo: true }]) }),
 }))
 vi.mock('@/views/home/CallPhoneCard.vue', () => ({ default: {} }))
 vi.mock('@/views/home/file-index/FileIndexCard.vue', () => ({ default: {} }))
@@ -38,6 +39,7 @@ async function mount() {
     routes: [
       { path: '/', component: HomeView },
       { path: '/images', component: () => images.promise.then(() => page) },
+      { path: '/files', component: page },
       { path: '/videos', component: () => videos.promise.then(() => page) },
     ],
   })
@@ -112,5 +114,20 @@ it('leaves the header to the shared sidebar', async () => {
   try {
     await flush()
     expect(content(view.portal)).toBe('')
+  } finally { view.unmount() }
+})
+
+it('names each Home link by its feature and exposes counts and capacity separately', async () => {
+  const { view, link, router } = await mount()
+  try {
+    for (const [path, title, detail] of [['/files', 'Files', 'storage_free_total'], ['/images', 'images', '0']]) {
+      const card = link(path, 'feature-card')
+      expect(card.props['aria-label']).toBe(title)
+      expect(card.props['aria-describedby']).toBeTruthy()
+      const description = nodes(card).find(node => node.props.id === card.props['aria-describedby'])
+      expect(content(description!)).toBe(detail)
+    }
+    click(link('/files', 'feature-card'))
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/files'))
   } finally { view.unmount() }
 })

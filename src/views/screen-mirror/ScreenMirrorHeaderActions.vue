@@ -38,28 +38,28 @@
         <template #trigger>
           <v-icon-button :aria-label="$t('actions')"><i-material-symbols:more-horiz /></v-icon-button>
         </template>
-        <div class="dropdown-item" :class="{ active: qualityMode === 'HD' }" @click="setQuality('HD')">
+        <button type="button" class="dropdown-item" :class="{ active: qualityMode === 'HD' }" :aria-pressed="qualityMode === 'HD'" @click="setQuality('HD')">
           {{ $t('mirror_hd') }}<i-material-symbols:check-rounded v-if="qualityMode === 'HD'" />
-        </div>
-        <div class="dropdown-item" :class="{ active: qualityMode === 'SMOOTH' }" @click="setQuality('SMOOTH')">
+        </button>
+        <button type="button" class="dropdown-item" :class="{ active: qualityMode === 'SMOOTH' }" :aria-pressed="qualityMode === 'SMOOTH'" @click="setQuality('SMOOTH')">
           {{ $t('mirror_smooth') }}<i-material-symbols:check-rounded v-if="qualityMode === 'SMOOTH'" />
-        </div>
+        </button>
         <div v-if="captureAvailable" class="dropdown-divider" />
-        <div v-if="captureAvailable" class="dropdown-item" @click="$emit('takeScreenshot'); moreMenuVisible = false">
+        <button v-if="captureAvailable" type="button" class="dropdown-item" @click="$emit('takeScreenshot'); moreMenuVisible = false">
           <i-material-symbols:screenshot-rounded />{{ $t('screenshot') }}
-        </div>
-        <div v-if="captureAvailable" class="dropdown-item" @click="$emit('toggleRecording'); moreMenuVisible = false">
+        </button>
+        <button v-if="captureAvailable" type="button" class="dropdown-item" @click="$emit('toggleRecording'); moreMenuVisible = false">
           <i-material-symbols:fiber-manual-record v-if="!recording" /><i-material-symbols:stop-rounded v-else />
           {{ recording ? $t('stop_recording') : $t('start_recording') }}
-        </div>
+        </button>
         <div class="dropdown-divider" />
-        <div class="dropdown-item" :class="{ active: controlEnabled }" @click="$emit('toggleControl'); moreMenuVisible = false">
+        <button type="button" class="dropdown-item" :class="{ active: controlEnabled }" :aria-pressed="controlEnabled" @click="$emit('toggleControl'); moreMenuVisible = false">
           <i-material-symbols:touch-app-rounded />{{ $t('remote_control') }}<i-material-symbols:check-rounded v-if="controlEnabled" />
-        </div>
+        </button>
         <div class="dropdown-divider" />
-        <div class="dropdown-item" @click="openKeyboardShortcuts">
+        <button type="button" class="dropdown-item" @click="openKeyboardShortcuts">
           <i-lucide:keyboard />{{ $t('keyboard_shortcuts') }}
-        </div>
+        </button>
       </v-dropdown>
 
       <!-- Stop Button -->

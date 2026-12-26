@@ -22,15 +22,16 @@
               <i-material-symbols:sort-rounded />
             </v-icon-button>
           </template>
-          <div
+          <button
             v-for="item in sortItems"
             :key="item.value"
+            type="button"
             class="dropdown-item"
-            :class="{ selected: item.value === mainStore.conversationSortBy }"
+            :class="{ selected: item.value === mainStore.conversationSortBy }" :aria-pressed="item.value === mainStore.conversationSortBy"
             @click="mainStore.conversationSortBy = item.value; sortMenuVisible = false"
           >
             {{ $t(item.label) }}
-          </div>
+          </button>
         </v-dropdown>
         <v-icon-button :aria-label="$t('export_sms')" v-tooltip="$t('export_sms')" @click.stop="openExport">
           <i-material-symbols:download-rounded />

@@ -66,14 +66,14 @@
       </template>
 
       <v-dropdown-menu v-model="volumeMenuVisible" :anchor="'volume-' + selectedVolume?.fullPath">
-        <div class="dropdown-item" @click="openSetVolumeName(); volumeMenuVisible = false">{{ $t('rename') }}</div>
+        <button type="button" class="dropdown-item" @click="openSetVolumeName(); volumeMenuVisible = false">{{ $t('rename') }}</button>
       </v-dropdown-menu>
 
       <v-dropdown-menu v-model="favoriteMenuVisible" :anchor="'favorite-' + selectedFavorite?.fullPath">
-        <div class="dropdown-item" @click="openSetFavoriteAlias(); favoriteMenuVisible = false">{{ $t('rename') }}</div>
-        <div class="dropdown-item" @click="removeFavoriteFolder(selectedFavorite!); favoriteMenuVisible = false">
+        <button type="button" class="dropdown-item" @click="openSetFavoriteAlias(); favoriteMenuVisible = false">{{ $t('rename') }}</button>
+        <button type="button" class="dropdown-item" @click="removeFavoriteFolder(selectedFavorite!); favoriteMenuVisible = false">
           {{ $t('remove_from_favorites') }}
-        </div>
+        </button>
       </v-dropdown-menu>
     </template>
   </left-sidebar>

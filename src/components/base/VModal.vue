@@ -3,13 +3,17 @@
     <div class="v-modal-backdrop" @mousedown="onBackdropMousedown" @click="handleBackdropClick">
       <div
         class="v-modal-container"
+        role="dialog"
+        :aria-labelledby="$slots.headline ? headlineId : undefined"
+        :aria-label="ariaLabel"
+        :aria-modal="modal || undefined"
         :class="modalId ? `modal-${modalId}` : ''"
         :style="width ? { width, minWidth: width, maxWidth: width } : undefined"
         @click.stop
       >
         <div class="v-modal-content">
           <!-- Headline slot -->
-          <div v-if="$slots.headline" class="v-modal-headline">
+          <div v-if="$slots.headline" :id="headlineId" class="v-modal-headline">
             <slot name="headline"></slot>
           </div>
           
@@ -29,9 +33,13 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, useId } from 'vue'
+
+const headlineId = useId()
 
 interface Props {
+  ariaLabel?: string
+  modal?: boolean
   inline?: boolean
   type?: string
   backgroundClose?: boolean
@@ -47,6 +55,8 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  ariaLabel: undefined,
+  modal: false,
   type: 'default',
   backgroundClose: true,
   escapeClose: true,

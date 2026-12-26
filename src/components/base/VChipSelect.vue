@@ -5,7 +5,6 @@
         type="button"
         class="v-chip-select"
         :aria-label="ariaLabel"
-        :aria-haspopup="'menu'"
         :aria-expanded="isOpen"
         :disabled="disabled"
       >
@@ -15,11 +14,13 @@
     </template>
 
     <slot name="heading" />
-    <div
+    <button
       v-for="option in options"
       :key="option.value"
+      type="button"
       class="dropdown-item"
-      :class="{ selected: option.value === modelValue, disabled: option.disabled }"
+      :class="{ selected: option.value === modelValue, disabled: option.disabled }" :aria-pressed="option.value === modelValue"
+      :disabled="option.disabled"
       @click="selectOption(option)"
     >
       <span class="option-label"><slot name="option-label" :option="option">{{ option.label }}</slot></span>
@@ -27,7 +28,7 @@
         v-if="option.value === modelValue"
         class="dropdown-item-icon"
       />
-    </div>
+    </button>
   </v-dropdown>
 </template>
 

@@ -23,19 +23,20 @@
           <i-material-symbols:more-horiz />
         </v-icon-button>
       </template>
-      <div
+      <button
+        type="button"
         class="dropdown-item"
         :class="{ selected: bookmark.pinned }"
         @click="$emit('toggle-pin'); menuVisible = false"
       >
         {{ bookmark.pinned ? $t('unpin') : $t('pin') }}
-      </div>
-      <div class="dropdown-item" @click="$emit('edit'); menuVisible = false">
+      </button>
+      <button type="button" class="dropdown-item" @click="$emit('edit'); menuVisible = false">
         {{ $t('edit') }}
-      </div>
-      <div class="dropdown-item danger" @click="$emit('delete'); menuVisible = false">
+      </button>
+      <button type="button" class="dropdown-item danger" @click="$emit('delete'); menuVisible = false">
         {{ $t('delete') }}
-      </div>
+      </button>
     </v-dropdown>
   </div>
 </template>

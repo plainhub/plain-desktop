@@ -6,6 +6,7 @@
       class="is-open"
       :class="[external ? 'v-dropdown-menu' : 'v-dropdown-portal dropdown-menu', { side }]"
       :style="style"
+      @keydown.esc.stop.prevent="emit('update:modelValue', false)"
       @click="external && $event.stopPropagation()"
     >
       <slot />
@@ -86,13 +87,22 @@ watch([menuRef, () => props.anchor], ([menu], _, onCleanup) => {
   const onAnimationEnd = (event: AnimationEvent) => {
     if ((event.target as Element).contains(anchorElement())) positionMenu()
   }
-  void nextTick(() => { if (menuRef.value === menu) emit('opened') })
+  const trigger = document.activeElement
+  const fromButton = trigger?.tagName === 'BUTTON' && anchorElement()?.contains(trigger)
+  void nextTick(() => {
+    if (menuRef.value !== menu) return
+    emit('opened')
+    if (fromButton && document.activeElement === trigger) {
+      menu.querySelector<HTMLButtonElement>('button.dropdown-item:not(:disabled)')?.focus()
+    }
+  })
   document.addEventListener('click', onClickOutside, capture)
   document.addEventListener('dropdown-toggle', onDropdownToggle)
   document.addEventListener('animationend', onAnimationEnd)
   window.addEventListener('resize', positionMenu)
   window.addEventListener('scroll', positionMenu, capture)
   onCleanup(() => {
+    if (fromButton && trigger instanceof HTMLElement && document.activeElement === document.body) trigger.focus({ preventScroll: true })
     document.removeEventListener('click', onClickOutside, capture)
     document.removeEventListener('dropdown-toggle', onDropdownToggle)
     document.removeEventListener('animationend', onAnimationEnd)
@@ -146,13 +156,6 @@ watch([menuRef, () => props.anchor], ([menu], _, onCleanup) => {
   z-index: 9999;
   white-space: normal;
   overflow-wrap: anywhere;
-
-  > :where(button.dropdown-item) {
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font-family: inherit;
-  }
 
   .dropdown-item {
     white-space: nowrap;

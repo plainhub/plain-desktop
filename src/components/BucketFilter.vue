@@ -38,7 +38,7 @@
     </SidebarListItem>
   </ul>
   <v-dropdown-menu v-if="selectedBucket?.canRename" v-model="menuVisible" :anchor="'bucket-' + selectedBucket.item.id">
-    <div class="dropdown-item" @click="renameFolder">{{ $t('rename') }}</div>
+    <button type="button" class="dropdown-item" @click="renameFolder">{{ $t('rename') }}</button>
   </v-dropdown-menu>
 </template>
 

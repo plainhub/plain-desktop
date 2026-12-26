@@ -6,7 +6,9 @@
     @click="emit('click', $event)" @mouseenter="emit('mouseenter', $event)" @checkbox-click="emit('checkboxClick', $event)"
   >
     <template #image><slot name="image" /></template>
-    <template #title>{{ item.name }} <OnlinePreviewIcon :name="item.name" :is-dir="item.isDir" /></template>
+    <template #title>
+      <button type="button" class="file-name" :aria-label="item.name">{{ item.name }} <OnlinePreviewIcon :name="item.name" :is-dir="item.isDir" /></button>
+    </template>
     <template #metadata>
       <slot name="subtitle"><FileItemDetails v-if="'updatedAt' in item" :item="item" /></slot>
     </template>
@@ -40,3 +42,17 @@ const emit = defineEmits<{
   checkboxClick: [event: MouseEvent]
 }>()
 </script>
+
+<style scoped>
+.file-name {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: start;
+  color: inherit;
+  font: inherit;
+  white-space: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+</style>

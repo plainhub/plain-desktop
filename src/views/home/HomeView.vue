@@ -2,13 +2,13 @@
   <div class="home-sections">
     <HomeSection v-for="group in groups" :key="group.id" :group="group.id" :title="$t(group.titleKey)">
       <template v-for="item in group.items" :key="item.id">
-        <FeatureCard v-if="item.sectionType === 'feature'" :to="item.to" :title="$t(item.titleKey)" :count="item.count">
+        <FeatureCard
+          v-if="item.sectionType === 'feature'" :to="item.to" :title="$t(item.titleKey)" :count="item.count"
+          :storage-info="item.showStorageInfo && storage ? $t('storage_free_total', { free: formatFileSize(storage.free), total: formatFileSize(storage.total) }) : undefined"
+        >
           <template #icon>
             <component :is="item.icon" />
           </template>
-          <div v-if="item.showStorageInfo && storage" class="storage-info">
-            {{ $t('storage_free_total', { free: formatFileSize(storage.free), total: formatFileSize(storage.total) }) }}
-          </div>
         </FeatureCard>
 
         <CallPhoneCard v-else-if="item.sectionType === 'call_phone'" />

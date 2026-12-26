@@ -35,19 +35,20 @@
           </v-icon-button>
         </template>
 
-        <div class="dropdown-item" @click.stop="handleOpenKeyboardShortcuts">
+        <button type="button" class="dropdown-item" @click.stop="handleOpenKeyboardShortcuts">
           {{ $t('keyboard_shortcuts') }}
-        </div>
+        </button>
 
-        <div
+        <button
           v-for="item in sortItems"
           :key="item.value"
+          type="button"
           class="dropdown-item"
-          :class="{ 'selected': item.value === sortBy }"
+          :class="{ 'selected': item.value === sortBy }" :aria-pressed="item.value === sortBy"
           @click.stop="handleSort(item.value)"
         >
           {{ $t(item.label) }}
-        </div>
+        </button>
       </v-dropdown>
     </template>
 

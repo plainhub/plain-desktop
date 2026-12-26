@@ -52,6 +52,11 @@ it('anchors remote count help to the whole Trash row and leaves local counts pla
     expect(count[0]!.tag).toBe('button')
     expect(content(count[0]!).trim()).toBe('18')
     expect(nodes(count[0]!).some(node => node.tag === 'i-material-symbols:help-outline-rounded')).toBe(true)
+    const action = row().children.find(node => node.tag === 'button')!
+    expect(action).toBeDefined()
+    expect(content(action)).toBe('trash')
+    expect(action.props['aria-current']).toBe('true')
+    expect(nodes(action)).not.toContain(count[0])
     click(row())
     expect(viewTrash).toHaveBeenCalledOnce()
 

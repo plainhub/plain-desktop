@@ -22,10 +22,10 @@
         <template #trigger>
           <v-outlined-button @click="dropdownOpen = !dropdownOpen">Open Dropdown</v-outlined-button>
         </template>
-        <div class="dropdown-item" @click="dropdownOpen = false">Action One</div>
-        <div class="dropdown-item" @click="dropdownOpen = false">Action Two</div>
-        <div class="dropdown-item selected" @click="dropdownOpen = false">Selected Item</div>
-        <div class="dropdown-item danger" @click="dropdownOpen = false">Danger Item</div>
+        <button type="button" class="dropdown-item" @click="dropdownOpen = false">Action One</button>
+        <button type="button" class="dropdown-item" @click="dropdownOpen = false">Action Two</button>
+        <button type="button" class="dropdown-item selected" @click="dropdownOpen = false">Selected Item</button>
+        <button type="button" class="dropdown-item danger" @click="dropdownOpen = false">Danger Item</button>
       </v-dropdown>
     </ux-code-block>
 
@@ -34,8 +34,8 @@
         <template #trigger>
           <v-icon-button :aria-label="$t('actions')"><i-material-symbols:more-horiz /></v-icon-button>
         </template>
-        <div class="dropdown-item" @click="dropdown2Open = false">Edit</div>
-        <div class="dropdown-item danger" @click="dropdown2Open = false">Delete</div>
+        <button type="button" class="dropdown-item" @click="dropdown2Open = false">Edit</button>
+        <button type="button" class="dropdown-item danger" @click="dropdown2Open = false">Delete</button>
       </v-dropdown>
     </ux-code-block>
   </section>

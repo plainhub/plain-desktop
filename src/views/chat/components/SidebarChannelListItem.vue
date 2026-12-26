@@ -21,21 +21,21 @@
         @confirm="confirmation?.run()" @cancel="confirmAction = ''"
       >
         <template #menu>
-          <div class="dropdown-item" @click="emitInfo">
+          <button type="button" class="dropdown-item" @click="emitInfo">
             {{ $t('channel_info') }}
-          </div>
-          <div v-if="channel.actions.canRename" class="dropdown-item" @click="openRename">
+          </button>
+          <button v-if="channel.actions.canRename" type="button" class="dropdown-item" @click="openRename">
             {{ $t('rename') }}
-          </div>
-          <div class="dropdown-item" @click="confirmAction = 'clear'">
+          </button>
+          <button type="button" class="dropdown-item" @click="confirmAction = 'clear'">
             {{ $t('clear_messages') }}
-          </div>
-          <div v-if="channel.actions.canDelete" class="dropdown-item" @click="confirmAction = 'delete'">
+          </button>
+          <button v-if="channel.actions.canDelete" type="button" class="dropdown-item" @click="confirmAction = 'delete'">
             {{ $t('delete_channel') }}
-          </div>
-          <div v-if="channel.actions.canLeave" class="dropdown-item" @click="confirmAction = 'leave'">
+          </button>
+          <button v-if="channel.actions.canLeave" type="button" class="dropdown-item" @click="confirmAction = 'leave'">
             {{ $t('leave_channel') }}
-          </div>
+          </button>
         </template>
       </delete-confirm-popup>
     </template>

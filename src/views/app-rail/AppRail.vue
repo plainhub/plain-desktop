@@ -1,5 +1,5 @@
 <template>
-  <nav class="app-rail">
+  <nav ref="rail" class="app-rail">
     <div class="rail-items">
       <router-link
         v-tooltip="$t('page_title.home')"
@@ -32,7 +32,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, onMounted, onUnmounted, useTemplateRef, watch } from 'vue'
+import { isMacPlatform } from '@/lib/platform'
 import { useRouter } from 'vue-router'
 import { useMainStore } from '@/stores/main'
 import { useTempStore } from '@/stores/temp'
@@ -44,6 +45,26 @@ const store = useMainStore()
 const router = useRouter()
 const tempStore = useTempStore()
 const { app } = storeToRefs(tempStore)
+
+const rail = useTemplateRef<HTMLElement>('rail')
+if (isMacPlatform() && __IS_TAURI__) {
+  function focusNavigation(onNavigation = false) {
+    if (!document.hasFocus() || !rail.value) return
+    const focused = document.activeElement
+    if (focused !== document.body && !(onNavigation && rail.value.contains(focused))) return
+    rail.value.querySelector<HTMLAnchorElement>('.rail-item.active')?.focus({ preventScroll: true })
+  }
+
+  const focusOnActivation = () => focusNavigation()
+  watch(() => router.currentRoute.value.meta.group, () => focusNavigation(true), { flush: 'post' })
+
+  // WebKit needs the links in its accessibility tree before it reports a focus change.
+  onMounted(() => {
+    requestAnimationFrame(() => requestAnimationFrame(focusOnActivation))
+    window.addEventListener('focus', focusOnActivation)
+  })
+  onUnmounted(() => window.removeEventListener('focus', focusOnActivation))
+}
 
 const availableFeatures = computed(() => getAvailableFeatures(app.value?.capabilities))
 

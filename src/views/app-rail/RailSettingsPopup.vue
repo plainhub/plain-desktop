@@ -31,13 +31,14 @@
           <i-lucide:chevron-right class="feature-icon-end" />
         </button>
         <div v-if="languageOpen" class="language-list">
-          <div
+          <button
             v-for="lang in availableLocales"
             :key="lang.code"
+            type="button"
             class="dropdown-item"
-            :class="{ selected: lang.code === locale }"
+            :class="{ selected: lang.code === locale }" :aria-pressed="lang.code === locale"
             @click="onLangClick(lang.code)"
-          >{{ lang.name }}</div>
+          >{{ lang.name }}</button>
         </div>
       </div>
 

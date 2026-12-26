@@ -4,9 +4,9 @@
       <i-material-symbols:add-rounded />
     </v-icon-button>
     <v-dropdown-menu v-model="addMenuVisible" anchor="add-feed-ref">
-      <div v-for="item in actionItems" :key="item.text" class="dropdown-item" @click="item.click(); addMenuVisible = false">
+      <button v-for="item in actionItems" :key="item.text" type="button" class="dropdown-item" @click="item.click(); addMenuVisible = false">
         {{ $t(item.text) }}
-      </div>
+      </button>
     </v-dropdown-menu>
   </Teleport>
   <left-sidebar>
@@ -60,12 +60,12 @@
         @confirm="doDeleteFeed" @cancel="cancelDeleteFeed"
       >
         <template #menu>
-          <div class="dropdown-item" @click="editFeed(selectedFeed!); feedMenuVisible = false">
+          <button type="button" class="dropdown-item" @click="editFeed(selectedFeed!); feedMenuVisible = false">
             {{ $t('edit') }}
-          </div>
-          <div class="dropdown-item" @click="deleteFeed(selectedFeed!)">
+          </button>
+          <button type="button" class="dropdown-item" @click="deleteFeed(selectedFeed!)">
             {{ $t('delete') }}
-          </div>
+          </button>
         </template>
       </delete-confirm-popup>
       <tag-filter type="FEED_ENTRY" :selected="selectedTagId" />

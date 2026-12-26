@@ -5,11 +5,12 @@
         {{ currentSlot }}
       </button>
     </template>
-    <div
+    <button
       v-for="(sim, idx) in sims"
       :key="sim.subscriptionId"
+      type="button"
       class="dropdown-item"
-      :class="{ selected: sim.subscriptionId === modelValue }"
+      :class="{ selected: sim.subscriptionId === modelValue }" :aria-pressed="sim.subscriptionId === modelValue"
       @click="$emit('update:modelValue', sim.subscriptionId); dropdownOpen = false"
     >
       <i-material-symbols:sim-card-outline-rounded />
@@ -17,7 +18,7 @@
         <span>SIM {{ idx + 1 }}{{ sim.label ? ' · ' + sim.label : '' }}</span>
         <span v-if="sim.number" class="sim-option__number">{{ sim.number }}</span>
       </div>
-    </div>
+    </button>
   </v-dropdown>
 </template>
 

@@ -19,15 +19,15 @@
         @confirm="confirmAction === 'clear' ? doClear() : doDelete()" @cancel="confirmAction = ''"
       >
         <template #menu>
-          <div class="dropdown-item" @click="emitInfo">
+          <button type="button" class="dropdown-item" @click="emitInfo">
             {{ $t('device_info') }}
-          </div>
-          <div class="dropdown-item" @click="confirmAction = 'clear'">
+          </button>
+          <button type="button" class="dropdown-item" @click="confirmAction = 'clear'">
             {{ $t('clear_messages') }}
-          </div>
-          <div class="dropdown-item" @click="confirmAction = 'delete'">
+          </button>
+          <button type="button" class="dropdown-item" @click="confirmAction = 'delete'">
             {{ $t('delete_device') }}
-          </div>
+          </button>
         </template>
       </delete-confirm-popup>
     </template>

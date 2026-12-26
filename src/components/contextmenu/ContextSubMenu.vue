@@ -25,11 +25,13 @@
         maxHeight: maxHeight > 0 ? `${maxHeight}px` : '',
       }"
     >
-      <div
+      <button
         v-for="(item, i) in items"
         :key="i"
+        type="button"
         class="dropdown-item"
         :class="[{ disabled: item.disabled, divided: item.divided }, item.customClass]"
+        :disabled="item.disabled"
         @mouseenter="showChildItem($event, item)"
         @mouseleave="hideChildItem()"
         @focus="showChildItem($event, item)"
@@ -38,7 +40,7 @@
       >
         <component :is="item.icon" v-if="item.icon" class="dropdown-item-icon" />
         <span>{{ item.label }}</span>
-      </div>
+      </button>
     </div>
     <ContextSubMenu
       v-if="activeItem && activeItem.children"

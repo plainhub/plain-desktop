@@ -232,6 +232,15 @@ pre {
   }
 }
 
+:where(button.dropdown-item) {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
 .dropdown-item {
   padding: 8px 16px;
   cursor: pointer;

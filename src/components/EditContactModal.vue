@@ -128,21 +128,21 @@
           <template #trigger>
             <v-outlined-button>{{ $t('add_field') }}</v-outlined-button>
           </template>
-          <div class="dropdown-item" @click="() => addField(editItem.phoneNumbers, () => ({ type: 'MOBILE', value: '', label: '' }))">
+          <button type="button" class="dropdown-item" @click="() => addField(editItem.phoneNumbers, () => ({ type: 'MOBILE', value: '', label: '' }))">
             {{ $t('phone_number') }}
-          </div>
-          <div class="dropdown-item" @click="() => addField(editItem.emails, () => ({ type: 'HOME', value: '', label: '' }))">
+          </button>
+          <button type="button" class="dropdown-item" @click="() => addField(editItem.emails, () => ({ type: 'HOME', value: '', label: '' }))">
             {{ $t('email') }}
-          </div>
-          <div class="dropdown-item" @click="() => addField(editItem.addresses, () => ({ type: 'HOME', value: '', label: '' }))">
+          </button>
+          <button type="button" class="dropdown-item" @click="() => addField(editItem.addresses, () => ({ type: 'HOME', value: '', label: '' }))">
             {{ $t('address') }}
-          </div>
-          <div class="dropdown-item" @click="() => addField(editItem.websites, () => ({ type: 'HOMEPAGE', value: '', label: '' }))">
+          </button>
+          <button type="button" class="dropdown-item" @click="() => addField(editItem.websites, () => ({ type: 'HOMEPAGE', value: '', label: '' }))">
             {{ $t('website') }}
-          </div>
-          <div class="dropdown-item" @click="() => addField(editItem.ims, () => ({ protocol: 'CUSTOM', value: '', customProtocol: '' }))">
+          </button>
+          <button type="button" class="dropdown-item" @click="() => addField(editItem.ims, () => ({ protocol: 'CUSTOM', value: '', customProtocol: '' }))">
             {{ $t('im') }}
-          </div>
+          </button>
         </v-dropdown>
       </div>
       <div class="form-row">

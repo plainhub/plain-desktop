@@ -4,14 +4,14 @@
       <slot name="start" />
     </span>
 
-    <div class="body">
+    <button type="button" class="body" :aria-current="active ? 'true' : undefined">
       <span class="title" :title="title">
         <slot name="title">{{ title }}</slot>
       </span>
       <span v-if="hasSubtitle" class="subtitle" :title="subtitle">
         <slot name="subtitle">{{ subtitle }}</slot>
       </span>
-    </div>
+    </button>
 
     <span v-if="$slots.end" class="end">
       <slot name="end" />
@@ -50,6 +50,13 @@ const hasActions = computed(() => !!slots.actions)
 
 <style lang="scss" scoped>
 .body {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: inherit;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -81,6 +88,7 @@ const hasActions = computed(() => !!slots.actions)
 }
 
 li.has-actions:hover,
+li.has-actions:focus-within,
 li.force-actions {
   .end {
     display: none;

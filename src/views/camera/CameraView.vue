@@ -67,7 +67,7 @@
       </footer>
     </div>
 
-    <v-modal v-if="preview && shot" :inline="webFullscreen" width="min(80vw, 860px)" @close="preview = false">
+    <v-modal v-if="preview && shot" :aria-label="shot.name" :inline="webFullscreen" width="min(80vw, 860px)" @close="preview = false">
       <template #content>
         <video v-if="video" :src="shot.url" controls playsinline class="preview" />
         <img v-else :src="shot.url" class="preview" :alt="shot.name" />

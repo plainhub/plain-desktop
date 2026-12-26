@@ -4,11 +4,12 @@
   </v-icon-button>
   <delete-confirm-popup v-model="open" :anchor="anchor" :confirming="confirming" :name="name" :loading="deleting" @confirm="remove" @cancel="confirming = false">
     <template #menu>
-      <div
-        v-for="action in actions" :key="action.label" class="dropdown-item" role="button" tabindex="0"
-        @click="action.run()" @keydown.enter.space.prevent="action.run()">
+      <button
+        v-for="action in actions"
+        :key="action.label" type="button" class="dropdown-item"
+        @click="action.run()">
         {{ $t(action.label) }}
-      </div>
+      </button>
     </template>
   </delete-confirm-popup>
   <AudioPlaylistModal v-if="renaming" :playlist-id="playlistId" :current-name="name" @changed="emit('changed')" @close="renaming = false" />

@@ -13,15 +13,15 @@
           <i-material-symbols:sort-rounded />
       </v-icon-button>
     </template>
-    <div class="dropdown-item" @click.stop="emit('openKeyboardShortcuts'); sortMenuVisible = false">
+    <button type="button" class="dropdown-item" @click.stop="emit('openKeyboardShortcuts'); sortMenuVisible = false">
       {{ $t('keyboard_shortcuts') }}
-    </div>
-    <div class="dropdown-item" :class="{ 'selected': showHidden }" @click.stop="emit('toggleShowHidden'); sortMenuVisible = false">
+    </button>
+    <button type="button" class="dropdown-item" :class="{ 'selected': showHidden }" :aria-pressed="showHidden" @click.stop="emit('toggleShowHidden'); sortMenuVisible = false">
       {{ $t('search_filter_show_hidden') }}
-    </div>
-    <div v-for="item in sortItems" :key="item.value" class="dropdown-item" :class="{ 'selected': item.value === fileSortBy }" @click="sort(item.value); sortMenuVisible = false">
+    </button>
+    <button v-for="item in sortItems" :key="item.value" type="button" class="dropdown-item" :class="{ 'selected': item.value === fileSortBy }" :aria-pressed="item.value === fileSortBy" @click="sort(item.value); sortMenuVisible = false">
       {{ $t(item.label) }}
-    </div>
+    </button>
   </v-dropdown>
 </template>
 

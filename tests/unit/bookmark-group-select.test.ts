@@ -66,7 +66,10 @@ it.each([
     const menu = nodes(view.portal).find(node => node.props.class?.includes('v-dropdown-portal'))!
     expect(menu.props.style).toMatchObject({ left, top: '224px' })
     expect(menu.props.style.width).toBe(width)
-    click(nodes(menu).find(node => node.props.class?.includes('dropdown-item') && content(node) === 'ungrouped')!)
+    const choices = nodes(menu).filter(node => node.props.class?.includes('dropdown-item'))
+    expect(choices.map(node => node.tag)).toEqual(['button', 'button'])
+    expect(choices.find(node => content(node) === 'Reading')?.props['aria-pressed']).toBe(true)
+    click(choices.find(node => content(node) === 'ungrouped')!)
     await flush()
 
     expect(content(trigger)).toBe('ungrouped')

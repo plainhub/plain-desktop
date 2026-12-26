@@ -20,23 +20,31 @@ pub struct MediaPreviewState {
     warm_label: Mutex<Option<String>>,
 }
 
-pub fn init(app: &AppHandle) {
-    if let Err(e) = build_warm(app) {
+fn init(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    let voice_over: bool = unsafe {
+        objc2::msg_send![&*objc2_app_kit::NSWorkspace::sharedWorkspace(), isVoiceOverEnabled]
+    };
+    #[cfg(not(target_os = "macos"))]
+    let voice_over = false;
+
+    prewarm(voice_over, || build_warm(app));
+}
+
+fn prewarm(voice_over: bool, build: impl FnOnce() -> tauri::Result<()>) {
+    // Even an unfocused hidden WKWebView posts a focus change to an unnamed group.
+    if voice_over {
+        return;
+    }
+    if let Err(e) = build() {
         log::warn!("media_preview warm build failed: {e}");
     }
 }
 
-fn build_warm(app: &AppHandle) -> tauri::Result<String> {
-    // Already warm? Nothing to do.
+fn build_warm(app: &AppHandle) -> tauri::Result<()> {
     if app.get_webview_window(WARM_LABEL).is_some() {
-        return Ok(WARM_LABEL.to_string());
+        return Ok(());
     }
-
-    // If a previous warm window was promoted and is now visible, or a fresh
-    // preview window is open, we don't want a second hidden one queued up.
-    // `state.warm_label == None` is the only condition that means "no warm
-    // window is being kept ready" — but we don't enforce that from here;
-    // we just don't build a new warm window if one already exists by label.
     let url = WebviewUrl::App(WARM_WARMUP_PATH.into());
     let win = crate::internet_links::configure(WebviewWindowBuilder::new(app, WARM_LABEL, url), app)
         .incognito(crate::startup_options::private_webview(app))
@@ -48,7 +56,7 @@ fn build_warm(app: &AppHandle) -> tauri::Result<String> {
     let win = win.title_bar_style(tauri::TitleBarStyle::Overlay);
     webview_creation::serialized(|| win.build())?;
     log::info!("media_preview: built warm window");
-    Ok(WARM_LABEL.to_string())
+    Ok(())
 }
 
 fn validate_preview_path(path: &str) -> Result<(), String> {
@@ -137,9 +145,7 @@ pub fn on_window_destroyed(app: &AppHandle, label: &str) {
     let app2 = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio_sleep(50).await;
-        if let Err(e) = build_warm(&app2) {
-            log::warn!("media_preview warm rebuild failed: {e}");
-        }
+        init(&app2);
     });
 }
 
@@ -171,16 +177,5 @@ pub async fn media_preview_activate(window: WebviewWindow, path: String) -> Resu
 }
 
 #[cfg(test)]
-mod tests {
-    use super::validate_preview_path;
-
-    #[test]
-    fn only_opens_local_or_peer_preview_pages() {
-        let id = "706c6169-f45a-86eb-9c88-7d09ffcfff20";
-        assert!(validate_preview_path("/media-preview?name=IMG+1.png").is_ok());
-        assert!(validate_preview_path(&format!("/{id}/media-preview?name=IMG+1.png")).is_ok());
-        assert!(validate_preview_path(&format!("/{id}/terminal")).is_err());
-        assert!(validate_preview_path("/not-a-device/media-preview").is_err());
-        assert!(validate_preview_path("https://example.invalid/media-preview").is_err());
-    }
-}
+#[path = "../../tests/unit/commands/media_preview_pool.rs"]
+mod tests;

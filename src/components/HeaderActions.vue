@@ -10,34 +10,34 @@
       <!-- Quick Actions Section -->
       <div v-if="isTablet && props.loggedIn" class="dropdown-section">
         <div class="dropdown-section-title">{{ t('quick_actions') }}</div>
-        <div class="dropdown-item" :class="{ selected: store.quick === 'upload' }" @click="toggleQuick('upload')">
+        <button type="button" class="dropdown-item" :class="{ selected: store.quick === 'upload' }" :aria-pressed="store.quick === 'upload'" @click="toggleQuick('upload')">
           <i-lucide:layout-list />
           {{ t('header_actions.uploads') }}
-        </div>
-        <div class="dropdown-item" :class="{ selected: store.quick === 'audio' }" @click="toggleQuick('audio')">
+        </button>
+        <button type="button" class="dropdown-item" :class="{ selected: store.quick === 'audio' }" :aria-pressed="store.quick === 'audio'" @click="toggleQuick('audio')">
           <i-material-symbols:queue-music-rounded />
           {{ t('playlist') }}
-        </div>
-        <div class="dropdown-item" :class="{ selected: store.quick === 'pomodoro' }" @click="toggleQuick('pomodoro')">
+        </button>
+        <button type="button" class="dropdown-item" :class="{ selected: store.quick === 'pomodoro' }" :aria-pressed="store.quick === 'pomodoro'" @click="toggleQuick('pomodoro')">
           <i-material-symbols:timer-outline />
           {{ t('pomodoro_timer') }}
-        </div>
-        <div class="dropdown-item" :class="{ selected: store.quick === 'bookmark' }" @click="toggleQuick('bookmark')">
+        </button>
+        <button type="button" class="dropdown-item" :class="{ selected: store.quick === 'bookmark' }" :aria-pressed="store.quick === 'bookmark'" @click="toggleQuick('bookmark')">
           <i-lucide:bookmark />
           {{ t('bookmarks') }}
-        </div>
-        <div class="dropdown-item" :selected="{ active: store.quick === 'chat' }" @click="toggleQuick('chat')">
+        </button>
+        <button type="button" class="dropdown-item" :aria-pressed="store.quick === 'chat'" @click="toggleQuick('chat')">
           <i-lucide:bot />
           {{ t('my_phone') }}
-        </div>
+        </button>
       </div>
 
       <!-- Logout Section -->
       <div v-if="props.loggedIn && !isTauri" class="dropdown-section">
-        <div class="dropdown-item" @click="logout">
+        <button type="button" class="dropdown-item" @click="logout">
           <i-material-symbols:logout-rounded />
           {{ t('header_actions.logout') }}
-        </div>
+        </button>
       </div>
 
       <!-- Theme Section -->
@@ -49,15 +49,16 @@
       <!-- Language Section -->
       <div class="dropdown-section">
         <div class="dropdown-section-title">{{ t('header_actions.language') }}</div>
-        <div
+        <button
           v-for="lang in availableLocales"
           :key="lang.code"
+          type="button"
           class="dropdown-item"
-          :class="{ selected: lang.code === locale }"
+          :class="{ selected: lang.code === locale }" :aria-pressed="lang.code === locale"
           @click="onLangClick(lang.code)"
         >
           {{ lang.name }}
-        </div>
+        </button>
       </div>
     </v-dropdown>
   </div>

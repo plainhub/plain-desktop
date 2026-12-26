@@ -8,9 +8,9 @@
         <i-material-symbols:sort-rounded />
       </v-icon-button>
     </template>
-    <div v-for="item in sortItems" :key="item.value" class="dropdown-item" :class="{ 'selected': item.value === appSortBy }" @click="sort(item.value); sortMenuVisible = false">
+    <button v-for="item in sortItems" :key="item.value" type="button" class="dropdown-item" :class="{ 'selected': item.value === appSortBy }" :aria-pressed="item.value === appSortBy" @click="sort(item.value); sortMenuVisible = false">
       {{ $t(item.label) }}
-    </div>
+    </button>
   </v-dropdown>
 </template>
 

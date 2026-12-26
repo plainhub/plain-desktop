@@ -29,7 +29,7 @@
       <v-icon-button :id="menuId" :aria-label="$t('actions')" :disabled="disabled" @click.stop="menuOpen = true"><i-material-symbols:more-horiz /></v-icon-button>
       <v-dropdown-menu v-model="menuOpen" :anchor="menuId">
         <button v-if="!current && action === 'control'" type="button" class="dropdown-item" :class="{ disabled: connectDisabled }" :disabled="connectDisabled" @click="menuOpen = false; emit('connect', action)">{{ $t(actionLabel) }}</button>
-        <div class="dropdown-item" @click="remove">{{ $t('unpair') }}</div>
+        <button type="button" class="dropdown-item" @click="remove">{{ $t('unpair') }}</button>
       </v-dropdown-menu>
     </template>
   </VListItem>

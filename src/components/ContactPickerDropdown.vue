@@ -12,20 +12,21 @@
       </div>
     </template>
     <template v-for="contact in contacts" :key="contact.id">
-      <div
+      <button
         v-for="(phone, pi) in contact.phoneNumbers"
         :key="pi"
+        type="button"
         class="dropdown-item contact-picker-item"
         @click="$emit('select', phone.normalizedNumber || phone.value, contact)"
       >
-        <div class="contact-picker-info">
+        <span class="contact-picker-info">
           <span class="contact-picker-name">{{ getContactFullName(contact) }}</span>
           <span v-if="contact.phoneNumbers.length > 1 && phone.type !== 'CUSTOM'" class="contact-picker-type">
             {{ $t(`contact.phone_number_type.${phone.type}`) }}
           </span>
-        </div>
+        </span>
         <span class="contact-picker-number">{{ phone.normalizedNumber || phone.value }}</span>
-      </div>
+      </button>
     </template>
   </v-dropdown>
   <div v-if="selectedName" class="selected-contact-hint">

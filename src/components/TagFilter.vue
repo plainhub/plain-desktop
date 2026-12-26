@@ -30,12 +30,12 @@
     @confirm="doDeleteTag" @cancel="confirmingDelete = false"
   >
     <template #menu>
-      <div class="dropdown-item" @click="renameTag(selectedItem!); tagMenuVisible = false">
+      <button type="button" class="dropdown-item" @click="renameTag(selectedItem!); tagMenuVisible = false">
         {{ $t('rename') }}
-      </div>
-      <div class="dropdown-item" @click="confirmingDelete = true">
+      </button>
+      <button type="button" class="dropdown-item" @click="confirmingDelete = true">
         {{ $t('delete') }}
-      </div>
+      </button>
     </template>
   </delete-confirm-popup>
 </template>

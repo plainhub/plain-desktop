@@ -16,21 +16,23 @@
       </button>
     </template>
 
-    <div
+    <button
       v-for="option in options"
       :key="option.value"
+      type="button"
       class="dropdown-item"
-      :class="{ 'v-select-filled-item': filled, selected: option.value === modelValue, disabled: option.disabled }"
+      :class="{ 'v-select-filled-item': filled, selected: option.value === modelValue, disabled: option.disabled }" :aria-pressed="option.value === modelValue"
+      :disabled="option.disabled"
       @click="selectOption(option)"
     >
       <component :is="option.icon" v-if="option.icon" class="v-select-option__icon" />
-      <div v-if="option.subtitle" class="v-select-option__text">
+      <span v-if="option.subtitle" class="v-select-option__text">
         <span class="v-select-option__label">{{ option.label }}</span>
         <span class="v-select-option__subtitle">{{ option.subtitle }}</span>
-      </div>
+      </span>
       <span v-else class="v-select-option__label">{{ option.label }}</span>
       <i-material-symbols:check-rounded v-if="option.value === modelValue" class="v-select-option__check" />
-    </div>
+    </button>
   </v-dropdown>
 </template>
 
