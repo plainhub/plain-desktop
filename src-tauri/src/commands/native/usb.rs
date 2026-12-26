@@ -9,19 +9,25 @@ pub mod discovery;
 use connection::connect_for_scope;
 pub(crate) use connection::watch_devices;
 use discovery::UsbDevice;
-use std::sync::{Arc, Mutex};
+use std::{collections::HashMap, sync::{Arc, Mutex}};
 use tauri::{State, WebviewWindow};
 use tokio::sync::watch;
 
 #[derive(Clone, Default)]
 pub struct UsbSessions {
-    lease: Arc<Mutex<Option<Lease>>>,
+    state: Arc<Mutex<UsbState>>,
     route: Arc<Mutex<DeviceRoute>>,
     catalog: Arc<discovery::Catalog>,
-    selection: Arc<Mutex<usb::Selection>>,
+}
+
+#[derive(Default)]
+struct UsbState {
+    leases: HashMap<String, Lease>,
+    selection: usb::Selection,
 }
 
 struct Lease {
+    device_id: u64,
     owner: String,
     generation: Uuid,
     stop: watch::Sender<bool>,
@@ -35,63 +41,89 @@ impl UsbSessions {
         }
     }
 
-    async fn next_attachment(&self) -> Result<Option<u64>, &'static str> {
-        usb::ATTACHED.notified().await;
-        if self.lease.lock().unwrap().is_some() {
-            return Ok(None);
-        }
-        let devices = tokio::task::spawn_blocking(usb::devices)
-            .await
-            .map_err(|_| "usb_worker_failed")??;
-        let lease = self.lease.lock().unwrap();
-        if lease.is_some() {
-            return Ok(None);
-        }
-        let next = self.selection.lock().unwrap().next(&devices);
-        self.catalog.update(&devices, next.is_some());
-        Ok(next)
+    fn attachments(&self, devices: Vec<usb::Device>) -> Vec<usb::Device> {
+        let mut state = self.state.lock().unwrap();
+        let fresh = state.selection.next(&devices);
+        self.catalog.update(&devices, |device| state.leases.contains_key(&device.location));
+        devices
+            .into_iter()
+            .filter(|device| {
+                if !fresh.contains(&device.id) {
+                    return false;
+                }
+                if let Some(lease) = state.leases.get(&device.location) {
+                    // An accessory switch or a fast replug can arrive before the old port closes.
+                    if lease.device_id != device.id {
+                        state.selection.lost(device.id);
+                    }
+                    return false;
+                }
+                true
+            })
+            .collect()
     }
 
     fn reserve(
         &self,
         scope: &NativeRequestScope,
+        device: &usb::Device,
     ) -> Result<(Uuid, watch::Receiver<bool>), &'static str> {
-        let mut lease = self.lease.lock().unwrap();
+        let mut state = self.state.lock().unwrap();
         if scope.is_closed() {
             return Err("usb_canceled");
         }
-        if lease.is_some() {
+        if state.leases.contains_key(&device.location) {
             return Err("usb_already_in_use");
         }
         let generation = Uuid::new_v4();
         let (stop, canceled) = watch::channel(false);
-        *lease = Some(Lease {
-            owner: scope.id().into(),
-            generation,
-            stop,
-        });
-        self.catalog.hide();
+        state.leases.insert(
+            device.location.clone(),
+            Lease {
+                device_id: device.id,
+                owner: scope.id().into(),
+                generation,
+                stop,
+            },
+        );
+        state.selection.opened(device.id);
+        self.catalog.hide(device.id);
         Ok((generation, canceled))
     }
 
-    fn cancel(&self, matches: impl FnOnce(&Lease) -> bool) -> bool {
-        let state = self.lease.lock().unwrap();
-        let Some(entry) = state.as_ref().filter(|entry| matches(entry)) else {
+    fn opened(&self, device: &usb::Device) {
+        let mut state = self.state.lock().unwrap();
+        state.leases.get_mut(&device.location).unwrap().device_id = device.id;
+        state.selection.opened(device.id);
+    }
+
+    fn cancel(&self, matches: impl Fn(&Lease) -> bool) -> bool {
+        let state = self.state.lock().unwrap();
+        let Some(entry) = state.leases.values().find(|entry| matches(entry)) else {
             return false;
         };
         entry.stop.send_replace(true);
         true
     }
 
-    fn finished(&self, generation: Uuid, connected: Option<u64>) {
-        let mut state = self.lease.lock().unwrap();
-        if let Some(lease) = state.take_if(|lease| lease.generation == generation) {
-            if let Some(id) = connected.filter(|_| !*lease.stop.borrow()) {
-                self.selection.lock().unwrap().lost(id);
-            }
-            usb::ATTACHED.notify_one();
+    fn finished(&self, generation: Uuid, connected: bool) {
+        let mut state = self.state.lock().unwrap();
+        let Some((_, lease)) = state
+            .leases
+            .extract_if(|_, lease| lease.generation == generation)
+            .next()
+        else {
+            return;
+        };
+        if connected && !*lease.stop.borrow() {
+            state.selection.lost(lease.device_id);
         }
+        usb::ATTACHED.notify_one();
     }
+}
+
+async fn devices() -> Result<Vec<usb::Device>, &'static str> {
+    tokio::task::spawn_blocking(usb::devices).await.map_err(|_| "usb_worker_failed")?
 }
 
 #[tauri::command]
@@ -110,7 +142,12 @@ pub async fn usb_connect(
     let id = device_id
         .parse::<u64>()
         .map_err(|_| "usb_device_unavailable")?;
-    connect_for_scope(usb.inner().clone(), core.inner().clone(), scope, id, true)
+    let device = devices()
+        .await?
+        .into_iter()
+        .find(|d| d.id == id)
+        .ok_or("usb_device_unavailable")?;
+    connect_for_scope(usb.inner().clone(), core.inner().clone(), scope, device, true)
         .await
         .map_err(str::to_owned)
 }
@@ -121,9 +158,13 @@ pub async fn usb_disconnect(
     views: State<'_, NativeViews>,
     usb: State<'_, UsbSessions>,
     scope: String,
+    device_id: String,
 ) -> Result<bool, String> {
     let scope = views.existing_scope(window.label(), &scope)?;
-    Ok(usb.cancel(|lease| lease.owner == scope.id()))
+    let id = device_id
+        .parse::<u64>()
+        .map_err(|_| "usb_device_unavailable")?;
+    Ok(usb.cancel(|lease| lease.owner == scope.id() && lease.device_id == id))
 }
 
 #[cfg(test)]

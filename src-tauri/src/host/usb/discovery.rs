@@ -34,39 +34,28 @@ impl Device {
 
 #[derive(Default)]
 pub(crate) struct Selection {
-    observed: Vec<u64>,
-    selected: Option<Vec<u8>>,
+    observed: std::collections::HashSet<u64>,
 }
 
 impl Selection {
-    pub fn opened(&mut self, device: &Device, explicit: bool) {
-        if explicit {
-            self.selected = device.serial.clone();
-        }
-        self.observed.push(device.id);
+    pub fn opened(&mut self, id: u64) {
+        self.observed.insert(id);
     }
 
     pub fn lost(&mut self, id: u64) {
-        self.observed.retain(|observed| *observed != id);
+        self.observed.remove(&id);
     }
 
-    pub fn next(&mut self, list: &[Device]) -> Option<u64> {
+    pub fn next(&mut self, list: &[Device]) -> Vec<u64> {
         let previous = std::mem::replace(&mut self.observed, list.iter().map(|d| d.id).collect());
-        let mut fresh = list.iter().filter(|device| {
-            let Some(serial) = &device.serial else {
-                return false;
-            };
-            device.accessory
-                && !previous.contains(&device.id)
-                && self
-                    .selected
-                    .as_ref()
-                    .is_none_or(|selected| selected == serial)
-                && !list
-                    .iter()
-                    .any(|other| other.id != device.id && other.serial == device.serial)
-        });
-        let device = fresh.next()?;
-        fresh.next().is_none().then_some(device.id)
+        list.iter()
+            .filter(|device| {
+                device.accessory
+                    && !previous.contains(&device.id)
+                    && device.serial.is_some()
+                    && !list.iter().any(|other| other.id != device.id && other.serial == device.serial)
+            })
+            .map(|device| device.id)
+            .collect()
     }
 }

@@ -56,7 +56,7 @@
                 <PeerIcon :device-type="device.deviceType" :online="device.online" />
                 <span class="device-name">{{ device.name || $t('this_device') }}</span>
                 <v-check-circle v-if="device.id === currentDeviceId" checked />
-                <span v-if="device.id === usbPeerId" class="usb-label">USB</span>
+                <span v-if="usbPeerIds.includes(device.id)" class="usb-label">USB</span>
               </button>
             </div>
           </div>
@@ -100,7 +100,7 @@ import { pushModal } from '@/components/modal'
 import i18n from '@/plugins/i18n'
 import { readNativeDevice, type NativeDevice } from '@/lib/device/native-device'
 import { useUsbConnection } from '@/hooks/usb-connection'
-import { usbPeerId } from '@/lib/device/usb-route'
+import { usbPeerIds } from '@/lib/device/usb-route'
 import { isLocalMode } from '@/lib/device/local-mode'
 import DesktopUpdateButton from '@/views/about/DesktopUpdateButton.vue'
 import { Capability } from '@/lib/data'

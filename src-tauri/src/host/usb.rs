@@ -20,7 +20,7 @@ const SWITCH_TIMEOUT: Duration = Duration::from_secs(8);
 pub(crate) struct Device {
     pub id: u64,
     pub name: String,
-    location: String,
+    pub location: String,
     #[cfg(not(target_os = "macos"))]
     address: platform::Address,
     accessory: bool,
@@ -67,14 +67,10 @@ fn switch(
 }
 impl Port {
     pub(crate) fn connect(
-        id: u64,
+        before: Device,
         confirmed: bool,
         mut canceled: impl FnMut() -> bool,
     ) -> Result<(Device, Self), &'static str> {
-        let before = devices()?
-            .into_iter()
-            .find(|device| device.id == id)
-            .ok_or("usb_device_unavailable")?;
         let device = if before.accessory {
             before
         } else {
@@ -116,4 +112,4 @@ impl Port {
 
 #[cfg(test)]
 #[path = "../../tests/unit/host/usb.rs"]
-mod tests;
+pub(crate) mod tests;

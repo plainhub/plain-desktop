@@ -1,6 +1,6 @@
 use plain_libs::serde_json::Value;
 use std::{
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
     sync::{
         Mutex,
         atomic::{AtomicU64, Ordering},
@@ -57,19 +57,26 @@ impl OnlineClientCallbacks {
 
 #[derive(Default)]
 pub(crate) struct DeviceRoute {
-    peer: Option<String>,
+    peers: BTreeSet<String>,
     views: HashMap<String, (u64, Channel<Value>)>,
 }
 
 impl DeviceRoute {
-    pub(super) fn update(&mut self, peer: Option<String>) {
-        self.peer = peer;
-        let value = plain_libs::serde_json::json!(self.peer);
+    pub(super) fn update(&mut self, peer: &str, connected: bool) {
+        let changed = if connected {
+            self.peers.insert(peer.to_owned())
+        } else {
+            self.peers.remove(peer)
+        };
+        if !changed {
+            return;
+        }
+        let value = plain_libs::serde_json::json!(self.peers);
         self.views.retain(|_, (_, channel)| send(channel, &value));
     }
 
     pub(super) fn register(&mut self, label: String, id: u64, channel: Channel<Value>) {
-        if send(&channel, &plain_libs::serde_json::json!(self.peer)) {
+        if send(&channel, &plain_libs::serde_json::json!(self.peers)) {
             self.views.insert(label, (id, channel));
         }
     }

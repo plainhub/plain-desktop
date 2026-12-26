@@ -17,12 +17,18 @@
       import i18n from '@/plugins/i18n'
 
       import { loginPeers } from '@/lib/device/login-peers'
-      import { usbPeerId } from '@/lib/device/usb-route'
+      import { watchDeviceRoute } from '@/lib/device/usb-route'
 
       window.openedDevices = []
+      let route
       const prompted = new Set()
       window.usbConnections = []
       window.__TAURI_INTERNALS__ = { transformCallback: () => 1, invoke: async (command, args) => {
+        if (command === 'native_register_network_changes' && args.deviceRoute) {
+          route = args.channel
+          route.onmessage(['phone', 'tablet'])
+          return 1
+        }
         if (command === 'usb_list_devices') {
           window.usbDevices = devices => args.channel.onmessage(devices)
           return
@@ -50,10 +56,10 @@
         { id: 'phone', name: 'alpha phone', deviceType: 'PHONE', online: true },
         { id: 'laptop', name: 'Office laptop', deviceType: 'COMPUTER', online: true },
       ]
-      usbPeerId.value = 'phone'
+      watchDeviceRoute()
       window.disconnectPhone = () => {
         loginPeers.value[1].online = false
-        usbPeerId.value = null
+        route.onmessage(['tablet'])
       }
       const router = createRouter({
         history: createMemoryHistory(),

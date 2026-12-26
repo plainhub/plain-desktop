@@ -5,7 +5,7 @@ import VTextButton from '@/components/base/VTextButton.vue'
 import VCheckCircle from '@/components/base/VCheckCircle.vue'
 import DeviceTransportIcon from '@/components/DeviceTransportIcon.vue'
 import iconSource from '@/components/DeviceTransportIcon.vue?raw'
-import { usbPeerId } from '@/lib/device/usb-route'
+import { usbPeerIds } from '@/lib/device/usb-route'
 import { Capability } from '@/lib/data'
 import { afterEach, expect, it, vi } from 'vitest'
 import * as Vue from 'vue'
@@ -110,7 +110,7 @@ function descendants(root: Node): Node[] {
 }
 
 afterEach(() => {
-  usbPeerId.value = null
+  usbPeerIds.value = []
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.resetAllMocks()
@@ -172,20 +172,20 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
     expect(descendants(root).some(item => item.text === 'Remote device')).toBe(true)
     const icons = () => descendants(root).filter(item => item.title === 'USB' || item.text === 'USB')
     expect(icons()).toHaveLength(0)
-    usbPeerId.value = '706c6169-8ed4-8fb1-b534-79c532096b42'
+    usbPeerIds.value = ['706c6169-8ed4-8fb1-b534-79c532096b42']
     await nextTick()
     expect(icons()).toHaveLength(peerId ? 2 : 1)
     expect(icons().every(icon => icon.parent?.children.some(child => child.text === 'Remote device'))).toBe(true)
     toggleMenu()
     await nextTick()
     expect(icons()).toHaveLength(peerId ? 1 : 0)
-    usbPeerId.value = 'other'
+    usbPeerIds.value = ['other']
     await nextTick()
     expect(icons()).toHaveLength(0)
-    usbPeerId.value = peerId || null
+    usbPeerIds.value = peerId ? [peerId] : []
     await nextTick()
     expect(icons()).toHaveLength(peerId ? 1 : 0)
-    usbPeerId.value = null
+    usbPeerIds.value = []
     await nextTick()
     expect(icons()).toHaveLength(0)
     expect(fixture.native).toHaveBeenCalledTimes(peerId ? 1 : 0)

@@ -7,10 +7,10 @@ pub(super) async fn connect_for_scope(
     sessions: UsbSessions,
     core: Arc<ContentServer>,
     scope: NativeRequestScope,
-    id: u64,
+    device: usb::Device,
     explicit: bool,
 ) -> Result<UsbDevice, &'static str> {
-    let (generation, mut canceled) = sessions.reserve(&scope)?;
+    let (generation, mut canceled) = sessions.reserve(&scope, &device)?;
     tokio::spawn(async move {
         let watcher = sessions.clone();
         let watcher_scope = scope.clone();
@@ -26,11 +26,11 @@ pub(super) async fn connect_for_scope(
         let result = async {
             let opening = canceled.clone();
             let (device, port) = tokio::task::spawn_blocking(move || {
-                Port::connect(id, explicit, || scope.is_closed() || *opening.borrow())
+                Port::connect(device, explicit, || scope.is_closed() || *opening.borrow())
             })
             .await
             .map_err(|_| "usb_worker_failed")??;
-            sessions.selection.lock().unwrap().opened(&device, explicit);
+            sessions.opened(&device);
             let peer = core
                 .connect_usb_host(port, canceled.clone())
                 .await
@@ -58,22 +58,24 @@ pub(super) async fn connect_for_scope(
                 return Err(error);
             }
             let client_id = peer.client_id();
-            if plain_rs::infrastructure::transport::connector::virtual_address(client_id)
+            let registered = plain_rs::infrastructure::transport::connector::virtual_address(client_id)
                 .and_then(plain_libs::protocols::network::registered)
-                .is_some()
-            {
+                .is_some();
+            if registered {
                 sessions
                     .route
                     .lock()
                     .unwrap()
-                    .update(Some(client_id.to_owned()));
+                    .update(client_id, true);
             }
             let connections = sessions.clone();
             tokio::spawn(async move {
                 let _ = closed.wait_for(|done| *done).await;
+                if registered {
+                    connections.route.lock().unwrap().update(peer.client_id(), false);
+                }
                 drop(peer);
-                connections.route.lock().unwrap().update(None);
-                connections.finished(generation, Some(device.id));
+                connections.finished(generation, true);
                 log::info!("USB transport released");
             });
             Ok(UsbDevice::from(&device))
@@ -81,7 +83,7 @@ pub(super) async fn connect_for_scope(
         .await;
         if result.is_err() {
             watcher.abort();
-            sessions.finished(generation, None);
+            sessions.finished(generation, false);
         }
         result
     })
@@ -96,19 +98,24 @@ pub(crate) fn watch_devices(sessions: UsbSessions, core: Arc<ContentServer>) {
     tauri::async_runtime::spawn(async move {
         let scope = NativeRequestScope::default();
         loop {
-            let id = match sessions.next_attachment().await {
-                Ok(Some(id)) => id,
-                Ok(None) => continue,
+            usb::ATTACHED.notified().await;
+            let devices = match super::devices().await {
+                Ok(devices) => devices,
                 Err(error) => {
                     log::warn!("USB enumeration failed: {error}");
                     continue;
                 }
             };
-            let result =
-                connect_for_scope(sessions.clone(), core.clone(), scope.clone(), id, false).await;
-            match result {
-                Ok(_) => log::info!("USB transport connected"),
-                Err(error) => log::warn!("USB connection failed: {error}"),
+            for device in sessions.attachments(devices) {
+                let sessions = sessions.clone();
+                let core = core.clone();
+                let scope = scope.clone();
+                tokio::spawn(async move {
+                    match connect_for_scope(sessions, core, scope, device, false).await {
+                        Ok(_) => log::info!("USB transport connected"),
+                        Err(error) => log::warn!("USB connection failed: {error}"),
+                    }
+                });
             }
         }
     });

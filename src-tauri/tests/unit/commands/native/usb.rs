@@ -1,19 +1,21 @@
 use super::*;
+use usb::tests::device;
 
 #[test]
 fn only_the_scoped_window_can_cancel_and_an_opening_port_stays_reserved() {
     let state = UsbSessions::default();
     let owner = NativeRequestScope::default();
     let other = NativeRequestScope::default();
-    let (generation, canceled) = state.reserve(&owner).unwrap();
-    assert!(state.reserve(&other).is_err());
+    let phone = device(1, 1, true, b"a");
+    let (generation, canceled) = state.reserve(&owner, &phone).unwrap();
+    assert!(state.reserve(&other, &phone).is_err());
     assert!(!state.cancel(|lease| lease.owner == other.id()));
     assert!(!*canceled.borrow());
     assert!(state.cancel(|lease| lease.owner == owner.id()));
     assert!(*canceled.borrow());
-    assert!(state.reserve(&other).is_err());
-    state.finished(generation, None);
-    let (_, second) = state.reserve(&other).unwrap();
+    assert!(state.reserve(&other, &phone).is_err());
+    state.finished(generation, false);
+    let (_, second) = state.reserve(&other, &phone).unwrap();
     assert!(!state.cancel(|lease| lease.generation == generation));
     assert!(!*second.borrow());
 }
@@ -23,20 +25,94 @@ fn closed_scope_cannot_reserve_usb() {
     let state = UsbSessions::default();
     let scope = NativeRequestScope::default();
     scope.close();
-    assert!(state.reserve(&scope).is_err());
-    assert!(state.reserve(&NativeRequestScope::default()).is_ok());
+    let phone = device(1, 1, true, b"a");
+    assert!(state.reserve(&scope, &phone).is_err());
+    assert!(state.reserve(&NativeRequestScope::default(), &phone).is_ok());
 }
 
-fn selected_usb_device() -> u64 {
-    std::env::var("PLAIN_USB_SMOKE_DEVICE")
+#[test]
+fn pending_phone_does_not_block_another_attachment_or_cancel_its_session() {
+    let sessions = UsbSessions::default();
+    let owner = NativeRequestScope::default();
+    let first = device(1, 11, false, b"a");
+    let second = device(2, 12, true, b"b");
+    let switched = device(3, 11, true, b"a");
+    let (a, canceled) = sessions.reserve(&owner, &first).unwrap();
+    let fresh = sessions.attachments(vec![switched.clone(), second.clone()]);
+    assert_eq!(fresh.iter().map(|d| d.id).collect::<Vec<_>>(), [2]);
+    assert!(sessions.reserve(&owner, &switched).is_err());
+    let (b, active) = sessions.reserve(&owner, &second).unwrap();
+    sessions.opened(&switched);
+    let phones = vec![switched, second];
+    assert!(sessions.attachments(phones.clone()).is_empty());
+    assert!(sessions.cancel(|lease| lease.owner == owner.id() && lease.device_id == 3));
+    assert!(*canceled.borrow());
+    assert!(!*active.borrow());
+    sessions.finished(a, true);
+    assert!(sessions.attachments(phones.clone()).is_empty());
+    sessions.finished(b, true);
+    let retry = sessions.attachments(phones);
+    assert_eq!(retry.iter().map(|d| d.id).collect::<Vec<_>>(), [2]);
+}
+
+#[test]
+fn replug_during_release_waits_for_its_port_and_leaves_the_other_phone_connected() {
+    let sessions = UsbSessions::default();
+    let scope = NativeRequestScope::default();
+    let (a, _) = sessions.reserve(&scope, &device(1, 11, true, b"a")).unwrap();
+    let second = device(2, 12, true, b"b");
+    let (_, active) = sessions.reserve(&scope, &second).unwrap();
+    let phones = vec![device(3, 11, true, b"a"), second];
+    assert!(sessions.attachments(phones.clone()).is_empty());
+    sessions.finished(a, false);
+    let fresh = sessions.attachments(phones);
+    assert_eq!(fresh.iter().map(|d| d.id).collect::<Vec<_>>(), [3]);
+    assert!(!*active.borrow());
+}
+
+fn routes(sessions: &UsbSessions) -> tokio::sync::mpsc::UnboundedReceiver<Vec<String>> {
+    let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+    sessions.route.lock().unwrap().register("view".into(), 1, tauri::ipc::Channel::new(move |body| {
+        let tauri::ipc::InvokeResponseBody::Json(json) = body else { panic!("expected route JSON") };
+        tx.send(plain_libs::serde_json::from_str(&json).unwrap()).unwrap();
+        Ok(())
+    }));
+    rx
+}
+
+#[test]
+fn usb_route_snapshots_preserve_other_phones_on_reload_and_release() {
+    let sessions = UsbSessions::default();
+    let mut initial = routes(&sessions);
+    assert!(initial.try_recv().unwrap().is_empty());
+    sessions.route.lock().unwrap().update("b", true);
+    sessions.route.lock().unwrap().update("a", true);
+    assert_eq!(initial.try_recv().unwrap(), ["b"]);
+    assert_eq!(initial.try_recv().unwrap(), ["a", "b"]);
+    let mut reopened = routes(&sessions);
+    assert_eq!(reopened.try_recv().unwrap(), ["a", "b"]);
+    sessions.route.lock().unwrap().update("a", false);
+    assert_eq!(reopened.try_recv().unwrap(), ["b"]);
+    sessions.route.lock().unwrap().update("b", false);
+    assert!(reopened.try_recv().unwrap().is_empty());
+}
+
+fn selected_usb_device() -> usb::Device {
+    let id: u64 = std::env::var("PLAIN_USB_SMOKE_DEVICE")
         .expect("select the expected USB attachment ID")
         .parse()
-        .expect("decimal USB attachment ID")
+        .expect("decimal USB attachment ID");
+    usb::devices().unwrap().into_iter().find(|d| d.id == id).expect("selected USB device")
 }
 
-async fn wait_for_usb_release(sessions: &UsbSessions, seconds: u64) -> Result<(), tokio::time::error::Elapsed> {
+async fn next_attachments(sessions: &UsbSessions) -> Vec<usb::Device> {
+    tokio::time::timeout(std::time::Duration::from_secs(5), usb::ATTACHED.notified()).await.unwrap();
+    sessions.attachments(devices().await.unwrap())
+}
+
+async fn wait_for_usb_count(sessions: &UsbSessions, count: usize, seconds: u64) -> Result<(), tokio::time::error::Elapsed> {
     tokio::time::timeout(std::time::Duration::from_secs(seconds), async {
-        while sessions.lease.lock().unwrap().is_some() {
+        while sessions.state.lock().unwrap().leases.len() != count {
             tokio::time::sleep(std::time::Duration::from_millis(20)).await;
         }
     })
@@ -49,9 +125,7 @@ async fn automatic_usb_attachment_and_physical_release() {
     let expected = selected_usb_device();
     let sessions = UsbSessions::default();
     assert!(usb::watch_interfaces());
-    let id = tokio::time::timeout(std::time::Duration::from_secs(5), sessions.next_attachment())
-        .await.unwrap().unwrap().expect("a single unambiguous phone");
-    assert_eq!(id, expected);
+    let id = next_attachments(&sessions).await.into_iter().find(|d| d.id == expected.id).unwrap();
     println!("Automatic USB selection matched the expected phone");
     let root = plain_libs::temporary::tempdir().unwrap();
     let core = Arc::new(
@@ -73,7 +147,7 @@ async fn automatic_usb_attachment_and_physical_release() {
     let response = runtime.lan.client.get(format!("{endpoint}/health")).send().await.unwrap();
     assert_eq!(response.text().await.unwrap(), "OK");
     println!("USB health passed. Unplug the phone now.");
-    wait_for_usb_release(&sessions, 120).await.expect("physical disconnect");
+    wait_for_usb_count(&sessions, 0, 120).await.expect("physical disconnect");
     assert_eq!(peer.base_url().unwrap(), "https://192.0.2.1:8443");
     println!("USB released and saved network route restored");
     core.stop_core().await;
@@ -91,17 +165,8 @@ async fn selected_android_answers_scoped_usb_connection_probe() {
     let (cert, key) = plain_libs::tls::generate_pem(&["localhost".into()]).unwrap();
     core.start_public(0, 0, cert, key).await.unwrap();
     let sessions = UsbSessions::default();
-    let route = || {
-        let (tx, rx) = std::sync::mpsc::channel();
-        sessions.route.lock().unwrap().register("view".into(), 1, tauri::ipc::Channel::new(move |body| {
-            let tauri::ipc::InvokeResponseBody::Json(json) = body else { panic!("expected route JSON") };
-            tx.send(plain_libs::serde_json::from_str::<Option<String>>(&json).unwrap()).unwrap();
-            Ok(())
-        }));
-        rx
-    };
-    let initial = route();
-    assert_eq!(initial.try_recv().unwrap(), None);
+    let mut initial = routes(&sessions);
+    assert_eq!(initial.try_recv().unwrap(), Vec::<String>::new());
     let scope = NativeRequestScope::default();
     let connected = connect_for_scope(sessions.clone(), core.clone(), scope.clone(), id, true)
         .await
@@ -112,9 +177,9 @@ async fn selected_android_answers_scoped_usb_connection_probe() {
     let [device] = snapshot.devices.as_slice() else {
         panic!("Expected only the selected USB device");
     };
-    assert_eq!(initial.try_recv().unwrap().as_deref(), Some(device.id.as_str()));
-    let reopened = route();
-    assert_eq!(reopened.try_recv().unwrap().as_deref(), Some(device.id.as_str()));
+    assert_eq!(initial.try_recv().unwrap(), [device.id.as_str()]);
+    let mut reopened = routes(&sessions);
+    assert_eq!(reopened.try_recv().unwrap(), [device.id.as_str()]);
     let address = plain_rs::infrastructure::transport::lan::best(&device.ips, &[]);
     assert!(address.parse::<std::net::Ipv6Addr>().unwrap().is_unique_local());
     let peer = plain_rs::infrastructure::db::DPeer::new(
@@ -151,11 +216,11 @@ async fn selected_android_answers_scoped_usb_connection_probe() {
     assert!(!bytes.is_empty());
     println!("USB entry SHA256 {}", plain_libs::crypto::hash::sha256_reader(&bytes[..]).unwrap());
     assert!(sessions.cancel(|lease| lease.owner == scope.id()));
-    wait_for_usb_release(&sessions, 5)
+    wait_for_usb_count(&sessions, 0, 5)
         .await
         .expect("USB lease released after port close");
     assert!(plain_rs::infrastructure::transport::lan::best(&device.ips, &[]).is_empty());
-    assert_eq!(reopened.try_recv().unwrap(), None);
+    assert_eq!(reopened.try_recv().unwrap(), Vec::<String>::new());
     println!("USB device indicator followed the selected route through reload and release");
     assert!(client.get(health).send().await.is_err());
     assert_eq!(peer.base_url().unwrap(), "https://192.0.2.1:8443");
@@ -220,7 +285,7 @@ async fn selected_android_acknowledges_one_synthetic_paired_chat_over_usb() {
     }
     .await;
     scope.close();
-    let released = wait_for_usb_release(&sessions, 5).await;
+    let released = wait_for_usb_count(&sessions, 0, 5).await;
     core.stop_core().await;
     released.expect("USB lease released after scoped close");
     result.expect("paired Android acknowledged the single synthetic chat");
@@ -258,7 +323,7 @@ async fn pending_usb_handshake_survives_a_phone_not_reading_the_first_write() {
     let sessions = UsbSessions::default();
     let scope = NativeRequestScope::default();
     let connection = connect_for_scope(
-        sessions.clone(), core.clone(), scope.clone(), selected_usb_device(), false,
+        sessions.clone(), core.clone(), scope.clone(), selected_usb_device(), true,
     );
     let mut connection = std::pin::pin!(connection);
     use std::time::Duration;
@@ -271,16 +336,13 @@ async fn pending_usb_handshake_survives_a_phone_not_reading_the_first_write() {
     scope.close();
     let result = timeout(Duration::from_secs(3), connection).await.unwrap();
     assert_eq!(result.err(), Some("usb_canceled"));
-    assert!(sessions.lease.lock().unwrap().is_none());
+    assert!(sessions.state.lock().unwrap().leases.is_empty());
     core.stop_core().await;
 }
 
 #[tokio::test]
 #[ignore = "requires one responsive USB accessory"]
 async fn automatic_usb_recovers_a_lost_session_but_respects_disconnect() {
-    use std::time::Duration;
-    use tokio::time::timeout;
-
     let expected = selected_usb_device();
     let sessions = UsbSessions::default();
     let root = plain_libs::temporary::tempdir().unwrap();
@@ -293,9 +355,9 @@ async fn automatic_usb_recovers_a_lost_session_but_respects_disconnect() {
     assert!(usb::watch_interfaces());
     for attempt in 0..2 {
         core.start_public(0, 0, cert.clone(), key.clone()).await.unwrap();
-        let next = timeout(Duration::from_secs(5), sessions.next_attachment()).await.unwrap().unwrap();
-        assert_eq!(next, Some(expected), "lost USB session must select the same attachment");
-        connect_for_scope(sessions.clone(), core.clone(), scope.clone(), expected, false)
+        let next = next_attachments(&sessions).await.into_iter().find(|d| d.id == expected.id)
+            .expect("lost USB session must select the same attachment");
+        connect_for_scope(sessions.clone(), core.clone(), scope.clone(), next, false)
             .await.unwrap();
         let snapshot = core.runtime().nearby_devices.snapshot();
         let [phone] = snapshot.devices.as_slice() else { panic!("expected one USB peer") };
@@ -311,8 +373,80 @@ async fn automatic_usb_recovers_a_lost_session_but_respects_disconnect() {
         } else {
             assert!(sessions.cancel(|lease| lease.owner == scope.id()));
         }
-        wait_for_usb_release(&sessions, 5).await.unwrap();
+        wait_for_usb_count(&sessions, 0, 5).await.unwrap();
     }
-    assert_eq!(sessions.next_attachment().await.unwrap(), None);
+    assert!(next_attachments(&sessions).await.is_empty());
+    core.stop_core().await;
+}
+
+#[tokio::test]
+#[ignore = "requires two connected phones running PlainApp with remote access enabled"]
+async fn two_usb_phones_answer_independently_and_keep_the_remaining_route() {
+    use std::time::Duration;
+    use tokio::time::timeout;
+
+    let phones = devices().await.unwrap();
+    assert_eq!(phones.len(), 2, "expected exactly two USB phones");
+    let root = plain_libs::temporary::tempdir().unwrap();
+    let core = Arc::new(
+        ContentServer::open_with_cache(&root.path().join("data"), &root.path().join("cache"))
+            .unwrap(),
+    );
+    let (cert, key) = plain_libs::tls::generate_pem(&["localhost".into()]).unwrap();
+    core.start_public(0, 0, cert, key).await.unwrap();
+    let sessions = UsbSessions::default();
+    let mut updates = routes(&sessions);
+    assert!(updates.try_recv().unwrap().is_empty());
+    watch_devices(sessions.clone(), core.clone());
+    let mut snapshot = async || {
+        timeout(Duration::from_secs(40), updates.recv()).await
+            .expect("USB route change timed out").unwrap()
+    };
+    assert_eq!(snapshot().await.len(), 1);
+    println!("First USB route registered");
+    let both = snapshot().await;
+    assert_eq!(both.len(), 2);
+    assert_eq!(sessions.state.lock().unwrap().leases.len(), 2);
+    let nearby = core.runtime().nearby_devices.snapshot();
+    let health = async |id: &str| {
+        let phone = nearby.devices.iter().find(|d| d.id == id).expect("USB peer");
+        let peer = plain_rs::infrastructure::db::DPeer::new(
+            id, "Fixture", "192.0.2.1", Some(8443), phone.device_type,
+        );
+        let url = peer.base_url().unwrap();
+        assert!(url.starts_with("https://[fd"));
+        let response = core.runtime().lan.client.get(format!("{url}/health")).send().await.unwrap();
+        assert_eq!(response.text().await.unwrap(), "OK");
+        url
+    };
+    let (first, second) = tokio::join!(health(&both[0]), health(&both[1]));
+    assert_ne!(first, second);
+    println!("Two distinct concurrent USB health requests passed");
+    let scope = NativeRequestScope::default();
+    for phone in phones {
+        let id = sessions.state.lock().unwrap().leases[&phone.location].device_id;
+        assert!(sessions.cancel(|lease| lease.device_id == id));
+        let remaining = snapshot().await;
+        assert_eq!(remaining.len(), 1);
+        assert!(both.contains(&remaining[0]));
+        let (expected, removed) = if remaining[0] == both[0] {
+            (&first, &second)
+        } else {
+            (&second, &first)
+        };
+        wait_for_usb_count(&sessions, 1, 5).await.unwrap();
+        assert_eq!(&health(&remaining[0]).await, expected);
+        assert!(core.runtime().lan.client.get(format!("{removed}/health")).send().await.is_err());
+        let device = devices().await.unwrap().into_iter().find(|d| d.id == id).unwrap();
+        connect_for_scope(sessions.clone(), core.clone(), scope.clone(), device, true).await.unwrap();
+        assert_eq!(snapshot().await, both);
+        let pair = tokio::join!(health(&both[0]), health(&both[1]));
+        assert_eq!(pair, (first.clone(), second.clone()));
+    }
+    println!("Each remaining USB route answered across release and reconnect of the other phone");
+    scope.close();
+    assert_eq!(snapshot().await.len(), 1);
+    assert!(snapshot().await.is_empty());
+    wait_for_usb_count(&sessions, 0, 5).await.unwrap();
     core.stop_core().await;
 }

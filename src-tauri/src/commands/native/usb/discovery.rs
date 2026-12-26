@@ -35,12 +35,12 @@ impl Default for Catalog {
 }
 
 impl Catalog {
-    pub(super) fn update(&self, list: &[usb::Device], busy: bool) {
+    pub(super) fn update(&self, list: &[usb::Device], busy: impl Fn(&usb::Device) -> bool) {
         let mut prompted = self.prompted.lock().unwrap();
         prompted.retain(|id| list.iter().any(|d| d.id.to_string() == *id));
         let available: Vec<_> = list
             .iter()
-            .filter(|d| !busy && d.can_offer())
+            .filter(|d| !busy(d) && d.can_offer())
             .map(UsbDevice::from)
             .collect();
         self.devices.send_if_modified(|current| {
@@ -56,8 +56,12 @@ impl Catalog {
         self.prompted.lock().unwrap().contains(id) && self.contains(id)
     }
 
-    pub(super) fn hide(&self) {
-        self.devices.send_replace(Vec::new());
+    pub(super) fn hide(&self, id: u64) {
+        self.devices.send_if_modified(|devices| {
+            let before = devices.len();
+            devices.retain(|device| device.id != id.to_string());
+            devices.len() != before
+        });
     }
 
     fn contains(&self, id: &str) -> bool {

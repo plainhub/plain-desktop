@@ -1,4 +1,4 @@
-import { usbPeerId } from '@/lib/device/usb-route'
+import { usbPeerIds } from '@/lib/device/usb-route'
 import { createPinia } from 'pinia'
 import { expect, it } from 'vitest'
 import { createSSRApp, h, type Slots } from 'vue'
@@ -104,15 +104,16 @@ it('marks the selected peer with a labelled icon rather than visible status text
   }
 })
 
-it('marks only the active USB device before and after pairing', async () => {
-  usbPeerId.value = device.id
+it('marks all active USB devices before and after pairing', async () => {
+  usbPeerIds.value = [device.id, 'second']
   try {
     for (const props of [{ device }, { peer, current: true }]) {
       expect(await render(props)).toMatch(/Fixture phone<\/span>\s*<svg[^>]*aria-label="USB"/)
     }
+    expect(await render({ peer: { ...peer, id: 'second' } })).toContain('aria-label="USB"')
     expect(await render({ peer: { ...peer, id: 'other' } })).not.toContain('aria-label="USB"')
   } finally {
-    usbPeerId.value = null
+    usbPeerIds.value = []
   }
   expect(await render({ peer })).not.toContain('aria-label="USB"')
 })
