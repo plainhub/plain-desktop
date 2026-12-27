@@ -43,6 +43,7 @@ export const subscriptionOperations: readonly SubscriptionOperation[] = [
   {field: 'imageModelsUpdated', document: 'subscription { imageModelsUpdated { version status downloadProgress errorMessage modelSize modelDir isIndexing totalImages indexedImages } }', access: []},
   {"field": "deviceNameUpdated", "document": "subscription { deviceNameUpdated }", "access": []},
   accessUpdated,
+  { field: 'sharesChanged', document: 'subscription { sharesChanged { id name expiresAt } }', access: ['FILES'] },
   { field: 'volumeChanged', document: `subscription { volumeChanged { ...VolumeFragment } } ${volumeFragment}`, access: [] },
   {"field": "screenMirrorState", "document": "subscription { screenMirrorState { running } }", "access": [], "capability": Capability.SCREEN_MIRROR},
   {"field": "screenMirrorVideoCodec", "document": "subscription { screenMirrorVideoCodec { annexB } }", "access": [], "capability": Capability.SCREEN_MIRROR},

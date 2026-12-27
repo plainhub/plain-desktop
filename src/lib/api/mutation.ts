@@ -105,6 +105,16 @@ export const createShareGQL = `
   }
 `
 
+export const updateShareGQL = `
+  mutation updateShare($id: ID!, $input: ShareInput!) {
+    updateShare(id: $id, input: $input) { id }
+  }
+`
+
+export const deleteShareGQL = `
+  mutation deleteShare($id: ID!) { deleteShare(id: $id) }
+`
+
 export const sendChatItemsGQL = `
   mutation sendChatItems($id: ID!, $targets: [String!]!, $content: ChatContentInput!) {
     sendChatItems(id: $id, targets: $targets, content: $content) {

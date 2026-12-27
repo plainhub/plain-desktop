@@ -1,25 +1,24 @@
 import { showActionError } from '@/hooks/show-action-error'
-import type { Ref, ComputedRef } from 'vue'
+import { defineAsyncComponent, type Ref, type ComputedRef } from 'vue'
 import { fileNameError, isZipPath, type IFile } from '@/lib/file'
 import type { IFileFilter } from '@/lib/interfaces'
 import { openModal, promptModal } from '@/components/modal'
 import EditValueModal from '@/components/EditValueModal.vue'
-import ShareOptionsModal, { type ShareOptionsDecision } from '@/components/ShareOptionsModal.vue'
+import type { ShareOptionsDecision } from '@/components/ShareOptionsModal.vue'
 import { getGraphqlContextKey } from '@/lib/api/gql-client'
 import { shareExpiresAt } from '@/lib/share-options'
 import { useFileDownloadSelection, type FileDownloadSelection } from '@/hooks/file-download-selection'
-import { getFileUrlByPath } from '@/lib/api/file'
 import { initMutation, addFavoriteFolderGQL, createShareGQL, trashFilesGQL } from '@/lib/api/mutation'
 import { useFilesTrash } from './useFilesTrash'
 import emitter from '@/plugins/eventbus'
 import toast from '@/components/toaster'
-import { copyTextToClipboard } from '@/lib/clipboard'
+
+const ShareOptionsModal = defineAsyncComponent(() => import('@/components/ShareOptionsModal.vue'))
 
 interface UseFilesActionsOptions extends FileDownloadSelection {
   total: Ref<number>
   filter: IFileFilter
   rootDir: ComputedRef<string>
-  urlTokenKey: Ref<Uint8Array | null>
   fetch: () => void
   createPath: Ref<string>
   createVariables: (value: string) => any
@@ -32,7 +31,7 @@ interface UseFilesActionsOptions extends FileDownloadSelection {
 
 export function useFilesActions(opts: UseFilesActionsOptions) {
   const {
-    items, total, selectedIds, clearSelection, filter, rootDir, urlTokenKey,
+    items, total, selectedIds, clearSelection, filter, rootDir,
     t, fetch,
     createPath, createVariables, createMutation,
     renameItem, renameMutation, renameVariables, renameDone,
@@ -69,28 +68,34 @@ export function useFilesActions(opts: UseFilesActionsOptions) {
     if (isTrashing(item.id)) return
     startTrash([item])
   }
-  const copyLink = async (url: string) => {
-    const ok = await copyTextToClipboard(url)
-    toast(ok ? t('link_copied') : t('copy_failed'), ok ? undefined : 'error')
-  }
-
-  const copyLinkItem = (item: IFile) => copyLink(getFileUrlByPath(urlTokenKey.value, item.path))
 
   const { mutate: createShare } = initMutation({ document: createShareGQL }, showActionError)
-  const shareLinkItem = async (item: IFile) => {
+  const shareLinkItem = (item: IFile) => shareItems([item])
+  const shareSelectedItems = () => {
+    const ids = new Set(selectedIds.value)
+    return shareItems(items.value.filter(item => ids.has(item.id)))
+  }
+
+  async function shareItems(files: IFile[]) {
+    if (!files.length || isZipPath(filter.parent) || files.some(item => isTrashing(item.id))) return
     const context = getGraphqlContextKey()
-    const draft = await promptModal<ShareOptionsDecision | undefined>(ShareOptionsModal, { path: item.path, file: true })
-    if (draft?.type !== 'confirm' || context !== getGraphqlContextKey()) return
-    const result = await createShare({
-      input: {
-        name: draft.name,
-        password: '',
-        expiresAt: shareExpiresAt(draft.expiryHours),
-        readOnly: true,
-        data: [{ virtualPath: `/${item.name}`, realPath: item.path, isDir: false }],
+    await promptModal(ShareOptionsModal, {
+      path: files[0].path,
+      initialName: files.length > 1 ? t('folder_card_items', { n: files.length }) : undefined,
+      async createLink(draft: ShareOptionsDecision) {
+        if (context !== getGraphqlContextKey()) return
+        const result = await createShare({
+          input: {
+            name: draft.name,
+            password: '',
+            expiresAt: shareExpiresAt(draft.expiryHours),
+            readOnly: true,
+            data: files.map(item => ({ virtualPath: `/${item.name}`, realPath: item.path, isDir: item.isDir })),
+          },
+        })
+        return result?.data?.createShare?.url
       },
     })
-    if (result?.data?.createShare?.url) await copyLink(result.data.createShare.url)
   }
 
   const renameItemClick = (item: IFile) => {
@@ -119,6 +124,6 @@ export function useFilesActions(opts: UseFilesActionsOptions) {
   return {
     ...downloads, trashItems, trashItem,
     trashingIds, collapsingIds, bulkTrashing, isTrashing,
-    copyLinkItem, shareLinkItem, renameItemClick, createDir, addToFavoritesClick, onDeleted,
+    shareLinkItem, shareSelectedItems, renameItemClick, createDir, addToFavoritesClick, onDeleted,
   }
 }

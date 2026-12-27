@@ -5,12 +5,13 @@ import { clientTemplate, content, flush, nodes, renderView } from '../helpers/vu
 
 const io = vi.hoisted(() => ({ fetch: vi.fn(), open: vi.fn() }))
 vi.mock('@/lib/api/subscription-connection', () => ({ openSubscriptionConnection: io.open }))
+vi.mock('@/lib/prefs/appearance', () => ({ get: () => 'en-US' }))
 vi.mock('@/lib/api/gql-client', () => ({ gqlFetch: io.fetch }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => false }))
 vi.mock('@/lib/api/query', () => ({ initQuery: io.fetch, disksGQL: 'query { disks { id model } }', favoriteFoldersGQL: '', trashedFileCountGQL: 'count' }))
 vi.mock('@/plugins/router', () => ({ default: { currentRoute: ref({ path: '/files', fullPath: '/files', query: {} }) }, replacePath: vi.fn() }))
 vi.mock('@/stores/main', () => ({ useMainStore: () => ({}) }))
-vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ capabilities: ['DISK_MANAGER'] }) }) }))
+vi.mock('@/stores/temp', () => ({ useTempStore: () => ({ app: ref({ capabilities: ['DISK_MANAGER'], access: ['FILES'] }) }) }))
 vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/hooks/files', async (importOriginal) => ({
@@ -18,7 +19,7 @@ vi.mock('@/hooks/files', async (importOriginal) => ({
   useFavoriteFolders: () => ({ favoriteFolders: ref([]) }),
   useSearch: () => ({ parseQ: vi.fn() }),
 }))
-vi.mock('@/lib/api/mutation', () => ({ initMutation: () => ({ onDone: vi.fn() }), removeFavoriteFolderGQL: '', setFavoriteFolderAliasGQL: '', setVolumeNameGQL: '' }))
+vi.mock('@/lib/api/mutation', () => ({ initMutation: () => ({ onDone: vi.fn() }), deleteShareGQL: '', removeFavoriteFolderGQL: '', setFavoriteFolderAliasGQL: '', setVolumeNameGQL: '' }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/plugins/eventbus', () => ({ default: { emit: vi.fn() } }))
 vi.mock('@/components/modal', () => ({ openModal: vi.fn() }))
@@ -30,9 +31,11 @@ import { useVolumes } from '@/hooks/files'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
 import { subscriptionOperations } from '@/lib/api/subscription-operations'
 import SidebarListItem from '@/components/SidebarListItem.vue'
+import ShareLinks from '@/views/files/ShareLinks.vue'
 import FilesSidebar from '@/views/files/FilesSidebar.vue'
 
 clientTemplate(SidebarListItem, 'src/components/SidebarListItem.vue')
+clientTemplate(ShareLinks, 'src/views/files/ShareLinks.vue')
 clientTemplate(FilesSidebar, 'src/views/files/FilesSidebar.vue')
 
 afterEach(() => { graphqlSubscriptions.stop(); vi.useRealTimers(); vi.clearAllMocks() })
@@ -54,7 +57,7 @@ function mountFiles() {
   const Files = { setup: () => () => h('main', [h(FilesSidebar), showDetails.value ? h(Detail) : null]) }
   const view = renderView({ setup: () => () => h(KeepAlive, null, { default: () => active.value ? h(Files) : h('div') }) }, {}, {
     LeftSidebar: { setup(_: unknown, { slots }: any) { return () => h('aside', slots.body?.()) } },
-    SidebarListItem,
+    SidebarListItem, DeleteConfirmPopup: () => null,
     VIconButton: { setup(_: unknown, { attrs }: any) { return () => h('button', attrs) } },
     VDropdownMenu: { render: () => null },
   })
@@ -191,5 +194,63 @@ it('shows the trash total only on Trash and refreshes from active file task snap
     await flush()
     expect(counts()).toEqual(['5'])
     expect(io.fetch).toHaveBeenCalledTimes(6)
+  } finally { view.unmount() }
+})
+
+it('receives only active share snapshots, expires labels locally and ignores stale streams', async () => {
+  const { connections, active, view, subscriptions } = mountFiles()
+  const first = connections[0]
+  const requests = (connection = first) => subscriptions(connection, 'sharesChanged')
+  const push = (connection: typeof first, id: string, name: string) => connection.callbacks.message({
+    id, type: 'next', payload: { data: { sharesChanged: [
+      { id: 'photos', name, expiresAt: new Date(Date.now() + 1000).toISOString() },
+      { id: 'reports', name: 'Reports', expiresAt: null },
+    ] } },
+  })
+  const body = () => content(view.root)
+  try {
+    first.callbacks.opened()
+    expect(requests()).toHaveLength(1)
+    const initial = requests()[0]
+    expect(initial.payload.query).toBe('subscription { sharesChanged { id name expiresAt } }')
+    push(first, initial.id, 'Photos')
+    await flush()
+    expect(body()).toContain('Photos')
+    expect(body()).toContain('share_expires_on')
+    expect(body()).toContain('share_expiry_never')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(body()).toContain('share_expired')
+    push(first, initial.id, 'Album')
+    await flush()
+    expect(body()).toContain('Album')
+    expect(body()).not.toContain('Photos')
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(requests()).toHaveLength(1)
+    expect(io.fetch).not.toHaveBeenCalled()
+    active.value = false
+    await flush()
+    expect(first.send).toHaveBeenCalledWith({ id: initial.id, type: 'complete' })
+    active.value = true
+    await flush()
+    expect(requests()).toHaveLength(2)
+    push(first, initial.id, 'Stale')
+    await flush()
+    expect(body()).not.toContain('Stale')
+    expect(body()).not.toContain('Album')
+    push(first, requests()[1].id, 'Returned')
+    await flush()
+    expect(body()).toContain('Returned')
+    first.callbacks.dropped(new Error('fixture disconnected'))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(body()).not.toContain('Returned')
+    const second = connections[1]
+    second.callbacks.opened()
+    expect(requests(second)).toHaveLength(1)
+    push(second, requests(second)[0].id, 'Reconnected')
+    push(first, requests()[1].id, 'Stale')
+    await flush()
+    expect(body()).toContain('Reconnected')
+    expect(body()).not.toContain('Stale')
+    expect(io.fetch).not.toHaveBeenCalled()
   } finally { view.unmount() }
 })

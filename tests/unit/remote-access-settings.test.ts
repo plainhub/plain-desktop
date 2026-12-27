@@ -11,7 +11,7 @@ vi.mock('@/lib/api/native-invoke', () => ({ invoke: mock.invoke }))
 vi.mock('@/lib/api/native-client', () => ({ nativeGraphql: mock.native }))
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => mock.local }))
 vi.mock('@/components/modal', () => ({ openModal: mock.modal, popModal: mock.close }))
-vi.mock('@/views/home/remote-access/use-remote-access', () => ({
+vi.mock('@/hooks/remote-access', () => ({
   useRemoteAccess: () => ({ enabled: ref(true), hostname: ref('device.local') }),
 }))
 vi.mock('@/views/home/remote-access/use-http-server', () => ({

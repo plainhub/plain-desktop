@@ -88,7 +88,7 @@ it('moves the selected Files to Trash immediately and keeps the surviving select
     actions = useFilesActions({
       items, total: ref(2), selectedIds: selection.selectedIds, clearSelection: selection.clearSelection,
       filter,
-      rootDir: computed(() => '/fixtures'), urlTokenKey: ref(null), t: (key) => key,
+      rootDir: computed(() => '/fixtures'), t: (key) => key,
       fetch: noop,
       downloadEach: async () => {}, downloadFiles: noop,
       createPath: ref(''), createVariables: noop, createMutation: noop,

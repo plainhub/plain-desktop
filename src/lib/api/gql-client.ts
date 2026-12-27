@@ -37,6 +37,10 @@ function shouldLogOperation(name: string): boolean {
   return isLogEnabled() && name !== 'terminalInput' && name !== 'terminalResize'
 }
 
+function logPayload(operation: string, payload: string): string {
+  return ['share', 'shares', 'createShare', 'updateShare'].includes(operation) ? '[redacted]' : payload
+}
+
 export interface GqlResult<T = any> {
   data: T
   errors?: GraphqlFailure[]
@@ -138,7 +142,7 @@ export async function encryptedGqlPost<T = any>(
   })()
   // Vite dev mode and desktop debug builds enable this flag before startup.
   if (shouldLogOperation(op)) {
-    console.info(`[gql] → ${op} @${host} ${json}`)
+    console.info(`[gql] → ${op} @${host} ${logPayload(op, json)}`)
   }
 
   const startTime = performance.now()
@@ -172,7 +176,7 @@ export async function encryptedGqlPost<T = any>(
 
     if (shouldLogOperation(op)) {
       console.info(
-        `[gql] ← ${op} (${Math.round(apiEndTime - encryptTime)}ms·enc ${Math.round(encryptTime - startTime)}ms·dec ${Math.round(decryptEndTime - apiEndTime)}ms) ${text}`,
+        `[gql] ← ${op} (${Math.round(apiEndTime - encryptTime)}ms·enc ${Math.round(encryptTime - startTime)}ms·dec ${Math.round(decryptEndTime - apiEndTime)}ms) ${logPayload(op, text)}`,
       )
     }
 
@@ -193,14 +197,14 @@ export async function encryptedGqlPost<T = any>(
 export async function nativeGqlFetch<T = any>(query: string, variables?: Record<string, any>, timeout: number = TIMEOUT, target: NativeTarget = { kind: 'LOCAL' }, beforeDispatch?: () => void): Promise<GqlResult<T>> {
   const op = operationName(query)
   if (shouldLogOperation(op)) {
-    console.info(`[gql] → ${op} @native ${JSON.stringify({ query, variables })}`)
+    console.info(`[gql] → ${op} @native ${logPayload(op, JSON.stringify({ query, variables }))}`)
   }
 
   const startTime = performance.now()
   try {
     const result = await nativeGraphql<GqlResult<T>>({ query, variables }, timeout, target, beforeDispatch)
     if (shouldLogOperation(op)) {
-      console.info(`[gql] ← ${op} (${Math.round(performance.now() - startTime)}ms) ${JSON.stringify(result)}`)
+      console.info(`[gql] ← ${op} (${Math.round(performance.now() - startTime)}ms) ${logPayload(op, JSON.stringify(result))}`)
     }
     return result
   } catch (e: any) {

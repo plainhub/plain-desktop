@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { useRemoteAccess } from '@/views/home/remote-access/use-remote-access'
+import { useRemoteAccess } from '@/hooks/remote-access'
 import * as prefs from '@/lib/prefs/core'
 
 const mock = vi.hoisted(() => ({ write: vi.fn(), toast: vi.fn(), local: true }))

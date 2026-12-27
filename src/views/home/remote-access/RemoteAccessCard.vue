@@ -38,7 +38,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { openModal } from '@/components/modal'
-import { useRemoteAccess } from './use-remote-access'
+import { useRemoteAccess } from '@/hooks/remote-access'
 import { useHttpServer } from './use-http-server'
 import { isLocalMode } from '@/lib/device/local-mode'
 import { useMdns } from './use-mdns'

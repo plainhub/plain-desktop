@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import * as prefs from '@/lib/prefs/core'
 import toast from '@/components/toaster'
 
-export function useRemoteAccess() {
+export function useRemoteAccess(onError: (message: string) => void = message => toast(message, 'error')) {
   const { t } = useI18n()
   const saving = ref(false)
   async function save(value: boolean) {
@@ -14,7 +14,7 @@ export function useRemoteAccess() {
     try {
       await prefs.set('remote_access', value)
     } catch (error) {
-      toast(t(error instanceof Error ? error.message : HttpErrorCode.NetworkError), 'error')
+      onError(t(error instanceof Error ? error.message : HttpErrorCode.NetworkError))
     } finally {
       saving.value = false
     }

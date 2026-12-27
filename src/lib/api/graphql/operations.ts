@@ -1450,6 +1450,14 @@ export interface GqlOperations {
       peerId: string
     }
   }
+  deleteShareGQL: {
+    result: {
+      deleteShare: boolean
+    }
+    variables: {
+      id: string
+    }
+  }
   deleteSmsGQL: {
     result: {
       deleteSms: {
@@ -3263,6 +3271,36 @@ export interface GqlOperations {
       name: string
     }
   }
+  shareGQL: {
+    result: {
+      share?: {
+        id: string
+        name: string
+        expiresAt?: string
+        url: string
+        readOnly: boolean
+        password: string
+        data: Array<{
+          virtualPath: string
+          realPath: string
+          isDir: boolean
+        }>
+      }
+    }
+    variables: {
+      id: string
+    }
+  }
+  sharesChangedSubscription: {
+    result: {
+      sharesChanged: Array<{
+        id: string
+        name: string
+        expiresAt?: string
+      }>
+    }
+    variables: undefined
+  }
   simsGQL: {
     result: {
       sims: Array<{
@@ -3703,6 +3741,17 @@ export interface GqlOperations {
     }
     variables: {
       mode: 'HD' | 'SMOOTH'
+    }
+  }
+  updateShareGQL: {
+    result: {
+      updateShare: {
+        id: string
+      }
+    }
+    variables: {
+      id: string
+      input: Input_ShareInput
     }
   }
   updateTagGQL: {

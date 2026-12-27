@@ -41,8 +41,12 @@
       <button v-if="!item.isDir && isTauri" type="button" class="dropdown-item" @click.stop="saveAs(item); actionsMenuVisible = false">
         {{ $t('save_as') }}
       </button>
-      <button v-if="!item.isDir" type="button" class="dropdown-item" @click.stop="copyLink(item); actionsMenuVisible = false">
-        {{ $t('copy_link') }}
+      <v-copy-button
+        v-if="!item.isDir" class="dropdown-item" :label="$t('copy_link')"
+        :text="() => getFileUrlByPath(useTempStore().urlTokenKey, item.path)" @finish="actionsMenuVisible = false"
+      />
+      <button type="button" class="dropdown-item" @click.stop="$emit('shareLink', item); actionsMenuVisible = false">
+        {{ $t('share_link') }}
       </button>
       <button v-if="item.isDir" type="button" class="dropdown-item" @click.stop="addToFavorites(item); actionsMenuVisible = false">
         {{ $t('add_to_favorites') }}
@@ -57,6 +61,8 @@
 <script setup lang="ts">
 import TransferDropdown from '@/components/TransferDropdown.vue'
 import { ref } from 'vue'
+import { getFileUrlByPath } from '@/lib/api/file'
+import { useTempStore } from '@/stores/temp'
 import type { IFile } from '@/lib/file'
 
 interface Props {
@@ -79,7 +85,7 @@ const emit = defineEmits<{
   duplicateItem: [item: IFile]
   moveItem: [item: IFile]
   copyItem: [item: IFile]
-  copyLink: [item: IFile]
+  shareLink: [item: IFile]
   renameItem: [item: IFile]
   addToFavorites: [item: IFile]
 }>()
@@ -105,10 +111,6 @@ function uploadFiles(path: string) {
 
 function uploadDir(path: string) {
   emit('uploadDir', path)
-}
-
-function copyLink(item: IFile) {
-  emit('copyLink', item)
 }
 
 function renameItem(item: IFile) {

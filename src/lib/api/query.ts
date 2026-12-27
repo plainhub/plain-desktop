@@ -492,6 +492,15 @@ export const disksGQL = `
   }
 `
 
+export const shareGQL = `
+  query share($id: ID!) {
+    share(id: $id) {
+      id name expiresAt url readOnly password
+      data { virtualPath realPath isDir }
+    }
+  }
+`
+
 export const favoriteFoldersGQL = `
   query {
     favoriteFolders {

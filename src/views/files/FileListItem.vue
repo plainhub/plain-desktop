@@ -26,7 +26,7 @@
         @duplicate-item="$emit('duplicateItem', $event)"
         @move-item="$emit('moveItem', $event)"
         @copy-item="$emit('copyItem', $event)"
-        @copy-link="$emit('copyLink', $event)"
+        @share-link="$emit('shareLink', $event)"
         @rename-item="$emit('renameItem', $event)"
         @add-to-favorites="$emit('addToFavorites', $event)"
       />
@@ -76,7 +76,6 @@ const emit = defineEmits<{
   duplicateItem: [item: IFile]
   moveItem: [item: IFile]
   copyItem: [item: IFile]
-  copyLink: [item: IFile]
   shareLink: [item: IFile]
   renameItem: [item: IFile]
   addToFavorites: [item: IFile]
@@ -84,7 +83,7 @@ const emit = defineEmits<{
 
 function shareMenu(event: MouseEvent) {
   const { item } = props
-  if (props.deleting || !__IS_TAURI__ || item.isDir || props.inZip || props.selectedIds.length > 1 || event.defaultPrevented) return
+  if (props.deleting || props.inZip || props.selectedIds.length > 1 || event.defaultPrevented) return
   event.preventDefault()
   contextmenu({
     x: event.clientX,

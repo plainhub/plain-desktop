@@ -13,6 +13,9 @@
       <template v-if="checked">
         <v-icon-button v-if="!inZip" v-tooltip="$t('copy_to')" :aria-label="$t('copy_to')" @click.stop="copyItems"><i-material-symbols:content-copy-outline-rounded /></v-icon-button>
         <v-icon-button v-if="!inZip" v-tooltip="$t('move_to')" :aria-label="$t('move_to')" @click.stop="moveItems"><i-material-symbols:drive-file-move-outline-rounded /></v-icon-button>
+        <v-icon-button v-if="!inZip" v-tooltip="$t('share_link')" :aria-label="$t('share_link')" :disabled="bulkTrashing" @click.stop="shareSelectedItems">
+          <i-lucide:link />
+        </v-icon-button>
         <v-icon-button :aria-label="$t('move_to_trash')" v-if="!inZip" v-tooltip="$t('move_to_trash')" :loading="bulkTrashing" @click.stop="trashItems">
           <i-material-symbols:delete-outline-rounded />
         </v-icon-button>
@@ -50,7 +53,7 @@
             :deleting="trashingIds.get(item.id)" :collapsing="collapsingIds.includes(item.id)"
             @download-dir="downloadDir" @download-file="downloadFile" @save-as="downloadFileAs" @upload-files="uploadFilesClick"
             @upload-dir="uploadDirClick" @trash-item="trashItem" @duplicate-item="duplicateItem" @move-item="moveItem"
-            @copy-item="copyItem" @copy-link="copyLinkItem" @share-link="shareLinkItem" @rename-item="renameItemClick"
+            @copy-item="copyItem" @share-link="shareLinkItem" @rename-item="renameItemClick"
             @add-to-favorites="addToFavoritesClick" />
         </div>
       </template>
@@ -159,10 +162,10 @@ const { navigateToDir, toggleShowHidden, clickItem, viewItem } = useFilesNavigat
 const {
   downloadLoading, downloadSelectedItems, downloadZipItems, trashItems, trashItem,
   trashingIds, collapsingIds, bulkTrashing,
-  copyLinkItem, shareLinkItem, renameItemClick, createDir,
+  shareLinkItem, shareSelectedItems, renameItemClick, createDir,
   addToFavoritesClick, onDeleted,
 } = useFilesActions({
-  items, total: totalRef, selectedIds, clearSelection, filter, rootDir, urlTokenKey, t,
+  items, total: totalRef, selectedIds, clearSelection, filter, rootDir, t,
   fetch, downloadEach, downloadFiles,
   createPath, createVariables, createMutation, renameItem, renameMutation, renameVariables, renameDone,
 })

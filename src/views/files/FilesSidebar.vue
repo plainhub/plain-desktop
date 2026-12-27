@@ -65,6 +65,8 @@
         </ul>
       </template>
 
+      <ShareLinks v-if="app.access?.includes('FILES')" />
+
       <v-dropdown-menu v-model="volumeMenuVisible" :anchor="'volume-' + selectedVolume?.fullPath">
         <button type="button" class="dropdown-item" @click="openSetVolumeName(); volumeMenuVisible = false">{{ $t('rename') }}</button>
       </v-dropdown-menu>
@@ -81,6 +83,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import ShareLinks from './ShareLinks.vue'
 import { storeToRefs } from 'pinia'
 import { useTempStore } from '@/stores/temp'
 import { Capability } from '@/lib/data'

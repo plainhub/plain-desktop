@@ -567,3 +567,24 @@ it('routes directory picker reads to the requested peer without changing the act
     target.url + '/proxy/' + peerId + '/graphql', target.url + '/graphql',
   ])
 })
+
+it.each([true, false])('keeps share operations observable without logging link credentials (native %s)', async native => {
+  vi.stubGlobal('__IS_TAURI__', native)
+  target.native = native
+  window.__PLAIN_LOG__ = true
+  const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+  try {
+    const data = { share: { password: 'fixture-password', url: 'https://device.test/s/sample#fixture-key' } }
+    const { shareGQL } = await import('@/lib/api/query')
+    const { updateShareGQL } = await import('@/lib/api/mutation')
+    vi.mocked(nativeGraphql).mockResolvedValue({ data })
+    vi.mocked(httpRequest).mockResolvedValue(response(data))
+    expect((await gqlFetch(shareGQL, { id: 'sample' })).data).toEqual(data)
+    await gqlFetch(updateShareGQL, { id: 'sample', input: { password: data.share.password } })
+    const output = info.mock.calls.flat().join(' ')
+    expect(output).toContain('← share')
+    expect(output).toContain('→ updateShare')
+    expect(output).not.toContain('fixture-password')
+    expect(output).not.toContain('fixture-key')
+  } finally { info.mockRestore() }
+})

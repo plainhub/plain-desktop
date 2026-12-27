@@ -52,7 +52,7 @@ it.each([
       const actions = useFilesActions({
         items: ref([folder]), total: ref(1), selectedIds: ref([]), clearSelection: noop,
         filter: { parent: '/fixtures' } as Parameters<typeof useFilesActions>[0]['filter'],
-        rootDir: computed(() => '/fixtures'), urlTokenKey: ref(null), t: key => key, fetch: noop,
+        rootDir: computed(() => '/fixtures'), t: key => key, fetch: noop,
         downloadEach: async () => {}, downloadFiles: noop, createPath: ref(''), createVariables: noop,
         createMutation: noop, renameItem: ref(), renameMutation: noop, renameVariables: noop,
         renameDone: () => true,
@@ -60,7 +60,7 @@ it.each([
       return () => h(FileActionButtons, { item: folder, onAddToFavorites: actions.addToFavoritesClick })
     },
   }, {}, {
-    VIconButton: () => null, DownloadButton: () => null,
+    VIconButton: () => null, VCopyButton: () => null, DownloadButton: () => null,
     VDropdown: { setup: (_, { slots }) => () => h('menu', slots.default?.()) },
   })
   try {
