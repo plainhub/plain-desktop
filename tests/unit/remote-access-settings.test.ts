@@ -245,11 +245,18 @@ it.each([
       return
     }
     expect(toggle()?.props.checked).toBe(initial)
-    expect(toggle()?.props.disabled).toBe(false)
+    const locked = mode === 'NONE' && initial
+    expect(toggle()?.props.disabled).toBe(locked)
     fire(toggle()!, 'onChange', next)
     await flush()
     const writes = mock.native.mock.calls.map(([body]) => body.variables).filter((vars) => vars.key)
+    if (locked) {
+      expect(writes).toEqual([])
+      expect(toggle()?.props.checked).toBe(true)
+      return
+    }
     expect(writes).toEqual([{ key: 'login_require_approval', value: next }])
+    expect(nodes(view.root).find(node => node.props.label === 'use_password_login')?.props.disabled).toBe(mode === 'FIXED' && !next && !refused)
     expect(toggle()?.props.checked).toBe(!refused ? next : initial)
     expect(content(view.root).includes('login_confirmation_save_failed')).toBe(refused)
   } finally {
@@ -277,21 +284,32 @@ it('opens the password editor from a disabled password-login switch without writ
   }
 })
 
-it.each([true, false])('writes only NONE when disabling password login (accepted: %s)', async (accepted) => {
+it.each([
+  { approval: false, accepted: true },
+  { approval: true, accepted: true },
+  { approval: true, accepted: false },
+])('disables password login only with approval=$approval (accepted: $accepted)', async ({ approval, accepted }) => {
   mock.local = true
   mock.native.mockReset()
   mock.invoke.mockReset().mockResolvedValue(false)
-  mock.native.mockResolvedValueOnce({ data: { prefs: { password_type: 'FIXED', login_require_approval: false } } })
+  mock.native.mockResolvedValueOnce({ data: { prefs: { password_type: 'FIXED', login_require_approval: approval } } })
   mock.native.mockResolvedValueOnce({ data: { setPref: accepted } })
   const view = dialog()
   const find = (label: string) => nodes(view.root).find((node) => node.props.label === label)
   try {
     await flush()
     expect(find('use_password_login')?.props.checked).toBe(true)
+    expect(find('use_password_login')?.props.disabled).toBe(!approval)
     fire(find('use_password_login')!, 'onChange', false)
     await flush()
+    if (!approval) {
+      expect(mock.native).toHaveBeenCalledOnce()
+      expect(find('use_password_login')?.props.checked).toBe(true)
+      return
+    }
     expect(find('use_password_login')?.props.checked).toBe(!accepted)
-    expect(find('require_login_confirmation')?.props.checked).toBe(false)
+    expect(find('require_login_confirmation')?.props.checked).toBe(true)
+    expect(find('require_login_confirmation')?.props.disabled).toBe(accepted)
     expect(mock.native.mock.calls.slice(1).map(([request]) => request.variables)).toEqual([{ key: 'password_type', value: 'NONE' }])
     expect(content(view.root).includes('login_password_disable_failed')).toBe(!accepted)
   } finally {

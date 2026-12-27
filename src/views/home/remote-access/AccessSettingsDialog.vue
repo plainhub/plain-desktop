@@ -14,7 +14,7 @@
           <v-list-item :title="$t('use_password_login')">
             <template #start><LockIcon aria-hidden="true" /></template>
             <template #end>
-              <v-switch :key="String(saving)" :label="$t('use_password_login')" :checked="settings.passwordType === 'FIXED'" :disabled="saving" @click.stop @change="togglePasswordLogin" />
+              <v-switch :key="String(saving)" :label="$t('use_password_login')" :checked="settings.passwordType === 'FIXED'" :disabled="saving || passwordLocked" @click.stop @change="togglePasswordLogin" />
             </template>
           </v-list-item>
           <v-list-item :subtitle="$t(settings.passwordConfigured ? 'login_password_saved' : 'login_password_not_saved')">
@@ -26,7 +26,7 @@
           <v-list-item :title="$t('require_login_confirmation')" :subtitle="$t('login_confirmation_hint')">
             <template #start><ShieldIcon aria-hidden="true" /></template>
             <template #end>
-              <v-switch :key="String(saving)" :label="$t('require_login_confirmation')" :checked="settings.requireApproval" :disabled="saving" @click.stop @change="saveSwitch('requireApproval', $event)" />
+              <v-switch :key="String(saving)" :label="$t('require_login_confirmation')" :checked="settings.requireApproval" :disabled="saving || approvalLocked" @click.stop @change="saveSwitch('requireApproval', $event)" />
             </template>
           </v-list-item>
         </ul>
@@ -59,6 +59,8 @@ import { readLocalAccessSettings, writeLocalAccessSetting } from '@/lib/api/loca
 const props = withDefaults(defineProps<{ fileRequest?: number }>(), { fileRequest: 0 })
 const handledRequest = ref(0)
 const settings = ref<Awaited<ReturnType<typeof readLocalAccessSettings>>>()
+const passwordLocked = computed(() => settings.value?.passwordType === 'FIXED' && !settings.value.requireApproval)
+const approvalLocked = computed(() => settings.value?.passwordType === 'NONE' && settings.value.requireApproval)
 const editing = ref(false)
 const editTitle = computed(() => settings.value?.passwordConfigured ? 'change_login_password' : 'set_login_password')
 const password = ref('')
@@ -124,7 +126,7 @@ async function save() {
 }
 
 async function togglePasswordLogin(enabled: boolean) {
-  if (saving.value || !settings.value || enabled === (settings.value.passwordType === 'FIXED')) return
+  if (saving.value || !settings.value || passwordLocked.value || enabled === (settings.value.passwordType === 'FIXED')) return
   error.value = ''
   if (enabled && !settings.value.passwordConfigured) {
     editing.value = true
@@ -144,6 +146,7 @@ async function togglePasswordLogin(enabled: boolean) {
 
 async function saveSwitch(field: 'requireApproval' | 'fileAccess', enabled: boolean) {
   if (saving.value || !settings.value || enabled === settings.value[field]) return
+  if (field === 'requireApproval' && approvalLocked.value) return
   saving.value = true
   error.value = ''
   try {
