@@ -2,7 +2,7 @@
 #import <IOKit/IOKitLib.h>
 #import <IOUSBHost/IOUSBHost.h>
 
-typedef void (*UsbDeviceVisitor)(void *, uint64_t, uint32_t, bool, const char *, const char *);
+typedef void (*UsbDeviceVisitor)(void *, uint64_t, uint32_t, bool, uint32_t, const char *, const char *);
 typedef void (*UsbTransferCompletion)(void *, int32_t, const uint8_t *, uint32_t);
 
 static NSNumber *number(io_service_t entry, CFStringRef key) {
@@ -15,6 +15,7 @@ static NSString *string(io_service_t entry, CFStringRef key) {
     return [value isKindOfClass:NSString.class] ? value : nil;
 }
 
+extern bool plain_usb_mode_known(uint8_t cls, uint8_t sub, uint8_t proto);
 extern bool plain_usb_accessory(uint16_t vendor, uint16_t product);
 extern bool plain_usb_interface(bool accessory, uint8_t cls, uint8_t sub, uint8_t protocol);
 
@@ -39,6 +40,12 @@ static void interfaces_matched(void *context, io_iterator_t iterator) {
     }
 }
 
+static void interfaces_removed(void *context, io_iterator_t iterator) {
+    io_service_t interface;
+    while ((interface = IOIteratorNext(iterator))) IOObjectRelease(interface);
+    ((void (*)(void))context)();
+}
+
 bool plain_usb_watch(void (*attached)(void)) {
     // The app installs one process-wide listener at startup.
     static IONotificationPortRef port;
@@ -51,6 +58,15 @@ bool plain_usb_watch(void (*attached)(void)) {
         IONotificationPortDestroy(port);
         return false;
     }
+    static io_iterator_t removed;
+    if (IOServiceAddMatchingNotification(port, kIOTerminatedNotification,
+            IOServiceMatching("IOUSBHostDevice"), interfaces_removed, (void *)attached,
+            &removed) != KERN_SUCCESS) {
+        IOObjectRelease(iterator);
+        IONotificationPortDestroy(port);
+        return false;
+    }
+    interfaces_removed((void *)attached, removed);
     interfaces_matched((void *)attached, iterator);
     IONotificationPortSetDispatchQueue(port, dispatch_get_main_queue());
     return true;
@@ -82,6 +98,26 @@ static io_service_t device_with_id(uint64_t id) {
     return entry;
 }
 
+// Inspect all sibling interfaces: ADB can coexist with USB tethering or MTP.
+static uint32_t interface_hint(io_service_t device) {
+    io_iterator_t children;
+    if (IORegistryEntryGetChildIterator(device, kIOServicePlane, &children)) return 0;
+    io_service_t child;
+    uint32_t hint = 0;
+    while ((child = IOIteratorNext(children))) {
+        if (IOObjectConformsTo(child, "IOUSBHostInterface")) {
+            uint32_t cls = number(child, CFSTR("bInterfaceClass")).unsignedCharValue;
+            uint32_t sub = number(child, CFSTR("bInterfaceSubClass")).unsignedCharValue;
+            uint32_t proto = number(child, CFSTR("bInterfaceProtocol")).unsignedCharValue;
+            uint32_t candidate = (cls << 16) | (sub << 8) | proto;
+            if (plain_usb_mode_known(cls, sub, proto)) hint = candidate;
+        }
+        IOObjectRelease(child);
+    }
+    IOObjectRelease(children);
+    return hint;
+}
+
 int32_t plain_usb_each_device(void *context, UsbDeviceVisitor visit) {
     if (!__builtin_available(macOS 10.15, *)) { return 0; }
     @autoreleasepool {
@@ -96,12 +132,12 @@ int32_t plain_usb_each_device(void *context, UsbDeviceVisitor visit) {
                 uint64_t id = 0;
                 uint32_t location = number(entry, CFSTR("locationID")).unsignedIntValue;
                 bool accessory = accessory_device(entry);
-                if (name.length && location && !IORegistryEntryGetRegistryEntryID(entry, &id)) {
+                if (number(entry, CFSTR("idVendor")).unsignedShortValue != 0x05ac && name.length && location && !IORegistryEntryGetRegistryEntryID(entry, &id)) {
                     io_service_t interface = find_interface(entry, accessory);
                     if (interface) {
                         IOObjectRelease(interface);
                         NSString *serial = string(entry, CFSTR("USB Serial Number"));
-                        visit(context, id, location, accessory, name.UTF8String, serial.UTF8String);
+                        visit(context, id, location, accessory, interface_hint(entry), name.UTF8String, serial.UTF8String);
                     }
                 }
                 IOObjectRelease(entry);

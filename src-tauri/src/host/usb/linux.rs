@@ -122,9 +122,11 @@ fn read_device(path: &Path) -> io::Result<Option<Device>> {
         |name: &str| fs::read_to_string(path.join(name)).map(|value| value.trim_end().to_owned());
     let number = |name: &str| read(name)?.parse::<u8>().map_err(io::Error::other);
     let bytes = fs::read(path.join("descriptors"))?;
-    let Some((accessory, interface)) =
-        descriptors::sysfs_interface(&bytes, number("bConfigurationValue")?)
-    else {
+    if bytes.get(8..10) == Some(&[0xac, 0x05]) {
+        return Ok(None);
+    }
+    let configuration = number("bConfigurationValue")?;
+    let Some((accessory, interface)) = descriptors::sysfs_interface(&bytes, configuration) else {
         return Ok(None);
     };
     let node = PathBuf::from(format!(
@@ -145,6 +147,7 @@ fn read_device(path: &Path) -> io::Result<Option<Device>> {
         serial: Some(serial.into_bytes()),
         name: read("product")?,
         accessory,
+        mode: descriptors::mode(&bytes[18..], configuration),
         address: Address { node, interface },
     }))
 }

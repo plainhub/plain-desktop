@@ -1,4 +1,6 @@
 mod descriptors;
+mod discovery;
+pub(crate) use discovery::{Mode, Selection};
 #[cfg_attr(target_os = "macos", path = "usb/macos.rs")]
 #[cfg_attr(target_os = "linux", path = "usb/linux.rs")]
 #[cfg_attr(target_os = "windows", path = "usb/windows.rs")]
@@ -22,52 +24,11 @@ pub(crate) struct Device {
     #[cfg(not(target_os = "macos"))]
     address: platform::Address,
     accessory: bool,
+    pub mode: Mode,
     serial: Option<Vec<u8>>,
 }
 
 pub(crate) static ATTACHED: tokio::sync::Notify = tokio::sync::Notify::const_new();
-
-#[derive(Default)]
-pub(crate) struct Selection {
-    observed: Vec<u64>,
-    selected: Option<Vec<u8>>,
-}
-
-impl Selection {
-    pub fn opened(&mut self, device: &Device, explicit: bool) {
-        if explicit {
-            self.selected = device.serial.clone();
-        }
-        self.observed.push(device.id);
-    }
-
-    pub fn lost(&mut self, id: u64) {
-        self.observed.retain(|observed| *observed != id);
-    }
-
-    pub fn next(&mut self, list: &[Device]) -> Option<u64> {
-        let previous = std::mem::replace(&mut self.observed, list.iter().map(|d| d.id).collect());
-        let mut fresh = list.iter().filter(|device| {
-            let Some(serial) = &device.serial else {
-                return false;
-            };
-            !previous.contains(&device.id)
-                && self
-                    .selected
-                    .as_ref()
-                    .is_none_or(|selected| selected == serial)
-                && !list
-                    .iter()
-                    .any(|other| other.id != device.id && other.serial == device.serial)
-        });
-        let mut accessories = fresh.clone().filter(|d| d.accessory);
-        if let Some(device) = accessories.next() {
-            return accessories.next().is_none().then_some(device.id);
-        }
-        let device = fresh.next()?;
-        fresh.next().is_none().then_some(device.id)
-    }
-}
 
 fn reenumerated(before: &Device, candidate: &Device) -> bool {
     candidate.accessory
@@ -107,6 +68,7 @@ fn switch(
 impl Port {
     pub(crate) fn connect(
         id: u64,
+        confirmed: bool,
         mut canceled: impl FnMut() -> bool,
     ) -> Result<(Device, Self), &'static str> {
         let before = devices()?
@@ -116,6 +78,7 @@ impl Port {
         let device = if before.accessory {
             before
         } else {
+            before.require_confirmation(confirmed)?;
             if canceled() {
                 return Err("usb_canceled");
             }

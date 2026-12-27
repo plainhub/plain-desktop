@@ -63,7 +63,6 @@ fn desktop_ipc_permissions_match_their_local_windows() {
     }
 }
 
-#[cfg(target_os = "macos")]
 #[test]
 fn usb_commands_are_only_available_to_local_regular_windows() {
     let mut context = crate::bootstrap::application_context();
@@ -71,7 +70,7 @@ fn usb_commands_are_only_available_to_local_regular_windows() {
     let remote = Origin::Remote {
         url: "https://example.com/".parse().unwrap(),
     };
-    for command in ["usb_list_devices", "usb_connect", "usb_disconnect"] {
+    for command in ["usb_list_devices", "usb_claim_prompt", "usb_connect", "usb_disconnect"] {
         for label in ["main", "window-frontend"] {
             assert!(
                 acl.resolve_access(command, label, label, &Origin::Local)

@@ -210,11 +210,9 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            #[cfg(target_os = "macos")]
-            crate::commands::native::usb::usb_list_devices,
-            #[cfg(target_os = "macos")]
+            crate::commands::native::usb::discovery::usb_list_devices,
+            crate::commands::native::usb::discovery::usb_claim_prompt,
             crate::commands::native::usb::usb_connect,
-            #[cfg(target_os = "macos")]
             crate::commands::native::usb::usb_disconnect,
             crate::host::ble::nearby_bluetooth_enable,
             crate::host::ble::nearby_bluetooth_stop,
@@ -429,10 +427,8 @@ pub(crate) fn finish_startup(
         panic!("start the public listener failed: {error}");
     }
     {
-        let id = std::env::var("PLAINAPP_USB_DEVICE").ok()
-            .map(|value| value.parse::<u64>()).transpose()?;
         let sessions = app.state::<crate::commands::native::usb::UsbSessions>();
-        crate::commands::native::usb::watch_devices(sessions.inner().clone(), core, id);
+        crate::commands::native::usb::watch_devices(sessions.inner().clone(), core);
     }
 
     Ok(())

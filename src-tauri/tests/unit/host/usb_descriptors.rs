@@ -97,3 +97,20 @@ fn linux_recognizes_normal_phone_interfaces_before_accessory_switch() {
         );
     }
 }
+
+#[test]
+fn mode_uses_active_configuration_even_with_an_adb_interface() {
+    use crate::host::usb::Mode;
+    for (class, expected) in [
+        ([6, 1, 1], Mode::Files),
+        ([224, 1, 3], Mode::Tethering),
+        ([2, 13, 0], Mode::Tethering),
+        ([255, 66, 1], Mode::Unknown),
+    ] {
+        let mut sibling = ADB;
+        sibling[5..8].copy_from_slice(&class);
+        let bytes = [&CONFIG[..], &ADB, &sibling].concat();
+        assert_eq!(mode(&bytes, 1), expected);
+        assert_eq!(mode(&bytes, 2), Mode::Unknown);
+    }
+}

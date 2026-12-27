@@ -91,6 +91,29 @@ pub(super) fn sysfs_interface(bytes: &[u8], configuration: u8) -> Option<(bool, 
     Some((accessory, interface))
 }
 
+#[cfg(any(test, target_os = "linux"))]
+pub(super) fn mode(mut bytes: &[u8], configuration: u8) -> super::Mode {
+    let mut active = false;
+    while !bytes.is_empty() {
+        let n = bytes[0] as usize;
+        if n < 2 || n > bytes.len() {
+            break;
+        }
+        match bytes[1] {
+            2 if n >= 9 => active = bytes[5] == configuration,
+            4 if active && n >= 9 => {
+                let mode = super::Mode::from_class([bytes[5], bytes[6], bytes[7]]);
+                if mode != super::Mode::Unknown {
+                    return mode;
+                }
+            }
+            _ => {}
+        }
+        bytes = &bytes[n..];
+    }
+    super::Mode::Unknown
+}
+
 #[cfg(test)]
 #[path = "../../../tests/unit/host/usb_descriptors.rs"]
 mod tests;

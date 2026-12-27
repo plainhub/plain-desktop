@@ -2211,6 +2211,12 @@
           "markdownDescription": "Allows the isolated capture overlay to complete the capture it owns."
         },
         {
+          "description": "Enables the usb_claim_prompt command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-usb-claim-prompt",
+          "markdownDescription": "Enables the usb_claim_prompt command without any pre-configured scope."
+        },
+        {
           "description": "Enables the usb_connect command without any pre-configured scope.",
           "type": "string",
           "const": "allow-usb-connect",
@@ -2239,6 +2245,12 @@
           "type": "string",
           "const": "deny-install-desktop-update",
           "markdownDescription": "Denies the install_desktop_update command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the usb_claim_prompt command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-usb-claim-prompt",
+          "markdownDescription": "Denies the usb_claim_prompt command without any pre-configured scope."
         },
         {
           "description": "Denies the usb_connect command without any pre-configured scope.",

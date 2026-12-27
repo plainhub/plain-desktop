@@ -1,4 +1,14 @@
 export default {
+  usb_prompt: {
+    title: "Connect to {device} via USB?",
+    body: "PlainApp needs to switch your phone to USB accessory mode.",
+    files: "This will interrupt any USB file transfers in progress.",
+    tethering: "This will turn off USB tethering.",
+    unknown: "This may interrupt file transfers or USB tethering.",
+    later: "Not now",
+    confirm: "Switch and connect",
+    failed: "Couldn’t connect. Check PlainApp on your phone and reconnect the cable.",
+  },
   device_info: 'Device info',
   basic_info: 'Basic info',
   device_name: 'Device name',

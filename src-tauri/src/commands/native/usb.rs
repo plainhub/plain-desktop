@@ -1,16 +1,15 @@
 use super::callbacks::DeviceRoute;
-#[cfg(target_os = "macos")]
 use super::views::NativeViews;
-use crate::host::usb::{self, Port};
+use crate::host::usb;
 use plain_libs::utils::uuid::Uuid;
 use plain_rs::infrastructure::host::request_scope::NativeRequestScope;
 use plain_server::server::ContentServer;
-use serde::Serialize;
-use std::{
-    io::ErrorKind,
-    sync::{Arc, Mutex},
-};
-#[cfg(target_os = "macos")]
+mod connection;
+pub mod discovery;
+use connection::connect_for_scope;
+pub(crate) use connection::watch_devices;
+use discovery::UsbDevice;
+use std::sync::{Arc, Mutex};
 use tauri::{State, WebviewWindow};
 use tokio::sync::watch;
 
@@ -18,11 +17,11 @@ use tokio::sync::watch;
 pub struct UsbSessions {
     lease: Arc<Mutex<Option<Lease>>>,
     route: Arc<Mutex<DeviceRoute>>,
+    catalog: Arc<discovery::Catalog>,
     selection: Arc<Mutex<usb::Selection>>,
 }
 
 struct Lease {
-    #[cfg(any(test, target_os = "macos"))]
     owner: String,
     generation: Uuid,
     stop: watch::Sender<bool>,
@@ -44,7 +43,13 @@ impl UsbSessions {
         let devices = tokio::task::spawn_blocking(usb::devices)
             .await
             .map_err(|_| "usb_worker_failed")??;
-        Ok(self.selection.lock().unwrap().next(&devices))
+        let lease = self.lease.lock().unwrap();
+        if lease.is_some() {
+            return Ok(None);
+        }
+        let next = self.selection.lock().unwrap().next(&devices);
+        self.catalog.update(&devices, next.is_some());
+        Ok(next)
     }
 
     fn reserve(
@@ -61,11 +66,11 @@ impl UsbSessions {
         let generation = Uuid::new_v4();
         let (stop, canceled) = watch::channel(false);
         *lease = Some(Lease {
-            #[cfg(any(test, target_os = "macos"))]
             owner: scope.id().into(),
             generation,
             stop,
         });
+        self.catalog.hide();
         Ok((generation, canceled))
     }
 
@@ -89,42 +94,6 @@ impl UsbSessions {
     }
 }
 
-#[derive(Serialize)]
-pub struct UsbDevice {
-    id: String,
-    name: String,
-}
-
-impl From<usb::Device> for UsbDevice {
-    fn from(device: usb::Device) -> Self {
-        Self {
-            id: device.id.to_string(),
-            name: device.name,
-        }
-    }
-}
-
-#[cfg(target_os = "macos")]
-#[tauri::command]
-pub async fn usb_list_devices(
-    window: WebviewWindow,
-    views: State<'_, NativeViews>,
-    scope: String,
-) -> Result<Vec<UsbDevice>, String> {
-    let scope = views.existing_scope(window.label(), &scope)?;
-    tokio::task::spawn_blocking(move || {
-        let devices = usb::devices()?;
-        if scope.is_closed() {
-            return Err("usb_canceled");
-        }
-        Ok(devices.into_iter().map(UsbDevice::from).collect())
-    })
-    .await
-    .map_err(|_| "usb_worker_failed")?
-    .map_err(str::to_owned)
-}
-
-#[cfg(target_os = "macos")]
 #[tauri::command]
 pub async fn usb_connect(
     window: WebviewWindow,
@@ -135,6 +104,9 @@ pub async fn usb_connect(
     device_id: String,
 ) -> Result<UsbDevice, String> {
     let scope = views.existing_scope(window.label(), &scope)?;
+    if !usb.catalog.was_prompted(&device_id) {
+        return Err("usb_device_unavailable".into());
+    }
     let id = device_id
         .parse::<u64>()
         .map_err(|_| "usb_device_unavailable")?;
@@ -143,127 +115,6 @@ pub async fn usb_connect(
         .map_err(str::to_owned)
 }
 
-pub(crate) fn watch_devices(
-    sessions: UsbSessions,
-    core: Arc<ContentServer>,
-    initial: Option<u64>,
-) {
-    if !usb::watch_interfaces() {
-        log::warn!("USB attachment notifications unavailable");
-    }
-    tauri::async_runtime::spawn(async move {
-        let scope = NativeRequestScope::default();
-        let mut initial = initial;
-        loop {
-            let (id, explicit) = match initial.take() {
-                Some(id) => (id, true),
-                None => match sessions.next_attachment().await {
-                    Ok(Some(id)) => (id, false),
-                    Ok(None) => continue,
-                    Err(error) => {
-                        log::warn!("USB enumeration failed: {error}");
-                        continue;
-                    }
-                },
-            };
-            let result = connect_for_scope(
-                sessions.clone(), core.clone(), scope.clone(), id, explicit,
-            ).await;
-            match result {
-                Ok(_) => log::info!("USB transport connected"),
-                Err(error) => log::warn!("USB connection failed: {error}"),
-            }
-        }
-    });
-}
-
-async fn connect_for_scope(
-    sessions: UsbSessions,
-    core: Arc<ContentServer>,
-    scope: NativeRequestScope,
-    id: u64,
-    explicit: bool,
-) -> Result<UsbDevice, &'static str> {
-    let (generation, mut canceled) = sessions.reserve(&scope)?;
-    tokio::spawn(async move {
-        let watcher = sessions.clone();
-        let watcher_scope = scope.clone();
-        let mut watcher_stop = canceled.clone();
-        let watcher = tokio::spawn(async move {
-            tokio::select! {
-                _ = watcher_scope.wait_closed() => {
-                    watcher.cancel(|lease| lease.generation == generation);
-                }
-                _ = watcher_stop.wait_for(|stopped| *stopped) => {}
-            }
-        });
-        let result = async {
-            let opening = canceled.clone();
-            let (device, port) = tokio::task::spawn_blocking(move || {
-                Port::connect(id, || scope.is_closed() || *opening.borrow())
-            })
-            .await
-            .map_err(|_| "usb_worker_failed")??;
-            sessions.selection.lock().unwrap().opened(&device, explicit);
-            let peer = core
-                .connect_usb_host(port, canceled.clone())
-                .await
-                .map_err(|error| {
-                    log::debug!("USB link failed: {error}");
-                    if *canceled.borrow() {
-                        return "usb_canceled";
-                    }
-                    match error.kind() {
-                        ErrorKind::InvalidData => "usb_invalid_reply",
-                        ErrorKind::NotConnected => "usb_phone_service_unavailable",
-                        ErrorKind::TimedOut => "usb_timeout",
-                        _ => "usb_transfer_failed",
-                    }
-                })?;
-            let mut closed = peer.closed();
-            let probe = tokio::select! {
-                biased;
-                _ = canceled.wait_for(|stopped| *stopped) => Err("usb_canceled"),
-                result = peer.probe_remote_access() => result,
-            };
-            if let Err(error) = probe {
-                sessions.cancel(|lease| lease.generation == generation);
-                let _ = closed.wait_for(|done| *done).await;
-                return Err(error);
-            }
-            let client_id = peer.client_id();
-            if plain_rs::infrastructure::transport::connector::virtual_address(client_id)
-                .and_then(plain_libs::protocols::network::registered)
-                .is_some()
-            {
-                sessions
-                    .route
-                    .lock()
-                    .unwrap()
-                    .update(Some(client_id.to_owned()));
-            }
-            let connections = sessions.clone();
-            tokio::spawn(async move {
-                let _ = closed.wait_for(|done| *done).await;
-                drop(peer);
-                connections.route.lock().unwrap().update(None);
-                connections.finished(generation, Some(device.id));
-                log::info!("USB transport released");
-            });
-            Ok(UsbDevice::from(device))
-        }
-        .await;
-        if result.is_err() {
-            watcher.abort();
-            sessions.finished(generation, None);
-        }
-        result
-    })
-    .await
-    .unwrap_or(Err("usb_worker_failed"))
-}
-
-#[cfg(target_os = "macos")]
 #[tauri::command]
 pub async fn usb_disconnect(
     window: WebviewWindow,

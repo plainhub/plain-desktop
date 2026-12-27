@@ -8,6 +8,7 @@
       import { createApp, h } from 'vue'
       import { createPinia } from 'pinia'
       import { createMemoryHistory, createRouter } from 'vue-router'
+      import ModalContainer from '@/components/modal/ModalContainer.vue'
       import TauriTabBar from '@/components/TauriTabBar.vue'
       import RailSettingsPopup from '@/views/app-rail/RailSettingsPopup.vue'
       import SettingsCustomizeUIView from '@/views/settings/SettingsCustomizeUIView.vue'
@@ -19,7 +20,23 @@
       import { usbPeerId } from '@/lib/device/usb-route'
 
       window.openedDevices = []
-      window.__TAURI_INTERNALS__ = { invoke: async (command, args) => {
+      const prompted = new Set()
+      window.usbConnections = []
+      window.__TAURI_INTERNALS__ = { transformCallback: () => 1, invoke: async (command, args) => {
+        if (command === 'usb_list_devices') {
+          window.usbDevices = devices => args.channel.onmessage(devices)
+          return
+        }
+        if (command === 'usb_claim_prompt') {
+          if (!args.manual && prompted.has(args.deviceId)) return false
+          prompted.add(args.deviceId)
+          return true
+        }
+        if (command === 'usb_connect') {
+          window.usbConnections.push(args.deviceId)
+          window.usbDevices([])
+          return new Promise(resolve => { window.usbConnected = resolve })
+        }
         if (command === 'native_device_identity') return { clientId: 'desktop-device-menu' }
         if (command === 'native_view_scope') return 'desktop-device-menu'
         if (command === 'native_graphql' && args.body.query.includes('deviceStatus')) {
@@ -43,7 +60,7 @@
         routes: ['/', '/feeds', '/notes'].map(path => ({ path, component: TauriTabBar })),
       })
       const app = createApp(() => [
-        h(TauriTabBar), h('output', router.currentRoute.value.fullPath),
+        h(ModalContainer), h(TauriTabBar), h('output', router.currentRoute.value.fullPath),
         h('div', { id: 'rail-settings' }, h(RailSettingsPopup)),
         h(SettingsCustomizeUIView),
       ])

@@ -34,6 +34,17 @@
             </div>
             <div class="popup-grid">
               <button
+                v-for="phone in usbPhones"
+                :key="'usb-' + phone.id"
+                type="button"
+                class="card interactive-card device-option"
+                @click="requestUsb(phone)"
+              >
+                <DeviceTransportIcon />
+                <span class="device-name">{{ phone.name }}</span>
+                <span class="usb-connect">{{ $t('connect') }}</span>
+              </button>
+              <button
                 v-for="device in devices"
                 :key="device.id"
                 class="card interactive-card device-option"
@@ -58,7 +69,7 @@
           @contextmenu="onTabContextMenu($event, tab)"
         >
           <span class="tab-title">{{ tab.title }}</span>
-          <button :aria-label="$t('close') + ': ' + tab.title" v-if="tab.closeable" class="tab-close" @click.stop="closeTab(tab.id)">
+          <button v-if="tab.closeable" :aria-label="$t('close') + ': ' + tab.title" class="tab-close" @click.stop="closeTab(tab.id)">
             <i-material-symbols:close-small-rounded />
           </button>
         </div>
@@ -88,6 +99,7 @@ import { storeToRefs } from 'pinia'
 import { pushModal } from '@/components/modal'
 import i18n from '@/plugins/i18n'
 import { readNativeDevice, type NativeDevice } from '@/lib/device/native-device'
+import { useUsbConnection } from '@/hooks/usb-connection'
 import { usbPeerId } from '@/lib/device/usb-route'
 import { isLocalMode } from '@/lib/device/local-mode'
 import DesktopUpdateButton from '@/views/about/DesktopUpdateButton.vue'
@@ -105,6 +117,7 @@ const route = useRoute()
 const mainStore = useMainStore()
 const { app } = storeToRefs(useTempStore())
 const homeDeviceMenuOpen = ref(false)
+const { usbPhones, requestUsb } = useUsbConnection(homeDeviceMenuOpen)
 const localMode = isLocalMode()
 const nativeDevice = ref<NativeDevice>()
 const currentDeviceId = getRemoteClientId()
@@ -415,6 +428,8 @@ function refreshPage() {
   .peer-icon, .check-circle { flex: none; }
   .device-name { text-align: start; }
 }
+
+.usb-connect { color: var(--md-sys-color-primary); }
 
 .usb-label {
   position: absolute;

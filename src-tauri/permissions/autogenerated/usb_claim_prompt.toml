@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-usb-claim-prompt"
+description = "Enables the usb_claim_prompt command without any pre-configured scope."
+commands.allow = ["usb_claim_prompt"]
+
+[[permission]]
+identifier = "deny-usb-claim-prompt"
+description = "Denies the usb_claim_prompt command without any pre-configured scope."
+commands.deny = ["usb_claim_prompt"]

@@ -1,4 +1,14 @@
 export default {
+  usb_prompt: {
+    title: "USB দিয়ে {device} সংযুক্ত করবেন?",
+    body: "PlainApp-এর জন্য ফোনটি USB অ্যাক্সেসরি মোডে নিতে হবে।",
+    files: "এতে USB দিয়ে চলমান ফাইল স্থানান্তর বন্ধ হবে।",
+    tethering: "এতে USB টেথারিং বন্ধ হবে।",
+    unknown: "এতে ফাইল স্থানান্তর বা USB টেথারিং বন্ধ হতে পারে।",
+    later: "এখন নয়",
+    confirm: "মোড বদলে সংযোগ করুন",
+    failed: "সংযোগ হয়নি। ফোনে PlainApp দেখে কেবল আবার লাগান।",
+  },
   device_info: 'ডিভাইস তথ্য',
   basic_info: 'মৌলিক তথ্য',
   device_name: 'ডিভাইস নাম',

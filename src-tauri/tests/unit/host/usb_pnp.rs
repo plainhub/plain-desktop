@@ -28,3 +28,11 @@ fn windows_distinguishes_mtp_and_accessory_with_debugging_off() {
     assert!(phone(before, &aoa).is_none());
     assert!(phone(after, &mtp).is_none());
 }
+
+#[test]
+fn apple_camera_is_never_a_switch_candidate() {
+    let mtp = ids("USB\\Class_06&SubClass_01&Prot_01\0\0");
+    assert!(phone(r"USB\VID_05AC&PID_12A8\fixture", &mtp).is_none());
+    assert_eq!(mode(&mtp), crate::host::usb::Mode::Files);
+    assert_eq!(mode(&ids("USB\\Class_ff&SubClass_42&Prot_01\0")), crate::host::usb::Mode::Unknown);
+}

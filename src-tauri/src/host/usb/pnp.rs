@@ -19,6 +19,9 @@ pub(super) fn phone(physical_id: &str, compatibles: &[u8]) -> Option<(bool, Vec<
     }
     let hardware = parts.next()?.to_ascii_uppercase();
     let (vid, pid) = hardware.strip_prefix("VID_")?.split_once("&PID_")?;
+    if vid == "05AC" {
+        return None;
+    }
     let accessory = descriptors::accessory(
         u16::from_str_radix(vid, 16).ok()?,
         u16::from_str_radix(pid, 16).ok()?,
@@ -27,16 +30,31 @@ pub(super) fn phone(physical_id: &str, compatibles: &[u8]) -> Option<(bool, Vec<
     if serial.is_empty() || parts.next().is_some() {
         return None;
     }
+    classes(compatibles)
+        .any(|class| descriptors::matches_interface(accessory, class))
+        .then(|| (accessory, serial.to_vec()))
+}
+
+fn classes(compatibles: &[u8]) -> impl Iterator<Item = [u8; 3]> + use<> {
     let chars: Vec<_> = compatibles
         .chunks_exact(2)
         .map(|c| u16::from_le_bytes([c[0], c[1]]))
         .collect();
-    let classes = String::from_utf16(&chars).ok()?.to_ascii_uppercase();
+    let classes = String::from_utf16(&chars)
+        .unwrap_or_default()
+        .to_ascii_uppercase();
     classes
         .split('\0')
         .filter_map(interface_class)
-        .any(|class| descriptors::matches_interface(accessory, class))
-        .then(|| (accessory, serial.to_vec()))
+        .collect::<Vec<_>>()
+        .into_iter()
+}
+
+pub(super) fn mode(compatibles: &[u8]) -> super::Mode {
+    classes(compatibles)
+        .map(super::Mode::from_class)
+        .find(|m| *m != super::Mode::Unknown)
+        .unwrap_or(super::Mode::Unknown)
 }
 
 #[cfg(test)]

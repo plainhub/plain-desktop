@@ -198,6 +198,7 @@ fn inspect(instance: &[u16]) -> Option<Device> {
         name: text(physical, DEVPKEY_Device_BusReportedDeviceDesc)?,
         serial: Some(serial),
         accessory,
+        mode: super::pnp::mode(&compatibles),
         address,
     })
 }

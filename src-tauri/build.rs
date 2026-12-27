@@ -121,6 +121,7 @@ fn build_tauri() {
             "check_desktop_update",
             "install_desktop_update",
             "usb_list_devices",
+            "usb_claim_prompt",
             "usb_connect",
             "usb_disconnect",
         ]));

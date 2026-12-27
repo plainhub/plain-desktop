@@ -5,7 +5,7 @@ use std::{
     ptr::NonNull,
 };
 use tokio::sync::oneshot;
-type Visitor = extern "C" fn(*mut c_void, u64, u32, bool, *const c_char, *const c_char);
+type Visitor = extern "C" fn(*mut c_void, u64, u32, bool, u32, *const c_char, *const c_char);
 
 unsafe extern "C" {
     fn plain_usb_watch(attached: extern "C" fn()) -> bool;
@@ -27,6 +27,7 @@ pub(crate) fn devices() -> Result<Vec<Device>, &'static str> {
         id: u64,
         location: u32,
         accessory: bool,
+        hint: u32,
         name: *const c_char,
         serial: *const c_char,
     ) {
@@ -38,11 +39,13 @@ pub(crate) fn devices() -> Result<Vec<Device>, &'static str> {
                 .map(|serial| CStr::from_ptr(serial.as_ptr()).to_bytes())
                 .filter(|serial| !serial.is_empty())
                 .map(<[u8]>::to_vec);
+            let [_, class, subclass, protocol] = hint.to_be_bytes();
             list.push(Device {
                 id,
                 name,
                 location: location.to_string(),
                 accessory,
+                mode: super::Mode::from_class([class, subclass, protocol]),
                 serial,
             });
         }
@@ -185,4 +188,9 @@ extern "C" fn plain_usb_accessory(vendor: u16, product: u16) -> bool {
 #[unsafe(no_mangle)]
 extern "C" fn plain_usb_interface(accessory: bool, class: u8, subclass: u8, protocol: u8) -> bool {
     super::descriptors::matches_interface(accessory, [class, subclass, protocol])
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn plain_usb_mode_known(class: u8, subclass: u8, protocol: u8) -> bool {
+    super::Mode::from_class([class, subclass, protocol]) != super::Mode::Unknown
 }

@@ -52,6 +52,7 @@ vi.mock('@/lib/api/gql-client', () => ({ nativeGqlFetch: fixture.native, gqlFetc
 vi.mock('@/lib/api/local-server', () => ({ readLocalAddresses: fixture.addresses }))
 vi.mock('@/plugins/i18n', () => ({ default: {} }))
 vi.mock('@/components/modal', () => ({ pushModal: fixture.pushModal }))
+vi.mock('@/hooks/usb-connection', () => ({ useUsbConnection: () => ({ usbPhones: [], requestUsb: vi.fn() }) }))
 vi.mock('@/components/contextmenu', () => ({ contextmenu: vi.fn() }))
 vi.mock('@/views/chat/NearbyView.vue', () => ({ default: {} }))
 

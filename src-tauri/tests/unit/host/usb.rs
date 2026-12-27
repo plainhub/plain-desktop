@@ -7,6 +7,7 @@ fn device(id: u64, location: u32, accessory: bool, serial: &[u8]) -> Device {
         #[cfg(not(target_os = "macos"))]
         address: Default::default(),
         accessory,
+        mode: Mode::Unknown,
         name: "USB device".into(),
         serial: (!serial.is_empty()).then(|| serial.to_vec()),
     }
@@ -34,7 +35,7 @@ fn selected_phone_reconnects_with_a_new_id_only_once_per_attachment() {
     assert_eq!(selected.next(&[]), None);
     let other = device(43, 11, false, b"other");
     assert_eq!(selected.next(std::slice::from_ref(&other)), None);
-    let again = device(44, 12, false, b"selected");
+    let again = device(44, 12, true, b"selected");
     assert_eq!(selected.next(&[other, again.clone()]), Some(44));
     assert_eq!(selected.next(&[again]), None);
     let mut selected = Selection::default();
@@ -63,10 +64,12 @@ fn ambiguous_or_missing_serial_never_selects_another_phone() {
 }
 
 #[test]
-fn startup_connects_a_single_phone_once_without_prior_selection() {
+fn startup_never_switches_a_phone_without_confirmation() {
     let mut selection = Selection::default();
     let phones = [device(10, 11, false, b"phone")];
-    assert_eq!(selection.next(&phones), Some(10));
+    assert_eq!(selection.next(&phones), None);
+    assert!(phones[0].require_confirmation(false).is_err());
+    assert!(phones[0].require_confirmation(true).is_ok());
     assert_eq!(selection.next(&phones), None);
 }
 
@@ -75,7 +78,7 @@ fn attachment_selects_only_the_new_phone_among_existing_devices() {
     let mut selection = Selection::default();
     let mut phones = vec![device(1, 1, false, b"a"), device(2, 2, false, b"b")];
     assert_eq!(selection.next(&phones), None);
-    phones.insert(1, device(3, 3, false, b"c"));
+    phones.insert(1, device(3, 3, true, b"c"));
     assert_eq!(selection.next(&phones), Some(3));
     assert_eq!(selection.next(&phones), None);
 }
@@ -84,12 +87,12 @@ fn attachment_selects_only_the_new_phone_among_existing_devices() {
 fn accessory_switch_is_not_a_second_attachment_and_replug_works() {
     let mut selection = Selection::default();
     let phone = device(1, 1, false, b"phone");
-    assert_eq!(selection.next(&[phone]), Some(1));
+    assert_eq!(selection.next(&[phone]), None);
     let accessory = device(2, 1, true, b"phone");
     selection.opened(&accessory, false);
     assert_eq!(selection.next(&[accessory]), None);
     assert_eq!(selection.next(&[]), None);
-    assert_eq!(selection.next(&[device(3, 2, false, b"phone")]), Some(3));
+    assert_eq!(selection.next(&[device(3, 2, false, b"phone")]), None);
 }
 
 #[test]

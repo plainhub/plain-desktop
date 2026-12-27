@@ -1,4 +1,14 @@
 export default {
+  usb_prompt: {
+    title: "Kết nối với {device} qua USB?",
+    body: "PlainApp cần chuyển điện thoại sang chế độ phụ kiện USB.",
+    files: "Thao tác này sẽ làm gián đoạn quá trình truyền tệp qua USB.",
+    tethering: "Thao tác này sẽ tắt chia sẻ mạng qua USB.",
+    unknown: "Việc truyền tệp hoặc chia sẻ mạng qua USB có thể bị gián đoạn.",
+    later: "Để sau",
+    confirm: "Chuyển và kết nối",
+    failed: "Không kết nối được. Hãy kiểm tra PlainApp trên điện thoại và cắm lại cáp.",
+  },
   device_info: 'Thông tin thiết bị',
   basic_info: 'Thông tin cơ bản',
   device_name: 'Tên thiết bị',
