@@ -1,11 +1,12 @@
 import { useListError } from '@/hooks/list-error'
 import { showActionError } from '@/hooks/show-action-error'
 import { graphqlSubscriptions } from '@/lib/api/subscription-client'
-import { onUnmounted, onMounted, ref } from 'vue'
+import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
 import { useTempStore } from '@/stores/temp'
 import { storeToRefs } from 'pinia'
 import { useMainStore } from '@/stores/main'
-import { initQuery, notificationsGQL } from '@/lib/api/query'
+import { getGraphqlContextKey } from '@/lib/api/gql-client'
+import { initLazyQuery, notificationsGQL } from '@/lib/api/query'
 import { initMutation, deleteNotificationsGQL, replyNotificationGQL } from '@/lib/api/mutation'
 import type { INotification } from '@/lib/interfaces'
 import { getFileUrlByPath } from '@/lib/api/file'
@@ -22,19 +23,42 @@ export function useNotifications() {
   const notifications = ref<INotification[]>([])
   const { listError, setListError } = useListError(notifications)
 
-  const { loading, refetch } = initQuery({
-    handle: (data: any, error: string) => {
-      // A failed query can still hand back a truthy `data`; reading
-      // data.notifications off it then throws inside the handler.
+  const active = ref(true)
+  const allowed = computed(() => active.value && !!app.value?.access?.includes('NOTIFICATIONS'))
+  onActivated(() => { active.value = true })
+  onDeactivated(() => { active.value = false })
+
+  function withIcon(row: Omit<INotification, 'icon'>): INotification {
+    return { ...row, icon: getFileUrlByPath(urlTokenKey.value, 'pkgicon://' + row.appId) }
+  }
+
+  // Keep pushes that arrive after the snapshot request started, including deletions.
+  let pending: Map<string, INotification | null> | undefined
+  const { loading, fetch } = initLazyQuery({
+    document: notificationsGQL,
+    handle(data: { notifications: Omit<INotification, 'icon'>[] }, error, context) {
+      if (!allowed.value || !pending || context?.meta !== pending) return
+      const changes = pending
+      pending = undefined
       setListError(error)
       if (error || !data?.notifications) return
-      notifications.value = data.notifications.map((it: any) => ({ ...it, icon: getFileUrlByPath(urlTokenKey.value, 'pkgicon://' + it.appId) }))
+      const rows = new Map(data.notifications.map(row => [row.id, withIcon(row)]))
+      for (const [id, row] of changes) {
+        if (row) rows.set(id, row)
+        else rows.delete(id)
+      }
+      notifications.value = [...rows.values()]
     },
-    document: notificationsGQL,
   })
 
+  function refresh() {
+    if (!allowed.value) return
+    pending = new Map()
+    return fetch(undefined, { force: true, meta: pending })
+  }
+
   const { mutate: deleteNotifications } = initMutation({ document: deleteNotificationsGQL }, showActionError)
-  const { mutate: replyNotification, loading: replySending, onDone: onReplyDone, onError: onReplyError } = initMutation({ document: replyNotificationGQL }, showActionError)
+  const { mutate: replyNotification, loading: replySending } = initMutation({ document: replyNotificationGQL }, showActionError)
 
   // Reply state
   const replyingId = ref<string | null>(null)
@@ -42,20 +66,32 @@ export function useNotifications() {
 
   function startReply(id: string, actionIndex: number) { replyingId.value = id; replyingActionIndex.value = actionIndex }
   function cancelReply() { replyingId.value = null }
-  function sendReply(id: string, text: string) {
-    if (!text) return
-    replyNotification({ id, actionIndex: replyingActionIndex.value, text })
+  async function sendReply(id: string, text: string) {
+    if (!allowed.value || !text || replySending.value) return
+    const result = await replyNotification({ id, actionIndex: replyingActionIndex.value, text })
+    if (result?.data?.replyNotification === true && replyingId.value === id) cancelReply()
   }
 
-  onReplyDone(() => cancelReply())
-  onReplyError(() => cancelReply())
-
-  const deleteItem = (item: INotification) => deleteNotifications({ ids: [item.id] })
-  const clearAll = () => {
-    const ids = notifications.value.map((it) => it.id)
-    notifications.value = []
-    deleteNotifications({ ids })
+  function remove(ids: Set<string>) {
+    for (const id of ids) pending?.set(id, null)
+    notifications.value = notifications.value.filter(row => !ids.has(row.id))
   }
+
+  async function dismiss(items: INotification[]) {
+    if (!allowed.value || !items.length) return
+    const ids = items.map(row => row.id)
+    const result = await deleteNotifications({ ids })
+    const count = result?.data?.deleteNotifications?.affectedCount
+    if (count === ids.length) {
+      // Do not clear new arrivals or replacements while the request was in flight.
+      remove(new Set(items.filter(row => notifications.value.includes(row)).map(row => row.id)))
+    } else if (count > 0) {
+      // A partial receipt contains a count, not the IDs that were dismissed.
+      await refresh()
+    }
+  }
+  const deleteItem = (item: INotification) => dismiss([item])
+  const clearAll = () => dismiss(notifications.value)
 
   // Desktop notification + sound helper
   function notify(data: INotification) {
@@ -63,29 +99,35 @@ export function useNotifications() {
     showDesktopNotification({ title: data.title, body: data.body, icon: data.icon, silent: true })
   }
 
-  const stopSubscriptions: (() => void)[] = []
-  onUnmounted(() => stopSubscriptions.forEach(stop => stop()))
-  onMounted(() => {
-    stopSubscriptions.push(graphqlSubscriptions.subscribe('notificationCreated', (data) => {
-      const notification = { ...data, icon: getFileUrlByPath(urlTokenKey.value, 'pkgicon://' + data.appId) }
-      notifications.value = [notification, ...notifications.value]
-      notify(notification)
-    }))
-
-    stopSubscriptions.push(graphqlSubscriptions.subscribe('notificationUpdated', (data) => {
-      const notification = { ...data, icon: getFileUrlByPath(urlTokenKey.value, 'pkgicon://' + data.appId) }
-      notifications.value = notifications.value.map((n) => n.id === data.id ? notification : n)
-      notify(notification)
-    }))
-
-    stopSubscriptions.push(graphqlSubscriptions.subscribe('notificationDeleted', (data) => {
-      notifications.value = notifications.value.filter((n) => n.id !== data.id)
-    }))
-
-    stopSubscriptions.push(graphqlSubscriptions.subscribe('notificationRefreshed', async () => refetch()))
-
-    stopSubscriptions.push(graphqlSubscriptions.subscribe('accessUpdated', async () => refetch()))
-  })
+  // MainView refreshes app.access on accessUpdated. Only attach to authorized data.
+  watch([allowed, getGraphqlContextKey], ([enabled], _, onCleanup) => {
+    if (!enabled) return
+    const stop = [
+      graphqlSubscriptions.subscribe('notificationCreated', data => {
+        const row = withIcon(data)
+        const existed = notifications.value.some(item => item.id === row.id)
+        pending?.set(row.id, row)
+        notifications.value = [row, ...notifications.value.filter(item => item.id !== row.id)]
+        if (!existed) notify(row)
+      }),
+      graphqlSubscriptions.subscribe('notificationUpdated', data => {
+        const row = withIcon(data)
+        pending?.set(row.id, row)
+        notifications.value = notifications.value.map(item => item.id === row.id ? row : item)
+        notify(row)
+      }),
+      graphqlSubscriptions.subscribe('notificationDeleted', data => remove(new Set([data.id]))),
+      graphqlSubscriptions.subscribe('notificationRefreshed', refresh, undefined, refresh),
+    ]
+    onCleanup(() => {
+      stop.forEach(unsubscribe => unsubscribe())
+      pending = undefined
+      notifications.value = []
+      setListError('')
+      cancelReply()
+    })
+    void refresh()
+  }, { immediate: true, flush: 'sync' })
 
   return {
     store, app, notificationVolume, notifications, listError, loading,
