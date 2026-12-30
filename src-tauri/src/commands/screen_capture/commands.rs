@@ -110,11 +110,7 @@ pub fn screen_capture_open_permission_settings(window: WebviewWindow) -> Result<
     authorize_permission_command_caller(window.label())?;
     #[cfg(target_os = "macos")]
     {
-        use tauri_plugin_opener::OpenerExt;
-
-        window
-            .opener()
-            .open_url(MACOS_SCREEN_CAPTURE_SETTINGS_URL, None::<&str>)
+        crate::commands::opener::launch(MACOS_SCREEN_CAPTURE_SETTINGS_URL)
             .map_err(|error| {
                 CaptureError::new(
                     CaptureErrorCode::CaptureFailed,

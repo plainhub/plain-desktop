@@ -1,7 +1,6 @@
 use crate::native_resource_protocol::{RESOURCE_HOST, RESOURCE_SCHEME};
 use std::net::{IpAddr, Ipv4Addr};
 use tauri::{AppHandle, Runtime, Url, WebviewWindowBuilder, webview::NewWindowResponse};
-use tauri_plugin_opener::OpenerExt;
 
 fn local_v4(ip: Ipv4Addr) -> bool {
     let [first, second, _, _] = ip.octets();
@@ -56,22 +55,19 @@ fn allow_navigation(url: &Url, open_browser: impl FnOnce(&Url)) -> bool {
     false
 }
 
-fn open_browser<R: Runtime>(app: &AppHandle<R>, url: &Url) {
-    if let Err(error) = app.opener().open_url(url.as_str(), None::<&str>) {
+fn open_browser(url: &Url) {
+    if let Err(error) = crate::commands::opener::launch(url.as_str()) {
         log::error!("Opening website in the default browser failed: {error}");
     }
 }
 
 pub(crate) fn configure<'a, R: Runtime>(
     builder: WebviewWindowBuilder<'a, R, AppHandle<R>>,
-    app: &AppHandle<R>,
 ) -> WebviewWindowBuilder<'a, R, AppHandle<R>> {
-    let navigation_app = app.clone();
-    let new_window_app = app.clone();
     builder
-        .on_navigation(move |url| allow_navigation(url, |url| open_browser(&navigation_app, url)))
+        .on_navigation(move |url| allow_navigation(url, open_browser))
         .on_new_window(move |url, _| {
-            if allow_navigation(&url, |url| open_browser(&new_window_app, url)) {
+            if allow_navigation(&url, open_browser) {
                 NewWindowResponse::Allow
             } else {
                 NewWindowResponse::Deny

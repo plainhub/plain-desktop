@@ -25,8 +25,6 @@ tauri = { version = "2", features = ["devtools"] }
 serde = { version = "1", features = ["derive"] }
 log = "0.4"
 tokio = { version = "1", features = ["sync", "macros", "net"] }
-tauri-plugin-opener = "2.5.4"
-tauri-plugin-notification = "2.3.3"
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-global-shortcut = "=2.3.2"
@@ -35,20 +33,17 @@ plain_server = { git = "https://github.com/plainhub/plain-core.git", branch = "m
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSImage", "NSMenu", "NSMenuItem", "NSPasteboard", "NSPasteboardItem", "NSScreen", "NSWindow"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSImage", "NSMenu", "NSMenuItem", "NSPasteboard", "NSPasteboardItem", "NSScreen", "NSWindow", "NSWorkspace"] }
 objc2-foundation = { version = "0.3", features = ["NSArray", "NSError", "NSString", "NSURL"] }
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGDataProvider", "CGDirectDisplay", "CGDisplayConfiguration", "CGError", "CGEvent", "CGEventSource", "CGEventTypes", "CGImage", "CGWindow", "libc", "objc2"] }
 objc2-screen-capture-kit = { version = "0.3.2", default-features = false, features = ["std", "SCShareableContent", "SCStream", "SCScreenshotManager", "block2", "objc2-core-graphics"] }
 block2 = "0.6"
 
-# Official single-instance guard: a second launch focuses the running app
-# instead of spawning another process that walks the local-server port range.
-[target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
-tauri-plugin-single-instance = "2"
-
 # Match Tauri's Windows bindings for capture and monitor enumeration.
 [target.'cfg(target_os = "windows")'.dependencies]
 windows = { version = "=0.62.2", features = [
+    "Data_Xml_Dom",
+    "UI_Notifications",
     "Devices_Bluetooth_Advertisement",
     "Devices_Bluetooth_GenericAttributeProfile",
     "Devices_Radios",
@@ -65,6 +60,7 @@ windows = { version = "=0.62.2", features = [
     "Win32_Media_MediaFoundation",
     "Win32_System_Com_StructuredStorage",
     "Win32_System_Variant",
+    "Win32_UI_Shell_Common",
     "Win32_UI_Shell_PropertiesSystem",
     "Win32_Foundation",
     "Win32_Graphics_Direct3D",
@@ -84,12 +80,10 @@ windows = { version = "=0.62.2", features = [
 # through the desktop portal and kept behind the capture platform adapter.
 # plain-capture X11 backend uses the pure-Rust protocol implementation.
 [target.'cfg(target_os = "linux")'.dependencies]
-futures-util = { version = "0.3", default-features = false, features = ["std"] }
 rustix = { version = "=1.1.5", features = ["event", "fs"] }
 wayland-client = "=0.31.15"
 wayland-protocols = { version = "=0.32.13", features = ["client", "staging"] }
 wayland-protocols-wlr = { version = "=0.3.12", features = ["client"] }
 x11rb = { version = "0.13", features = ["randr"] }
-ashpd = { version = "=0.13.13", default-features = false, features = ["global_shortcuts", "screencast", "tokio"] }
 gtk = "0.18.2"
 pipewire = "=0.10.1"

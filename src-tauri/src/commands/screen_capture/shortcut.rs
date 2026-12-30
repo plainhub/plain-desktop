@@ -304,27 +304,10 @@ where
 }
 
 #[cfg(target_os = "linux")]
-pub struct WaylandPortalCaptureShortcut {
-    listener: tauri::async_runtime::JoinHandle<()>,
-}
-
-#[cfg(target_os = "linux")]
-impl Drop for WaylandPortalCaptureShortcut {
-    fn drop(&mut self) {
-        self.listener.abort();
-    }
-}
-
-/// Registers the issue-defined capture shortcut through the sanctioned XDG
-/// portal. The returned guard owns the listener and must be retained in Tauri
-/// managed state for the application lifetime.
-#[cfg(target_os = "linux")]
 pub async fn register_wayland_portal_capture_shortcut<R: Runtime>(
     app: AppHandle<R>,
-) -> Result<WaylandPortalCaptureShortcut, CaptureError> {
-    use ashpd::desktop::CreateSessionOptions;
-    use ashpd::desktop::global_shortcuts::{BindShortcutsOptions, GlobalShortcuts, NewShortcut};
-    use futures_util::StreamExt;
+) -> Result<crate::host::portal::Shortcut, CaptureError> {
+    use crate::host::{dbus, portal};
 
     if current_linux_shortcut_backend() != LinuxShortcutBackend::WaylandPortalRequired {
         return Err(CaptureError::new(
@@ -332,46 +315,28 @@ pub async fn register_wayland_portal_capture_shortcut<R: Runtime>(
             "the Wayland shortcut portal is not required for this desktop session",
         ));
     }
-    let proxy = GlobalShortcuts::new().await.map_err(portal_error)?;
-    let session = proxy
-        .create_session(CreateSessionOptions::default())
-        .await
-        .map_err(portal_error)?;
-    let preferred = to_portal_trigger(configured_capture_accelerator(&app).as_str());
-    let shortcut = NewShortcut::new("plain-screen-capture", "Open Plain screen capture")
-        .preferred_trigger(preferred.as_deref());
-    let response = proxy
-        .bind_shortcuts(&session, &[shortcut], None, BindShortcutsOptions::default())
-        .await
-        .map_err(portal_error)?
-        .response()
-        .map_err(portal_error)?;
-    if !response
-        .shortcuts()
-        .iter()
-        .any(|shortcut| shortcut.id() == "plain-screen-capture")
-    {
-        return Err(CaptureError::new(
-            CaptureErrorCode::PermissionDenied,
-            "the desktop portal did not grant the screen capture shortcut",
-        ));
-    }
-    let mut activated = proxy.receive_activated().await.map_err(portal_error)?;
+    let accelerator = configured_capture_accelerator(&app);
+    let preferred = to_portal_trigger(&accelerator);
+    let shortcut =
+        dbus::on_main(move || portal::shortcut(preferred, move || trigger_global_capture(&app)))
+            .await
+            .map_err(portal_error)?
+            .map_err(|error| {
+                if error.kind() == std::io::ErrorKind::PermissionDenied {
+                    CaptureError::new(
+                        CaptureErrorCode::PermissionDenied,
+                        "the desktop portal did not grant the screen capture shortcut",
+                    )
+                } else {
+                    portal_error(error)
+                }
+            })?;
     record_status(CaptureShortcutStatus {
         registered: true,
-        accelerator: configured_capture_accelerator(&app),
+        accelerator,
         error: None,
     });
-    let listener = tauri::async_runtime::spawn(async move {
-        // Keep the portal session alive for the complete signal stream lifetime.
-        let _session = session;
-        while let Some(event) = activated.next().await {
-            if event.shortcut_id() == "plain-screen-capture" {
-                trigger_global_capture(&app);
-            }
-        }
-    });
-    Ok(WaylandPortalCaptureShortcut { listener })
+    Ok(shortcut)
 }
 
 #[cfg(target_os = "linux")]

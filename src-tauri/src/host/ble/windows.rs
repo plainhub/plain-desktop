@@ -650,10 +650,6 @@ fn gatt_success(status: GattCommunicationStatus) -> windows::core::Result<()> {
     }
 }
 
-pub(super) fn open_settings(window: &tauri::WebviewWindow) -> Result<(), String> {
-    use tauri_plugin_opener::OpenerExt;
-    window
-        .opener()
-        .open_url("ms-settings:bluetooth", None::<&str>)
-        .map_err(|error| error.to_string())
+pub(super) fn open_settings(_window: &tauri::WebviewWindow) -> Result<(), String> {
+    crate::commands::opener::launch("ms-settings:bluetooth")
 }

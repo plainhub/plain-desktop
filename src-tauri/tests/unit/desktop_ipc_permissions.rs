@@ -86,3 +86,53 @@ fn usb_commands_are_only_available_to_local_regular_windows() {
         }
     }
 }
+
+#[test]
+fn native_desktop_actions_preserve_window_and_origin_scopes() {
+    let mut context = crate::bootstrap::application_context();
+    let acl = context.runtime_authority_mut();
+    let remote = Origin::Remote {
+        url: "https://example.test/".parse().unwrap(),
+    };
+    for label in [
+        "main",
+        "window-frontend",
+        "about",
+        "media-preview-1",
+        "screen-capture-overlay-1",
+        "desktop-migration",
+    ] {
+        let regular = matches!(label, "main" | "window-frontend");
+        for (command, allowed) in [
+            ("plugin:opener|open_url", regular || label == "about"),
+            ("plugin:opener|open_path", regular),
+            (
+                "plugin:opener|reveal_item_in_dir",
+                regular || matches!(label, "about" | "media-preview-1"),
+            ),
+            ("plugin:notification|notify", regular),
+            ("plugin:notification|is_permission_granted", regular),
+        ] {
+            assert_eq!(
+                acl.resolve_access(command, label, label, &Origin::Local)
+                    .is_some(),
+                allowed,
+                "{label} {command}"
+            );
+            assert!(acl.resolve_access(command, label, label, &remote).is_none());
+        }
+    }
+}
+
+#[test]
+#[ignore = "manual desktop initialization benchmark"]
+fn benchmark_desktop_actions() {
+    let start = std::time::Instant::now();
+    for _ in 0..200 {
+        native_desktop_actions_preserve_window_and_origin_scopes();
+    }
+    println!(
+        "200 contexts and permission checks: {} us",
+        start.elapsed().as_micros()
+    );
+}

@@ -36,22 +36,7 @@ pub fn run() {
     }
     let builder = tauri::Builder::default();
     #[cfg(any(target_os = "windows", target_os = "linux"))]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-        if crate::desktop_migration::focus(app) {
-            return;
-        }
-        let windows = app.webview_windows();
-        let candidate = crate::select_reopen_window_label(
-            windows
-                .iter()
-                .map(|(label, window)| (label.as_str(), window.is_visible().ok())),
-        );
-        if let Some(window) = candidate.and_then(|label| windows.get(&label)) {
-            let _ = window.show();
-            let _ = window.unminimize();
-            let _ = window.set_focus();
-        }
-    }));
+    let builder = builder.plugin(crate::host::instance::init());
     let builder = if let Some(plugin) =
         crate::commands::screen_capture::shortcut::ordinary_shortcut_plugin()
     {
@@ -62,8 +47,8 @@ pub fn run() {
     let builder = crate::native_resource_protocol::with_native_resource_protocol(builder);
     let app = builder
         .plugin(native_views_plugin())
-        .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_notification::init())
+        .plugin(crate::commands::opener::init())
+        .plugin(crate::commands::notification::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .manage(crate::commands::media_preview_pool::MediaPreviewState::default())
@@ -219,7 +204,6 @@ pub fn run() {
             crate::host::ble::nearby_bluetooth_open_settings,
             crate::commands::discover::mdns_firewall_status,
             crate::commands::discover::fix_mdns_firewall,
-            crate::commands::notification::send_macos_notification,
             #[cfg(target_os = "macos")]
             crate::commands::macos_menu::set_menu_locale,
             crate::commands::window::open_window,
@@ -437,7 +421,7 @@ pub(crate) fn finish_startup(
 pub(crate) fn open_main_window(app: &tauri::AppHandle) -> tauri::Result<()> {
     let main = app.config().app.windows.iter().find(|window| window.label == "main")
         .ok_or_else(|| std::io::Error::other("Missing main window configuration"))?;
-    crate::internet_links::configure(tauri::WebviewWindowBuilder::from_config(app, main)?, app).build()?;
+    crate::internet_links::configure(tauri::WebviewWindowBuilder::from_config(app, main)?).build()?;
     Ok(())
 }
 

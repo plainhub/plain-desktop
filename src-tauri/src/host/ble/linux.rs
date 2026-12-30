@@ -3,6 +3,7 @@ mod gatt;
 #[path = "linux/l2cap.rs"]
 mod l2cap;
 
+use crate::host::dbus::{Properties, Subscription, call, descriptor};
 use super::{advertised, advertising_available, radio, scan_active, scan_status};
 use gtk::{
     gio::{self, prelude::*},
@@ -14,7 +15,7 @@ use gtk::{
 use std::{
     collections::{BTreeMap, HashMap},
     future::Future,
-    os::fd::{FromRawFd, OwnedFd},
+    os::fd::OwnedFd,
     sync::Mutex,
 };
 use tokio::{
@@ -31,7 +32,6 @@ const ADV_MANAGER: &str = "org.bluez.LEAdvertisingManager1";
 const OBJECT_MANAGER: &str = "org.freedesktop.DBus.ObjectManager";
 const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
 
-type Properties = HashMap<String, Variant>;
 type Interfaces = HashMap<String, Properties>;
 type Objects = BTreeMap<ObjectPath, Interfaces>;
 
@@ -534,10 +534,7 @@ impl Connection {
         let (index, mtu) = result
             .get::<(FdIndex, u16)>()
             .ok_or("Invalid Bluetooth notification descriptor")?;
-        let fd = descriptors
-            .get(index.0)
-            .map_err(|error| error.to_string())?;
-        let fd = unsafe { OwnedFd::from_raw_fd(fd) };
+        let fd = descriptor(&descriptors, index.0).map_err(|error| error.to_string())?;
         let flags = rustix::fs::fcntl_getfl(&fd).map_err(|error| error.to_string())?;
         rustix::fs::fcntl_setfl(&fd, flags | rustix::fs::OFlags::NONBLOCK)
             .map_err(|error| error.to_string())?;
@@ -615,12 +612,6 @@ fn find_characteristic<'a>(objects: &'a Objects, service: &str, uuid: &str) -> O
 async fn wait_for_services(adapter: &Adapter, peer: &str) -> Result<(), String> {
     let (ready, wait) = oneshot::channel();
     let ready = Mutex::new(Some(ready));
-    struct Subscription<'a>(&'a gio::DBusConnection, Option<gio::SignalSubscriptionId>);
-    impl Drop for Subscription<'_> {
-        fn drop(&mut self) {
-            self.0.signal_unsubscribe(self.1.take().unwrap());
-        }
-    }
     let signal = adapter.bus.signal_subscribe(
         Some(&adapter.owner),
         Some(PROPERTIES),
@@ -638,7 +629,7 @@ async fn wait_for_services(adapter: &Adapter, peer: &str) -> Result<(), String> 
             }
         },
     );
-    let _subscription = Subscription(&adapter.bus, Some(signal));
+    let _subscription = Subscription::new(&adapter.bus, signal);
     if !boolean(
         &properties(adapter, peer, DEVICE).await?,
         "ServicesResolved",
@@ -686,28 +677,6 @@ async fn objects(bus: &gio::DBusConnection, owner: &str) -> Result<Objects, Stri
         .ok_or("Invalid Bluetooth object list".into())
 }
 
-async fn call(
-    bus: &gio::DBusConnection,
-    owner: &str,
-    path: &str,
-    interface: &str,
-    method: &str,
-    params: Option<&Variant>,
-) -> Result<Variant, String> {
-    bus.call_future(
-        Some(owner),
-        path,
-        interface,
-        method,
-        params,
-        None,
-        gio::DBusCallFlags::NONE,
-        9000,
-    )
-    .await
-    .map_err(|error| error.to_string())
-}
-
 fn on_main<F: Future<Output = ()> + 'static>(
     make: impl FnOnce() -> F + Send + 'static,
 ) -> Result<(), String> {
@@ -722,15 +691,7 @@ fn on_main<F: Future<Output = ()> + 'static>(
 async fn dbus<T: Send + 'static, F: Future<Output = Result<T, String>> + 'static>(
     make: impl FnOnce() -> F + Send + 'static,
 ) -> Result<T, String> {
-    let (mut reply, result) = oneshot::channel();
-    on_main(move || async move {
-        tokio::select! {
-            biased;
-            _ = reply.closed() => {},
-            result = make() => { let _ = reply.send(result); },
-        }
-    })?;
-    result.await.map_err(|error| error.to_string())?
+    crate::host::dbus::on_main(make).await?
 }
 
 pub(super) fn open_settings(_window: &tauri::WebviewWindow) -> Result<(), String> {

@@ -6,7 +6,7 @@
 
 use std::{cell::RefCell, os::fd::OwnedFd, rc::Rc, time::{Duration, Instant}};
 
-use ashpd::desktop::{PersistMode, ResponseError, Session, screencast::{CursorMode, Screencast, SelectSourcesOptions, SourceType, StartCastOptions, Stream as ScreencastStream}};
+use crate::host::{dbus, portal};
 use pipewire as pw;
 use pw::{properties::properties, spa};
 
@@ -21,7 +21,6 @@ use crate::capture::PhysicalPoint;
 use crate::capture::PhysicalSize;
 
 const PIPEWIRE_POLL_INTERVAL: Duration = Duration::from_millis(50);
-const PORTAL_CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PortalPixelFormat {
@@ -268,10 +267,6 @@ pub fn match_portal_monitor(
     Ok(candidates[0].clone())
 }
 
-/// Ask the desktop portal for exactly one monitor, read exactly one mapped
-/// PipeWire frame, close the session, and return a bounded tight RGBA image.
-/// Dropping this future at any await point after session creation schedules a
-/// best-effort session close through `PortalSessionGuard::drop`.
 pub async fn capture_monitor_via_portal(
     monitors: Vec<DisplayInfo>,
     interaction_timeout: Duration,
@@ -281,91 +276,58 @@ pub async fn capture_monitor_via_portal(
         return Err(capture_timeout());
     }
 
-    let proxy = timeout_portal(interaction_timeout, Screencast::new()).await?;
-    let session = timeout_portal(
-        interaction_timeout,
-        proxy.create_session(Default::default()),
-    )
-    .await?;
-    let mut session = PortalSessionGuard::new(session);
-
-    let capture = tokio::time::timeout(
-        interaction_timeout,
-        capture_from_portal_session(&proxy, session.session(), monitors, frame_timeout),
-    )
-    .await
-    .map_err(|_| capture_timeout())?;
-
-    let close = tokio::time::timeout(PORTAL_CLOSE_TIMEOUT, session.close())
+    dbus::on_main(move || async move {
+        use gtk::glib::future_with_timeout;
+        let session = future_with_timeout(interaction_timeout, portal::Capture::create())
+            .await
+            .map_err(|_| capture_timeout())?
+            .map_err(portal_capture_error)?;
+        let capture = future_with_timeout(interaction_timeout, async {
+            let (node, remote, metadata) = monitor_source(&session).await?;
+            let frame = gtk::gio::spawn_blocking(move || {
+                crate::capture::with_native_acquisition_lease(|| {
+                    acquire_one_pipewire_frame(node, remote, frame_timeout)
+                })
+            })
+            .await
+            .map_err(|_| pipewire_capture_error())??;
+            let monitor = match_portal_monitor(&monitors, metadata, (frame.width, frame.height))?;
+            Ok((monitor, frame))
+        })
         .await
         .map_err(|_| capture_timeout())?;
-    close?;
-    capture
+        session.close().await.map_err(portal_capture_error)?;
+        capture
+    })
+    .await
+    .map_err(|error| portal_capture_error(std::io::Error::other(error)))?
 }
 
-async fn capture_from_portal_session(
-    proxy: &Screencast,
-    session: &Session<Screencast>,
-    monitors: Vec<DisplayInfo>,
-    frame_timeout: Duration,
-) -> Result<(DisplayInfo, Frame), CaptureError> {
-    proxy
-        .select_sources(
-            session,
-            SelectSourcesOptions::default()
-                .set_cursor_mode(CursorMode::Hidden)
-                .set_sources(Some(SourceType::Monitor.into()))
-                .set_multiple(false)
-                .set_restore_token(None)
-                .set_persist_mode(PersistMode::DoNot),
-        )
-        .await
-        .map_err(portal_capture_error)?;
-
-    let response = proxy
-        .start(session, None, StartCastOptions::default())
-        .await
-        .map_err(portal_capture_error)?
-        .response()
-        .map_err(portal_capture_error)?;
-    if response.streams().len() != 1 {
+async fn monitor_source(
+    session: &portal::Capture,
+) -> Result<(u32, OwnedFd, PortalStreamMetadata), CaptureError> {
+    let streams = session.start().await.map_err(portal_capture_error)?;
+    let [(node, properties)] = streams.as_slice() else {
         return Err(CaptureError::new(
             CaptureErrorCode::MonitorSelectionUnavailable,
             "the portal did not return exactly one monitor stream",
         ));
-    }
-    let stream = response.streams()[0].clone();
-    if stream
-        .source_type()
-        .is_some_and(|source| source != SourceType::Monitor)
+    };
+    if properties
+        .get("source_type")
+        .is_some_and(|value| value.get::<u32>() != Some(1))
     {
         return Err(CaptureError::new(
             CaptureErrorCode::MonitorSelectionUnavailable,
             "the portal returned a non-monitor capture source",
         ));
     }
-    let metadata = portal_stream_metadata(&stream);
-    let node_id = stream.pipe_wire_node_id();
-    let remote = proxy
-        .open_pipe_wire_remote(session, Default::default())
-        .await
-        .map_err(portal_capture_error)?;
-    let frame = tokio::task::spawn_blocking(move || {
-        crate::capture::with_native_acquisition_lease(|| {
-            acquire_one_pipewire_frame(node_id, remote, frame_timeout)
-        })
-    })
-    .await
-    .map_err(|_| pipewire_capture_error())??;
-    let monitor = match_portal_monitor(&monitors, metadata, (frame.width, frame.height))?;
-    Ok((monitor, frame))
-}
-
-fn portal_stream_metadata(stream: &ScreencastStream) -> PortalStreamMetadata {
-    PortalStreamMetadata {
-        position: stream.position(),
-        size: stream.size(),
-    }
+    let metadata = PortalStreamMetadata {
+        position: properties.get("position").and_then(|v| v.get()),
+        size: properties.get("size").and_then(|v| v.get()),
+    };
+    let remote = session.remote().await.map_err(portal_capture_error)?;
+    Ok((*node, remote, metadata))
 }
 
 fn acquire_one_pipewire_frame(
@@ -667,57 +629,12 @@ fn store_first_result(
     }
 }
 
-struct PortalSessionGuard {
-    session: Option<Session<Screencast>>,
-}
-
-impl PortalSessionGuard {
-    fn new(session: Session<Screencast>) -> Self {
-        Self {
-            session: Some(session),
-        }
-    }
-
-    fn session(&self) -> &Session<Screencast> {
-        self.session.as_ref().expect("portal session guard is open")
-    }
-
-    async fn close(&mut self) -> Result<(), CaptureError> {
-        if let Some(session) = self.session.as_ref() {
-            session.close().await.map_err(portal_capture_error)?;
-            self.session = None;
-        }
-        Ok(())
-    }
-}
-
-impl Drop for PortalSessionGuard {
-    fn drop(&mut self) {
-        let Some(session) = self.session.take() else {
-            return;
-        };
-        tokio::spawn(async move {
-            let _ = session.close().await;
-        });
-    }
-}
-
-async fn timeout_portal<T>(
-    timeout: Duration,
-    operation: impl std::future::Future<Output = Result<T, ashpd::Error>>,
-) -> Result<T, CaptureError> {
-    tokio::time::timeout(timeout, operation)
-        .await
-        .map_err(|_| capture_timeout())?
-        .map_err(portal_capture_error)
-}
-
 fn portal_coordinate_matches(local: f64, portal: i32) -> bool {
     local.is_finite() && (local - f64::from(portal)).abs() <= 0.51
 }
 
-fn portal_capture_error(error: ashpd::Error) -> CaptureError {
-    let code = if matches!(error, ashpd::Error::Response(ResponseError::Cancelled)) {
+fn portal_capture_error(error: std::io::Error) -> CaptureError {
+    let code = if error.kind() == std::io::ErrorKind::PermissionDenied {
         CaptureErrorCode::PermissionDenied
     } else {
         CaptureErrorCode::CaptureFailed

@@ -15,7 +15,8 @@ export function revealItemInDir(path: string): Promise<void> {
 
 export async function isPermissionGranted(): Promise<boolean> {
   const permission = window.Notification.permission
-  return permission === 'default' ? invoke('plugin:notification|is_permission_granted') : permission === 'granted'
+  if (permission !== 'default') return permission === 'granted'
+  return (await invoke<boolean | null>('plugin:notification|is_permission_granted')) === true
 }
 
 export function requestPermission(): Promise<NotificationPermission> {

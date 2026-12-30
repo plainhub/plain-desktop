@@ -36,3 +36,11 @@ it('uses the existing notification permission query and WebView permission reque
   await expect(isPermissionGranted()).resolves.toBe(true)
   expect(invoke).toHaveBeenCalledTimes(1)
 })
+
+it('returns false for an undecided notification permission without requesting it', async () => {
+  const notification = { permission: 'default', requestPermission: vi.fn() }
+  vi.stubGlobal('window', { Notification: notification })
+  vi.mocked(invoke).mockResolvedValueOnce(null)
+  await expect(isPermissionGranted()).resolves.toBe(false)
+  expect(notification.requestPermission).not.toHaveBeenCalled()
+})

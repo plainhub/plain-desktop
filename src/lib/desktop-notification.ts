@@ -16,17 +16,6 @@ export async function showDesktopNotification(options: DesktopNotificationOption
     if (!granted) return false
 
     const { invoke } = await import('@/lib/api/native-invoke')
-    if (navigator.platform.toLowerCase().includes('mac')) {
-      try {
-        await invoke('send_macos_notification', { options })
-        return true
-      } catch {
-        // Fall through to the Tauri notification API if the macOS-specific
-        // Tauri command isn't available in this build (e.g. dev mode
-        // running the web bundle without the Tauri runtime wired up).
-      }
-    }
-
     await invoke('plugin:notification|notify', { options })
     return true
   }

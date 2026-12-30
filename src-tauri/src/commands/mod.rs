@@ -8,6 +8,7 @@ pub mod macos_menu;
 pub mod media_preview_pool;
 pub mod native;
 pub mod notification;
+pub mod opener;
 pub mod reveal;
 pub mod screen_capture;
 pub mod webview_creation;

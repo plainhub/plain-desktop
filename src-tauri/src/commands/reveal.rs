@@ -15,9 +15,9 @@ fn display_name(path: &Path) -> String {
 }
 
 #[tauri::command]
-pub fn reveal_file(path: String) -> Result<(), String> {
+pub async fn reveal_file(path: String) -> Result<(), String> {
     let path = existing_file(&path)?;
-    tauri_plugin_opener::reveal_item_in_dir(path).map_err(|e| e.to_string())
+    super::opener::reveal_item_in_dir(vec![path]).await
 }
 
 #[tauri::command]

@@ -15,7 +15,6 @@ commands.allow = [
   "nearby_bluetooth_open_settings",
   "mdns_firewall_status",
   "fix_mdns_firewall",
-  "send_macos_notification",
   "set_menu_locale",
   "open_window",
   "open_device_window",

@@ -252,15 +252,8 @@ fn on_main(action: impl FnOnce() + Send + 'static) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
-pub(super) fn open_settings(window: &tauri::WebviewWindow) -> Result<(), String> {
-    use tauri_plugin_opener::OpenerExt;
-    window
-        .opener()
-        .open_url(
-            "x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth",
-            None::<&str>,
-        )
-        .map_err(|error| error.to_string())
+pub(super) fn open_settings(_window: &tauri::WebviewWindow) -> Result<(), String> {
+    crate::commands::opener::launch("x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth")
 }
 
 extern "C" fn state_changed(value: isize) {

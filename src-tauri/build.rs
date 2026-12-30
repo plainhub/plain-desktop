@@ -31,6 +31,7 @@ fn main() {
             "macos_speaker",
             "macos_input",
             "macos_mirror",
+            "macos_notification",
             "macos_usb",
         ] {
             let source = format!("src/host/{name}.m");
@@ -92,6 +93,7 @@ fn main() {
         println!("cargo:rerun-if-changed=macos-speaker/device.h");
         println!("cargo:rerun-if-changed=macos-speaker/pcm.h");
         println!("cargo:rerun-if-changed=src/host/macos_video.h");
+        println!("cargo:rustc-link-arg=-Wl,-weak_framework,UserNotifications");
         // IOUSBHost arrived in macOS 10.15; keep the app's existing deployment target.
         println!("cargo:rustc-link-arg=-Wl,-weak_framework,IOUSBHost");
         for framework in [
@@ -125,6 +127,22 @@ fn build_tauri() {
             "usb_connect",
             "usb_disconnect",
         ]));
+    let attributes = attributes
+        .plugin(
+            "opener",
+            tauri_build::InlinedPlugin::new()
+                .commands(&["open_url", "open_path", "reveal_item_in_dir"])
+                .default_permission(tauri_build::DefaultPermissionRule::Allow(vec![
+                    "allow-open-url".into(),
+                    "allow-reveal-item-in-dir".into(),
+                ])),
+        )
+        .plugin(
+            "notification",
+            tauri_build::InlinedPlugin::new()
+                .commands(&["is_permission_granted", "request_permission", "notify"])
+                .default_permission(tauri_build::DefaultPermissionRule::AllowAllCommands),
+        );
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows")
         || std::env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc")
     {

@@ -16,16 +16,10 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-it.each(['Win32', 'Linux x86_64'])('dispatches to the existing Tauri notification plugin on %s', async (platform) => {
+it.each(['Win32', 'Linux x86_64', 'MacIntel'])('dispatches to the native notification command on %s', async (platform) => {
   vi.stubGlobal('navigator', { platform })
   expect(await showDesktopNotification(options, false)).toBe(true)
   expect(invoke).toHaveBeenCalledExactlyOnceWith('plugin:notification|notify', { options })
-})
-
-it('uses the existing macOS notification path', async () => {
-  vi.stubGlobal('navigator', { platform: 'MacIntel' })
-  expect(await showDesktopNotification(options, false)).toBe(true)
-  expect(invoke).toHaveBeenCalledExactlyOnceWith('send_macos_notification', { options })
 })
 
 it('does not prompt for permission on a background pairing and preserves existing opt-in behavior for other callers', async () => {
