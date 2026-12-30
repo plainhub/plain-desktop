@@ -149,9 +149,13 @@ fn accessory_negotiation_stops_on_unsupported_version_or_failed_control() {
 }
 
 #[test]
-fn startup_selects_each_distinct_phone_once_including_an_existing_accessory() {
+fn startup_selects_each_distinct_accessory_once_without_switching_other_phones() {
     let mut selection = Selection::default();
-    let phones = [device(1, 1, true, b"a"), device(2, 2, false, b"b")];
+    let phones = [
+        device(1, 1, true, b"a"),
+        device(2, 2, true, b"b"),
+        device(3, 3, false, b"c"),
+    ];
     assert_eq!(selection.next(&phones), [1, 2]);
     assert!(selection.next(&phones).is_empty());
 }
