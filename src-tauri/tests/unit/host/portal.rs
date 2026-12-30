@@ -87,3 +87,36 @@ fn capture_requests_a_single_monitor_without_cursor_or_persistence() {
     assert_eq!(values["multiple"].get::<bool>(), Some(false));
     assert_eq!(values["handle_token"].str(), Some("test"));
 }
+
+#[test]
+fn initial_and_live_color_schemes_use_the_portal_wire_types() {
+    for (value, dark) in [(0u32, false), (1, true), (2, false), (3, false)] {
+        let initial = (value.to_variant().to_variant(),).to_variant();
+        assert_eq!(initial.type_().as_str(), "(v)");
+        assert_eq!(initial_color_scheme(&initial), Some(dark));
+        let signal = (
+            "org.freedesktop.appearance",
+            "color-scheme",
+            value.to_variant(),
+        )
+            .to_variant();
+        assert_eq!(signal.type_().as_str(), "(ssv)");
+        assert_eq!(color_scheme_changed(&signal), Some(dark));
+    }
+}
+
+#[test]
+fn unrelated_settings_and_invalid_values_do_not_change_the_theme() {
+    for signal in [
+        ("other", COLOR_SCHEME, 1u32.to_variant()).to_variant(),
+        (APPEARANCE, "contrast", 1u32.to_variant()).to_variant(),
+        (APPEARANCE, COLOR_SCHEME, "dark".to_variant()).to_variant(),
+        (APPEARANCE, COLOR_SCHEME, 1u32).to_variant(),
+    ] {
+        assert_eq!(color_scheme_changed(&signal), None);
+    }
+    assert_eq!(
+        initial_color_scheme(&(1u32.to_variant(),).to_variant()),
+        None
+    );
+}

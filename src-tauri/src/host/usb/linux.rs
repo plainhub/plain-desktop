@@ -6,12 +6,17 @@ use super::{
 use rustix::{
     fs::{Access, access},
     ioctl::opcode,
+    net::{
+        AddressFamily, RecvFlags, SocketFlags, SocketType, bind,
+        netlink::{KOBJECT_UEVENT, SocketAddrNetlink},
+        recvfrom, socket_with,
+    },
 };
 use std::{
     ffi::{c_int, c_ulong},
     fs::{self, File},
     io,
-    os::fd::{AsRawFd, FromRawFd, OwnedFd},
+    os::fd::{AsRawFd, OwnedFd},
     os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
 };
@@ -26,50 +31,29 @@ pub(super) struct Address {
     interface: Interface,
 }
 
-#[repr(C)]
-#[derive(Default)]
-struct Netlink {
-    family: u16,
-    pad: u16,
-    pid: u32,
-    groups: u32,
-}
-
 unsafe extern "C" {
-    fn socket(family: c_int, kind: c_int, protocol: c_int) -> c_int;
-    fn bind(fd: c_int, address: *const Netlink, len: u32) -> c_int;
-    fn recvfrom(
-        fd: c_int,
-        buf: *mut u8,
-        len: usize,
-        flags: c_int,
-        source: *mut Netlink,
-        source_len: *mut u32,
-    ) -> isize;
     fn ioctl(fd: c_int, op: c_ulong, ...) -> c_int;
 }
 
 const UDEV: u32 = 2;
 
 fn monitor() -> io::Result<OwnedFd> {
-    const AF_NETLINK: c_int = 16;
-    const NETLINK_KOBJECT_UEVENT: c_int = 15;
-    const SOCK_DGRAM_CLOEXEC: c_int = 2 | 0x80000;
-    let raw = unsafe { socket(AF_NETLINK, SOCK_DGRAM_CLOEXEC, NETLINK_KOBJECT_UEVENT) };
-    if raw < 0 {
-        return Err(io::Error::last_os_error());
-    }
-    let fd = unsafe { OwnedFd::from_raw_fd(raw) };
     const KERNEL: u32 = 1;
-    let address = Netlink {
-        family: AF_NETLINK as u16,
-        groups: KERNEL | UDEV,
-        ..Default::default()
-    };
-    if unsafe { bind(raw, &address, size_of::<Netlink>() as u32) } != 0 {
-        return Err(io::Error::last_os_error());
-    }
+    let fd = socket_with(
+        AddressFamily::NETLINK,
+        SocketType::DGRAM,
+        SocketFlags::CLOEXEC,
+        Some(KOBJECT_UEVENT),
+    )?;
+    bind(&fd, &SocketAddrNetlink::new(0, KERNEL | UDEV))?;
     Ok(fd)
+}
+
+fn usb_event(sender: &SocketAddrNetlink, bytes: &[u8]) -> bool {
+    (sender.pid() == 0 || sender.groups() == UDEV)
+        && bytes
+            .split(|&b| b == 0)
+            .any(|field| field == b"SUBSYSTEM=usb")
 }
 
 pub(crate) fn watch_interfaces() -> bool {
@@ -79,37 +63,22 @@ pub(crate) fn watch_interfaces() -> bool {
         .spawn(move || {
             let mut buf = [0; 8192];
             loop {
-                let mut sender = Netlink::default();
-                let mut size = size_of::<Netlink>() as u32;
-                let n = unsafe {
-                    recvfrom(
-                        fd.as_raw_fd(),
-                        buf.as_mut_ptr(),
-                        buf.len(),
-                        0,
-                        &mut sender,
-                        &mut size,
-                    )
-                };
-                if n < 0 {
-                    let error = io::Error::last_os_error();
-                    if error.kind() == io::ErrorKind::Interrupted {
-                        continue;
+                match recvfrom(&fd, &mut buf[..], RecvFlags::empty()) {
+                    Ok((_, n, Some(address))) => {
+                        if let Ok(sender) = SocketAddrNetlink::try_from(address)
+                            && usb_event(&sender, &buf[..n])
+                        {
+                            ATTACHED.notify_one();
+                        }
                     }
-                    log::warn!("USB event receive failed: {error}");
-                    if error.raw_os_error() == Some(rustix::io::Errno::NOBUFS.raw_os_error()) {
+                    Ok((_, _, None)) | Err(rustix::io::Errno::INTR) => continue,
+                    Err(error) => {
+                        log::warn!("USB event receive failed: {error}");
+                        if error != rustix::io::Errno::NOBUFS {
+                            break;
+                        }
                         ATTACHED.notify_one();
-                        continue;
                     }
-                    break;
-                }
-                // Events only trigger enumeration. The kernel owns the device attributes and access checks.
-                if (sender.pid == 0 || sender.groups == UDEV)
-                    && buf[..n as usize]
-                        .split(|&b| b == 0)
-                        .any(|field| field == b"SUBSYSTEM=usb")
-                {
-                    ATTACHED.notify_one();
                 }
             }
         });
@@ -381,3 +350,7 @@ impl Bulk {
         Ok(rx)
     }
 }
+
+#[cfg(test)]
+#[path = "../../../tests/unit/host/usb/linux.rs"]
+mod tests;

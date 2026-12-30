@@ -12,6 +12,9 @@ use tokio::sync::oneshot;
 
 pub const DESKTOP: &str = "org.freedesktop.portal.Desktop";
 pub const ROOT: &str = "/org/freedesktop/portal/desktop";
+const SETTINGS: &str = "org.freedesktop.portal.Settings";
+const APPEARANCE: &str = "org.freedesktop.appearance";
+const COLOR_SCHEME: &str = "color-scheme";
 const CAPTURE: &str = "org.freedesktop.portal.ScreenCast";
 const SHORTCUTS: &str = "org.freedesktop.portal.GlobalShortcuts";
 const SHORTCUT: &str = "plain-screen-capture";
@@ -22,6 +25,66 @@ type Result<T> = std::io::Result<T>;
 
 fn invalid() -> std::io::Error {
     std::io::Error::other("Invalid desktop portal response")
+}
+
+fn color_scheme(value: &Variant) -> Option<bool> {
+    if !value.is::<Variant>() {
+        return None;
+    }
+    Some(value.as_variant()?.get::<u32>()? == 1)
+}
+
+// Settings.Read wraps the setting in an extra variant, unlike SettingChanged.
+fn initial_color_scheme(reply: &Variant) -> Option<bool> {
+    color_scheme(&reply.child_value(0).as_variant()?)
+}
+
+fn color_scheme_changed(params: &Variant) -> Option<bool> {
+    if params.type_().as_str() != "(ssv)"
+        || params.child_value(0).str()? != APPEARANCE
+        || params.child_value(1).str()? != COLOR_SCHEME
+    {
+        return None;
+    }
+    color_scheme(&params.child_value(2))
+}
+
+pub fn watch_color_scheme(
+    bus: &gio::DBusConnection,
+    changed: impl Fn(bool) + 'static,
+) -> (Subscription, Option<bool>) {
+    let id = bus.signal_subscribe(
+        Some(DESKTOP),
+        Some(SETTINGS),
+        Some("SettingChanged"),
+        Some(ROOT),
+        Some(APPEARANCE),
+        gio::DBusSignalFlags::NONE,
+        move |_, _, _, _, _, params| {
+            if let Some(dark) = color_scheme_changed(params) {
+                changed(dark);
+            }
+        },
+    );
+    let initial = bus.call_sync(
+        Some(DESKTOP),
+        ROOT,
+        SETTINGS,
+        "Read",
+        Some(&(APPEARANCE, COLOR_SCHEME).to_variant()),
+        Some(&<(Variant,)>::static_variant_type()),
+        gio::DBusCallFlags::NONE,
+        5000,
+        gio::Cancellable::NONE,
+    );
+    let dark = match initial {
+        Ok(reply) => initial_color_scheme(&reply),
+        Err(error) => {
+            log::debug!("Cannot read desktop color scheme: {error}");
+            None
+        }
+    };
+    (Subscription::new(bus, id), dark)
 }
 
 fn response(value: &Variant) -> Result<Properties> {

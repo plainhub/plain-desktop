@@ -21,11 +21,11 @@ mod desktop {
     use tokio::sync::oneshot;
     #[cfg(target_os = "macos")]
     unsafe extern "C" {
-        fn plain_audio_device(input: bool) -> u32;
-        fn plain_audio_update_available(input: bool, bundled: u32) -> bool;
-        fn plain_audio_in_use(device: u32, input: bool) -> bool;
-        fn plain_camera_hevc() -> bool;
-        fn plain_camera_bundled() -> bool;
+        safe fn plain_audio_device(input: bool) -> u32;
+        safe fn plain_audio_update_available(input: bool, bundled: u32) -> bool;
+        safe fn plain_audio_in_use(device: u32, input: bool) -> bool;
+        safe fn plain_camera_hevc() -> bool;
+        safe fn plain_camera_bundled() -> bool;
         fn plain_camera_request(
             activate: bool,
             context: *mut c_void,
@@ -196,7 +196,7 @@ mod desktop {
         inputs: State<'_, Inputs>,
         speaker: State<'_, super::super::speaker::SpeakerState>,
     ) -> Result<InputStatus, String> {
-        let camera = if unsafe { plain_camera_bundled() } {
+        let camera = if plain_camera_bundled() {
             let (reply, result) = oneshot::channel::<Camera>();
             unsafe {
                 plain_camera_request(
@@ -224,7 +224,7 @@ mod desktop {
                     Driver::Unavailable
                 };
             }
-            let in_use = unsafe { plain_audio_in_use(device, input) };
+            let in_use = plain_audio_in_use(device, input);
             if !resources
                 .join(format!("Uninstall-PlainApp-{name}.pkg"))
                 .is_file()
@@ -237,11 +237,11 @@ mod desktop {
                 Driver::Ready
             }
         };
-        let output = unsafe { plain_audio_device(false) };
+        let output = plain_audio_device(false);
         let speaker = driver("Speaker", output, false, speaker.active());
         let microphone = driver(
             "Microphone",
-            unsafe { plain_audio_device(true) },
+            plain_audio_device(true),
             true,
             inputs.microphone.lock().unwrap().is_some(),
         );
@@ -249,7 +249,7 @@ mod desktop {
         let update = |state: &Driver, name: &str, input: bool| {
             matches!(state, Driver::Ready | Driver::InUse | Driver::Installed)
                 && resources.join(format!("PlainApp-{name}.pkg")).is_file()
-                && unsafe { plain_audio_update_available(input, build) }
+                && plain_audio_update_available(input, build)
         };
         Ok(InputStatus {
             routing: "settings",
@@ -264,7 +264,7 @@ mod desktop {
     #[cfg(target_os = "macos")]
     #[tauri::command]
     pub fn native_camera_activate(channel: Channel<Camera>) -> Result<(), String> {
-        if !unsafe { plain_camera_bundled() } {
+        if !plain_camera_bundled() {
             return Err("Camera extension unavailable".into());
         }
         unsafe {
@@ -371,7 +371,7 @@ mod desktop {
             let mut reply = Some(reply);
             let transfer = async {
                 #[cfg(target_os = "macos")]
-                let hevc = kind == HardwareType::Camera && unsafe { plain_camera_hevc() };
+                let hevc = kind == HardwareType::Camera && plain_camera_hevc();
                 #[cfg(target_os = "windows")]
                 let hevc = false;
                 #[cfg(any(target_os = "macos", target_os = "windows"))]

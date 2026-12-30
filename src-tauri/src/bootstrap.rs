@@ -64,7 +64,20 @@ pub fn run() {
                 app.state::<crate::commands::native::callbacks::HostCallbacks>().route.clone(),
             ));
             #[cfg(target_os = "linux")]
-            app.manage(crate::host::clipboard::LinuxClipboard::new());
+            {
+                use gtk::prelude::GtkSettingsExt;
+                let handle = app.handle().clone();
+                let bus = app.state::<gtk::gio::DBusConnection>();
+                let (subscription, initial) =
+                    crate::host::portal::watch_color_scheme(&bus, move |dark| {
+                        handle.set_theme(Some(if dark { tauri::Theme::Dark } else { tauri::Theme::Light }));
+                    });
+                app.manage(subscription);
+                if let (Some(settings), Some(dark)) = (gtk::Settings::default(), initial) {
+                    settings.set_gtk_application_prefer_dark_theme(dark);
+                }
+                app.manage(crate::host::clipboard::LinuxClipboard::new());
+            }
 
             plain_rs::infrastructure::platform::version::set_version(&app.package_info().version.to_string());
             let startup = app.state::<crate::startup_options::Options>().inner().clone();

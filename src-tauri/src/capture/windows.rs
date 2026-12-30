@@ -53,13 +53,6 @@ fn ensure_mta() -> Result<(), CaptureError> {
     .map_err(|error| CaptureError::new(CaptureErrorCode::CaptureFailed, error))
 }
 
-/// windows-rs derives neither Send nor Sync for COM interface pointers; the
-/// D3D11 device/context here are free-threaded and every use is serialized by
-/// the capture acquisition gate in the app layer.
-struct SendD3d<T>(T);
-unsafe impl<T> Send for SendD3d<T> {}
-unsafe impl<T> Sync for SendD3d<T> {}
-
 #[derive(Clone)]
 struct MonitorEntry {
     hmonitor: HMONITOR,
@@ -69,8 +62,8 @@ struct MonitorEntry {
 }
 
 pub struct WindowsCapture {
-    device: SendD3d<ID3D11Device>,
-    context: SendD3d<ID3D11DeviceContext>,
+    device: ID3D11Device,
+    context: ID3D11DeviceContext,
 }
 
 impl WindowsCapture {
@@ -84,8 +77,8 @@ impl WindowsCapture {
         }
         let (device, context) = create_d3d_device()?;
         Ok(Self {
-            device: SendD3d(device),
-            context: SendD3d(context),
+            device,
+            context,
         })
     }
 }
@@ -423,7 +416,6 @@ impl Capture for WindowsCapture {
         let (entry, _) = find_monitor_for(display)?;
         let dxgi_device: IDXGIDevice = self
             .device
-            .0
             .cast()
             .map_err(platform_error("IDXGIDevice cast"))?;
         let winrt_device: IDirect3DDevice =
@@ -449,7 +441,7 @@ impl Capture for WindowsCapture {
                     ));
                 }
             };
-            let out = frame_texture_to_host(&self.device.0, &self.context.0, &frame);
+            let out = frame_texture_to_host(&self.device, &self.context, &frame);
             let _ = frame.Close();
             out
         })();
@@ -459,25 +451,5 @@ impl Capture for WindowsCapture {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::MonitorEntry;
-    use super::monitor_id;
-    use windows::Win32::Foundation::RECT;
-    use windows::Win32::Graphics::Gdi::HMONITOR;
-
-    #[test]
-    fn monitor_ids_are_stable_indexed_descriptors() {
-        let entry = MonitorEntry {
-            hmonitor: HMONITOR(std::ptr::null_mut()),
-            name: "\\\\.\\DISPLAY1".to_string(),
-            frame: RECT {
-                left: 0,
-                top: 0,
-                right: 1920,
-                bottom: 1080,
-            },
-            dpi: 96,
-        };
-        assert_eq!(monitor_id(0, &entry), "0:\\\\.\\DISPLAY1:0:0:1920:1080");
-    }
-}
+#[path = "../../tests/unit/capture/windows.rs"]
+mod tests;

@@ -45,7 +45,7 @@ pub(super) struct CaptureContext {
 
 #[cfg(target_os = "macos")]
 unsafe extern "C" {
-    fn plain_speaker_macos_state() -> u8;
+    safe fn plain_speaker_macos_state() -> u8;
     fn plain_speaker_capture_start(
         context: *mut c_void,
         samples: unsafe extern "C" fn(*const c_void, *const i16, usize, f32),
@@ -139,7 +139,7 @@ pub async fn native_speaker_status() -> Result<SpeakerOutputStatus, String> {
     let state = tokio::task::spawn_blocking(|| {
         #[cfg(test)]
         tests::record_probe_thread();
-        unsafe { plain_speaker_macos_state() }
+        plain_speaker_macos_state()
     })
     .await
     .map_err(|error| error.to_string())?;

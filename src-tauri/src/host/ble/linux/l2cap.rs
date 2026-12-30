@@ -1,4 +1,7 @@
 use plain_libs::platform::libc;
+use rustix::net::{
+    AddressFamily, RecvFlags, SendFlags, SocketFlags, SocketType, listen, recv, send, socket_with,
+};
 use std::{
     io::Error,
     os::fd::{AsRawFd, FromRawFd, OwnedFd},
@@ -7,13 +10,13 @@ use std::{
 use tokio::io::unix::AsyncFd;
 
 // BlueZ l2cap.h / bluetooth.h define this ABI; libc does not expose it.
-const BTPROTO_L2CAP: libc::c_int = 0;
 const BT_SNDMTU: i32 = 12;
 const BT_RCVMTU: i32 = 13;
 const BDADDR_LE_PUBLIC: u8 = 0x01;
 const BDADDR_LE_RANDOM: u8 = 0x02;
 
 #[repr(C)]
+#[derive(Default)]
 struct SockAddrL2 {
     family: libc::sa_family_t,
     psm: u16,
@@ -79,21 +82,11 @@ impl Socket {
     pub(super) async fn read(&self, buffer: &mut [u8]) -> Result<usize, String> {
         self.fd
             .async_io(tokio::io::Interest::READABLE, |fd| {
-                let size = unsafe {
-                    libc::recv(
-                        fd.as_raw_fd(),
-                        buffer.as_mut_ptr().cast(),
-                        buffer.len(),
-                        libc::MSG_TRUNC,
-                    )
-                };
-                if size < 0 {
-                    Err(Error::last_os_error())
-                } else if size as usize > buffer.len() {
-                    Err(std::io::ErrorKind::InvalidData.into())
-                } else {
-                    Ok(size as usize)
+                let (_, size) = recv(fd, &mut *buffer, RecvFlags::TRUNC)?;
+                if size > buffer.len() {
+                    return Err(std::io::ErrorKind::InvalidData.into());
                 }
+                Ok(size)
             })
             .await
             .map_err(|error| error.to_string())
@@ -106,19 +99,7 @@ impl Socket {
             let written = self
                 .fd
                 .async_io(tokio::io::Interest::WRITABLE, |fd| {
-                    let size = unsafe {
-                        libc::send(
-                            fd.as_raw_fd(),
-                            bytes[offset..end].as_ptr().cast(),
-                            end - offset,
-                            libc::MSG_NOSIGNAL,
-                        )
-                    };
-                    if size < 0 {
-                        Err(Error::last_os_error())
-                    } else {
-                        Ok(size as usize)
-                    }
+                    send(fd, &bytes[offset..end], SendFlags::NOSIGNAL).map_err(Into::into)
                 })
                 .await
                 .map_err(|error| error.to_string())?;
@@ -143,9 +124,10 @@ impl Listener {
         let mut length = size_of::<SockAddrL2>() as libc::socklen_t;
         // The LE address type makes the kernel choose LE credit-based mode.
         let bound = unsafe { libc::bind(fd.as_raw_fd(), (&raw const address).cast(), length) };
-        if bound != 0 || unsafe { libc::listen(fd.as_raw_fd(), 4) } != 0 {
+        if bound != 0 {
             return Err(Error::last_os_error().to_string());
         }
+        listen(&fd, 4).map_err(|error| error.to_string())?;
         let result =
             unsafe { libc::getsockname(fd.as_raw_fd(), (&raw mut address).cast(), &mut length) };
         if result != 0 {
@@ -165,7 +147,7 @@ impl Listener {
         let (fd, address) = self
             .fd
             .async_io(tokio::io::Interest::READABLE, |listener| {
-                let mut address: SockAddrL2 = unsafe { std::mem::zeroed() };
+                let mut address = SockAddrL2::default();
                 let mut length = size_of::<SockAddrL2>() as libc::socklen_t;
                 let fd = unsafe {
                     libc::accept4(
@@ -191,17 +173,13 @@ impl Listener {
 }
 
 fn open_socket() -> Result<OwnedFd, String> {
-    let fd = unsafe {
-        libc::socket(
-            libc::AF_BLUETOOTH,
-            libc::SOCK_SEQPACKET | libc::SOCK_CLOEXEC | libc::SOCK_NONBLOCK,
-            BTPROTO_L2CAP,
-        )
-    };
-    if fd < 0 {
-        return Err(Error::last_os_error().to_string());
-    }
-    Ok(unsafe { OwnedFd::from_raw_fd(fd) })
+    socket_with(
+        AddressFamily::BLUETOOTH,
+        SocketType::SEQPACKET,
+        SocketFlags::CLOEXEC | SocketFlags::NONBLOCK,
+        None, // BTPROTO_L2CAP is protocol zero.
+    )
+    .map_err(|error| error.to_string())
 }
 
 fn register(fd: OwnedFd) -> Result<AsyncFd<OwnedFd>, String> {
@@ -281,13 +259,5 @@ fn format_address(bytes: &[u8; 6]) -> String {
 }
 
 #[cfg(test)]
-#[test]
-fn linux_bluetooth_address_uses_bluez_abi() {
-    let address = address_for("AA:12:34:56:78:BB", true, 0x0080).unwrap();
-    assert_eq!(size_of::<SockAddrL2>(), 14);
-    assert_eq!(std::mem::offset_of!(SockAddrL2, address_type), 12);
-    assert_eq!(address.psm.to_ne_bytes(), [0x80, 0x00]);
-    assert_eq!(address.address, [0xbb, 0x78, 0x56, 0x34, 0x12, 0xaa]);
-    assert_eq!(format_address(&address.address), "AA:12:34:56:78:BB");
-    assert_eq!(address.address_type, BDADDR_LE_RANDOM);
-}
+#[path = "../../../../tests/unit/host/ble/linux/l2cap.rs"]
+mod tests;

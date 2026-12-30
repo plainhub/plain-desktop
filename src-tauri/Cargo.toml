@@ -21,7 +21,9 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 plain-libs = { git = "https://github.com/plainhub/plain-core.git", branch = "main", default-features = false, features = ["image"] }
 plain-rs = { git = "https://github.com/plainhub/plain-core.git", branch = "main", default-features = false, features = ["ai-image-search", "crypto", "chat", "library", "prefs", "mdns", "filesystem", "tls"] }
-tauri = { version = "2", features = ["devtools"] }
+tauri = { version = "2", default-features = false, features = [
+    "wry", "compression", "common-controls-v6", "dynamic-acl", "x11", "devtools",
+] }
 serde = { version = "1", features = ["derive"] }
 log = "0.4"
 tokio = { version = "1", features = ["sync", "macros", "net"] }

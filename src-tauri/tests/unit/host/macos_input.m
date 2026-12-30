@@ -18,6 +18,10 @@
 
 int main(void) {
     @autoreleasepool {
+        assert(!plain_camera_bundled());
+        assert(plain_camera_hevc() == VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC));
+        assert(!plain_audio_update_available(false, 0));
+        assert(!plain_audio_update_available(true, 0));
         OSSystemExtensionRequest *request = [OSSystemExtensionRequest
             activationRequestForExtension:@PLAIN_CAMERA_ID queue:dispatch_get_main_queue()];
         TestActivation *activation = [TestActivation new];

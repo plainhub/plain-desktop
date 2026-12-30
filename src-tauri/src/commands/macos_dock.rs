@@ -87,8 +87,11 @@ fn register_action_class() -> &'static objc2::runtime::AnyClass {
             _cmd: Sel,
             menu: *mut AnyObject,
         ) {
+            let Some(mtm) = MainThreadMarker::new() else {
+                log::error!("Dock menu update requires the main thread");
+                return;
+            };
             let _: () = msg_send![menu, removeAllItems];
-            let mtm = unsafe { MainThreadMarker::new_unchecked() };
 
             let mut snapshot: Vec<String> = Vec::new();
 
@@ -182,6 +185,7 @@ fn register_action_class() -> &'static objc2::runtime::AnyClass {
 
 /// Sets up the macOS dock right-click menu. Must be called from the main thread.
 pub fn setup(handle: tauri::AppHandle) {
+    let mtm = MainThreadMarker::new().expect("Dock menu setup requires the main thread");
     let _ = APP_HANDLE.set(handle);
 
     unsafe {
@@ -190,7 +194,6 @@ pub fn setup(handle: tauri::AppHandle) {
         // `new` → +1 retained. Leaked intentionally: lives for the app's lifetime.
         let target: *mut AnyObject = msg_send![cls, new];
 
-        let mtm = MainThreadMarker::new_unchecked();
         let app = NSApplication::sharedApplication(mtm);
 
         let menu = NSMenu::new(mtm);

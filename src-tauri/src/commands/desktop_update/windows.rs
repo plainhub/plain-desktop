@@ -1,28 +1,17 @@
 use std::{
-    ffi::{OsStr, OsString, c_void},
+    ffi::{OsStr, OsString},
     os::windows::ffi::{OsStrExt, OsStringExt},
     path::{Path, PathBuf},
-    ptr,
 };
 
 use tauri::utils::{config::BundleType, platform::bundle_type};
-
-#[link(name = "shell32")]
-unsafe extern "system" {
-    fn ShellExecuteW(
-        parent: *mut c_void,
-        operation: *const u16,
-        file: *const u16,
-        parameters: *const u16,
-        directory: *const u16,
-        show: i32,
-    ) -> isize;
-}
-
-#[link(name = "kernel32")]
-unsafe extern "system" {
-    fn GetSystemDirectoryW(buffer: *mut u16, length: u32) -> u32;
-}
+use windows::{
+    Win32::{
+        System::SystemInformation::GetSystemDirectoryW,
+        UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOW},
+    },
+    core::{PCWSTR, w},
+};
 
 pub(super) fn install(path: &Path, app: &tauri::AppHandle) -> Result<(), String> {
     if !path.is_absolute()
@@ -43,20 +32,20 @@ pub(super) fn install(path: &Path, app: &tauri::AppHandle) -> Result<(), String>
         _ => return Err("The installer does not match this Windows installation".into()),
     };
 
-    let operation = wide(OsStr::new("open"))?;
     let program = wide(program.as_os_str())?;
     let parameters = wide(&parameters)?;
     // Use the same installer-owned update and relaunch controls as Tauri's updater.
     let status = unsafe {
         ShellExecuteW(
-            ptr::null_mut(),
-            operation.as_ptr(),
-            program.as_ptr(),
-            parameters.as_ptr(),
-            ptr::null(),
-            5, // SW_SHOW
+            None,
+            w!("open"),
+            PCWSTR(program.as_ptr()),
+            PCWSTR(parameters.as_ptr()),
+            None,
+            SW_SHOW,
         )
-    };
+    }
+    .0 as isize;
     if status <= 32 {
         return Err(format!(
             "Windows could not start the installer (error {status})"
@@ -70,7 +59,7 @@ pub(super) fn install(path: &Path, app: &tauri::AppHandle) -> Result<(), String>
 
 fn msiexec() -> Result<PathBuf, String> {
     let mut directory = [0; 260];
-    let length = unsafe { GetSystemDirectoryW(directory.as_mut_ptr(), directory.len() as u32) };
+    let length = unsafe { GetSystemDirectoryW(Some(&mut directory)) };
     let length = length as usize;
     if length == 0 || length >= directory.len() {
         return Err("Windows system directory could not be located".into());
@@ -90,3 +79,7 @@ fn wide(text: &OsStr) -> Result<Vec<u16>, String> {
     result.push(0);
     Ok(result)
 }
+
+#[cfg(test)]
+#[path = "../../../tests/unit/commands/desktop_update/windows.rs"]
+mod tests;
