@@ -575,9 +575,9 @@ it('loads older pages in the same conversation to reach the selected search mess
   try {
     await flush()
     await model.loadThroughMessage('older', () => true)
-    expect(fetch.mock.calls[1][1]).toEqual({ query: 'peer:local', offset: 200, limit: 200 })
+    expect(fetch.mock.calls[1][1]).toEqual({ query: 'peer:local around:older', offset: 0, limit: 200 })
     expect(model.chatItems.value.map(item => item.id).slice(0, 3)).toEqual(['older', 'recent-199', 'recent-198'])
-    await model.loadThroughMessage('missing', () => true)
+    await model.loadThroughMessage('older', () => true)
     expect(fetch).toHaveBeenCalledTimes(2)
   } finally {
     view.unmount()
@@ -692,5 +692,118 @@ it.each(['text', 'attachment'])('shows the actual active transport in the existi
     destination.value = 'peer:first'
     view.unmount()
     vi.unstubAllGlobals()
+  }
+})
+
+it('reads one bounded window around a deep hit and joins both adjacent pages without gaps', async () => {
+  const rows = Array.from({ length: 10000 }, (_, i) => ({ id: `msg${i}` }))
+  fetch.mockReset().mockImplementation(async (_, { query, offset = 0 }) => {
+    const page: Record<string, typeof rows> = {
+      'peer:local': rows.slice(0, 200),
+      'peer:local around:msg8000': rows.slice(7900, 8100),
+      'peer:local after:msg7900': rows.slice(7700, 7900),
+      'peer:local before:msg8099': rows.slice(8100, 8300),
+      'peer:local around:gone': [],
+    }
+    return { data: { chatItems: offset ? [] : page[query] } }
+  })
+  const id = ref('msg8000')
+  let model!: ReturnType<typeof useChatMessages>
+  const view = renderView({ setup() {
+    model = useChatMessages(computed(() => 'peer:local'), computed(() => id.value))
+    return () => h('section')
+  } })
+  try {
+    await flush()
+    await model.loadThroughMessage(id.value, () => true)
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(model.chatItems.value.length).toBeLessThanOrEqual(400)
+    const ids = () => model.chatItems.value.filter(model.inWindow).map(item => item.id)
+    expect(ids()).toEqual(rows.slice(7900, 8100).reverse().map(row => row.id))
+    await model.loadAdjacent('before', () => true)
+    await model.loadAdjacent('after', () => true)
+    expect(ids()).toEqual(rows.slice(7700, 8300).reverse().map(row => row.id))
+    await model.loadThroughMessage('gone', () => true)
+    expect(fetch).toHaveBeenCalledTimes(5)
+    id.value = ''
+    await flush()
+    expect(ids()).toEqual(rows.slice(0, 200).reverse().map(row => row.id))
+  } finally {
+    view.unmount()
+  }
+})
+
+it('ignores a late chat window after the search activation ended', async () => {
+  const rows = Array.from({ length: 200 }, (_, i) => ({ id: `recent-${i}` }))
+  fetch.mockReset().mockResolvedValueOnce({ data: { chatItems: rows } })
+    .mockResolvedValueOnce({ data: { chatItems: [{ id: 'late' }] } })
+  let model!: ReturnType<typeof useChatMessages>
+  const view = renderView({ setup() {
+    model = useChatMessages(computed(() => 'peer:local'))
+    return () => h('section')
+  } })
+  try {
+    await flush()
+    let active = true
+    const pending = model.loadThroughMessage('late', () => active)
+    active = false
+    await pending
+    expect(model.chatItems.value).toHaveLength(200)
+  } finally {
+    view.unmount()
+  }
+})
+
+it('still locates an older message after a deletion shrinks the latest page', async () => {
+  const rows = Array.from({ length: 1000 }, (_, i) => ({ id: 'msg' + i }))
+  fetch.mockReset().mockResolvedValueOnce({ data: { chatItems: rows.slice(0, 200) } })
+    .mockResolvedValueOnce({ data: { chatItems: rows.slice(600, 800) } })
+  let model!: ReturnType<typeof useChatMessages>
+  const view = renderView({ setup() {
+    model = useChatMessages(computed(() => 'peer:local'))
+    return () => h('section')
+  } })
+  try {
+    await flush()
+    subscriptions.messagesDeleted!('ids=msg5')
+    expect(model.chatItems.value).toHaveLength(199)
+    await model.loadThroughMessage('msg700', () => true)
+    expect(model.chatItems.value.some(item => item.id === 'msg700')).toBe(true)
+    expect(fetch.mock.calls.map(([, variables]) => variables.query)).toEqual(['peer:local', 'peer:local around:msg700'])
+  } finally {
+    view.unmount()
+  }
+})
+
+it.each(['before', 'after'] as const)('continues %s a deleted boundary without skipping messages', async direction => {
+  const rows = Array.from({ length: 1000 }, (_, i) => ({ id: 'msg' + i }))
+  const before = direction === 'before'
+  const edge = before ? 799 : 600
+  const page = Promise.withResolvers<{ data: { chatItems: typeof rows } }>()
+  fetch.mockReset().mockResolvedValueOnce({ data: { chatItems: rows.slice(0, 200) } })
+    .mockResolvedValueOnce({ data: { chatItems: rows.slice(600, 800) } })
+    .mockReturnValueOnce(page.promise)
+    .mockResolvedValueOnce({ data: { chatItems: before ? rows.slice(800) : rows.slice(400, 600) } })
+  let model!: ReturnType<typeof useChatMessages>
+  const view = renderView({ setup() {
+    model = useChatMessages(computed(() => 'peer:local'))
+    return () => h('section')
+  } })
+  try {
+    await flush()
+    await model.loadThroughMessage('msg700', () => true)
+    const pending = model.loadAdjacent(direction, () => true)
+    subscriptions.messagesDeleted!('ids=msg' + edge)
+    page.resolve({ data: { chatItems: [] } })
+    await pending
+    expect(fetch.mock.calls.slice(2).map(([, variables]) => variables.query)).toEqual([
+      'peer:local ' + direction + ':msg' + edge,
+      'peer:local ' + direction + ':msg' + (before ? 798 : 601),
+    ])
+    const expected = before ? rows.slice(600) : rows.slice(400, 800)
+    expect(model.chatItems.value.filter(model.inWindow).map(item => item.id))
+      .toEqual(expected.filter(item => item.id !== 'msg' + edge).reverse().map(item => item.id))
+  } finally {
+    view.unmount()
   }
 })

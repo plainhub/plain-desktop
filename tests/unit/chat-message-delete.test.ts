@@ -26,6 +26,7 @@ it.each([true, false])('allows deleting a pending outgoing message (local=%s)', 
   }, { VDropdownMenu: { render: () => h('div') } })
   try {
     const message = nodes(view.root).find(node => node.props.class?.includes?.('chat-item'))!
+    expect(message.props['data-message-id']).toBe('fixture')
     fire(message, 'onContextmenu', { preventDefault() {}, target: { closest: () => null }, clientX: 0, clientY: 0 })
     const entry = contextmenu.mock.lastCall?.[0].items.find((item: any) => item.label === 'delete_message')
     expect(entry?.disabled).toBe(false)

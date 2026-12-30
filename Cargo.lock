@@ -336,7 +336,7 @@ dependencies = [
 [[package]]
 name = "block2"
 version = "0.6.2"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#77a83f9d051790ff51edc38834ed49b3d10f2c93"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#591da69cc4f71735585364f1e5b5ce6060eec301"
 dependencies = [
  "objc2 0.6.5",
 ]
@@ -1818,7 +1818,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 [[package]]
 name = "heic-rs"
 version = "0.1.4"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#77a83f9d051790ff51edc38834ed49b3d10f2c93"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#591da69cc4f71735585364f1e5b5ce6060eec301"
 
 [[package]]
 name = "hex"
@@ -2503,16 +2503,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "matrixmultiply"
-version = "0.3.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3f607c237553f086e7043417a51df26b2eb899d3caff94e6a67592ff992fedc7"
-dependencies = [
- "autocfg",
- "rawpointer",
-]
-
-[[package]]
 name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2593,21 +2583,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ndarray"
-version = "0.17.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "520080814a7a6b4a6e9070823bb24b4531daac8c4627e08ba5de8c5ef2f2752d"
-dependencies = [
- "matrixmultiply",
- "num-complex",
- "num-integer",
- "num-traits",
- "portable-atomic",
- "portable-atomic-util",
- "rawpointer",
-]
-
-[[package]]
 name = "ndk"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2663,28 +2638,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "num-complex"
-version = "0.4.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "73f88a1307638156682bada9d7604135552957b7818057dcef22705b4d509495"
-dependencies = [
- "num-traits",
-]
-
-[[package]]
 name = "num-conv"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "521739c6d2bac4aa25192232afe6841231376b2b26d4d9fae5ecf8ca5772e441"
-
-[[package]]
-name = "num-integer"
-version = "0.1.47"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b"
-dependencies = [
- "num-traits",
-]
 
 [[package]]
 name = "num-traits"
@@ -2730,7 +2687,7 @@ dependencies = [
 [[package]]
 name = "objc2"
 version = "0.6.5"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#77a83f9d051790ff51edc38834ed49b3d10f2c93"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#591da69cc4f71735585364f1e5b5ce6060eec301"
 dependencies = [
  "objc2-encode 4.1.0 (git+https://github.com/plainhub/plain-core.git?branch=main)",
 ]
@@ -2836,7 +2793,7 @@ checksum = "ef25abbcd74fb2609453eb695bd2f860d389e457f67dc17cafc8b8cbc89d0c33"
 [[package]]
 name = "objc2-encode"
 version = "4.1.0"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#77a83f9d051790ff51edc38834ed49b3d10f2c93"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#591da69cc4f71735585364f1e5b5ce6060eec301"
 
 [[package]]
 name = "objc2-exception-helper"
@@ -2863,7 +2820,7 @@ dependencies = [
 [[package]]
 name = "objc2-foundation"
 version = "0.3.2"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#77a83f9d051790ff51edc38834ed49b3d10f2c93"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#591da69cc4f71735585364f1e5b5ce6060eec301"
 dependencies = [
  "bitflags 2.13.2",
  "objc2 0.6.5",
@@ -3189,7 +3146,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 [[package]]
 name = "plain-graphql"
 version = "0.1.0"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#77a83f9d051790ff51edc38834ed49b3d10f2c93"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#591da69cc4f71735585364f1e5b5ce6060eec301"
 dependencies = [
  "bytes",
  "futures-util",
@@ -3201,7 +3158,7 @@ dependencies = [
 [[package]]
 name = "plain-graphql-macros"
 version = "0.1.0"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#77a83f9d051790ff51edc38834ed49b3d10f2c93"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#591da69cc4f71735585364f1e5b5ce6060eec301"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3211,7 +3168,7 @@ dependencies = [
 [[package]]
 name = "plain-libs"
 version = "0.1.0"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#77a83f9d051790ff51edc38834ed49b3d10f2c93"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#591da69cc4f71735585364f1e5b5ce6060eec301"
 dependencies = [
  "argon2",
  "aws-lc-rs",
@@ -3226,10 +3183,8 @@ dependencies = [
  "ed25519-dalek",
  "form_urlencoded",
  "futures-core",
- "futures-sink",
  "futures-util",
  "getrandom 0.2.17",
- "getrandom 0.4.3",
  "heic-rs",
  "hkdf 0.12.4",
  "hmac 0.13.0",
@@ -3237,7 +3192,6 @@ dependencies = [
  "libsqlite3-sys",
  "log",
  "mio",
- "ndarray",
  "num-traits",
  "objc2 0.6.5",
  "objc2-foundation 0.3.2 (git+https://github.com/plainhub/plain-core.git?branch=main)",
@@ -3247,13 +3201,11 @@ dependencies = [
  "pkcs12",
  "pkcs5",
  "pkcs8",
- "prost",
  "rand",
  "rand_core 0.6.4",
  "rav1d",
  "rc2",
  "rustls",
- "rustls-pki-types",
  "serde",
  "sha1",
  "sha2 0.10.9",
@@ -3275,7 +3227,7 @@ dependencies = [
 [[package]]
 name = "plain-rs"
 version = "0.1.0"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#77a83f9d051790ff51edc38834ed49b3d10f2c93"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#591da69cc4f71735585364f1e5b5ce6060eec301"
 dependencies = [
  "block2 0.6.2 (git+https://github.com/plainhub/plain-core.git?branch=main)",
  "bytes",
@@ -3302,7 +3254,7 @@ dependencies = [
 [[package]]
 name = "plain-server"
 version = "0.1.0"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#77a83f9d051790ff51edc38834ed49b3d10f2c93"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#591da69cc4f71735585364f1e5b5ce6060eec301"
 dependencies = [
  "futures-util",
  "log",
@@ -3493,29 +3445,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "prost"
-version = "0.14.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3ef0b569d1d907ab3a28596aee62cf1f61dacb0529a4bedcd8e7460e2d5228b4"
-dependencies = [
- "bytes",
- "prost-derive",
-]
-
-[[package]]
-name = "prost-derive"
-version = "0.14.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1ad9c5423459fa2f729b8d9235fab810aa29628b171467744fc86d21460ad70d"
-dependencies = [
- "anyhow",
- "itertools",
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
 name = "quick-xml"
 version = "0.41.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3583,7 +3512,7 @@ checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 [[package]]
 name = "rav1d"
 version = "1.1.0"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#77a83f9d051790ff51edc38834ed49b3d10f2c93"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#591da69cc4f71735585364f1e5b5ce6060eec301"
 dependencies = [
  "bitflags 2.13.2",
  "zerocopy",
@@ -3594,12 +3523,6 @@ name = "raw-window-handle"
 version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
-
-[[package]]
-name = "rawpointer"
-version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "60a357793950651c4ed0f3f52338f53b2f809f32d83a07f72909fa13e4c6c1e3"
 
 [[package]]
 name = "rc2"
@@ -5091,7 +5014,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 [[package]]
 name = "undoc"
 version = "0.27.3"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#77a83f9d051790ff51edc38834ed49b3d10f2c93"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#591da69cc4f71735585364f1e5b5ce6060eec301"
 dependencies = [
  "plain-libs",
  "serde",
@@ -6085,7 +6008,7 @@ dependencies = [
 [[package]]
 name = "zerocopy"
 version = "0.7.35"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#77a83f9d051790ff51edc38834ed49b3d10f2c93"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#591da69cc4f71735585364f1e5b5ce6060eec301"
 dependencies = [
  "zerocopy-derive",
 ]
@@ -6093,7 +6016,7 @@ dependencies = [
 [[package]]
 name = "zerocopy-derive"
 version = "0.7.35"
-source = "git+https://github.com/plainhub/plain-core.git?branch=main#77a83f9d051790ff51edc38834ed49b3d10f2c93"
+source = "git+https://github.com/plainhub/plain-core.git?branch=main#591da69cc4f71735585364f1e5b5ce6060eec301"
 dependencies = [
  "proc-macro2",
  "quote",

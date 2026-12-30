@@ -1,7 +1,7 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest'
 
 const fixture = vi.hoisted(() => ({
-  bind: vi.fn(), request: vi.fn(), scanning: false, devices: [] as Array<{ id: string; status: string }>, subscriptions: new Map<string, (...args: any[]) => void>(),
+  peers: vi.fn(), latest: vi.fn(), bind: vi.fn(), request: vi.fn(), scanning: false, devices: [] as Array<{ id: string; status: string }>, subscriptions: new Map<string, (...args: any[]) => void>(),
 }))
 vi.mock('@/lib/api/gql-client', () => ({ bindGraphqlClient: fixture.bind }))
 vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {
@@ -10,7 +10,7 @@ vi.mock('@/lib/api/subscription-client', () => ({ graphqlSubscriptions: {
 } }))
 vi.mock('@/lib/api/mutation', () => ({ startDiscoveryGQL: 'startDiscovery', stopDiscoveryGQL: 'stopDiscovery' }))
 vi.mock('@/lib/api/query', () => ({ nearbyDevicesGQL: 'nearbyDevices' }))
-vi.mock('@/stores/chat', () => ({ useChatStore: () => ({ fetchPeers: vi.fn(), findPeer: () => null }) }))
+vi.mock('@/stores/chat', () => ({ useChatStore: () => ({ fetchPeers: fixture.peers, fetchLatestChatItems: fixture.latest, findPeer: () => null }) }))
 vi.mock('@/lib/status', () => ({ PeerStatus: { PAIRED: 'PAIRED', UNPAIRED: 'UNPAIRED' } }))
 
 beforeEach(() => {
@@ -124,5 +124,15 @@ it('refreshes the device list and scan state in the same two-second poll without
   expect(calls('nearbyDevices')).toBe(2)
   expect(calls('startDiscovery')).toBe(1)
   expect(fixture.subscriptions.has('nearbyDevicesChanged')).toBe(false)
+  await view.stop()
+})
+
+it('refreshes peers and conversation summaries once after pairing', async () => {
+  const { useDeviceDiscovery } = await import('../../src/hooks/use-device-discovery')
+  const view = useDeviceDiscovery()
+  await view.start()
+  await fixture.subscriptions.get('pairingCompleted')!({ deviceId: 'paired' })
+  expect(fixture.peers).toHaveBeenCalledTimes(1)
+  expect(fixture.latest).toHaveBeenCalledTimes(1)
   await view.stop()
 })

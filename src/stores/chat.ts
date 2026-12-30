@@ -105,9 +105,9 @@ export const useChatStore = defineStore('chat', () => {
   graphqlSubscriptions.onAttached(() => { void fetchChannels() })
 
   graphqlSubscriptions.subscribe('peersChanged', () => {
-    void peerCacher.load().then(() => setCached<IPeer[]>('chat:peers', peersCacheValue()))
+    void fetchPeers()
   })
-  graphqlSubscriptions.onAttached(() => { void peerCacher.load().then(() => setCached<IPeer[]>('chat:peers', peersCacheValue())) })
+  graphqlSubscriptions.onAttached(() => { void fetchPeers() })
 
   emitter.on('CHANNEL_INVITE_RECEIVED', (data) => {
     if (!data?.channelId) return
@@ -174,8 +174,6 @@ export const useChatStore = defineStore('chat', () => {
   async function fetchPeers() {
     await peerCacher.load()
     setCached<IPeer[]>('chat:peers', peersCacheValue())
-    await chatCacher.load()
-    setCached<Record<string, IChatItem>>('chat:latest_items', chatCacher.latestChatMap.value)
   }
 
   async function fetchChannels() {

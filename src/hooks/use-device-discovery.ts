@@ -91,10 +91,12 @@ export function useDeviceDiscovery(bindClient = bindGraphqlClient, subscriptions
         const device = devices.value.find(device => device.id === notice.deviceId)
         if (device) device.status = 'PAIRING'
       }),
-      subscriptions.subscribe('pairingCompleted', notice => {
+      subscriptions.subscribe('pairingCompleted', async notice => {
         const device = devices.value.find(device => device.id === notice.deviceId)
         if (device) device.status = PeerStatus.PAIRED
-        useChatStore().fetchPeers()
+        const chat = useChatStore()
+        await chat.fetchPeers()
+        await chat.fetchLatestChatItems()
       }),
       subscriptions.subscribe('pairingFailed', notice => restoreDeviceStatus(notice.deviceId)),
       subscriptions.subscribe('pairingCanceled', notice => restoreDeviceStatus(notice.deviceId)),

@@ -1,6 +1,6 @@
 <template>
   <div v-if="showDate" class="chat-date">{{ formatDate(data.createdAt) }}</div>
-  <div ref="itemRef" class="chat-item" :class="{ self: isSelf }" @contextmenu="onContextMenu">
+  <div ref="itemRef" class="chat-item" :data-message-id="data.id" :class="{ self: isSelf }" @contextmenu="onContextMenu">
     <div class="chat-title">
       <RawDataPopup :data="data">
         <span class="name">{{ senderName }}</span>

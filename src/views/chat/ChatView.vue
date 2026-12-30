@@ -31,7 +31,6 @@
         v-for="(chatItem, index) of visibleItems"
         :key="chatItem.id"
         :data="chatItem"
-        :data-message-id="chatItem.id"
         :show-date="dateVisible(chatItem, index)"
         :sender-name="getSenderName(chatItem)"
         :sending-status="sendingText(chatItem.id)"
@@ -101,14 +100,14 @@ const noticeText = computed(() => {
 
 const chatText = useChatDraft(chatId)
 
-const { chatItems, loading, deleteLoading, scrollContainer, scrollBottom, loadThroughMessage, retryMessage, deleteMessage, editMessage, refetch } = useChatMessages(chatId, messageId)
+const { chatItems, loading, deleteLoading, scrollContainer, scrollBottom, loadThroughMessage, loadAdjacent, inWindow, retryMessage, deleteMessage, editMessage, refetch } = useChatMessages(chatId, messageId)
 
-const { messages, isLocalOutgoing, isPendingPeerSend, sendMessage, retrySend, sendingText, downloadProgress, handleDownloadAction } = useChatUpload(chatId, channelId, appDir, scrollBottom, chatItems)
+const { messages: allMessages, isLocalOutgoing, isPendingPeerSend, sendMessage, retrySend, sendingText, downloadProgress, handleDownloadAction } = useChatUpload(chatId, channelId, appDir, scrollBottom, chatItems)
 const showTransportSlot = computed(() => isLocalMode() && !isChannel.value && !!peerId.value && peerId.value !== 'local')
 const transportType = computed(() => {
   if (!showTransportSlot.value || notAllowChat.value) return
   const active = peerCacher.currentTransportMap.value.get(peerId.value)
-  if (active && messages.value.some(isPendingPeerSend)) return active
+  if (active && allMessages.value.some(isPendingPeerSend)) return active
 })
 const transportNames = { LAN: 'Wi-Fi', AWARE: 'Wi-Fi Aware', BLE: 'Bluetooth' }
 const transportLabel = computed(() => transportType.value ? `${t('sending')} · ${transportNames[transportType.value]}` : '')
@@ -202,31 +201,55 @@ async function handleCaptureRequest() {
 // Render window: mount only the most recent slice of the conversation and
 // extend it when the user scrolls to the top. Long conversations would
 // otherwise mount hundreds of heavy message components at once.
+const messages = computed(() => messageId.value ? allMessages.value.filter(inWindow) : allMessages.value)
 const INITIAL_VISIBLE = 60
 const VISIBLE_BATCH = 60
 const visibleCount = ref(INITIAL_VISIBLE)
 const visibleEnd = ref<number>()
 const visibleItems = computed(() => {
-  const end = visibleEnd.value ?? messages.value.length
+  const end = Math.min(visibleEnd.value ?? Infinity, messages.value.length)
   return messages.value.slice(Math.max(0, end - visibleCount.value), end)
 })
 
-function onBodyScroll() {
+let paging: (() => boolean) | undefined
+async function onBodyScroll() {
   const div = scrollContainer.value
-  if (!div) return
-  const end = visibleEnd.value ?? messages.value.length
-  if (visibleCount.value < end && div.scrollTop < 80) {
-    const prevHeight = div.scrollHeight
-    visibleCount.value += VISIBLE_BATCH
-    nextTick(() => { div.scrollTop += div.scrollHeight - prevHeight })
-  } else if (visibleEnd.value !== undefined && div.scrollHeight - div.scrollTop - div.clientHeight < 80) {
-    const next = Math.min(messages.value.length, end + VISIBLE_BATCH)
-    visibleEnd.value = next < messages.value.length ? next : undefined
-    visibleCount.value += next - end
+  if (!div || paging || !isActive.value || loading.value) return
+  const end = Math.min(visibleEnd.value ?? Infinity, messages.value.length)
+  const top = div.scrollTop < 80
+  const bottom = div.scrollHeight - div.scrollTop - div.clientHeight < 80
+  if (!top && !bottom) return
+  const height = div.scrollHeight
+  const id = messageId.value
+  const current = (): boolean => paging === current && isActive.value && !loading.value
+  paging = current
+  try {
+    if (top) {
+      if (visibleCount.value >= end && id) {
+        const count = await loadAdjacent('before', current)
+        if (!count || !current()) return
+        if (visibleEnd.value !== undefined) visibleEnd.value += count
+      }
+      if (visibleCount.value >= (visibleEnd.value ?? messages.value.length)) return
+      visibleCount.value += VISIBLE_BATCH
+      await nextTick()
+      if (current()) div.scrollTop += div.scrollHeight - height
+    } else {
+      if (end >= messages.value.length && id) await loadAdjacent('after', current)
+      if (!current()) return
+      const next = Math.min(messages.value.length, end + VISIBLE_BATCH)
+      visibleEnd.value = next < messages.value.length ? next : undefined
+      visibleCount.value += next - end
+    }
+  } catch (error) {
+    if (current()) showActionError(error)
+  } finally {
+    if (paging === current) paging = undefined
   }
 }
 
 watch([chatId, messageId, loading, isActive], async ([, id, fetching, active], _, onCleanup) => {
+  paging = undefined
   if (!id || fetching || !active) return
   let current = true
   onCleanup(() => { current = false })

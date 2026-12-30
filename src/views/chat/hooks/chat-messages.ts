@@ -23,7 +23,11 @@ export function useChatMessages(chatId: ComputedRef<string>, messageId?: Compute
   // reactivity proxy cost.
   const chatItems = shallowRef<IChatItem[]>([])
   const { cancel, cancelByChatId } = useTasks()
-  let olderOffset = 0
+  const pageSize = 200
+  let history = new Set<string>()
+  let separated = false
+  let hasOlder = false
+  const inWindow = (item: IChatItem) => !separated || history.has(item.id)
   let initialized = false
   let isMounted = true
 
@@ -38,7 +42,9 @@ export function useChatMessages(chatId: ComputedRef<string>, messageId?: Compute
       if (error) {
         toast(t(error), 'error')
       } else if (data) {
-        olderOffset = data.chatItems.length === 200 ? 200 : 0
+        history = new Set()
+        separated = false
+        hasOlder = data.chatItems.length === pageSize
         chatItems.value = data.chatItems.map(normalizeChatItem).reverse()
         if (!initialized) { if (!messageId?.value) scrollBottom(); initialized = true }
       }
@@ -47,20 +53,60 @@ export function useChatMessages(chatId: ComputedRef<string>, messageId?: Compute
     variables: () => ({ query: chatId.value }),
   })
 
-  async function loadThroughMessage(id: string, active: () => boolean) {
+  function resetWindow() {
+    if (!history.size) return
+    chatItems.value = chatItems.value.filter(item => !history.has(item.id))
+    history = new Set()
+    separated = false
+    hasOlder = true
+  }
+
+  async function readWindow(direction: 'around' | 'before' | 'after', id: string, active: () => boolean) {
     const target = chatId.value
     const context = getGraphqlContextKey()
-    const current = () => active() && chatId.value === target && getGraphqlContextKey() === context
-    while (current() && olderOffset > 0 && !chatItems.value.some(item => item.id === id)) {
-      const result = await gqlFetch<GqlResultType<'chatItemsGQL'>>(chatItemsGQL, { query: target, offset: olderOffset, limit: 200 })
-      if (!current()) return
-      if (result.errors?.length) throw GqlError.fromGraphql(result.errors[0])
-      const older = result.data.chatItems
-      olderOffset = older.length === 200 ? olderOffset + older.length : 0
-      const existing = new Set(chatItems.value.map(item => item.id))
-      chatItems.value = [...older.filter(item => !existing.has(item.id)).map(normalizeChatItem).reverse(), ...chatItems.value]
+    const previous = history
+    const query = target + ' ' + buildQuery([{ name: direction, op: '', value: id }])
+    const result = await gqlFetch<GqlResultType<'chatItemsGQL'>>(chatItemsGQL, { query, offset: 0, limit: pageSize })
+    if (!isMounted || !active() || chatId.value !== target || getGraphqlContextKey() !== context || history !== previous) return
+    if (result.errors?.length) throw GqlError.fromGraphql(result.errors[0])
+    const page = result.data.chatItems
+    if (!page.length) {
+      if (direction === 'around') return 0
+      if (!chatItems.value.some(item => item.id === id)) return loadAdjacent(direction, active)
+      if (direction === 'before') hasOlder = false
+      return 0
     }
+    const latest: IChatItem[] = []
+    const older: IChatItem[] = []
+    const existing = new Set<string>()
+    for (const item of chatItems.value) {
+      existing.add(item.id)
+      if (history.has(item.id)) older.push(item)
+      else latest.push(item)
+    }
+    const added = page.filter(item => !existing.has(item.id)).map(normalizeChatItem).reverse()
+    if (direction !== 'before') separated = latest.length > 0 && added.length === page.length
+    if (direction !== 'after') hasOlder = page.length === pageSize
+    const rows = direction === 'after' ? [...older, ...added] : [...added, ...older]
+    history = new Set(rows.map(item => item.id))
+    chatItems.value = [...rows, ...latest]
+    return added.length
   }
+
+  async function loadThroughMessage(id: string, active: () => boolean) {
+    if (!active() || chatItems.value.some(item => item.id === id && inWindow(item))) return
+    resetWindow()
+    if (!hasOlder || chatItems.value.some(item => item.id === id)) return
+    await readWindow('around', id, active)
+  }
+
+  async function loadAdjacent(direction: 'before' | 'after', active: () => boolean): Promise<number | undefined> {
+    if (!active() || !(direction === 'before' ? hasOlder : separated)) return
+    const edge = direction === 'before' ? chatItems.value[0] : chatItems.value.findLast(inWindow)
+    if (edge) return readWindow(direction, edge.id, active)
+  }
+
+  if (messageId) watch(messageId, id => { if (!id) resetWindow() })
 
   const { mutate: deleteItem, loading: deleteLoading } = initMutation({
     document: deleteChatItemsGQL,
@@ -129,8 +175,9 @@ export function useChatMessages(chatId: ComputedRef<string>, messageId?: Compute
   watch(chatId, () => {
     if (!isMounted) return
     initialized = false
-    olderOffset = 0
+    resetWindow()
     chatItems.value = []
+    hasOlder = false
     scrollBottom()
   })
 
@@ -140,7 +187,7 @@ export function useChatMessages(chatId: ComputedRef<string>, messageId?: Compute
 
   return {
     chatItems, loading, deleteLoading,
-    scrollContainer, scrollBottom, loadThroughMessage,
+    scrollContainer, scrollBottom, loadThroughMessage, loadAdjacent, inWindow,
     retryMessage, deleteMessage, editMessage, clearMessages, refetch,
   }
 }
