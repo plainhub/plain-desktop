@@ -1,6 +1,7 @@
 use super::MacosCapture;
 use super::monitor_id;
 use super::native_display_geometry;
+use super::pack_bgra_rows;
 use super::parse_display_id;
 use super::select_display_by_native_id;
 use crate::capture::{Capture, CaptureErrorCode};
@@ -76,4 +77,38 @@ fn display_id_round_trip_rejects_zero_and_garbage() {
     assert_eq!(parse_display_id("macos-cg-display:0"), None);
     assert_eq!(parse_display_id("macos-cg-display:xyz"), None);
     assert_eq!(parse_display_id("wayland-winit:0"), None);
+}
+
+#[test]
+fn rgba_conversion_removes_padding_and_swaps_channels_in_place() {
+    let tight = vec![1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255, 10, 11, 12, 255];
+    let padded = vec![
+        1, 2, 3, 255, 4, 5, 6, 255, 100, 101, 102, 103, 7, 8, 9, 255, 10, 11, 12, 255, 104, 105,
+        106, 107,
+    ];
+    let expected = vec![3, 2, 1, 255, 6, 5, 4, 255, 9, 8, 7, 255, 12, 11, 10, 255];
+    for (source, stride) in [(tight, 8), (padded, 12)] {
+        let ptr = source.as_ptr();
+        let result = pack_bgra_rows(source, stride, 8, 2).expect("valid native layout");
+        assert_eq!(result, expected);
+        assert_eq!(result.as_ptr(), ptr, "reuse the original allocation");
+    }
+}
+
+#[test]
+fn rgba_conversion_rejects_invalid_native_layouts() {
+    for (source, source_stride) in [(vec![0; 24], 4), (vec![0; 23], 12)] {
+        assert_eq!(
+            pack_bgra_rows(source, source_stride, 8, 2)
+                .unwrap_err()
+                .code,
+            CaptureErrorCode::InvalidFrame
+        );
+    }
+    assert_eq!(
+        pack_bgra_rows(Vec::new(), usize::MAX, 8, 2)
+            .unwrap_err()
+            .code,
+        CaptureErrorCode::FrameTooLarge
+    );
 }

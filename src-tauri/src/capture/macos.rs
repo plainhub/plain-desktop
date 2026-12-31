@@ -462,31 +462,12 @@ fn cg_image_to_frame(image: &CGImage) -> Result<Frame, CaptureError> {
             "the screenshot data provider returned no bytes",
         )
     })?;
-    let raw = data.to_vec();
-
-    let expected = usize::try_from(u64::from(stride) * u64::from(height))
-        .map_err(|_| CaptureError::new(CaptureErrorCode::FrameTooLarge, "frame size overflow"))?;
-    if raw.len() < expected {
-        return Err(CaptureError::new(
-            CaptureErrorCode::FrameTooLarge,
-            format!(
-                "screenshot bytes {} are shorter than the declared layout {expected}",
-                raw.len()
-            ),
-        ));
-    }
-
-    let mut bytes = vec![0u8; expected];
-    for (row, out_row) in bytes
-        .chunks_exact_mut(usize::try_from(stride).unwrap_or(usize::MAX))
-        .enumerate()
-    {
-        let src = &raw[row * stride as usize..][..stride as usize];
-        out_row.copy_from_slice(src);
-    }
-    for pixel in bytes.chunks_exact_mut(4) {
-        pixel.swap(0, 2);
-    }
+    let bytes = pack_bgra_rows(
+        data.to_vec(),
+        CGImage::bytes_per_row(Some(image)),
+        stride as usize,
+        height as usize,
+    )?;
 
     Ok(Frame {
         width,
@@ -495,6 +476,34 @@ fn cg_image_to_frame(image: &CGImage) -> Result<Frame, CaptureError> {
         bytes,
         windows: Vec::new(),
     })
+}
+
+fn pack_bgra_rows(
+    mut bytes: Vec<u8>,
+    source_stride: usize,
+    stride: usize,
+    height: usize,
+) -> Result<Vec<u8>, CaptureError> {
+    let source_len = source_stride
+        .checked_mul(height)
+        .ok_or_else(|| CaptureError::new(CaptureErrorCode::FrameTooLarge, "frame size overflow"))?;
+    if source_stride < stride || bytes.len() < source_len {
+        return Err(CaptureError::new(
+            CaptureErrorCode::InvalidFrame,
+            "screenshot data is shorter than the native layout",
+        ));
+    }
+    if source_stride != stride {
+        for row in 1..height {
+            let start = row * source_stride;
+            bytes.copy_within(start..start + stride, row * stride);
+        }
+    }
+    bytes.truncate(stride * height);
+    for [b, _, r, _] in bytes.as_chunks_mut::<4>().0 {
+        std::mem::swap(b, r);
+    }
+    Ok(bytes)
 }
 
 fn window_rects(
