@@ -4,7 +4,7 @@
     class="screen-capture-overlay"
     data-testid="capture-stage"
     tabindex="-1"
-    :style="{ cursor: activeCaptureTool === 'select' && selectionRect ? annotation.tools.overlayCursor.value : undefined }"
+    :style="{ cursor: selectionRect && (activeCaptureTool || annotation.tools.cursor.value !== 'default') ? annotation.tools.cursor.value : undefined }"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
@@ -333,14 +333,13 @@ function onPointerDown(event: PointerEvent) {
   const point = pointFromEvent(event)
   const handle = selectionHandle(event.target)
   const rect = selection.rect
-  const selectingAnnotation = activeCaptureTool.value === 'select'
-  const selectionGesture = !rect || Boolean(handle) || activeCaptureTool.value === null ||
-    (selectingAnnotation ? !annotation.pointer.canSelectAt(event) : !isInside(rect, point))
+  const selectionGesture = !rect || Boolean(handle) || (!annotation.pointer.canSelectAt(event) &&
+    (!activeCaptureTool.value || activeCaptureTool.value === 'select' || !isInside(rect, point)))
 
   event.preventDefault()
   capturePointer(target, event.pointerId)
   if (selectionGesture) {
-    if (selectingAnnotation) annotation.state.selectedLayerId.value = null
+    annotation.state.selectedLayerId.value = null
     hoverWindow.value = null
     selection.begin(event.pointerId, point, handle, windowAtPoint(windows, point))
     activePointer.value = { pointerId: event.pointerId, owner: 'selection', captureTarget: target }
@@ -348,12 +347,9 @@ function onPointerDown(event: PointerEvent) {
     return
   }
 
-  const tool = activeCaptureTool.value
-  if (!tool) return
-  annotation.tools.activeTool.value = tool
   annotation.pointer.onPointerDown(event)
   activePointer.value = { pointerId: event.pointerId, owner: 'annotation', captureTarget: target }
-  if (activeCaptureTool.value === 'text') void nextTick(() => textInputRef.value?.focus())
+  if (annotation.text.draft.value) void nextTick(() => textInputRef.value?.focus())
 }
 
 function onPointerMove(event: PointerEvent) {
@@ -362,7 +358,7 @@ function onPointerMove(event: PointerEvent) {
     if (!selection.rect) {
       const next = windowAtPoint(windows, pointFromEvent(event))
       if (hoverWindow.value !== next) hoverWindow.value = next
-    } else if (activeCaptureTool.value === 'select') {
+    } else {
       annotation.pointer.onPointerMove(event)
     }
     return
@@ -438,7 +434,6 @@ function redo() {
 function cancelText() {
   if (!annotation.text.draft.value) return false
   annotation.text.cancel()
-  activeCaptureTool.value = null
   return true
 }
 
@@ -457,7 +452,6 @@ function commitText() {
     draft.y = (layout.y + 6 + layout.textHeight / 2) / layout.sy
   }
   annotation.text.commit(textInputRef.value?.value)
-  activeCaptureTool.value = null
 }
 
 function onTextKeyDown(event: KeyboardEvent) {
@@ -562,7 +556,7 @@ function onContextMenu(event: MouseEvent) {
 function onDoubleClick(event: MouseEvent) {
   event.preventDefault()
   if (activePointer.value || annotation.text.draft.value || busyAction.value || !selection.rect) return
-  if (activeCaptureTool.value === 'select' && annotation.pointer.canSelectAt(event)) return
+  if (annotation.pointer.canSelectAt(event)) return
   if (isInside(selection.rect, pointFromEvent(event))) void performAction('confirm')
 }
 

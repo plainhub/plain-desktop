@@ -195,7 +195,7 @@ const {
   isFullscreen, inlineEditLayerId, renderScale,
   layers, selectedLayerId,
 } = state
-const { activeTool, activeColor, activeLineWidth, overlayCursor } = tools
+const { activeTool, activeColor, activeLineWidth, cursor } = tools
 const { isCropping, cropRect, applyCrop, cancelCrop } = cropApi
 const { undo, redo, canUndo, canRedo, pushUndo } = history
 const { draw, resizeCanvas } = renderApi
@@ -383,15 +383,7 @@ const canvasWrapStyle = computed(() => {
   }
 })
 
-const canvasCursor = computed(() => {
-  if (isSpaceDown.value) return 'grab'
-  if (activeTool.value === 'crop') return overlayCursor.value || 'crosshair'
-  if (activeTool.value === 'select') return overlayCursor.value
-  if (activeTool.value === 'text') return 'text'
-  if (activeTool.value === 'sticker') return 'crosshair'
-  if (activeTool.value === 'brush') return 'crosshair'
-  return 'crosshair'
-})
+const canvasCursor = computed(() => isSpaceDown.value ? 'grab' : cursor.value)
 
 function handleDblClick(e: MouseEvent) {
   const layerId = onDoubleClick(e)

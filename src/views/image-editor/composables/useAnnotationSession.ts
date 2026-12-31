@@ -100,6 +100,8 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
   const displayScale = () => wrapRef.value!.getBoundingClientRect().width / canvasSize.value.width
   const transform = useEditorTransform(layers, selectedLayerId, doc, beginGesture, displayScale)
   const { overlayCursor } = transform
+  const cursor = computed(() => overlayCursor.value !== 'default' || activeTool.value === 'select'
+    ? overlayCursor.value : activeTool.value === 'text' ? 'text' : 'crosshair')
   const crop = useEditorCrop(
     canvasSize,
     sourceImg,
@@ -119,6 +121,8 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
 
   watchHandles.push(
     watch(activeTool, (tool) => {
+      overlayCursor.value = 'default'
+      hoveredLayerId.value = null
       if (tool !== 'crop') return
       if (!options.allowDestructiveCrop) {
         activeTool.value = 'select'
@@ -186,7 +190,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
 
   scheduler.setRenderers(draw, drawOverlay)
   watchHandles.push(watch(binding.syncVersion, requestRender))
-  watchHandles.push(watch(selectedLayerId, requestOverlay))
+  watchHandles.push(watch(selectedLayerId, (id) => { if (!id) overlayCursor.value = 'default'; requestOverlay() }))
   watchHandles.push(watch(hoveredLayerId, requestOverlay))
   watchHandles.push(watch(isDraggingLayer, requestOverlay))
 
@@ -316,7 +320,6 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
     if (disposed) return { ok: false, error: 'disposed' }
     textDraft.value = null
     previewLayer.value = null
-    activeTool.value = 'select'
     requestRender()
     return { ok: true, value: undefined }
   }
@@ -336,18 +339,22 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
     selectedLayerId.value = draft.id
     textDraft.value = null
     previewLayer.value = null
-    activeTool.value = 'select'
     requestRender()
     return { ok: true, value: draft.id }
   }
 
-  function layerAtPoint(position: { x: number; y: number }): EditorLayer | undefined {
-    return layers.findLast(layer => layer.visible && hitTestLayer(layer, position.x, position.y))
+  function selectionAtPoint(position: { x: number; y: number }) {
+    const handle = transform.hitTestHandle(position.x, position.y)
+    const layer = (activeTool.value === 'select' ? layers.findLast(layer => layer.visible && hitTestLayer(layer, position.x, position.y)) : undefined)
+      ?? (handle === 'move' ? selectedLayer.value : undefined)
+    return { handle, layer }
   }
 
   function canSelectAt(event: MouseEvent): boolean {
     const position = clientToCanvas(event)
-    return !!position && (!!transform.hitTestHandle(position.x, position.y) || !!layerAtPoint(position))
+    if (!position || activeTool.value === 'crop') return false
+    const { handle, layer } = selectionAtPoint(position)
+    return !!handle || !!layer
   }
 
   function onPointerDown(event: PointerEvent) {
@@ -355,9 +362,9 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
     const position = clientToCanvas(event)
     if (!position) return
 
-    if (activeTool.value === 'select') {
-      if (transform.beginTransform(position)) return
-      const layer = layerAtPoint(position)
+    if (activeTool.value !== 'crop') {
+      const { handle, layer } = selectionAtPoint(position)
+      if (transform.beginTransform(position, handle)) return
       if (layer) {
         selectedLayerId.value = layer.id
         beginGesture()
@@ -367,7 +374,9 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
         return
       }
       selectedLayerId.value = null
-      requestRender()
+    }
+
+    if (activeTool.value === 'select') {
       if (options.allowSourceMove && sourceImg.value) {
         beginGesture()
         isDraggingImage.value = true
@@ -387,7 +396,6 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
       const layer = createRichTextLayer(position.x, position.y)
       doc.addLayer(layer)
       selectedLayerId.value = layer.id
-      activeTool.value = 'select'
       return
     }
 
@@ -396,7 +404,6 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
       const layer = createStickerLayer(position.x, position.y)
       doc.addLayer(layer)
       selectedLayerId.value = layer.id
-      activeTool.value = 'select'
       return
     }
 
@@ -418,7 +425,6 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
 
     isDrawing.value = true
     drawStart.value = position
-    selectedLayerId.value = null
     previewLayer.value = createLayerFromDrag(activeTool.value, position, position)
     requestRender()
   }
@@ -444,11 +450,10 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
       return
     }
 
-    if (activeTool.value === 'select' && !isDraggingLayer.value && !isDrawing.value) {
-      const cursor = transform.getCursorForHandle(position)
-      const nextHovered = layerAtPoint(position)?.id ?? null
-      overlayCursor.value = cursor === 'default' && nextHovered ? 'move' : cursor
-      hoveredLayerId.value = nextHovered
+    if (activeTool.value !== 'crop' && !isDrawing.value) {
+      const { handle, layer } = selectionAtPoint(position)
+      overlayCursor.value = handle ? transform.getCursorForHandle(handle) : layer ? 'move' : 'default'
+      hoveredLayerId.value = activeTool.value === 'select' ? layer?.id ?? null : null
     }
 
     if (activeTool.value === 'crop' && cropRect.value && !isDrawing.value) {
@@ -605,7 +610,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
       selectedLayer,
       layerImages,
     },
-    tools: { activeTool, activeColor, activeLineWidth, activeFontSize, overlayCursor },
+    tools: { activeTool, activeColor, activeLineWidth, activeFontSize, cursor },
     crop: { isCropping, cropRect, applyCrop: crop.applyCrop, cancelCrop: crop.cancelCrop },
     history: { undo: undoFn, redo: redoFn, canUndo, canRedo, pushUndo, clearHistory },
     render: { draw: requestRender, preview, awaitPaint, resizeCanvas },

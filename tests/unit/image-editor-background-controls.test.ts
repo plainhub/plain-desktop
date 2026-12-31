@@ -26,7 +26,7 @@ beforeEach(() => {
   fixture.core = {
     canvasRef: ref(null), overlayRef: ref(null), wrapRef: ref(null), doc,
     state: { sourceImg: shallowRef(new FixtureImage()), canvasSize: ref({ width: 320, height: 240 }), bgColor: ref('#ffffff'), imgAlpha: ref(100), imgOffset: { x: 12, y: 16 }, editorActive: ref(true), isFullscreen: ref(false), inlineEditLayerId: ref(null), renderScale: ref(1), layers: [], selectedLayerId: ref(null) },
-    tools: { activeTool: ref('select'), activeColor: ref('#ef4444'), activeLineWidth: ref(4), overlayCursor: ref('default') },
+    tools: { activeTool: ref('select'), activeColor: ref('#ef4444'), activeLineWidth: ref(4), cursor: ref('default') },
     crop: { isCropping: ref(false), cropRect: ref(null), applyCrop: vi.fn(), cancelCrop: vi.fn() },
     history: { undo: vi.fn(), redo: vi.fn(), canUndo: ref(false), canRedo: ref(false), pushUndo: vi.fn() },
     render: { draw: vi.fn(), resizeCanvas: vi.fn() }, image: {}, pointer: {}, layerOps: {}, sticker: {}, exportOps: {}, persistence: {},

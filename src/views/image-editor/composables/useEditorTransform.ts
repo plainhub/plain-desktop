@@ -38,7 +38,7 @@ export function useEditorTransform(
   function hitTestHandle(cx2: number, cy2: number): string | null {
     if (!selectedLayerId.value) return null
     const sel = layers.find(l => l.id === selectedLayerId.value)
-    if (!sel) return null
+    if (!sel?.visible) return null
     const { bounds, pad, cx, cy, rotation } = getSelectionLayout(sel, displayScale())
     const p = unrotatePoint(cx2, cy2, cx, cy, rotation)
     const hasRotation = sel.type === EditorLayerType.TEXT || sel.type === EditorLayerType.IMAGE || sel.type === EditorLayerType.ARROW || sel.type === EditorLayerType.STICKER
@@ -61,12 +61,12 @@ export function useEditorTransform(
       if (Math.hypot(p.x - (bounds.x - pad), p.y - edgeMidY) < SELECTION.edgeHitRadius / displayScale()) return 'edge-left'
       if (Math.hypot(p.x - (bounds.x + bounds.w + pad), p.y - edgeMidY) < SELECTION.edgeHitRadius / displayScale()) return 'edge-right'
     }
-    return null
+    return p.x >= bounds.x - pad && p.x <= bounds.x + bounds.w + pad &&
+      p.y >= bounds.y - pad && p.y <= bounds.y + bounds.h + pad ? 'move' : null
   }
 
-  function beginTransform(pos: { x: number; y: number }): boolean {
-    const handle = hitTestHandle(pos.x, pos.y)
-    if (!handle || !selectedLayerId.value) return false
+  function beginTransform(pos: { x: number; y: number }, handle = hitTestHandle(pos.x, pos.y)): boolean {
+    if (!handle || handle === 'move' || !selectedLayerId.value) return false
     const sel = layers.find(l => l.id === selectedLayerId.value)!
     const { cx, cy } = getSelectionLayout(sel, displayScale())
 
@@ -197,8 +197,8 @@ export function useEditorTransform(
     isWidthDragging.value = false
   }
 
-  function getCursorForHandle(pos: { x: number; y: number }): string {
-    const handle = hitTestHandle(pos.x, pos.y)
+  function getCursorForHandle(handle: string | null): string {
+    if (handle === 'move') return 'move'
     if (handle === 'rotate') return 'grab'
     if (handle === 'scale-nw' || handle === 'scale-se') return 'nwse-resize'
     if (handle === 'scale-ne' || handle === 'scale-sw') return 'nesw-resize'

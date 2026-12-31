@@ -36,6 +36,7 @@ it('draws live screenshot annotations with the export renderer without starting 
   const point = (clientX: number, clientY: number) => ({ clientX, clientY, button: 0 } as PointerEvent)
   try {
     session.canvasRef.value = canvas
+    session.wrapRef.value = canvas
     session.source.set({ drawable: source, width: 800, height: 600 })
     await nextTick()
     await session.render.awaitPaint()
@@ -58,8 +59,8 @@ it('draws live screenshot annotations with the export renderer without starting 
     expect(render.mock.lastCall?.[11]).toBe(true)
     expect(render.mock.lastCall?.[3]).toMatchObject([{ type: EditorLayerType.ARROW, lineWidth: 8 }])
     session.tools.activeTool.value = 'mosaic'
-    session.pointer.onPointerDown(point(200,200))
-    session.pointer.onPointerMove(point(250,250))
+    session.pointer.onPointerDown(point(400,300))
+    session.pointer.onPointerMove(point(450,350))
     await Promise.resolve()
     expect(render.mock.lastCall?.[1]).toBe(source)
     expect(render.mock.lastCall?.[6]).toMatchObject({ type: EditorLayerType.MOSAIC })
@@ -108,11 +109,6 @@ it.each(['rect', 'arrow', 'brush'] as const)('selects, resizes, moves and delete
     session.pointer.onPointerUp()
     const original = session.state.layers[0]!
     const id = original.id
-    session.tools.activeTool.value = 'select'
-    session.state.selectedLayerId.value = null
-    // Between sampled brush points, not directly on one.
-    session.pointer.onPointerDown(point(150, 125))
-    session.pointer.onPointerUp()
     expect(session.state.selectedLayerId.value).toBe(id)
     const { bounds, pad, cx, cy } = getSelectionLayout(original, 1)
     const x = bounds.x + bounds.w + pad, y = bounds.y + bounds.h + pad
@@ -128,6 +124,22 @@ it.each(['rect', 'arrow', 'brush'] as const)('selects, resizes, moves and delete
     session.pointer.onPointerMove(point(170, 145))
     session.pointer.onPointerUp()
     expect(getSelectionLayout(session.state.layers[0]!, 1).bounds.x).toBe(bounds.x + 20)
+    expect(session.tools.activeTool.value).toBe(tool)
+    session.pointer.onPointerDown(point(550, 350))
+    expect(session.state.selectedLayerId.value).toBeNull()
+    session.pointer.onPointerUp()
+    expect(session.state.layers).toHaveLength(1)
+    session.pointer.onPointerDown(point(500, 350))
+    session.pointer.onPointerMove(point(550, 400))
+    session.pointer.onPointerMove(point(600, 450))
+    session.pointer.onPointerUp()
+    expect(session.state.layers).toHaveLength(2)
+    // The pointer tool still selects the earlier layer.
+    session.tools.activeTool.value = 'select'
+    session.pointer.onPointerDown(point(170, 145))
+    session.pointer.onPointerUp()
+    expect(session.state.selectedLayerId.value).toBe(id)
+    session.layerOps.removeLayer(1)
     session.layerOps.removeLayer(0)
     expect(session.state.layers).toHaveLength(0)
     session.history.undo()
@@ -194,10 +206,10 @@ it('routes annotation selection, corner resize and keyboard deletion without res
     const region = { ...selectionStyle() }
     await tool('arrow')
     await drag(100, 100, 300, 200)
-    await tool('select')
-    await drag(200, 150, 200, 150)
     expect(renderedLayers()).toMatchObject([{ x1: 100, y1: 100, x2: 300, y2: 200 }])
     await drag(308, 208, 362, 237)
+    expect(nodes(view.root).find(node => node.props['data-tool'] === 'arrow')!.props['aria-pressed']).toBe(true)
+    await tool('select')
     expect(renderedLayers()).toMatchObject([{ x1: 50, y1: 75, x2: 350, y2: 225 }])
     expect(selectionStyle()).toEqual(region)
     const preventDefault = vi.fn()
@@ -226,6 +238,7 @@ it('routes annotation selection, corner resize and keyboard deletion without res
     fire(input(), 'onKeydown', { key: 'Enter', preventDefault() {}, stopPropagation() {} })
     await flush()
     expect(input()).toBeUndefined()
+    expect(nodes(view.root).find(node => node.props['data-tool'] === 'text')!.props['aria-pressed']).toBe(true)
     expect(renderedLayers()).toMatchObject([{ type: EditorLayerType.TEXT, text: 'A longer annotation needs enough room to grow.' }])
   } finally { view.unmount() }
 })
