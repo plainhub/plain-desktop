@@ -176,6 +176,39 @@ pub fn select_display_at(displays: &[DisplayInfo], point: PhysicalPoint) -> Opti
     displays.iter().find(|display| display.contains(point))
 }
 
+/// Frame-local bounds of a visible window, in front-to-back order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CaptureWindowRect {
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+pub(crate) fn clip_window_rect(
+    size: PhysicalSize,
+    left: f64,
+    top: f64,
+    right: f64,
+    bottom: f64,
+) -> Option<CaptureWindowRect> {
+    if ![left, top, right, bottom].iter().all(|v| v.is_finite()) {
+        return None;
+    }
+    let x = left.floor().clamp(0.0, f64::from(size.width)) as u32;
+    let y = top.floor().clamp(0.0, f64::from(size.height)) as u32;
+    let right = right.ceil().clamp(0.0, f64::from(size.width)) as u32;
+    let bottom = bottom.ceil().clamp(0.0, f64::from(size.height)) as u32;
+    let width = right.checked_sub(x)?;
+    let height = bottom.checked_sub(y)?;
+    (width >= 20 && height >= 20).then_some(CaptureWindowRect {
+        x,
+        y,
+        width,
+        height,
+    })
+}
+
 /// The pixels delivered by every backend: 8-bit RGBA, top-left origin,
 /// `stride >= width * 4`.
 #[derive(Debug)]
@@ -184,6 +217,7 @@ pub struct Frame {
     pub height: u32,
     pub stride: u32,
     pub bytes: Vec<u8>,
+    pub windows: Vec<CaptureWindowRect>,
 }
 
 pub trait Capture: Send + Sync {
@@ -447,6 +481,26 @@ pub fn select_logical_monitor(displays: &[DisplayInfo], x: f64, y: f64) -> Optio
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn window_rectangles_are_clipped_to_the_frozen_monitor() {
+        let size = super::PhysicalSize {
+            width: 800,
+            height: 600,
+        };
+        let rect = super::clip_window_rect(size, -100.5, 22.5, 420.1, 700.0).unwrap();
+        assert_eq!(
+            rect,
+            super::CaptureWindowRect {
+                x: 0,
+                y: 22,
+                width: 421,
+                height: 578
+            }
+        );
+        assert!(super::clip_window_rect(size, 900.0, 0.0, 1000.0, 100.0).is_none());
+        assert!(super::clip_window_rect(size, 0.0, 0.0, f64::NAN, 100.0).is_none());
+    }
+
     use super::CaptureError;
     use super::CaptureErrorCode;
     use super::DisplayInfo;

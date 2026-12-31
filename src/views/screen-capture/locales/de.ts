@@ -16,7 +16,7 @@ export default {
     strokeWidthOption: 'Strichstärke {width}',
   },
   tools: { rectangle: 'Rechteck', ellipse: 'Ellipse', arrow: 'Pfeil', pen: 'Stift', text: 'Text', mosaic: 'Mosaik' },
-  actions: { undo: 'Rückgängig', redo: 'Wiederholen', save: 'Speichern', copy: 'Kopieren', cancel: 'Abbrechen', confirm: 'Bestätigen', openChatToSend: 'Zum Senden einen Chat öffnen' },
+  actions: { undo: 'Rückgängig', redo: 'Wiederholen', save: 'Speichern', cancel: 'Abbrechen', confirm: 'Bestätigen' },
   status: { saving: 'Aufnahme wird gespeichert…', copying: 'Aufnahme wird kopiert…', sending: 'Aufnahme wird gesendet…', canceling: 'Aufnahme wird abgebrochen…' },
   errors: {
     saveFailed: 'Die Aufnahme konnte nicht gespeichert werden. Bitte erneut versuchen.',

@@ -479,7 +479,58 @@ fn cg_image_to_frame(image: &CGImage) -> Result<Frame, CaptureError> {
         height,
         stride,
         bytes,
+        windows: Vec::new(),
     })
+}
+
+fn window_rects(
+    content: &SCShareableContent,
+    display: &DisplayInfo,
+    excluded: &[u64],
+) -> Vec<crate::capture::CaptureWindowRect> {
+    use objc2_core_graphics::{CGWindowListCreate, CGWindowListOption};
+    // Core Graphics returns on-screen window IDs front to back. Use that
+    // order with the ScreenCaptureKit content already acquired for this frame.
+    let Some(order) = CGWindowListCreate(
+        CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements,
+        0,
+    ) else {
+        return Vec::new();
+    };
+    let sx = f64::from(display.physical_size.width) / display.logical_size.width;
+    let sy = f64::from(display.physical_size.height) / display.logical_size.height;
+    let mut rects = std::collections::HashMap::new();
+    for window in unsafe { content.windows() }.iter() {
+        let id = u64::from(unsafe { window.windowID() });
+        if excluded.contains(&id)
+            || !unsafe { window.isOnScreen() }
+            || unsafe { window.windowLayer() } != 0
+        {
+            continue;
+        }
+        // SCWindow.frame is CGRect. Use the existing Objective-C binding
+        // and Foundation's CGRect alias rather than expanding crate features.
+        let frame: objc2_foundation::NSRect = unsafe { objc2::msg_send![&*window, frame] };
+        let x = (frame.origin.x - display.logical_origin.x) * sx;
+        let y = (frame.origin.y - display.logical_origin.y) * sy;
+        if let Some(rect) = crate::capture::clip_window_rect(
+            display.physical_size,
+            x,
+            y,
+            x + frame.size.width * sx,
+            y + frame.size.height * sy,
+        ) {
+            rects.insert(id, rect);
+        }
+    }
+    (0..order.len().min(512))
+        .filter_map(|index| {
+            // CGWindowListCreate stores integer CGWindowID values as pointers,
+            // not objects; read the value, never dereference it.
+            let id = unsafe { order.value_at_index(index as isize) } as usize as u64;
+            rects.remove(&id)
+        })
+        .collect()
 }
 
 fn capture_display(
@@ -517,8 +568,11 @@ fn capture_display(
         config.setShowsCursor(false);
     }
 
+    let windows = window_rects(&content, display, exclude_window_ids);
     let image = capture_sck_image(&filter, &config)?;
-    cg_image_to_frame(&image)
+    let mut frame = cg_image_to_frame(&image)?;
+    frame.windows = windows;
+    Ok(frame)
 }
 
 #[cfg(test)]

@@ -14,18 +14,20 @@
         :disabled="busy"
         @click="$emit('tool', tool.id)"
       >
-        <span aria-hidden="true">{{ tool.icon }}</span>
+        <component :is="tool.icon" aria-hidden="true" />
       </button>
     </div>
 
     <span class="capture-toolbar__divider" aria-hidden="true" />
 
     <div class="capture-toolbar__group" :aria-label="messages.a11y.history">
-      <button type="button" class="capture-toolbar__button" :aria-label="messages.actions.undo" :title="messages.actions.undo" :disabled="busy || !canUndo" @click="$emit('undo')">↶</button>
-      <button type="button" class="capture-toolbar__button" :aria-label="messages.actions.redo" :title="messages.actions.redo" :disabled="busy || !canRedo" @click="$emit('redo')">↷</button>
+      <button type="button" class="capture-toolbar__button" :aria-label="messages.actions.undo" :title="messages.actions.undo" :disabled="busy || !canUndo" @click="$emit('undo')"><i-lucide-undo-2 /></button>
+      <button type="button" class="capture-toolbar__button" :aria-label="messages.actions.redo" :title="messages.actions.redo" :disabled="busy || !canRedo" @click="$emit('redo')"><i-lucide-redo-2 /></button>
     </div>
 
-    <div class="capture-toolbar__group capture-toolbar__colors" :aria-label="messages.a11y.colors">
+    <span v-if="activeTool" class="capture-toolbar__divider" aria-hidden="true" />
+
+    <div v-if="activeTool" class="capture-toolbar__group capture-toolbar__colors" :aria-label="messages.a11y.colors">
       <button
         v-for="preset in colors"
         :key="preset"
@@ -42,7 +44,7 @@
       />
     </div>
 
-    <div class="capture-toolbar__group" :aria-label="messages.a11y.strokeWidth">
+    <div v-if="activeTool" class="capture-toolbar__group" :aria-label="messages.a11y.strokeWidth">
       <button
         v-for="width in strokeWidths"
         :key="width"
@@ -56,7 +58,7 @@
         :disabled="busy"
         @click="$emit('stroke-width', width)"
       >
-        <span :style="{ height: `${Math.max(2, width / 2)}px` }" aria-hidden="true" />
+        <span :style="{ height: `${width}px` }" aria-hidden="true" />
       </button>
     </div>
 
@@ -64,35 +66,22 @@
 
     <div class="capture-toolbar__group" :aria-label="messages.a11y.actions">
       <button type="button" class="capture-toolbar__button" data-action="save" :aria-label="messages.actions.save" :title="messages.actions.save" :disabled="busy" @click="$emit('action', 'save')">
-        ⇩
+        <i-lucide-download />
       </button>
-      <button type="button" class="capture-toolbar__button" data-action="copy" :aria-label="messages.actions.copy" :title="messages.actions.copy" :disabled="busy" @click="$emit('action', 'copy')">
-        ⧉
+      <button type="button" class="capture-toolbar__button" data-action="cancel" :aria-label="messages.actions.cancel" :title="messages.actions.cancel + ' (Esc)'" :disabled="busy" @click="$emit('cancel')">
+        <i-lucide-x />
       </button>
-      <button type="button" class="capture-toolbar__button" data-action="cancel" :aria-label="messages.actions.cancel" :title="messages.actions.cancel" :disabled="busy" @click="$emit('cancel')">
-        ×
-      </button>
-      <span
-        class="capture-toolbar__tooltip-host"
-        data-testid="capture-confirm-tooltip-host"
-        :tabindex="!canConfirm && !busy ? 0 : undefined"
+      <button
+        type="button"
+        class="capture-toolbar__button capture-toolbar__confirm"
+        data-action="confirm"
+        :aria-label="messages.actions.confirm"
+        :title="messages.actions.confirm + ' (Enter)'"
+        :disabled="busy"
+        @click="$emit('action', 'confirm')"
       >
-        <button
-          type="button"
-          class="capture-toolbar__button capture-toolbar__confirm"
-          data-action="confirm"
-          :aria-label="messages.actions.confirm"
-          :aria-describedby="!canConfirm ? 'capture-confirm-disabled-reason' : undefined"
-          :title="canConfirm ? messages.actions.confirm : messages.actions.openChatToSend"
-          :disabled="busy || !canConfirm"
-          @click="$emit('action', 'confirm')"
-        >
-          ✓
-        </button>
-        <span v-if="!canConfirm" id="capture-confirm-disabled-reason" class="capture-toolbar__tooltip" role="tooltip">
-          {{ messages.actions.openChatToSend }}
-        </span>
-      </span>
+        <i-lucide-check />
+      </button>
     </div>
   </div>
 </template>
@@ -103,7 +92,13 @@ export type CaptureExportAction = 'save' | 'copy' | 'confirm'
 </script>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type Component } from 'vue'
+import Square from '~icons/lucide/square'
+import Circle from '~icons/lucide/circle'
+import Arrow from '~icons/lucide/move-up-right'
+import Pencil from '~icons/lucide/pencil'
+import Type from '~icons/lucide/type'
+import Mosaic from '~icons/lucide/grid-3x3'
 import { defaultCaptureMessages, formatCaptureMessage, type CaptureMessages } from './capture-localization'
 
 interface Props {
@@ -113,7 +108,6 @@ interface Props {
   canUndo: boolean
   canRedo: boolean
   busy: boolean
-  canConfirm: boolean
   messages?: CaptureMessages
 }
 
@@ -131,13 +125,13 @@ defineEmits<{
   cancel: []
 }>()
 
-const tools = computed<ReadonlyArray<{ id: CaptureAnnotationTool; label: string; icon: string }>>(() => [
-  { id: 'rect', label: props.messages.tools.rectangle, icon: '□' },
-  { id: 'ellipse', label: props.messages.tools.ellipse, icon: '○' },
-  { id: 'arrow', label: props.messages.tools.arrow, icon: '↗' },
-  { id: 'brush', label: props.messages.tools.pen, icon: '⌁' },
-  { id: 'text', label: props.messages.tools.text, icon: 'T' },
-  { id: 'mosaic', label: props.messages.tools.mosaic, icon: '▦' },
+const tools = computed<ReadonlyArray<{ id: CaptureAnnotationTool; label: string; icon: Component }>>(() => [
+  { id: 'rect', label: props.messages.tools.rectangle, icon: Square },
+  { id: 'ellipse', label: props.messages.tools.ellipse, icon: Circle },
+  { id: 'arrow', label: props.messages.tools.arrow, icon: Arrow },
+  { id: 'brush', label: props.messages.tools.pen, icon: Pencil },
+  { id: 'text', label: props.messages.tools.text, icon: Type },
+  { id: 'mosaic', label: props.messages.tools.mosaic, icon: Mosaic },
 ])
 
 const colors = ['#ef4444', '#eab308', '#22c55e', '#3b82f6', '#000000'] as const
@@ -158,19 +152,19 @@ function strokeWidthLabel(width: number): string {
   align-items: center;
   gap: 5px;
   min-height: 44px;
-  padding: 6px;
-  color: #f8fafc;
-  background: rgb(24 24 27 / 96%);
-  border: 1px solid rgb(255 255 255 / 16%);
-  border-radius: 9px;
-  box-shadow: 0 8px 30px rgb(0 0 0 / 42%);
+  padding: 5px;
+  color: #f2f4f8;
+  background: #21232a;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 11px;
+  box-shadow: 0 5px 18px rgb(0 0 0 / 25%);
   user-select: none;
 }
 
 .capture-toolbar__group {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
 }
 
 .capture-toolbar__button,
@@ -182,24 +176,31 @@ function strokeWidthLabel(width: number): string {
   color: inherit;
   background: transparent;
   border: 0;
-  border-radius: 5px;
+  border-radius: 7px;
   cursor: pointer;
 }
 
 .capture-toolbar__button,
 .capture-toolbar__stroke {
-  width: 32px;
-  height: 32px;
-  font:
-    600 17px/1 system-ui,
-    sans-serif;
+  width: 34px;
+  height: 34px;
+}
+
+.capture-toolbar__stroke {
+  width: 25px;
+  height: 30px;
+}
+
+.capture-toolbar__button svg {
+  width: 20px;
+  height: 20px;
 }
 
 .capture-toolbar__button:hover:not(:disabled),
 .capture-toolbar__button.active,
 .capture-toolbar__stroke:hover:not(:disabled),
 .capture-toolbar__stroke.active {
-  background: rgb(255 255 255 / 14%);
+  background: #424650;
 }
 
 .capture-toolbar__button:focus-visible,
@@ -218,9 +219,9 @@ function strokeWidthLabel(width: number): string {
 
 .capture-toolbar__divider {
   width: 1px;
-  height: 24px;
+  height: 22px;
   margin: 0 2px;
-  background: rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 11%);
 }
 
 .capture-toolbar__colors {
@@ -228,8 +229,8 @@ function strokeWidthLabel(width: number): string {
 }
 
 .capture-toolbar__color {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   margin: 0 1px;
   background: var(--capture-color);
   border: 2px solid transparent;
@@ -250,54 +251,12 @@ function strokeWidthLabel(width: number): string {
 }
 
 .capture-toolbar__confirm {
-  color: #052e16;
-  background: #4ade80;
+  color: #153923;
+  background: #82e3a8;
 }
 
 .capture-toolbar__confirm:hover:not(:disabled) {
-  background: #86efac;
+  background: #a2eac0;
 }
 
-.capture-toolbar__tooltip-host {
-  position: relative;
-  display: grid;
-  place-items: center;
-  border-radius: 5px;
-  outline: none;
-}
-
-.capture-toolbar__tooltip-host:focus-visible {
-  outline: 2px solid #60a5fa;
-  outline-offset: 1px;
-}
-
-.capture-toolbar__tooltip {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 8px);
-  z-index: 10;
-  width: max-content;
-  max-width: 240px;
-  padding: 6px 9px;
-  color: #f8fafc;
-  font: 500 12px/1.35 system-ui, sans-serif;
-  text-align: left;
-  white-space: normal;
-  pointer-events: none;
-  visibility: hidden;
-  opacity: 0;
-  background: rgb(24 24 27 / 98%);
-  border: 1px solid rgb(255 255 255 / 18%);
-  border-radius: 6px;
-  box-shadow: 0 5px 18px rgb(0 0 0 / 42%);
-  transition:
-    opacity 120ms ease,
-    visibility 120ms ease;
-}
-
-.capture-toolbar__tooltip-host:hover .capture-toolbar__tooltip,
-.capture-toolbar__tooltip-host:focus-visible .capture-toolbar__tooltip {
-  visibility: visible;
-  opacity: 1;
-}
 </style>

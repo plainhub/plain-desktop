@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-use crate::capture::DisplayInfo;
 use crate::capture::MAX_RAW_FRAME_BYTES;
+use crate::capture::{CaptureWindowRect, DisplayInfo};
 
 pub use crate::capture::CaptureError;
 pub use crate::capture::CaptureErrorCode;
@@ -24,6 +24,8 @@ pub struct CapturedFrameDescriptor {
     pub stride: u32,
     pub pixel_format: PixelFormat,
     pub byte_len: usize,
+    #[serde(default)]
+    pub windows: Vec<CaptureWindowRect>,
 }
 
 #[derive(Debug)]
@@ -65,6 +67,7 @@ impl CapturedFrame {
                 stride,
                 pixel_format: PixelFormat::Rgba8,
                 byte_len: bytes.len(),
+                windows: Vec::new(),
             },
             bytes,
         })
@@ -116,6 +119,24 @@ impl CapturedFrame {
             ));
         }
         Ok(())
+    }
+
+    pub(crate) fn with_windows(mut self, mut windows: Vec<CaptureWindowRect>) -> Self {
+        windows.retain(|rect| {
+            rect.width >= 20
+                && rect.height >= 20
+                && rect
+                    .x
+                    .checked_add(rect.width)
+                    .is_some_and(|right| right <= self.descriptor.width)
+                && rect
+                    .y
+                    .checked_add(rect.height)
+                    .is_some_and(|bottom| bottom <= self.descriptor.height)
+        });
+        windows.truncate(512);
+        self.descriptor.windows = windows;
+        self
     }
 
     pub fn descriptor(&self) -> &CapturedFrameDescriptor {

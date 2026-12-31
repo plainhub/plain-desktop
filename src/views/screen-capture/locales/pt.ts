@@ -16,7 +16,7 @@ export default {
     strokeWidthOption: 'Espessura do traço {width}',
   },
   tools: { rectangle: 'Retângulo', ellipse: 'Elipse', arrow: 'Seta', pen: 'Caneta', text: 'Texto', mosaic: 'Mosaico' },
-  actions: { undo: 'Desfazer', redo: 'Refazer', save: 'Salvar', copy: 'Copiar', cancel: 'Cancelar', confirm: 'Confirmar', openChatToSend: 'Abra uma conversa para enviar' },
+  actions: { undo: 'Desfazer', redo: 'Refazer', save: 'Salvar', cancel: 'Cancelar', confirm: 'Confirmar' },
   status: { saving: 'Salvando captura…', copying: 'Copiando captura…', sending: 'Enviando captura…', canceling: 'Cancelando captura…' },
   errors: {
     saveFailed: 'Não foi possível salvar a captura. Tente novamente.',

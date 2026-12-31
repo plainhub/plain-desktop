@@ -16,7 +16,7 @@ export default {
     strokeWidthOption: 'Spessore tratto {width}',
   },
   tools: { rectangle: 'Rettangolo', ellipse: 'Ellisse', arrow: 'Freccia', pen: 'Penna', text: 'Testo', mosaic: 'Mosaico' },
-  actions: { undo: 'Annulla', redo: 'Ripeti', save: 'Salva', copy: 'Copia', cancel: 'Annulla', confirm: 'Conferma', openChatToSend: 'Apri una chat per inviare' },
+  actions: { undo: 'Annulla', redo: 'Ripeti', save: 'Salva', cancel: 'Annulla', confirm: 'Conferma' },
   status: { saving: 'Salvataggio cattura…', copying: 'Copia cattura…', sending: 'Invio cattura…', canceling: 'Annullamento cattura…' },
   errors: {
     saveFailed: 'Impossibile salvare la cattura. Riprova.',

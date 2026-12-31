@@ -1,6 +1,9 @@
 use std::time::Duration;
 
-use tauri::{AppHandle, Manager, Runtime, State, WebviewWindow, ipc::{Request, Response}};
+use tauri::{
+    AppHandle, Manager, Runtime, State, WebviewWindow,
+    ipc::{Request, Response},
+};
 
 use crate::capture::CaptureError;
 use crate::capture::CaptureErrorCode;
@@ -110,13 +113,12 @@ pub fn screen_capture_open_permission_settings(window: WebviewWindow) -> Result<
     authorize_permission_command_caller(window.label())?;
     #[cfg(target_os = "macos")]
     {
-        crate::commands::opener::launch(MACOS_SCREEN_CAPTURE_SETTINGS_URL)
-            .map_err(|error| {
-                CaptureError::new(
-                    CaptureErrorCode::CaptureFailed,
-                    format!("could not open macOS screen capture settings: {error}"),
-                )
-            })
+        crate::commands::opener::launch(MACOS_SCREEN_CAPTURE_SETTINGS_URL).map_err(|error| {
+            CaptureError::new(
+                CaptureErrorCode::CaptureFailed,
+                format!("could not open macOS screen capture settings: {error}"),
+            )
+        })
     }
     #[cfg(not(target_os = "macos"))]
     Err(CaptureError::new(
@@ -581,21 +583,27 @@ pub fn screen_capture_submit_result(
 }
 
 #[tauri::command]
-pub fn screen_capture_send_result(
+pub async fn screen_capture_send_result(
     window: WebviewWindow,
-    runtime: State<'_, ScreenCaptureRuntime>,
     session_id: String,
     result_id: String,
     overlay_generation: u64,
 ) -> Result<(), CaptureError> {
-    let windows = TauriCaptureWindowPort::new(window.app_handle().clone());
-    runtime.publish_result(
-        window.label(),
-        &session_id,
-        &result_id,
-        overlay_generation,
-        &windows,
-    )
+    tokio::task::spawn_blocking(move || {
+        let app = window.app_handle();
+        let windows = TauriCaptureWindowPort::new(app.clone());
+        let exports = TauriCaptureExportPort::new(app.clone());
+        app.state::<ScreenCaptureRuntime>().copy_and_publish_result(
+            window.label(),
+            &session_id,
+            &result_id,
+            overlay_generation,
+            &exports,
+            &windows,
+        )
+    })
+    .await
+    .map_err(|error| CaptureError::new(CaptureErrorCode::ClipboardFailed, error.to_string()))?
 }
 
 #[tauri::command]

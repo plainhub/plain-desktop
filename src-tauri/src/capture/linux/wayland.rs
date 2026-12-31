@@ -4,7 +4,12 @@
 //! coordinator receives only one tightly packed RGBA frame and an unambiguous
 //! monitor match; it never needs to know about compositor stream metadata.
 
-use std::{cell::RefCell, os::fd::OwnedFd, rc::Rc, time::{Duration, Instant}};
+use std::{
+    cell::RefCell,
+    os::fd::OwnedFd,
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 use crate::host::{dbus, portal};
 use pipewire as pw;
@@ -217,6 +222,7 @@ pub fn decode_mapped_frame(frame: MappedFrame<'_>) -> Result<Frame, CaptureError
         height: frame.height,
         stride: u32::try_from(row_bytes).map_err(|_| frame_too_large())?,
         bytes: output,
+        windows: Vec::new(),
     })
 }
 

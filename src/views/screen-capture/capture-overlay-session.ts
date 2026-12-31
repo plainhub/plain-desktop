@@ -23,6 +23,7 @@ export interface CaptureDeliveryFailed {
 export interface CaptureOverlayMountOptions {
   canConfirm: boolean
   visibleArea: SelectionRect | null
+  windows: SelectionRect[]
   onExport(action: CaptureExportAction, payload: CaptureExportPayload): Promise<void>
   onCancel(): Promise<void>
 }
@@ -57,6 +58,7 @@ interface ActiveOverlay {
   mount: CaptureOverlayMount
   exportController: ReturnType<typeof createCaptureExportController>
   pendingDelivery: PendingDelivery | null
+  canDeliver: boolean
 }
 
 export function createCaptureOverlaySession(deps: CaptureOverlaySessionDependencies): CaptureOverlaySession {
@@ -113,11 +115,14 @@ export function createCaptureOverlaySession(deps: CaptureOverlaySessionDependenc
       invoke: deps.invoke,
     })
     const pending = { current: null as PendingDelivery | null }
+    const canDeliver = frame.canConfirm && unavailableSessionId !== frame.sessionId
     const mount = deps.mount(image, {
-      canConfirm: frame.canConfirm && unavailableSessionId !== frame.sessionId,
+      canConfirm: canDeliver,
       visibleArea,
+      windows: frame.descriptor.windows ?? [],
       onExport: async (action, payload) => {
         if (action !== 'confirm') return exportController.export(action, payload)
+        if (!active?.canDeliver) return exportController.export('copy', payload)
         if (pending.current) throw new Error('capture delivery is already pending')
         const delivery = beginDelivery()
         pending.current = delivery
@@ -137,13 +142,14 @@ export function createCaptureOverlaySession(deps: CaptureOverlaySessionDependenc
         })
       },
     })
-    active = { sessionId: frame.sessionId, mount, exportController, pendingDelivery: pending.current }
+    active = { sessionId: frame.sessionId, mount, exportController, pendingDelivery: pending.current, canDeliver }
     if (unavailableSessionId === frame.sessionId) unavailableSessionId = null
   }
 
   function targetUnavailable(payload: CaptureTargetUnavailable): void {
     if (disposed || payload.overlayGeneration !== deps.overlayGeneration) return
     if (active?.sessionId === payload.sessionId) {
+      active.canDeliver = false
       active.mount.setCanConfirm(false)
       active.pendingDelivery?.reject(new Error('capture delivery target is unavailable'))
       return

@@ -16,7 +16,7 @@ export default {
     strokeWidthOption: 'Độ dày nét {width}',
   },
   tools: { rectangle: 'Hình chữ nhật', ellipse: 'Hình elip', arrow: 'Mũi tên', pen: 'Bút', text: 'Văn bản', mosaic: 'Khảm' },
-  actions: { undo: 'Hoàn tác', redo: 'Làm lại', save: 'Lưu', copy: 'Sao chép', cancel: 'Hủy', confirm: 'Xác nhận', openChatToSend: 'Mở cuộc trò chuyện để gửi' },
+  actions: { undo: 'Hoàn tác', redo: 'Làm lại', save: 'Lưu', cancel: 'Hủy', confirm: 'Xác nhận' },
   status: { saving: 'Đang lưu ảnh chụp…', copying: 'Đang sao chép ảnh chụp…', sending: 'Đang gửi ảnh chụp…', canceling: 'Đang hủy ảnh chụp…' },
   errors: {
     saveFailed: 'Không thể lưu ảnh chụp. Hãy thử lại.',

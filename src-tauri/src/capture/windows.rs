@@ -12,16 +12,26 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, sync_channel};
 use std::time::Duration;
 
 use windows::Foundation::TypedEventHandler;
-use windows::Graphics::Capture::{Direct3D11CaptureFrame, Direct3D11CaptureFramePool, GraphicsCaptureItem, GraphicsCaptureSession};
+use windows::Graphics::Capture::{
+    Direct3D11CaptureFrame, Direct3D11CaptureFramePool, GraphicsCaptureItem, GraphicsCaptureSession,
+};
 use windows::Graphics::DirectX::Direct3D11::IDirect3DDevice;
 use windows::Graphics::DirectX::DirectXPixelFormat;
 use windows::Win32::Foundation::{HMODULE, LPARAM, POINT, RECT};
 use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_HARDWARE;
-use windows::Win32::Graphics::Direct3D11::{D3D11_CPU_ACCESS_READ, D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_MAP_READ, D3D11_MAPPED_SUBRESOURCE, D3D11_SDK_VERSION, D3D11_TEXTURE2D_DESC, D3D11_USAGE_STAGING, D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext, ID3D11Resource, ID3D11Texture2D};
+use windows::Win32::Graphics::Direct3D11::{
+    D3D11_CPU_ACCESS_READ, D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_MAP_READ,
+    D3D11_MAPPED_SUBRESOURCE, D3D11_SDK_VERSION, D3D11_TEXTURE2D_DESC, D3D11_USAGE_STAGING,
+    D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext, ID3D11Resource, ID3D11Texture2D,
+};
 use windows::Win32::Graphics::Dxgi::IDXGIDevice;
-use windows::Win32::Graphics::Gdi::{EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFOEXW};
+use windows::Win32::Graphics::Gdi::{
+    EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFOEXW,
+};
 use windows::Win32::System::Com::CoIncrementMTAUsage;
-use windows::Win32::System::WinRT::Direct3D11::{CreateDirect3D11DeviceFromDXGIDevice, IDirect3DDxgiInterfaceAccess};
+use windows::Win32::System::WinRT::Direct3D11::{
+    CreateDirect3D11DeviceFromDXGIDevice, IDirect3DDxgiInterfaceAccess,
+};
 use windows::Win32::System::WinRT::Graphics::Capture::IGraphicsCaptureItemInterop;
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
@@ -76,10 +86,7 @@ impl WindowsCapture {
             ));
         }
         let (device, context) = create_d3d_device()?;
-        Ok(Self {
-            device,
-            context,
-        })
+        Ok(Self { device, context })
     }
 }
 
@@ -372,8 +379,79 @@ fn frame_texture_to_host(
             height,
             stride,
             bytes,
+            windows: Vec::new(),
         })
     }
+}
+
+fn window_rects(display: &DisplayInfo, excluded: &[u64]) -> Vec<crate::capture::CaptureWindowRect> {
+    use windows::Win32::Graphics::Dwm::{
+        DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute,
+    };
+    use windows::Win32::UI::HiDpi::{
+        DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GW_HWNDNEXT, GWL_EXSTYLE, GetShellWindow, GetTopWindow, GetWindow, GetWindowLongW,
+        GetWindowRect, IsIconic, IsWindowVisible, WS_EX_TOOLWINDOW,
+    };
+    let mut result = Vec::new();
+    // GetWindowRect is DPI virtualized; query in the same physical pixel
+    // coordinates as WGC and restore the calling thread's prior context.
+    let previous =
+        unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+    let shell = unsafe { GetShellWindow() };
+    let mut current = unsafe { GetTopWindow(None) }.ok();
+    let ox = f64::from(display.physical_origin.x);
+    let oy = f64::from(display.physical_origin.y);
+    for _ in 0..512 {
+        let Some(hwnd) = current else {
+            break;
+        };
+        current = unsafe { GetWindow(hwnd, GW_HWNDNEXT) }.ok();
+        if hwnd == shell
+            || excluded.contains(&(hwnd.0 as usize as u64))
+            || !unsafe { IsWindowVisible(hwnd) }.as_bool()
+            || unsafe { IsIconic(hwnd) }.as_bool()
+            || (unsafe { GetWindowLongW(hwnd, GWL_EXSTYLE) } as u32 & WS_EX_TOOLWINDOW.0) != 0
+        {
+            continue;
+        }
+        let mut cloaked: u32 = 0;
+        // DWM bindings are already enabled by Tauri's Windows runtime.
+        if unsafe {
+            DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, (&mut cloaked as *mut u32).cast(), 4)
+        }
+        .is_ok()
+            && cloaked != 0
+        {
+            continue;
+        }
+        let mut rect = RECT::default();
+        let bounds = unsafe {
+            DwmGetWindowAttribute(
+                hwnd,
+                DWMWA_EXTENDED_FRAME_BOUNDS,
+                (&mut rect as *mut RECT).cast(),
+                std::mem::size_of::<RECT>() as u32,
+            )
+        };
+        if bounds.is_ok() || unsafe { GetWindowRect(hwnd, &mut rect) }.is_ok() {
+            if let Some(rect) = crate::capture::clip_window_rect(
+                display.physical_size,
+                f64::from(rect.left) - ox,
+                f64::from(rect.top) - oy,
+                f64::from(rect.right) - ox,
+                f64::from(rect.bottom) - oy,
+            ) {
+                result.push(rect);
+            }
+        }
+    }
+    if !previous.0.is_null() {
+        unsafe { SetThreadDpiAwarenessContext(previous) };
+    }
+    result
 }
 
 impl Capture for WindowsCapture {
@@ -411,8 +489,8 @@ impl Capture for WindowsCapture {
         display: &DisplayInfo,
         exclude_window_ids: &[u64],
     ) -> Result<Frame, CaptureError> {
-        let _ = exclude_window_ids;
         crate::capture::preflight_capture_permission()?;
+        let windows = window_rects(display, exclude_window_ids);
         let (entry, _) = find_monitor_for(display)?;
         let dxgi_device: IDXGIDevice = self
             .device
@@ -446,7 +524,10 @@ impl Capture for WindowsCapture {
             out
         })();
         drop(owned);
-        result
+        result.map(|mut frame| {
+            frame.windows = windows;
+            frame
+        })
     }
 }
 

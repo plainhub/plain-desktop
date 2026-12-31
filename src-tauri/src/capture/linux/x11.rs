@@ -91,6 +91,102 @@ fn x11_monitor_id(index: usize, name: &str, x: i16, y: i16, width: u16, height: 
     format!("{index}:{name}:{x}:{y}:{width}:{height}")
 }
 
+impl X11Capture {
+    fn window_rects(
+        &self,
+        display: &DisplayInfo,
+        excluded: &[u64],
+    ) -> Vec<crate::capture::CaptureWindowRect> {
+        use x11rb::protocol::xproto::{AtomEnum, MapState};
+        let atom = |name: &[u8]| {
+            self.conn
+                .intern_atom(true, name)
+                .ok()?
+                .reply()
+                .ok()
+                .map(|r| r.atom)
+                .filter(|id| *id != 0)
+        };
+        let Some(stack) = atom(b"_NET_CLIENT_LIST_STACKING") else {
+            return Vec::new();
+        };
+        let Some(reply) = self
+            .conn
+            .get_property(false, self.root, stack, AtomEnum::WINDOW, 0, 512)
+            .ok()
+            .and_then(|cookie| cookie.reply().ok())
+        else {
+            return Vec::new();
+        };
+        let Some(ids) = reply.value32() else {
+            return Vec::new();
+        };
+        let clients: Vec<_> = ids.collect();
+        let extents = atom(b"_NET_FRAME_EXTENTS");
+        let window_type = atom(b"_NET_WM_WINDOW_TYPE");
+        let desktop = atom(b"_NET_WM_WINDOW_TYPE_DESKTOP");
+        let dock = atom(b"_NET_WM_WINDOW_TYPE_DOCK");
+        let ox = f64::from(display.physical_origin.x);
+        let oy = f64::from(display.physical_origin.y);
+        clients
+            .into_iter()
+            .rev()
+            .filter_map(|window| {
+                if excluded.contains(&u64::from(window)) {
+                    return None;
+                }
+                let attrs = self.conn.get_window_attributes(window).ok()?.reply().ok()?;
+                if attrs.map_state != MapState::VIEWABLE || attrs.override_redirect {
+                    return None;
+                }
+                if let Some(kind) = window_type.and_then(|atom| {
+                    self.conn
+                        .get_property(false, window, atom, AtomEnum::ATOM, 0, 8)
+                        .ok()?
+                        .reply()
+                        .ok()
+                }) {
+                    if kind.value32().is_some_and(|mut values| {
+                        values.any(|value| Some(value) == desktop || Some(value) == dock)
+                    }) {
+                        return None;
+                    }
+                }
+                let geometry = self.conn.get_geometry(window).ok()?.reply().ok()?;
+                let pos = self
+                    .conn
+                    .translate_coordinates(window, self.root, 0, 0)
+                    .ok()?
+                    .reply()
+                    .ok()?;
+                let mut edge = [u32::from(geometry.border_width); 4];
+                if let Some(prop) = extents.and_then(|atom| {
+                    self.conn
+                        .get_property(false, window, atom, AtomEnum::CARDINAL, 0, 4)
+                        .ok()?
+                        .reply()
+                        .ok()
+                }) {
+                    if let Some(values) = prop.value32() {
+                        for (slot, value) in edge.iter_mut().zip(values) {
+                            *slot = value;
+                        }
+                    }
+                }
+                let x = f64::from(pos.dst_x) - ox;
+                let y = f64::from(pos.dst_y) - oy;
+                crate::capture::clip_window_rect(
+                    display.physical_size,
+                    x - f64::from(edge[0]),
+                    y - f64::from(edge[2]),
+                    x + f64::from(geometry.width) + f64::from(edge[1]),
+                    y + f64::from(geometry.height) + f64::from(edge[3]),
+                )
+            })
+            .collect()
+    }
+}
+
 impl Capture for X11Capture {
     fn displays(&self) -> Result<Vec<DisplayInfo>, CaptureError> {
         self.randr_monitors()?
@@ -156,8 +252,8 @@ impl Capture for X11Capture {
         display: &DisplayInfo,
         exclude_window_ids: &[u64],
     ) -> Result<Frame, CaptureError> {
-        let _ = exclude_window_ids;
         crate::capture::preflight_capture_permission()?;
+        let windows = self.window_rects(display, exclude_window_ids);
         let (_, x, y, width, height) = self.display_entry(display)?;
 
         let image = self
@@ -214,6 +310,7 @@ impl Capture for X11Capture {
             height: u32::from(height),
             stride,
             bytes: data,
+            windows,
         })
     }
 }

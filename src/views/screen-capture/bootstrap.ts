@@ -33,6 +33,7 @@ function mountOverlay(root: HTMLElement, image: ImageData, options: CaptureOverl
           ref: overlay,
           frame: frame.value,
           visibleArea: options.visibleArea,
+          windows: options.windows,
           canConfirm: canConfirm.value,
           messages,
           onExport: options.onExport,

@@ -1392,14 +1392,13 @@ impl ScreenCaptureRuntime {
         Ok(SaveCaptureOutcome::Saved)
     }
 
-    pub fn copy_result(
+    fn copy_result_to_clipboard(
         &self,
         caller_window_label: &str,
         session_id: &str,
         result_id: &str,
         overlay_generation: u64,
         exports: &dyn CaptureExportPort,
-        windows: &dyn CaptureWindowPort,
     ) -> Result<(), CaptureError> {
         let (descriptor, bytes) = self.lock()?.begin_result_export(
             caller_window_label,
@@ -1412,6 +1411,55 @@ impl ScreenCaptureRuntime {
                 .clear_result_export(session_id, result_id, overlay_generation);
             return Err(error);
         }
+        Ok(())
+    }
+
+    pub fn copy_and_publish_result(
+        &self,
+        caller_window_label: &str,
+        session_id: &str,
+        result_id: &str,
+        overlay_generation: u64,
+        exports: &dyn CaptureExportPort,
+        windows: &dyn CaptureWindowPort,
+    ) -> Result<(), CaptureError> {
+        self.copy_result_to_clipboard(
+            caller_window_label,
+            session_id,
+            result_id,
+            overlay_generation,
+            exports,
+        )?;
+        {
+            let mut inner = self.lock()?;
+            inner.require_result_export(session_id, result_id, overlay_generation)?;
+            inner.clear_result_export(session_id, result_id, overlay_generation);
+        }
+        self.publish_result(
+            caller_window_label,
+            session_id,
+            result_id,
+            overlay_generation,
+            windows,
+        )
+    }
+
+    pub fn copy_result(
+        &self,
+        caller_window_label: &str,
+        session_id: &str,
+        result_id: &str,
+        overlay_generation: u64,
+        exports: &dyn CaptureExportPort,
+        windows: &dyn CaptureWindowPort,
+    ) -> Result<(), CaptureError> {
+        self.copy_result_to_clipboard(
+            caller_window_label,
+            session_id,
+            result_id,
+            overlay_generation,
+            exports,
+        )?;
         let mut inner = self.lock()?;
         inner.require_result_export(session_id, result_id, overlay_generation)?;
         let cleanup = inner.coordinator.complete_result_export(
@@ -3462,6 +3510,7 @@ mod tests {
                         height: 2,
                         stride: 8,
                         bytes: vec![0x5a; 16],
+                        windows: Vec::new(),
                     },
                 )])),
             }
@@ -5646,7 +5695,8 @@ mod tests {
         let WindowOperation::EmitOverlayEnded(_, overlay_end) = operations.last().unwrap() else {
             panic!("overlay terminal event must follow cleanup")
         };
-        let encoded = plain_libs::serde_json::to_string(overlay_end).expect("overlay terminal event JSON");
+        let encoded =
+            plain_libs::serde_json::to_string(overlay_end).expect("overlay terminal event JSON");
         assert!(!encoded.contains("target-secret"));
         assert!(!encoded.contains("bytes"));
 
@@ -5701,6 +5751,61 @@ mod tests {
                 }
             )
         )));
+    }
+
+    #[test]
+    fn chat_confirmation_copies_the_exact_png_before_publishing_and_retries_on_clipboard_failure() {
+        let runtime = ScreenCaptureRuntime::new().expect("runtime");
+        let windows = FakeWindows::with_windows(&["main", "window-target"]);
+        let (generation, result_id, bytes) = stored_result(&runtime, &windows, "session-confirm");
+        windows.clear_operations();
+        let failure = FakeExports {
+            copy_error: Some(CaptureError::new(
+                CaptureErrorCode::ClipboardFailed,
+                "unavailable",
+            )),
+            ..FakeExports::successful()
+        };
+        assert_eq!(
+            runtime
+                .copy_and_publish_result(
+                    OVERLAY_WINDOW_LABEL,
+                    "session-confirm",
+                    &result_id,
+                    generation,
+                    &failure,
+                    &windows
+                )
+                .unwrap_err()
+                .code,
+            CaptureErrorCode::ClipboardFailed
+        );
+        assert!(windows.operations().is_empty());
+        assert_eq!(
+            runtime.active_phase().unwrap(),
+            NativeCapturePhase::ResultAvailable
+        );
+        let exports = FakeExports::successful();
+        runtime
+            .copy_and_publish_result(
+                OVERLAY_WINDOW_LABEL,
+                "session-confirm",
+                &result_id,
+                generation,
+                &exports,
+                &windows,
+            )
+            .expect("copy and deliver");
+        assert_eq!(exports.copies.lock().unwrap()[0], bytes);
+        assert!(matches!(
+            windows.operations().first(),
+            Some(WindowOperation::EmitResult(_, _))
+        ));
+        // The original acknowledgment still owns closing the overlay.
+        assert_eq!(
+            runtime.active_phase().unwrap(),
+            NativeCapturePhase::ResultAvailable
+        );
     }
 
     #[test]

@@ -25,14 +25,11 @@ pub enum LinuxShortcutBackend {
     WaylandPortalRequired,
 }
 
-/// Conflict-free defaults: QQ uses ⌃⌘A, WeChat covers ⌥⌘A/⌘⇧A/Alt+A and
-/// DingTalk ⌘⇧A, so the two-modifier A combos are all taken. The
-/// three-modifier A keeps the ecosystem's "A = capture" muscle memory without
-/// colliding; Windows/Linux move off the A family entirely (Ctrl+Alt+X,
-/// Xnip-style "X = select a region").
+/// Use the same X mnemonic on all desktops without claiming a shortcut
+/// reserved for system screenshots. Custom bindings remain unchanged.
 pub fn capture_shortcut_accelerator(platform: CaptureShortcutPlatform) -> &'static str {
     match platform {
-        CaptureShortcutPlatform::MacOs => "Control+Option+Command+A",
+        CaptureShortcutPlatform::MacOs => "Control+Command+X",
         CaptureShortcutPlatform::OtherDesktop => "Ctrl+Alt+X",
     }
 }
@@ -401,7 +398,7 @@ mod tests {
     fn issue_defined_shortcuts_avoid_the_im_squatted_a_combos() {
         assert_eq!(
             capture_shortcut_accelerator(CaptureShortcutPlatform::MacOs),
-            "Control+Option+Command+A"
+            "Control+Command+X"
         );
         assert_eq!(
             capture_shortcut_accelerator(CaptureShortcutPlatform::OtherDesktop),
@@ -415,7 +412,7 @@ mod tests {
         assert!(validate_accelerator("NotARealThing").is_err());
         assert!(validate_accelerator("").is_err());
         validate_accelerator("Ctrl+Alt+X").expect("valid accelerator");
-        validate_accelerator("Control+Option+Command+A").expect("valid mac accelerator");
+        validate_accelerator("Control+Command+X").expect("valid mac accelerator");
     }
 
     #[test]

@@ -1,3 +1,5 @@
+import type { SelectionRect } from './selection-model'
+
 export const CAPTURE_PROTOCOL_VERSION = 1
 export const FRAME_AVAILABLE_EVENT = 'screen-capture://frame-available'
 
@@ -38,6 +40,7 @@ export interface CaptureFrameDescriptor {
   stride: number
   pixelFormat: 'RGBA8'
   byteLen: number
+  windows?: SelectionRect[]
 }
 
 export interface CaptureFrameAvailable {

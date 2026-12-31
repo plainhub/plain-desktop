@@ -16,7 +16,7 @@ export default {
     strokeWidthOption: 'سُمك الخط {width}',
   },
   tools: { rectangle: 'مستطيل', ellipse: 'شكل بيضاوي', arrow: 'سهم', pen: 'قلم', text: 'نص', mosaic: 'فسيفساء' },
-  actions: { undo: 'تراجع', redo: 'إعادة', save: 'حفظ', copy: 'نسخ', cancel: 'إلغاء', confirm: 'تأكيد', openChatToSend: 'افتح محادثة للإرسال' },
+  actions: { undo: 'تراجع', redo: 'إعادة', save: 'حفظ', cancel: 'إلغاء', confirm: 'تأكيد' },
   status: { saving: 'جارٍ حفظ اللقطة…', copying: 'جارٍ نسخ اللقطة…', sending: 'جارٍ إرسال اللقطة…', canceling: 'جارٍ إلغاء الالتقاط…' },
   errors: {
     saveFailed: 'تعذّر حفظ اللقطة. حاول مرة أخرى.',

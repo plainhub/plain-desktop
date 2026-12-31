@@ -17,7 +17,7 @@ export type SelectionHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 export const MIN_SELECTION_SIZE = 20
 
 type Interaction =
-  | { kind: 'create'; pointerId: number; anchor: FramePoint; previous: SelectionRect | null }
+  | { kind: 'create'; pointerId: number; anchor: FramePoint; previous: SelectionRect | null; window: SelectionRect | null }
   | { kind: 'move'; pointerId: number; pointer: FramePoint; original: SelectionRect }
   | { kind: 'resize'; pointerId: number; handle: SelectionHandle; original: SelectionRect }
 
@@ -48,6 +48,12 @@ function normalizedRect(first: FramePoint, second: FramePoint): SelectionRect {
 
 function contains(rect: SelectionRect, point: FramePoint): boolean {
   return point.x >= rect.x && point.x <= rect.x + rect.width && point.y >= rect.y && point.y <= rect.y + rect.height
+}
+
+/** The list is the frozen desktop's front-to-back order. */
+export function windowAtPoint(windows: readonly SelectionRect[], point: FramePoint): SelectionRect | null {
+  return windows.find(window => point.x >= window.x && point.x < window.x + window.width &&
+    point.y >= window.y && point.y < window.y + window.height) ?? null
 }
 
 function cloneRect(rect: SelectionRect | null): SelectionRect | null {
@@ -154,19 +160,19 @@ export function placeCaptureToolbar(
   const areaBottom = area.y + area.height
   const maxX = Math.max(area.x, areaRight - toolbar.width)
   const maxY = Math.max(area.y, areaBottom - toolbar.height)
-  const centeredX = clamp(selection.x + selection.width / 2 - toolbar.width / 2, area.x, maxX)
+  const rightAlignedX = clamp(selection.x + selection.width - toolbar.width, area.x, maxX)
   const centeredY = clamp(selection.y + selection.height / 2 - toolbar.height / 2, area.y, maxY)
   const below = selection.y + selection.height + gap
   const above = selection.y - gap - toolbar.height
   const right = selection.x + selection.width + gap
   const left = selection.x - gap - toolbar.width
 
-  if (below >= area.y && below + toolbar.height <= areaBottom) return { x: centeredX, y: below }
-  if (above >= area.y && above + toolbar.height <= areaBottom) return { x: centeredX, y: above }
+  if (below >= area.y && below + toolbar.height <= areaBottom) return { x: rightAlignedX, y: below }
+  if (above >= area.y && above + toolbar.height <= areaBottom) return { x: rightAlignedX, y: above }
   if (right >= area.x && right + toolbar.width <= areaRight) return { x: right, y: centeredY }
   if (left >= area.x && left + toolbar.width <= areaRight) return { x: left, y: centeredY }
 
-  return { x: centeredX, y: clamp(below, area.y, maxY) }
+  return { x: rightAlignedX, y: clamp(below, area.y, maxY) }
 }
 
 export class CaptureSelection {
@@ -195,7 +201,7 @@ export class CaptureSelection {
     this.rect = cloneRect(initial)
   }
 
-  begin(pointerId: number, pointer: FramePoint, handle?: SelectionHandle): void {
+  begin(pointerId: number, pointer: FramePoint, handle?: SelectionHandle, window: SelectionRect | null = null): void {
     if (!Number.isInteger(pointerId)) throw new RangeError('invalid capture pointer id')
     const point = clampPoint(pointer, this.bounds)
     if (this.rect && handle) {
@@ -206,7 +212,7 @@ export class CaptureSelection {
       this.interaction = { kind: 'move', pointerId, pointer: point, original: { ...this.rect } }
       return
     }
-    this.interaction = { kind: 'create', pointerId, anchor: point, previous: cloneRect(this.rect) }
+    this.interaction = { kind: 'create', pointerId, anchor: point, previous: cloneRect(this.rect), window }
     this.rect = { x: point.x, y: point.y, width: 0, height: 0 }
   }
 
@@ -230,7 +236,12 @@ export class CaptureSelection {
 
   end(pointerId: number): void {
     if (!this.interaction || this.interaction.pointerId !== pointerId) return
-    if (this.rect && (this.rect.width < MIN_SELECTION_SIZE || this.rect.height < MIN_SELECTION_SIZE)) this.rect = null
+    if (this.interaction.kind === 'create' && this.interaction.window && this.rect &&
+      this.rect.width <= 4 && this.rect.height <= 4) {
+      this.rect = cloneRect(this.interaction.window)
+    } else if (this.rect && (this.rect.width < MIN_SELECTION_SIZE || this.rect.height < MIN_SELECTION_SIZE)) {
+      this.rect = null
+    }
     this.interaction = null
   }
 

@@ -300,6 +300,7 @@ mod backend_tests {
             height: 2,
             stride: width * 4,
             bytes: vec![0; width as usize * 8],
+            windows: Vec::new(),
         }
     }
 

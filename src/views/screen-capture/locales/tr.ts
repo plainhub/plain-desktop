@@ -16,7 +16,7 @@ export default {
     strokeWidthOption: 'Çizgi kalınlığı {width}',
   },
   tools: { rectangle: 'Dikdörtgen', ellipse: 'Elips', arrow: 'Ok', pen: 'Kalem', text: 'Metin', mosaic: 'Mozaik' },
-  actions: { undo: 'Geri al', redo: 'Yinele', save: 'Kaydet', copy: 'Kopyala', cancel: 'İptal', confirm: 'Onayla', openChatToSend: 'Göndermek için bir sohbet açın' },
+  actions: { undo: 'Geri al', redo: 'Yinele', save: 'Kaydet', cancel: 'İptal', confirm: 'Onayla' },
   status: { saving: 'Görüntü kaydediliyor…', copying: 'Görüntü kopyalanıyor…', sending: 'Görüntü gönderiliyor…', canceling: 'Görüntü iptal ediliyor…' },
   errors: {
     saveFailed: 'Görüntü kaydedilemedi. Tekrar deneyin.',

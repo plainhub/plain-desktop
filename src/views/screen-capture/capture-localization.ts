@@ -27,10 +27,8 @@ export interface CaptureMessages {
     undo: string
     redo: string
     save: string
-    copy: string
     cancel: string
     confirm: string
-    openChatToSend: string
   }
   status: {
     saving: string

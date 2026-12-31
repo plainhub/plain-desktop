@@ -49,6 +49,7 @@ pub(crate) fn capture_frame_at_cursor(
         native.stride,
         native.bytes,
     )
+    .map(|frame| frame.with_windows(native.windows))
 }
 
 /// Serialize native acquisitions across session lifetimes and take the frame

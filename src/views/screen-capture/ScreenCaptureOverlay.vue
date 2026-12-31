@@ -32,7 +32,7 @@
         <output class="screen-capture-overlay__dimensions" data-testid="selection-dimensions" aria-live="polite">{{ selectionDimensions }}</output>
       </div>
 
-      <div ref="toolbarHostRef" class="screen-capture-overlay__toolbar" :style="toolbarStyle">
+      <div v-if="selectionRect" ref="toolbarHostRef" class="screen-capture-overlay__toolbar" :style="toolbarStyle">
         <ScreenCaptureToolbar
           :active-tool="activeCaptureTool"
           :color="annotation.tools.activeColor.value"
@@ -40,7 +40,6 @@
           :can-undo="annotation.history.canUndo.value"
           :can-redo="annotation.history.canRedo.value"
           :busy="controlsLocked"
-          :can-confirm="canConfirm"
           :messages="messages"
           @tool="selectTool"
           @color="selectColor"
@@ -99,7 +98,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type CSSPro
 import { useAnnotationSession } from '@/views/image-editor/composables/useAnnotationSession'
 import { cssPointToFrame, frameRectToCss, selectionToExportRect, type CssViewportRect } from './capture-geometry'
 import { defaultCaptureMessages, formatCaptureMessage, type CaptureMessages } from './capture-localization'
-import { CaptureSelection, captureToolbarWorkArea, handleCenters, placeCaptureToolbar, type FrameBounds, type FramePoint, type SelectionHandle, type SelectionRect } from './selection-model'
+import { CaptureSelection, captureToolbarWorkArea, handleCenters, placeCaptureToolbar, windowAtPoint, type FrameBounds, type FramePoint, type SelectionHandle, type SelectionRect } from './selection-model'
 import ScreenCaptureToolbar, { type CaptureAnnotationTool, type CaptureExportAction } from './ScreenCaptureToolbar.vue'
 
 interface Props {
@@ -109,6 +108,7 @@ interface Props {
   canConfirm?: boolean
   messages?: CaptureMessages
   visibleArea?: SelectionRect | null
+  windows?: SelectionRect[]
 }
 
 type DesktopScreen = Screen & {
@@ -120,6 +120,7 @@ const props = withDefaults(defineProps<Props>(), {
   canConfirm: true,
   messages: () => defaultCaptureMessages,
   visibleArea: null,
+  windows: () => [],
 })
 const emit = defineEmits<{ frameInstalled: [] }>()
 
@@ -135,6 +136,12 @@ const textInputRef = ref<HTMLTextAreaElement | null>(null)
 const frameBounds: FrameBounds = { width: initialFrame.width, height: initialFrame.height }
 let selection = new CaptureSelection(frameBounds)
 const selectionRect = ref<SelectionRect | null>(null)
+const hoverWindow = ref<SelectionRect | null>(null)
+const windows = props.windows.slice(0, 512).filter(rect => rect &&
+  [rect.x, rect.y, rect.width, rect.height].every(Number.isSafeInteger) &&
+  rect.x >= 0 && rect.y >= 0 && rect.width >= 20 && rect.height >= 20 &&
+  rect.x + rect.width <= frameBounds.width && rect.y + rect.height <= frameBounds.height)
+const displayedRect = computed(() => selectionRect.value ?? hoverWindow.value)
 const activeCaptureTool = ref<CaptureAnnotationTool | null>(null)
 const activePointer = ref<{ pointerId: number; owner: 'selection' | 'annotation'; captureTarget: HTMLElement } | null>(null)
 const busyAction = ref<CaptureExportAction | 'cancel' | null>(null)
@@ -153,7 +160,7 @@ const busyStatus = computed(() => {
     case 'copy':
       return props.messages.status.copying
     case 'confirm':
-      return props.messages.status.sending
+      return props.canConfirm ? props.messages.status.sending : props.messages.status.copying
     case 'cancel':
       return props.messages.status.canceling
     default:
@@ -161,7 +168,7 @@ const busyStatus = computed(() => {
   }
 })
 const selectionDimensions = computed(() => {
-  const rect = selectionRect.value
+  const rect = displayedRect.value
   return rect ? `${rect.width} × ${rect.height}` : ''
 })
 
@@ -173,7 +180,7 @@ function viewportRect(): CssViewportRect {
 }
 
 const selectionCss = computed<SelectionRect | null>(() => {
-  const rect = selectionRect.value
+  const rect = displayedRect.value
   if (!rect) return null
   const viewport = viewportRect()
   const mapped = frameRectToCss(rect, viewport, frameBounds)
@@ -245,7 +252,7 @@ function syncSelection() {
 
 function updateToolbarPosition() {
   const rect = selectionCss.value
-  if (!rect) return
+  if (!selectionRect.value || !rect) return
   const viewport = viewportRect()
   const toolbarRect = toolbarHostRef.value?.getBoundingClientRect()
   const toolbar = {
@@ -299,7 +306,8 @@ function onPointerDown(event: PointerEvent) {
   event.preventDefault()
   capturePointer(target, event.pointerId)
   if (selectionGesture) {
-    selection.begin(event.pointerId, point, handle)
+    hoverWindow.value = null
+    selection.begin(event.pointerId, point, handle, windowAtPoint(windows, point))
     activePointer.value = { pointerId: event.pointerId, owner: 'selection', captureTarget: target }
     syncSelection()
     return
@@ -315,7 +323,14 @@ function onPointerDown(event: PointerEvent) {
 
 function onPointerMove(event: PointerEvent) {
   const pointer = activePointer.value
-  if (!pointer || pointer.pointerId !== event.pointerId) return
+  if (!pointer) {
+    if (!selection.rect) {
+      const next = windowAtPoint(windows, pointFromEvent(event))
+      if (hoverWindow.value !== next) hoverWindow.value = next
+    }
+    return
+  }
+  if (pointer.pointerId !== event.pointerId) return
   event.preventDefault()
   if (pointer.owner === 'selection') {
     selection.update(event.pointerId, pointFromEvent(event))
@@ -330,6 +345,7 @@ function onPointerUp(event: PointerEvent) {
   if (!pointer || pointer.pointerId !== event.pointerId) return
   event.preventDefault()
   if (pointer.owner === 'selection') {
+    selection.update(event.pointerId, pointFromEvent(event))
     selection.end(event.pointerId)
     syncSelection()
   } else {
@@ -413,7 +429,7 @@ function onTextKeyDown(event: KeyboardEvent) {
 
 function actionError(action: CaptureExportAction): string {
   if (action === 'save') return props.messages.errors.saveFailed
-  if (action === 'copy') return props.messages.errors.copyFailed
+  if (action === 'copy' || (action === 'confirm' && !props.canConfirm)) return props.messages.errors.copyFailed
   return props.messages.errors.sendFailed
 }
 
@@ -423,7 +439,6 @@ function resizeSelectionLabel(handle: SelectionHandle): string {
 
 async function performAction(action: CaptureExportAction) {
   if (disposed || busyAction.value || activePointer.value || annotation.text.draft.value) return
-  if (action === 'confirm' && !props.canConfirm) return
   const rect = selection.rect
   if (!rect) return
   const generation = ++actionGeneration
@@ -549,7 +564,7 @@ function dispose() {
   annotation.dispose()
 }
 
-watch(selectionCss, () => void nextTick(updateToolbarPosition))
+watch([selectionCss, activeCaptureTool], () => void nextTick(updateToolbarPosition))
 
 onMounted(() => {
   wrapRef.value = stageRef.value
