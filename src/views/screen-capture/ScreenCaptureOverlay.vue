@@ -127,7 +127,7 @@ const emit = defineEmits<{ frameInstalled: [] }>()
 let initialFrame = props.frame
 if (!initialFrame) throw new Error('screen capture frame is required during overlay mount')
 
-const annotation = useAnnotationSession()
+const annotation = useAnnotationSession({ canvasPreview: true })
 const { canvasRef, overlayRef, wrapRef } = annotation
 const stageRef = ref<HTMLElement | null>(null)
 const frozenCanvasRef = ref<HTMLCanvasElement | null>(null)

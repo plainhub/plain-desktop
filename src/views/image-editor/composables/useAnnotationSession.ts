@@ -4,7 +4,7 @@ import {
   type FreehandLayer, getEditorLayerBounds, getEditorRasterSize, hitTestLayer, isEditorTextLayer,
   LINE_WIDTHS, TOOL_COLORS,
 } from '@/views/image-editor/utils/types'
-import { drawHoverRect, drawSelectionRect } from '@/views/image-editor/utils/renderer'
+import { drawHoverRect, drawSelectionRect, renderEditorCanvas } from '@/views/image-editor/utils/renderer'
 import { updateLayerFromDrag } from '@/views/image-editor/utils/drag-helpers'
 import { drawCenterCrosshair, drawDistanceGuides } from '@/views/image-editor/utils/overlay-guides'
 import { generateRecordId } from '@/lib/record-id.generated'
@@ -33,6 +33,7 @@ export interface AnnotationSessionOptions {
   allowSourceMove?: boolean
   allowDestructiveCrop?: boolean
   textCommitMode?: 'draft' | 'immediate'
+  canvasPreview?: boolean
 }
 
 export type AnnotationSessionError = 'disposed' | 'preview-not-ready'
@@ -46,7 +47,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
   const doc = useImageEditorDoc()
   const binding = useImageEditorDocBinding(doc)
   const undo = useImageEditorUndo(doc)
-  const pixi = new PixiEditorRenderer()
+  const pixi = options.canvasPreview ? null : new PixiEditorRenderer()
   const scheduler = new RenderScheduler()
 
   const { canvasSize, bgColor, imgOffset, imgAlpha, sourceImg, layers, layerImages } = binding
@@ -130,7 +131,18 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
   )
 
   function draw() {
-    if (disposed || !pixi.isReady) return
+    if (disposed) return
+    if (!pixi) {
+      const ctx = canvasRef.value?.getContext('2d')
+      if (!ctx) return
+      ctx.clearRect(0, 0, canvasSize.value.width, canvasSize.value.height)
+      // The frozen screenshot is already underneath; only mosaic needs its pixels.
+      const mosaic = previewLayer.value?.type === EditorLayerType.MOSAIC || layers.some(layer => layer.visible && layer.type === EditorLayerType.MOSAIC)
+      renderEditorCanvas(ctx, mosaic ? sourceImg.value : null, imgOffset, layers, canvasSize.value, bgColor.value,
+        previewLayer.value, layerImages, inlineEditLayerId.value, imgAlpha.value, false)
+      return
+    }
+    if (!pixi.isReady) return
     pixi.sync({
       canvasSize: canvasSize.value,
       bgColor: bgColor.value,
@@ -181,6 +193,10 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
   watchHandles.push(
     watch(canvasRef, async (canvas) => {
       if (!canvas || disposed) return
+      if (!pixi) {
+        requestRender()
+        return
+      }
       const generation = ++previewGeneration
       if (!pixi.isReady) await pixi.init(canvas)
       if (disposed || generation !== previewGeneration) {
@@ -197,7 +213,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
 
   watchHandles.push(
     watch(renderScale, () => {
-      if (disposed || !pixi.isReady) return
+      if (disposed || !pixi?.isReady) return
       const width = Math.max(1, Math.round(canvasSize.value.width * renderScale.value))
       const height = Math.max(1, Math.round(canvasSize.value.height * renderScale.value))
       pixi.resize(width, height)
@@ -524,19 +540,21 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
     return result
   }
 
+  const previewReady = () => pixi ? pixi.isReady : !!canvasRef.value?.getContext('2d')
+
   function preview(): AnnotationSessionResult<void> {
     if (disposed) return { ok: false, error: 'disposed' }
-    if (!pixi.isReady) return { ok: false, error: 'preview-not-ready' }
+    if (!previewReady()) return { ok: false, error: 'preview-not-ready' }
     requestRender()
     return { ok: true, value: undefined }
   }
 
   async function awaitPaint(): Promise<AnnotationSessionResult<void>> {
     if (disposed) return { ok: false, error: 'disposed' }
-    if (!pixi.isReady) return { ok: false, error: 'preview-not-ready' }
+    if (!previewReady()) return { ok: false, error: 'preview-not-ready' }
     await scheduler.requestMainAndWait()
     if (disposed) return { ok: false, error: 'disposed' }
-    if (!pixi.isReady) return { ok: false, error: 'preview-not-ready' }
+    if (!previewReady()) return { ok: false, error: 'preview-not-ready' }
     return { ok: true, value: undefined }
   }
 
@@ -553,7 +571,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
     previewGeneration++
     for (const handle of watchHandles.splice(0)) handle.stop()
     scheduler.dispose()
-    pixi.destroy()
+    pixi?.destroy()
     releaseCurrentSource()
     sourceImg.value = null
     textDraft.value = null
