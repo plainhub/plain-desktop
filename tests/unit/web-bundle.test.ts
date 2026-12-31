@@ -32,6 +32,16 @@ it('keeps app entry points free of unrelated features and bounds media requests'
     }
     return [...files].join('\n')
   }
+  if (isTauri) {
+    const captureLoaded = new Set<string>()
+    const captureStartup = load(captureLoaded, '/src/main.ts', '/screen-capture/bootstrap.ts', '/@tauri-apps/api/webviewWindow.js', '/@tauri-apps/api/event.js')
+    expect(captureStartup).not.toMatch(/bootstrap\/full-app\.ts|HomeView\.vue|ScreenCaptureToolbar\.vue|useAnnotationSession\.ts|PixiEditorRenderer\.ts|node_modules\/pixi\.js|node_modules\/yjs\//)
+    expect(captureLoaded.size).toBeLessThanOrEqual(15)
+    const annotation = load(new Set(captureLoaded), '/composables/useAnnotationSession.ts', '/screen-capture/ScreenCaptureToolbar.vue')
+    expect(annotation).not.toMatch(/bootstrap\/full-app\.ts|PixiEditorRenderer\.ts|node_modules\/pixi\.js/)
+    const quickExport = load(new Set(captureLoaded), '/composables/useImageEditorExport.ts')
+    expect(quickExport).not.toMatch(/bootstrap\/full-app\.ts|useAnnotationSession\.ts|node_modules\/yjs\//)
+  }
   const loaded = new Set<string>()
   const startup = load(loaded, '/src/main.ts', '/bootstrap/full-app.ts', '/home/HomeView.vue', '/home/HomeSidebar.vue')
   for (const suffix of capture) expect.soft(startup).not.toContain(suffix)

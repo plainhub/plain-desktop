@@ -2,6 +2,7 @@ import { onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
 import { renderEditorCanvas } from '@/views/image-editor/utils/renderer'
+import { PixiEditorRenderer } from '../pixi/PixiEditorRenderer'
 import { PlainAppProjectStore } from '../store/plain-app-store'
 import { EventSyncTransport } from '../sync/event-sync-transport'
 import { useAnnotationSession, type AnnotationSession } from './useAnnotationSession'
@@ -17,6 +18,7 @@ export function useImageEditorCore() {
   let scheduleSaveAdapter: () => void = () => {}
 
   session = useAnnotationSession({
+    previewRenderer: new PixiEditorRenderer(),
     allowSourceMove: true,
     allowDestructiveCrop: true,
     textCommitMode: 'immediate',

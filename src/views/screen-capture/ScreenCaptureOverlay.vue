@@ -4,7 +4,7 @@
     class="screen-capture-overlay"
     data-testid="capture-stage"
     tabindex="-1"
-    :style="{ cursor: selectionRect && (activeCaptureTool || annotation.tools.cursor.value !== 'default') ? annotation.tools.cursor.value : undefined }"
+    :style="{ cursor: selectionRect && annotation && (activeCaptureTool || annotation.tools.cursor.value !== 'default') ? annotation.tools.cursor.value : undefined }"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
@@ -42,7 +42,7 @@
         <output class="screen-capture-overlay__dimensions" data-testid="selection-dimensions" aria-live="polite">{{ selectionDimensions }}</output>
       </div>
 
-      <div v-if="selectionRect" ref="toolbarHostRef" class="screen-capture-overlay__toolbar" :style="toolbarStyle">
+      <div v-if="selectionRect && annotation" ref="toolbarHostRef" class="screen-capture-overlay__toolbar" :style="toolbarStyle">
         <ScreenCaptureToolbar
           :active-tool="activeCaptureTool"
           :color="annotation.tools.activeColor.value"
@@ -63,7 +63,7 @@
     </template>
 
     <textarea
-      v-if="annotation.text.draft.value"
+      v-if="annotation?.text.draft.value"
       ref="textInputRef"
       class="screen-capture-overlay__text-input"
       :aria-label="messages.a11y.annotationText"
@@ -104,14 +104,16 @@ export type ScreenCaptureExportCallback = (action: ToolbarExportAction, payload:
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue'
-import { wrapText } from '@/views/image-editor/utils/editor-draw-layers'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type CSSProperties } from 'vue'
 import { EditorTextAlign } from '@/views/image-editor/utils/types'
-import { useAnnotationSession } from '@/views/image-editor/composables/useAnnotationSession'
+import type { AnnotationSession } from '@/views/image-editor/composables/useAnnotationSession'
 import { cssPointToFrame, frameRectToCss, selectionToExportRect, type CssViewportRect } from './capture-geometry'
 import { defaultCaptureMessages, formatCaptureMessage, type CaptureMessages } from './capture-localization'
 import { CaptureSelection, captureToolbarWorkArea, handleCenters, placeCaptureToolbar, windowAtPoint, type FrameBounds, type FramePoint, type SelectionHandle, type SelectionRect } from './selection-model'
-import ScreenCaptureToolbar, { type CaptureAnnotationTool, type CaptureExportAction } from './ScreenCaptureToolbar.vue'
+import type { CaptureAnnotationTool, CaptureExportAction } from './ScreenCaptureToolbar.vue'
+
+const loadToolbar = () => import('./ScreenCaptureToolbar.vue')
+const ScreenCaptureToolbar = defineAsyncComponent(loadToolbar)
 
 interface Props {
   frame: ImageData | null
@@ -139,8 +141,11 @@ const emit = defineEmits<{ frameInstalled: [] }>()
 let initialFrame = props.frame
 if (!initialFrame) throw new Error('screen capture frame is required during overlay mount')
 
-const annotation = useAnnotationSession({ canvasPreview: true })
-const { canvasRef, overlayRef, wrapRef } = annotation
+const annotation = shallowRef<AnnotationSession | null>(null)
+const canvasRef = ref<HTMLCanvasElement | null>(null)
+const overlayRef = ref<HTMLCanvasElement | null>(null)
+let annotationLoading: Promise<AnnotationSession | null> | undefined
+let wrapText: typeof import('@/views/image-editor/utils/editor-draw-layers').wrapText
 const stageRef = ref<HTMLElement | null>(null)
 const frozenCanvasRef = ref<HTMLCanvasElement | null>(null)
 const toolbarHostRef = ref<HTMLElement | null>(null)
@@ -164,7 +169,7 @@ let disposed = false
 let actionGeneration = 0
 let resizeObserver: ResizeObserver | null = null
 
-const controlsLocked = computed(() => busyAction.value !== null || activePointer.value !== null || annotation.text.draft.value !== null)
+const controlsLocked = computed(() => busyAction.value !== null || activePointer.value !== null || !!annotation.value?.text.draft.value)
 const busyStatus = computed(() => {
   switch (busyAction.value) {
     case 'save':
@@ -235,7 +240,7 @@ const selectionHandles = computed<Array<{ name: SelectionHandle; style: CSSPrope
 const toolbarStyle = computed<CSSProperties>(() => ({ left: `${toolbarPoint.value.x}px`, top: `${toolbarPoint.value.y}px` }))
 
 const textInputLayout = computed(() => {
-  const draft = annotation.text.draft.value
+  const draft = annotation.value?.text.draft.value
   const rect = selectionCss.value
   const ctx = frozenCanvasRef.value?.getContext('2d')
   if (!draft || !rect || !ctx) return null
@@ -264,7 +269,7 @@ const textInputStyle = computed<CSSProperties>(() => {
     top: `${layout.y}px`,
     width: `${layout.width}px`,
     height: `${layout.height}px`,
-    color: annotation.text.draft.value!.color,
+    color: annotation.value?.text.draft.value!.color,
     fontSize: `${layout.fontSize}px`,
   }
 })
@@ -330,16 +335,17 @@ function onPointerDown(event: PointerEvent) {
   if (disposed || event.button !== 0 || activePointer.value) return
   const target = event.currentTarget
   if (!(target instanceof HTMLElement)) return
+  prepareAnnotations()
   const point = pointFromEvent(event)
   const handle = selectionHandle(event.target)
   const rect = selection.rect
-  const selectionGesture = !rect || Boolean(handle) || (!annotation.pointer.canSelectAt(event) &&
+  const selectionGesture = !rect || Boolean(handle) || (!annotation.value?.pointer.canSelectAt(event) &&
     (!activeCaptureTool.value || activeCaptureTool.value === 'select' || !isInside(rect, point)))
 
   event.preventDefault()
   capturePointer(target, event.pointerId)
   if (selectionGesture) {
-    annotation.state.selectedLayerId.value = null
+    if (annotation.value) annotation.value.state.selectedLayerId.value = null
     hoverWindow.value = null
     selection.begin(event.pointerId, point, handle, windowAtPoint(windows, point))
     activePointer.value = { pointerId: event.pointerId, owner: 'selection', captureTarget: target }
@@ -347,19 +353,20 @@ function onPointerDown(event: PointerEvent) {
     return
   }
 
-  annotation.pointer.onPointerDown(event)
+  annotation.value?.pointer.onPointerDown(event)
   activePointer.value = { pointerId: event.pointerId, owner: 'annotation', captureTarget: target }
-  if (annotation.text.draft.value) void nextTick(() => textInputRef.value?.focus())
+  if (annotation.value?.text.draft.value) void nextTick(() => textInputRef.value?.focus())
 }
 
 function onPointerMove(event: PointerEvent) {
+  prepareAnnotations()
   const pointer = activePointer.value
   if (!pointer) {
     if (!selection.rect) {
       const next = windowAtPoint(windows, pointFromEvent(event))
       if (hoverWindow.value !== next) hoverWindow.value = next
     } else {
-      annotation.pointer.onPointerMove(event)
+      annotation.value?.pointer.onPointerMove(event)
     }
     return
   }
@@ -369,7 +376,7 @@ function onPointerMove(event: PointerEvent) {
     selection.update(event.pointerId, pointFromEvent(event))
     syncSelection()
   } else {
-    annotation.pointer.onPointerMove(event)
+    annotation.value?.pointer.onPointerMove(event)
   }
 }
 
@@ -382,7 +389,7 @@ function onPointerUp(event: PointerEvent) {
     selection.end(event.pointerId)
     syncSelection()
   } else {
-    annotation.pointer.onPointerUp()
+    annotation.value?.pointer.onPointerUp()
   }
   releasePointer(pointer)
   activePointer.value = null
@@ -395,7 +402,7 @@ function cancelActivePointer() {
     selection.cancelInteraction(pointer.pointerId)
     syncSelection()
   } else {
-    annotation.pointer.onPointerCancel()
+    annotation.value?.pointer.onPointerCancel()
   }
   releasePointer(pointer)
   activePointer.value = null
@@ -412,37 +419,37 @@ function onPointerCancel(event: PointerEvent) {
 function selectTool(tool: CaptureAnnotationTool) {
   if (controlsLocked.value) return
   activeCaptureTool.value = tool !== 'select' && activeCaptureTool.value === tool ? null : tool
-  annotation.tools.activeTool.value = activeCaptureTool.value ?? 'select'
+  if (annotation.value) annotation.value.tools.activeTool.value = activeCaptureTool.value ?? 'select'
 }
 
 function selectColor(color: string) {
-  if (!controlsLocked.value) annotation.tools.activeColor.value = color
+  if (!controlsLocked.value && annotation.value) annotation.value.tools.activeColor.value = color
 }
 
 function selectStrokeWidth(width: number) {
-  if (!controlsLocked.value) annotation.tools.activeLineWidth.value = width
+  if (!controlsLocked.value && annotation.value) annotation.value.tools.activeLineWidth.value = width
 }
 
 function undo() {
-  if (!controlsLocked.value) annotation.history.undo()
+  if (!controlsLocked.value) annotation.value?.history.undo()
 }
 
 function redo() {
-  if (!controlsLocked.value) annotation.history.redo()
+  if (!controlsLocked.value) annotation.value?.history.redo()
 }
 
 function cancelText() {
-  if (!annotation.text.draft.value) return false
-  annotation.text.cancel()
+  if (!annotation.value?.text.draft.value) return false
+  annotation.value?.text.cancel()
   return true
 }
 
 function updateText(event: Event) {
-  annotation.text.update((event.target as HTMLTextAreaElement).value)
+  annotation.value?.text.update((event.target as HTMLTextAreaElement).value)
 }
 
 function commitText() {
-  const draft = annotation.text.draft.value
+  const draft = annotation.value?.text.draft.value
   const layout = textInputLayout.value
   if (draft && layout) {
     draft.textAlign = EditorTextAlign.LEFT
@@ -451,7 +458,7 @@ function commitText() {
     draft.x = (layout.x + 7 + layout.contentWidth / 2) / layout.sx
     draft.y = (layout.y + 6 + layout.textHeight / 2) / layout.sy
   }
-  annotation.text.commit(textInputRef.value?.value)
+  annotation.value?.text.commit(textInputRef.value?.value)
 }
 
 function onTextKeyDown(event: KeyboardEvent) {
@@ -477,7 +484,7 @@ function resizeSelectionLabel(handle: SelectionHandle): string {
 }
 
 async function performAction(action: CaptureExportAction) {
-  if (disposed || busyAction.value || activePointer.value || annotation.text.draft.value) return
+  if (disposed || busyAction.value || activePointer.value || annotation.value?.text.draft.value) return
   const rect = selection.rect
   if (!rect) return
   const generation = ++actionGeneration
@@ -485,7 +492,14 @@ async function performAction(action: CaptureExportAction) {
   errorMessage.value = ''
   try {
     const exportRect = selectionToExportRect(rect, frameBounds)
-    const rendered = await annotation.exportOps.renderPng(exportRect)
+    const editor = annotation.value
+    const source = frozenCanvasRef.value
+    if (!editor && !source) throw new Error('screen capture source canvas is unavailable')
+    const rendered = editor
+      ? await editor.exportOps.renderPng(exportRect)
+      : await import('@/views/image-editor/composables/useImageEditorExport').then(({ renderUnannotatedCapturePng }) =>
+          renderUnannotatedCapturePng(source!, exportRect))
+    if (disposed || generation !== actionGeneration) return
     if (!rendered.ok) throw new Error(`capture_export_failed:${rendered.error}`)
     await props.onExport(action, { png: rendered.value, selection: exportRect })
     if (!disposed && generation === actionGeneration) errorMessage.value = ''
@@ -527,16 +541,17 @@ function onWindowKeyDown(event: KeyboardEvent) {
   }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
     event.preventDefault()
-    if (activePointer.value || annotation.text.draft.value || busyAction.value) return
-    if (event.shiftKey) annotation.history.redo()
-    else annotation.history.undo()
+    if (activePointer.value || annotation.value?.text.draft.value || busyAction.value) return
+    if (event.shiftKey) annotation.value?.history.redo()
+    else annotation.value?.history.undo()
     return
   }
-  if ((event.key === 'Delete' || event.key === 'Backspace') && !controlsLocked.value && annotation.state.selectedLayerId.value) {
-    const index = annotation.state.layers.findIndex(layer => layer.id === annotation.state.selectedLayerId.value)
+  if ((event.key === 'Delete' || event.key === 'Backspace') && !controlsLocked.value && annotation.value?.state.selectedLayerId.value) {
+    const editor = annotation.value
+    const index = editor.state.layers.findIndex(layer => layer.id === editor.state.selectedLayerId.value)
     if (index !== -1) {
       event.preventDefault()
-      annotation.layerOps.removeLayer(index)
+      editor.layerOps.removeLayer(index)
     }
     return
   }
@@ -555,21 +570,15 @@ function onContextMenu(event: MouseEvent) {
 
 function onDoubleClick(event: MouseEvent) {
   event.preventDefault()
-  if (activePointer.value || annotation.text.draft.value || busyAction.value || !selection.rect) return
-  if (annotation.pointer.canSelectAt(event)) return
+  if (activePointer.value || annotation.value?.text.draft.value || busyAction.value || !selection.rect) return
+  if (annotation.value?.pointer.canSelectAt(event)) return
   if (isInside(selection.rect, pointFromEvent(event))) void performAction('confirm')
 }
 
 async function awaitPaint(): Promise<void> {
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    if (disposed) throw new Error('ScreenCaptureOverlay is disposed')
-    await nextTick()
-    const result = await annotation.render.awaitPaint()
-    if (result.ok) return
-    if (result.error === 'disposed') throw new Error('ScreenCaptureOverlay is disposed')
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-  }
-  throw new Error('Screen capture preview did not become ready')
+  await nextTick()
+  if (!document.hidden) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+  if (disposed) throw new Error('ScreenCaptureOverlay is disposed')
 }
 
 function installFrame() {
@@ -584,20 +593,35 @@ function installFrame() {
   context.putImageData(frame, 0, 0)
   initialFrame = null
   emit('frameInstalled')
-  canvasRef.value?.setAttribute('width', String(frameBounds.width))
-  canvasRef.value?.setAttribute('height', String(frameBounds.height))
-  overlayRef.value?.setAttribute('width', String(frameBounds.width))
-  overlayRef.value?.setAttribute('height', String(frameBounds.height))
-  annotation.source.set({
-    drawable: source,
-    width: frameBounds.width,
-    height: frameBounds.height,
-    release() {
-      context.clearRect(0, 0, source.width, source.height)
-      source.width = 1
-      source.height = 1
-    },
+}
+
+function loadAnnotation(): Promise<AnnotationSession | null> {
+  return annotationLoading ??= Promise.all([
+    import('@/views/image-editor/composables/useAnnotationSession'),
+    import('@/views/image-editor/utils/editor-draw-layers'),
+    loadToolbar(),
+  ]).then(([{ useAnnotationSession }, drawing]) => {
+    if (disposed) return null
+    const source = frozenCanvasRef.value
+    if (!source || !canvasRef.value || !overlayRef.value) throw new Error('screen capture annotation canvases are unavailable')
+    wrapText = drawing.wrapText
+    const editor = useAnnotationSession()
+    editor.canvasRef.value = canvasRef.value
+    editor.overlayRef.value = overlayRef.value
+    editor.wrapRef.value = stageRef.value
+    for (const canvas of [canvasRef.value, overlayRef.value]) {
+      canvas.width = frameBounds.width
+      canvas.height = frameBounds.height
+    }
+    editor.source.set({ drawable: source, width: frameBounds.width, height: frameBounds.height })
+    annotation.value = editor
+    void nextTick(updateToolbarPosition)
+    return editor
   })
+}
+
+function prepareAnnotations() {
+  if (!disposed && !annotationLoading) void loadAnnotation().catch(error => console.warn('screen capture annotation initialization failed', error))
 }
 
 function dispose() {
@@ -609,13 +633,17 @@ function dispose() {
   resizeObserver?.disconnect()
   resizeObserver = null
   window.removeEventListener('keydown', onWindowKeyDown)
-  annotation.dispose()
+  annotation.value?.dispose()
+  annotation.value = null
+  if (frozenCanvasRef.value) {
+    frozenCanvasRef.value.width = 1
+    frozenCanvasRef.value.height = 1
+  }
 }
 
 watch([selectionCss, activeCaptureTool], () => void nextTick(updateToolbarPosition))
 
 onMounted(() => {
-  wrapRef.value = stageRef.value
   installFrame()
   window.addEventListener('keydown', onWindowKeyDown)
   if (stageRef.value && typeof ResizeObserver !== 'undefined') {

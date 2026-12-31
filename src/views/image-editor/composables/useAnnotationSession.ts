@@ -8,7 +8,7 @@ import { drawHoverRect, drawSelectionRect, renderEditorCanvas } from '@/views/im
 import { updateLayerFromDrag } from '@/views/image-editor/utils/drag-helpers'
 import { drawCenterCrosshair, drawDistanceGuides } from '@/views/image-editor/utils/overlay-guides'
 import { generateRecordId } from '@/lib/record-id.generated'
-import { PixiEditorRenderer } from '../pixi/PixiEditorRenderer'
+import type { PixiEditorRenderer } from '../pixi/PixiEditorRenderer'
 import { useEditorCrop } from './useEditorCrop'
 import { useEditorImage } from './useEditorImage'
 import { useEditorTransform } from './useEditorTransform'
@@ -33,7 +33,7 @@ export interface AnnotationSessionOptions {
   allowSourceMove?: boolean
   allowDestructiveCrop?: boolean
   textCommitMode?: 'draft' | 'immediate'
-  canvasPreview?: boolean
+  previewRenderer?: PixiEditorRenderer
 }
 
 export type AnnotationSessionError = 'disposed' | 'preview-not-ready'
@@ -47,7 +47,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
   const doc = useImageEditorDoc()
   const binding = useImageEditorDocBinding(doc)
   const undo = useImageEditorUndo(doc)
-  const pixi = options.canvasPreview ? null : new PixiEditorRenderer()
+  const pixi = options.previewRenderer ?? null
   const scheduler = new RenderScheduler()
 
   const { canvasSize, bgColor, imgOffset, imgAlpha, sourceImg, layers, layerImages } = binding
@@ -57,7 +57,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
   const renderScale = ref(1)
   const activeTool = ref<EditorTool>('select')
   const activeColor = ref(TOOL_COLORS[0]!)
-  const activeLineWidth = ref(LINE_WIDTHS[options.canvasPreview ? 2 : 1]!)
+  const activeLineWidth = ref(LINE_WIDTHS[pixi ? 1 : 2]!)
   const activeFontSize = ref(48)
   const selectedLayerId = ref<string | null>(null)
   const isDrawing = ref(false)
@@ -302,7 +302,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
     if (disposed) return { ok: false, error: 'disposed' }
     const draft = createRichTextLayer(x, y, '', '')
     textDraft.value = draft
-    if (!options.canvasPreview) previewLayer.value = draft
+    if (pixi) previewLayer.value = draft
     selectedLayerId.value = null
     requestRender()
     return { ok: true, value: draft }
@@ -537,7 +537,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
     return null
   }
 
-  const imageExport = useImageEditorExport(canvasSize, sourceImg, imgOffset, layers, bgColor, layerImages, imgAlpha, options.canvasPreview)
+  const imageExport = useImageEditorExport(canvasSize, sourceImg, imgOffset, layers, bgColor, layerImages, imgAlpha, !pixi)
 
   async function renderPng(selection?: EditorExportRect): Promise<EditorExportResult<Blob> | { ok: false; error: 'disposed' }> {
     if (disposed) return { ok: false, error: 'disposed' }

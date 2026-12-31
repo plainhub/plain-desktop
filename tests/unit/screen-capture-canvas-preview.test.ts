@@ -32,7 +32,7 @@ it('draws live screenshot annotations with the export renderer without starting 
     getContext: vi.fn(() => ctx),
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
   } as unknown as HTMLCanvasElement
-  const session = useAnnotationSession({ canvasPreview: true })
+  const session = useAnnotationSession()
   const point = (clientX: number, clientY: number) => ({ clientX, clientY, button: 0 } as PointerEvent)
   try {
     session.canvasRef.value = canvas
@@ -96,7 +96,7 @@ it.each(['rect', 'arrow', 'brush'] as const)('selects, resizes, moves and delete
     getContext: () => ({ clearRect: vi.fn() }),
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
   } as unknown as HTMLCanvasElement
-  const session = useAnnotationSession({ canvasPreview: true })
+  const session = useAnnotationSession()
   const point = (clientX: number, clientY: number) => ({ clientX, clientY, button: 0 } as PointerEvent)
   try {
     session.canvasRef.value = canvas
@@ -187,6 +187,7 @@ it('routes annotation selection, corner resize and keyboard deletion without res
     await flush()
   }
   const tool = async (name: string) => {
+    await vi.waitFor(() => expect(nodes(view.root).find(node => node.props['data-tool'] === name)).toBeDefined())
     nodes(view.root).find(node => node.props['data-tool'] === name)!.props.onClick()
     await flush()
   }

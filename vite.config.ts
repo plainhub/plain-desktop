@@ -89,6 +89,8 @@ export default defineConfig(({ mode, command, isPreview }) => {
         chunkFileNames: 'assets/chunk-[name]-[hash].js',
         codeSplitting: {
           groups: [
+            { name: 'bootstrap-shared', test: /src\/lib\/(?:api\/native-(?:invoke|client|error-code)|api\/peer-connection-error-code|platform|locale|record-id\.generated|strutil)\.ts$|vite\/preload-helper\.js$|plugin-vue:export-helper$|@tauri-apps\/api\/event\.js$|plain-icon:lucide\/(?:x|pencil)$/, priority: 10 },
+            { name: 'vue-runtime', test: /node_modules\/@vue\//, priority: 5 },
             { name: 'framework', test: /node_modules\/(?:@vue|vue-router|vue-i18n|@intlify|pinia)\// },
             { name: 'full-app', test: /src\/bootstrap\/full-app\.ts$/ },
             { name: 'home', test: /src\/views\/home\/HomeView\.vue$/ },

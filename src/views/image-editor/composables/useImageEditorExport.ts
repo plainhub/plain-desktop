@@ -1,5 +1,4 @@
-import { startGeneratedDownload } from '@/lib/download-batch'
-import type { Ref } from 'vue'
+import { shallowRef, type Ref } from 'vue'
 import type { CanvasSize, EditorLayer, EditorRasterSource } from '@/views/image-editor/utils/types'
 import { renderEditorCanvas } from '@/views/image-editor/utils/renderer'
 
@@ -76,12 +75,13 @@ export function useImageEditorExport(
     return encodeCanvas(rendered.value, 'image/png')
   }
 
-  function download(format: 'png' | 'jpeg' | 'webp' = 'png') {
+  async function download(format: 'png' | 'jpeg' | 'webp' = 'png') {
     const rendered = renderToTempCanvas()
     if (!rendered.ok) return
     const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png'
     const quality = format === 'jpeg' ? 0.92 : format === 'webp' ? 0.9 : undefined
     const ext = format === 'jpeg' ? 'jpg' : format
+    const { startGeneratedDownload } = await import('@/lib/download-batch')
     startGeneratedDownload(`edited-${Date.now()}.${ext}`, async () => {
       const result = await encodeCanvas(rendered.value, mimeType, quality)
       if (!result.ok) throw new Error(result.error)
@@ -106,4 +106,13 @@ export function useImageEditorExport(
   }
 
   return { renderToTempCanvas, renderPng, download, copyToClipboard, getPreviewBlobUrl }
+}
+
+/** Export the frozen screen before the annotation session finishes loading. */
+export function renderUnannotatedCapturePng(source: HTMLCanvasElement, selection: EditorExportRect): Promise<EditorExportResult<Blob>> {
+  return useImageEditorExport(
+    shallowRef({ width: source.width, height: source.height }),
+    shallowRef<EditorRasterSource | null>(source),
+    { x: 0, y: 0 }, [], shallowRef('transparent'), new Map(), shallowRef(100), true,
+  ).renderPng(selection)
 }
