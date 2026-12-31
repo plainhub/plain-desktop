@@ -127,3 +127,29 @@ it('leaves the history intact if remote clearing fails', async () => {
   expect(clipboard.total.value).toBe(5)
   expect(gqlFetch).toHaveBeenCalledTimes(2)
 })
+
+it('keeps both rows and the count until a single deletion succeeds and rejects duplicate clicks', async () => {
+  const before = history('neighbor', 2)
+  before.data.clipboardItems.push({ id: 'selected', text: 'selected' })
+  const failed = Promise.withResolvers<never>()
+  gqlFetch.mockResolvedValueOnce(before).mockReturnValueOnce(failed.promise)
+    .mockResolvedValueOnce({ data: { deleteClipboardItems: { affectedCount: 1 } } })
+    .mockResolvedValueOnce(history('neighbor', 1))
+  const clipboard = scope.run(useClipboardData)!
+  await Promise.resolve()
+  const selected = clipboard.items.value[1]!
+  const deleting = clipboard.deleteItem(selected)
+  await clipboard.deleteItem(selected)
+  expect(gqlFetch).toHaveBeenCalledTimes(2)
+  expect(clipboard.items.value.map(item => item.id)).toEqual(['neighbor', 'selected'])
+  expect(clipboard.total.value).toBe(2)
+  failed.reject(new Error('offline'))
+  await deleting
+  expect(showActionError).toHaveBeenCalledOnce()
+  expect(clipboard.items.value.map(item => item.id)).toEqual(['neighbor', 'selected'])
+  expect(clipboard.total.value).toBe(2)
+  await clipboard.deleteItem(selected)
+  expect(gqlFetch).toHaveBeenNthCalledWith(3, deleteClipboardItemsGQL, { query: 'ids:selected' }, { dedupe: false })
+  expect(clipboard.items.value.map(item => item.id)).toEqual(['neighbor'])
+  expect(clipboard.total.value).toBe(1)
+})

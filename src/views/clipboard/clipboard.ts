@@ -24,8 +24,12 @@ export function useClipboardData() {
   /** Phone-side master switch — the CLIPBOARD API permission served by the resident app query. */
   const clipboardSync = computed(() => app.value?.access?.includes('CLIPBOARD') ?? false)
 
-  const { loading, fetch } = initLazyQuery({
+  const { loading, fetch, result: history } = initLazyQuery({
     handle: (data: { clipboardItems: IClipboardItem[]; clipboardItemCount: number }, error: string) => {
+      if (!clipboardSync.value) {
+        history.value = undefined
+        return
+      }
       historyAvailable.value = !error && !!data
       if (error === ClipboardErrorCode.ClipboardSyncDisabled) {
         items.value = []
@@ -48,8 +52,22 @@ export function useClipboardData() {
   })
 
   function load() {
-    if (clipboardSync.value) fetch()
+    if (clipboardSync.value) void fetch()
   }
+
+  watch(clipboardSync, (enabled) => {
+    if (enabled) {
+      // A fresh snapshot invalidates requests from before access was revoked.
+      void reloadFirstPage()
+      return
+    }
+    history.value = undefined
+    historyAvailable.value = false
+    items.value = []
+    total.value = 0
+    page.value = 1
+    setListError('clipboard_disabled_on_device')
+  }, { flush: 'sync' })
 
   /** Panel opened: reload when enabled; otherwise refresh the app query so a
    *  phone-side toggle is picked up. */
@@ -71,20 +89,23 @@ export function useClipboardData() {
 
   const gotoPage = (p: number) => {
     page.value = p
-    fetch()
+    load()
   }
 
   const onChangePageSize = (size: number) => {
     mainStore.pageSize = size
     page.value = 1
-    fetch()
+    load()
   }
 
-  const { mutate: deleteClipboardItems, loading: deleting } = initMutation({ document: deleteClipboardItemsGQL }, showActionError)
+  const { mutate: deleteClipboardItems, loading: submittingDelete } = initMutation({ document: deleteClipboardItemsGQL }, showActionError)
+  const refreshingDelete = ref(false)
+  const deleting = computed(() => submittingDelete.value || refreshingDelete.value)
 
   const canClear = computed(() => clipboardSync.value && historyAvailable.value && total.value > 0)
 
   async function reloadFirstPage() {
+    if (!clipboardSync.value) return
     page.value = 1
     await fetch(undefined, { force: true, latest: true })
   }
@@ -95,10 +116,20 @@ export function useClipboardData() {
     if (result?.data?.deleteClipboardItems) await reloadFirstPage()
   }
 
-  const deleteItem = (item: IClipboardItem) => {
-    items.value = items.value.filter((it) => it.id !== item.id)
-    total.value--
-    deleteClipboardItems({ query: `ids:${item.id}` })
+  async function deleteItem(item: IClipboardItem) {
+    if (!clipboardSync.value || deleting.value) return
+    refreshingDelete.value = true
+    try {
+      const result = await deleteClipboardItems({ query: `ids:${item.id}` })
+      if (!result?.data?.deleteClipboardItems || !clipboardSync.value) return
+      await fetch(undefined, { force: true, latest: true })
+      if (clipboardSync.value && historyAvailable.value && !items.value.length && page.value > 1) {
+        page.value = Math.max(1, Math.ceil(total.value / limit.value))
+        await fetch(undefined, { force: true, latest: true })
+      }
+    } finally {
+      refreshingDelete.value = false
+    }
   }
 
   const clipText = ref('')

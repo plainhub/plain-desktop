@@ -6,7 +6,7 @@
       </button>
       <div class="title">
         {{ $t('header_actions.clipboard') }}
-        <span v-if="total" class="count-pill">{{ total.toLocaleString() }}</span>
+        <span v-if="clipboardSync && total" class="count-pill">{{ total.toLocaleString() }}</span>
       </div>
       <div class="actions">
         <button
@@ -44,19 +44,19 @@
           />
         </div>
       </template>
-      <section v-if="items.length" class="quick-list">
+      <section v-if="clipboardSync && items.length" class="quick-list">
         <clipboard-history :items="items" @delete="deleteItem" />
       </section>
       <NoDataPlaceholder
         v-else
-        :loading="loading"
+        :loading="clipboardSync && loading"
         :access="clipboardSync ? ['CLIPBOARD'] : []"
         :placeholder-key="clipboardSync ? listError : 'clipboard_disabled_on_device'"
         :show-settings-link="clipboardSync ? undefined : true"
         feature="CLIPBOARD"
       />
       <v-pagination
-        v-if="total > limit"
+        v-if="clipboardSync && total > limit"
         :page="page"
         :go="gotoPage"
         :total="total"
@@ -79,7 +79,7 @@ import { useClipboardData } from './clipboard'
 
 const store = useMainStore()
 
-const { app, items, listError, total, page, limit, loading, clipboardSync, load, open, gotoPage, onChangePageSize, deleteItem, clearHistory, canClear, deleting, clipText, clipTextError, setClipLoading, sendToPhone } = useClipboardData()
+const { app, items, listError, total, page, limit, loading, clipboardSync, open, gotoPage, onChangePageSize, deleteItem, clearHistory, canClear, deleting, clipText, clipTextError, setClipLoading, sendToPhone } = useClipboardData()
 
 const clearAnchor = useId()
 const confirming = ref(false)
@@ -95,10 +95,6 @@ function confirmClear() {
 watch(() => store.quick === 'clipboard', (visible) => {
   if (visible) open()
   else confirming.value = false
-})
-
-watch(clipboardSync, (enabled) => {
-  if (enabled && store.quick === 'clipboard') load()
 })
 </script>
 

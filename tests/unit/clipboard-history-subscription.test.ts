@@ -91,3 +91,29 @@ it('unsubscribes when the sidebar clipboard is disposed', () => {
   scope.stop()
   expect(stop).toHaveBeenCalledOnce()
 })
+
+it('drops cached history on revocation and ignores earlier requests after access returns', async () => {
+  const { useTempStore } = await import('@/stores/temp')
+  const store = useTempStore()
+  const stale = Promise.withResolvers<ReturnType<typeof history>>()
+  gqlFetch.mockResolvedValueOnce(history('private', 4)).mockReturnValueOnce(stale.promise)
+    .mockResolvedValueOnce(history('new', 1))
+  const clipboard = scope.run(useClipboardData)!
+  await Promise.resolve()
+  clipboard.gotoPage(2)
+  store.app!.access = []
+  expect(clipboard.items.value).toEqual([])
+  expect(clipboard.total.value).toBe(0)
+  expect(clipboard.canClear.value).toBe(false)
+  expect(clipboard.page.value).toBe(1)
+  await handlers.get('clipboardHistoryChanged')!()
+  expect(gqlFetch).toHaveBeenCalledTimes(2)
+
+  store.app!.access = ['CLIPBOARD']
+  await Promise.resolve()
+  expect(gqlFetch).toHaveBeenLastCalledWith(clipboardItemsGQL, { offset: 0, limit: 2, query: '' }, { fresh: true })
+  stale.resolve(history('private', 4))
+  await stale.promise
+  expect(clipboard.items.value.map(item => item.id)).toEqual(['new'])
+  expect(clipboard.total.value).toBe(1)
+})
