@@ -57,7 +57,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
   const renderScale = ref(1)
   const activeTool = ref<EditorTool>('select')
   const activeColor = ref(TOOL_COLORS[0]!)
-  const activeLineWidth = ref(LINE_WIDTHS[1]!)
+  const activeLineWidth = ref(LINE_WIDTHS[options.canvasPreview ? 2 : 1]!)
   const activeFontSize = ref(48)
   const selectedLayerId = ref<string | null>(null)
   const isDrawing = ref(false)
@@ -139,7 +139,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
       // The frozen screenshot is already underneath; only mosaic needs its pixels.
       const mosaic = previewLayer.value?.type === EditorLayerType.MOSAIC || layers.some(layer => layer.visible && layer.type === EditorLayerType.MOSAIC)
       renderEditorCanvas(ctx, mosaic ? sourceImg.value : null, imgOffset, layers, canvasSize.value, bgColor.value,
-        previewLayer.value, layerImages, inlineEditLayerId.value, imgAlpha.value, false)
+        previewLayer.value, layerImages, inlineEditLayerId.value, imgAlpha.value, false, true)
       return
     }
     if (!pixi.isReady) return
@@ -531,7 +531,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
     return null
   }
 
-  const imageExport = useImageEditorExport(canvasSize, sourceImg, imgOffset, layers, bgColor, layerImages, imgAlpha)
+  const imageExport = useImageEditorExport(canvasSize, sourceImg, imgOffset, layers, bgColor, layerImages, imgAlpha, options.canvasPreview)
 
   async function renderPng(selection?: EditorExportRect): Promise<EditorExportResult<Blob> | { ok: false; error: 'disposed' }> {
     if (disposed) return { ok: false, error: 'disposed' }

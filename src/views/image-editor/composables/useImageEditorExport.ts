@@ -22,7 +22,8 @@ export function useImageEditorExport(
   layers: EditorLayer[],
   bgColor: Ref<string>,
   layerImages: Map<string, HTMLImageElement>,
-  imgAlpha: Ref<number>
+  imgAlpha: Ref<number>,
+  captureStyle = false
 ) {
   function validSelection(selection: EditorExportRect): boolean {
     const { width, height } = canvasSize.value
@@ -53,7 +54,7 @@ export function useImageEditorExport(
     if (!ctx) return { ok: false, error: 'context-unavailable' }
 
     ctx.translate(-rect.x, -rect.y)
-    renderEditorCanvas(ctx, sourceImg.value, imgOffset, [...layers], canvasSize.value, bgColor.value, null, layerImages, undefined, imgAlpha.value, showTransparencyGrid)
+    renderEditorCanvas(ctx, sourceImg.value, imgOffset, [...layers], canvasSize.value, bgColor.value, null, layerImages, undefined, imgAlpha.value, showTransparencyGrid, captureStyle)
     return { ok: true, value: tmp }
   }
 

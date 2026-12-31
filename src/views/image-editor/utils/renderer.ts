@@ -69,6 +69,7 @@ export function renderEditorCanvas(
   hideLayerId?: string | null,
   imgAlpha?: number,
   showTransparencyGrid = true,
+  captureStyle = false,
 ) {
   const { width: cw, height: ch } = size
   if (showTransparencyGrid) drawCheckerboard(ctx, cw, ch)
@@ -93,7 +94,7 @@ export function renderEditorCanvas(
     if (l.type === EditorLayerType.MOSAIC) {
       if (l.visible) applyMosaic(ctx, l as MosaicLayer)
     } else {
-      drawLayer(ctx, l, layerImages, hideLayerId)
+      drawLayer(ctx, l, layerImages, hideLayerId, captureStyle)
     }
   }
 }

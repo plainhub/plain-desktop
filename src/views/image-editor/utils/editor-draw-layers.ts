@@ -43,13 +43,14 @@ export function drawLayer(
   layer: EditorLayer,
   layerImages?: Map<string, HTMLImageElement>,
   hideLayerId?: string | null,
+  captureStyle = false,
 ) {
   if (!layer.visible) return
   if (layer.id === hideLayerId) return
   ctx.save()
   switch (layer.type) {
-    case EditorLayerType.ARROW: drawArrow(ctx, layer); break
-    case EditorLayerType.RECT: drawRect(ctx, layer); break
+    case EditorLayerType.ARROW: drawArrow(ctx, layer, captureStyle); break
+    case EditorLayerType.RECT: drawRect(ctx, layer, captureStyle); break
     case EditorLayerType.ELLIPSE: drawEllipse(ctx, layer); break
     case EditorLayerType.HIGHLIGHT: drawHighlight(ctx, layer); break
     case EditorLayerType.MOSAIC: break
@@ -61,7 +62,9 @@ export function drawLayer(
   ctx.restore()
 }
 
-function drawArrow(ctx: CanvasRenderingContext2D, l: ArrowLayer) {
+function drawArrow(ctx: CanvasRenderingContext2D, l: ArrowLayer, captureStyle: boolean) {
+  const length = Math.hypot(l.x2 - l.x1, l.y2 - l.y1)
+  if (captureStyle && length === 0) return
   const cx = (l.x1 + l.x2) / 2, cy = (l.y1 + l.y2) / 2
   ctx.save()
   if (l.rotation) {
@@ -71,8 +74,8 @@ function drawArrow(ctx: CanvasRenderingContext2D, l: ArrowLayer) {
   }
 
   const angle = Math.atan2(l.y2 - l.y1, l.x2 - l.x1)
-  const headLen = Math.max(l.lineWidth * 4, 12)
-  const headW = headLen * 0.5
+  const headLen = captureStyle ? Math.min(Math.max(l.lineWidth * 3.2, 12), length * 0.55) : Math.max(l.lineWidth * 4, 12)
+  const headW = captureStyle ? Math.min(l.lineWidth * 1.6, headLen * 0.5) : headLen * 0.5
   const baseX = l.x2 - headLen * Math.cos(angle)
   const baseY = l.y2 - headLen * Math.sin(angle)
 
@@ -87,26 +90,34 @@ function drawArrow(ctx: CanvasRenderingContext2D, l: ArrowLayer) {
 
   ctx.fillStyle = l.color
   ctx.beginPath()
-  ctx.moveTo(l.x2, l.y2)
-  ctx.lineTo(
-    baseX + headW * Math.sin(angle),
-    baseY - headW * Math.cos(angle),
-  )
-  ctx.lineTo(
-    baseX - headW * Math.sin(angle),
-    baseY + headW * Math.cos(angle),
-  )
+  const ax = baseX + headW * Math.sin(angle), ay = baseY - headW * Math.cos(angle)
+  const bx = baseX - headW * Math.sin(angle), by = baseY + headW * Math.cos(angle)
+  if (captureStyle) {
+    const radius = Math.min(headLen * 0.12, headW * 0.25)
+    ctx.moveTo(baseX, baseY)
+    ctx.arcTo(ax, ay, l.x2, l.y2, radius)
+    ctx.arcTo(l.x2, l.y2, bx, by, radius)
+    ctx.arcTo(bx, by, ax, ay, radius)
+  } else {
+    ctx.moveTo(l.x2, l.y2)
+    ctx.lineTo(ax, ay)
+    ctx.lineTo(bx, by)
+  }
   ctx.closePath()
   ctx.fill()
   ctx.restore()
 }
 
-function drawRect(ctx: CanvasRenderingContext2D, l: RectLayer) {
+function drawRect(ctx: CanvasRenderingContext2D, l: RectLayer, captureStyle: boolean) {
   ctx.strokeStyle = l.color
   ctx.lineWidth = l.lineWidth
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
-  ctx.strokeRect(l.x, l.y, l.w, l.h)
+  if (captureStyle) {
+    ctx.beginPath()
+    ctx.roundRect(l.x, l.y, l.w, l.h, Math.min(l.lineWidth, l.w / 2, l.h / 2))
+    ctx.stroke()
+  } else ctx.strokeRect(l.x, l.y, l.w, l.h)
 }
 
 function drawEllipse(ctx: CanvasRenderingContext2D, l: EllipseLayer) {
