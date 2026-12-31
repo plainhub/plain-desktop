@@ -252,6 +252,70 @@ it.each([
   }
 })
 
+it('keeps the old frame until the next image or video is ready and retires the paused player after the fade', async () => {
+  vi.stubGlobal('Image', class { removeAttribute() {} })
+  const view = mountLightbox(false, false)
+  fixture.main.imageViewQuality = 'original'
+  const media = (src: string) => nodes(view.portal).find(node => node.props.src === src)!
+  const layer = (src: string) => media(src).parent!.parent!
+  const finish = async (src: string) => {
+    const frame = layer(src)
+    fire(frame, 'onAnimationend', { target: frame, currentTarget: frame })
+    await flush()
+  }
+  const next = async () => {
+    click(nodes(view.portal).find(node => node.props.class === 'btn-next')!)
+    await flush()
+  }
+  const readyVideo = async (src: string) => {
+    const player = Object.assign(media(src), { pause: vi.fn(), removeAttribute: vi.fn(), load: vi.fn() })
+    fire(player, 'onLoadedmetadata', { currentTarget: player })
+    fire(player, 'onLoadeddata', { currentTarget: player })
+    await flush()
+    return player
+  }
+
+  try {
+    useOpenMedia().open(0, ['/a.png', '/first.mp4', '/second.mp4', '/b.png'].map(src => ({
+      name: src.slice(1), path: src, src, size: 1, durationMs: src.endsWith('.mp4') ? 1000 : 0,
+      playbackUrl: src.endsWith('.mp4') ? src : undefined,
+    })))
+    await flush()
+    fire(media('/a.png'), 'onLoad', { currentTarget: media('/a.png') })
+    await flush()
+
+    await next()
+    expect(layer('/a.png').style.display).toBe('')
+    expect(layer('/first.mp4').style.display).toBe('none')
+    const first = await readyVideo('/first.mp4')
+    expect(layer('/first.mp4').props.class).toContain('is-entering')
+    await finish('/first.mp4')
+    expect(media('/a.png')).toBeUndefined()
+
+    await next()
+    expect(first.pause).toHaveBeenCalledOnce()
+    expect(first.load).not.toHaveBeenCalled()
+    expect(layer('/first.mp4').style.display).toBe('')
+    expect(layer('/second.mp4').style.display).toBe('none')
+    const second = await readyVideo('/second.mp4')
+    expect(layer('/second.mp4').props.class).toContain('is-entering')
+    await finish('/second.mp4')
+    expect(first.load).toHaveBeenCalledOnce()
+
+    await next()
+    expect(second.pause).toHaveBeenCalledOnce()
+    expect(layer('/second.mp4').style.display).toBe('')
+    expect(layer('/b.png').style.display).toBe('none')
+    fire(media('/b.png'), 'onLoad', { currentTarget: media('/b.png') })
+    await flush()
+    expect(layer('/b.png').props.class).toContain('is-entering')
+    await finish('/b.png')
+    expect(second.load).toHaveBeenCalledOnce()
+  } finally {
+    view.unmount()
+  }
+})
+
 it.each(['close', 'replace'])('keeps the video while minimizing and restoring, then unloads it on %s', async action => {
   vi.stubGlobal('__IS_TAURI__', false)
   const view = mountLightbox(false, false, { LightboxHeader })

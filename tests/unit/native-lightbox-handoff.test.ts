@@ -11,11 +11,14 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/components/toaster', () => ({ default: vi.fn() }))
 vi.mock('@/lib/api/file', () => ({ getFileName: (path: string) => path }))
 vi.mock('@/hooks/lightbox', async () => {
-  const { ref } = await import('vue')
+  const { reactive, ref } = await import('vue')
   return {
-    useLightboxState: () => ({ current: ref(fixture.source), tempStore: { lightbox: { readOnly: false, visible: true } }, imageViewQuality: ref('original') }),
+    useLightboxState: () => ({
+      current: ref(fixture.source), imgIndex: ref(0), imgRef: ref(), status: reactive({ loadError: false, loading: false }),
+      tempStore: { lightbox: { readOnly: false, visible: true, sources: [] } }, imageViewQuality: ref('original'),
+    }),
     useLightboxQueries: () => ({}), useLightboxTransform: () => ({}),
-    useLightboxNavigation: () => ({ closeDialog: fixture.close }),
+    useLightboxNavigation: () => ({ closeDialog: fixture.close, imgSrc: ref(), currentUrl: ref(), videoLoad: ref() }),
     useLightboxFileActions: () => ({}), useLightboxEvents: () => ({}), useLightboxMouseTouch: () => ({}),
   }
 })

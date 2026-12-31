@@ -199,7 +199,8 @@ it('has no transfer animation: no ghost element, animation delay, or animation s
   } finally { view.unmount() }
   for (const file of ['src/components/lightbox/LightboxMoveToFolders.vue', 'src/components/lightbox/lightbox.vue', 'src/components/lightbox/LightboxInfo.vue']) {
     const source = readFileSync(file, 'utf8')
-    expect(source).not.toMatch(/lightbox-move-ghost|TRANSFER_MS|playTransfer|@keyframes/)
+    expect(source).not.toMatch(/lightbox-move-ghost|TRANSFER_MS|playTransfer/)
+    if (file.endsWith('LightboxMoveToFolders.vue')) expect(source).not.toMatch(/@keyframes/)
   }
 })
 

@@ -226,16 +226,14 @@ export function useLightboxNavigation(
   emit: (event: string, ...args: any[]) => void,
   imageViewQuality: Ref<'fast' | 'original'>,
 ) {
-  const reset = (keepImageVisible = false) => {
+  const resetTransform = () => {
     imgWrapperState.scale = 1
     imgWrapperState.lastScale = 1
     imgWrapperState.rotateDeg = 0
     imgWrapperState.top = 0
     imgWrapperState.left = 0
-    status.loadError = false
     status.dragging = false
     status.gesturing = false
-    status.loading = !keepImageVisible
   }
 
   const history = useMediaPlayHistory()
@@ -421,7 +419,8 @@ export function useLightboxNavigation(
       preload()
       return
     }
-    retainSources(new Set([source]))
+    // Keep existing neighbour requests warm during a quick swipe, without starting new ones yet.
+    retainSources(new Set([source, ...adjacent]))
     if (adjacent.size) {
       stopPreloadWatch = watch(() => status.loading, loading => {
         if (loading) return
@@ -487,7 +486,8 @@ export function useLightboxNavigation(
         source.playbackUrl = url
         source.transcoded = transcoded
       }
-      reset(image && decodedUrls.has(displayUrl(source) ?? ''))
+      status.loadError = false
+      status.loading = !(image && decodedUrls.has(displayUrl(source) ?? ''))
       current.value = source
       if (metadata) videoLoad.value = {
         key: change,
@@ -597,7 +597,7 @@ export function useLightboxNavigation(
     return changeIndex(imgIndex.value)
   }
 
-  return { imgSrc, currentUrl, videoLoad, reset, closeDialog, changeIndex, reloadMovedSource, onNext, onPrev }
+  return { imgSrc, currentUrl, videoLoad, resetTransform, closeDialog, changeIndex, reloadMovedSource, onNext, onPrev }
 }
 
 export function useLightboxFileActions(

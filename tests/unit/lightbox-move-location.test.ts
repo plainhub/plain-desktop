@@ -200,15 +200,16 @@ it('desktop local mode clears the spinner after moving an image with an unchange
   try {
     open(0, [{ ...source('a', '/Camera', 'camera'), fileId: 'a', src: '/media/a' }])
     await flush()
-    const image = () => nodes(view.portal).find(node => node.tag === 'img')!
+    const image = (src: string) => nodes(view.portal).find(node => node.tag === 'img' && node.props.src === src)!
     const loading = () => nodes(view.portal).some(node => node.props.class === 'loading')
-    fire(image(), 'onLoad', {})
+    const previous = image('/media/a')
+    fire(previous, 'onLoad', { currentTarget: previous })
     await flush()
     expect(loading()).toBe(false)
-    const before = shownImage(view)
     await emitMoved({ sourceId: 'a', id: 'a', path: '/Trips/a.jpg', bucketId: 'trips' })
-    // The browser only loads again when the image URL changes.
-    if (shownImage(view) !== before) fire(image(), 'onLoad', {})
+    expect(previous.parent?.style.display).toBe('')
+    const moved = image('/fixture/Trips/a.jpg')
+    fire(moved, 'onLoad', { currentTarget: moved })
     await flush()
     expect(loading()).toBe(false)
     expect(shownImage(view)).toBe('/fixture/Trips/a.jpg')

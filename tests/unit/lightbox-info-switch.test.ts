@@ -6,7 +6,7 @@ import type { ISource } from '@/components/lightbox/types'
 import { useOpenMedia } from '@/hooks/open-media'
 import { DataType } from '@/lib/data'
 import { gqlFetch } from '@/lib/api/gql-client'
-import { click, clientTemplate, flush, nodes, renderView } from '../helpers/vue-node-renderer'
+import { click, clientTemplate, fire, flush, nodes, renderView } from '../helpers/vue-node-renderer'
 
 vi.mock('@/lib/device/client-id', () => ({ getDesktopClientId: () => 'fixture' }))
 vi.hoisted(() => { vi.stubGlobal('__IS_TAURI__', false); vi.stubGlobal('localStorage', { getItem: () => null, setItem() {}, removeItem() {} }); vi.stubGlobal('window', { AudioContext: class {}, addEventListener() {}, removeEventListener() {}, getSelection: () => null, location: { protocol: 'http:' } }) })
@@ -112,6 +112,70 @@ function respondPerImage(pending: Record<string, Promise<any>> = {}) {
     return { data: {} }
   })
 }
+
+it('waits for the newest decoded image and keeps both frames during each fade', async () => {
+  vi.useFakeTimers()
+  const view = mountLightbox()
+  respondPerImage()
+  const image = (name: string) => nodes(view.portal).find(node => node.tag === 'img' && node.props.alt === name)!
+  const layer = (name: string) => image(name).parent!.parent!
+  const loaded = (name: string, decode?: () => Promise<void>) =>
+    fire(image(name), 'onLoad', { currentTarget: { decode, width: 50, naturalWidth: 100 } })
+  const finishFade = (name: string) => {
+    const frame = layer(name)
+    fire(frame, 'onAnimationend', { target: frame, currentTarget: frame })
+  }
+
+  try {
+    useOpenMedia().open(0, sources)
+    await settle()
+    loaded('a.png')
+    await settle()
+    expect(layer('a.png').style.display).toBe('')
+
+    next(view)
+    await settle()
+    const second = deferred<void>()
+    loaded('b.png', () => second.promise)
+    await settle()
+    expect(layer('a.png').style.display).toBe('')
+    expect(layer('b.png').style.display).toBe('none')
+
+    next(view)
+    await settle()
+    second.resolve()
+    await settle()
+    expect(image('b.png')).toBeUndefined()
+    expect(layer('a.png').style.display).toBe('')
+
+    const third = image('c.png')
+    loaded('c.png')
+    await settle()
+    expect(layer('a.png').style.display).toBe('')
+    expect(layer('a.png').props['aria-hidden']).toBe(true)
+    expect(image('c.png')).toBe(third)
+    expect(layer('c.png').props.class).toContain('is-entering')
+    expect(layer('c.png').style.display).toBe('')
+
+    click(nodes(view.portal).find(node => node.props.class === 'btn-prev')!)
+    await settle()
+    loaded('b.png')
+    await settle()
+    expect(layer('b.png').style.display).toBe('none')
+    expect(layer('a.png').style.display).toBe('')
+    finishFade('c.png')
+    await settle()
+    expect(image('a.png')).toBeUndefined()
+    expect(layer('c.png').style.display).toBe('')
+    expect(layer('b.png').props.class).toContain('is-entering')
+    finishFade('b.png')
+    await settle()
+    expect(image('c.png')).toBeUndefined()
+    expect(layer('b.png').props.class).not.toContain('is-entering')
+  } finally {
+    view.unmount()
+  }
+})
 
 it('keeps the previous image details and tags while the next image details load, then swaps them in', async () => {
   vi.useFakeTimers()

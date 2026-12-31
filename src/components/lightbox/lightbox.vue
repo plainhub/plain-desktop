@@ -32,48 +32,65 @@
           @open-in-window="onOpenInWindow"
           @edit-image="onEditImage"
         />
-        <section class="content" v-on="touchHandlers" @wheel="imagePreview && onWheel($event)" @click.self="onBackdropClick">
+        <section ref="previewContent" class="content" v-on="touchHandlers" @wheel="imagePreview && onWheel($event)" @click.self="onBackdropClick">
           <button v-if="showArrows && (loop || imgIndex > 0)" type="button" class="btn-prev" :aria-label="$t('a11y.previous_item')" @keydown.space.stop @keydown.enter.stop @touchstart.stop @click="onPrev">
             <i-material-symbols:chevron-left-rounded />
           </button>
           <button v-if="showArrows && (loop || imgIndex < sources.length - 1)" type="button" class="btn-next" :aria-label="$t('a11y.next_item')" @keydown.space.stop @keydown.enter.stop @touchstart.stop @click="onNext">
             <i-material-symbols:chevron-right-rounded />
           </button>
-          <div v-if="status.loading" class="loading">
+          <div v-if="status.loading && !visibleMedia" class="loading">
             <v-circular-progress indeterminate />
           </div>
           <div v-else-if="status.loadError" class="v-on-error">
             {{ $t('load_failed', { name: current?.name }) }}
           </div>
-          <div v-if="current && isVideoSource(current)" v-show="!status.loading && !status.loadError" class="v-video-wrapper" @click.self="onBackdropClick">
-            <video
-              v-if="videoLoad" v-bind="videoLoad" ref="video" controls :src="currentUrl"
-              @resize="sizeVideo"
-              @error="videoLoad && $event.currentTarget === video && onError($event)"
-              @playing="videoLoad && $event.currentTarget === video && onPlaying()" @pause="videoLoad && $event.currentTarget === video && onPause()"
-              @volumechange="onVolumeChange" />
-          </div>
-          <div v-else-if="current && imagePreview" v-show="!status.loading && !status.loadError" class="v-img-wrapper" :class="{ sideways: imgWrapperState.rotateDeg % 180 !== 0 }" :style="imgWrapperStyle">
-            <img
-              v-if="imgSrc"
-              ref="imgRef"
-              draggable="false"
-              class="v-img"
-              :alt="current.name || $t('md_image')"
-              :style="isSvg(current.name) ? 'min-width: ' + imgState.width + 'px;' : ''"
-              :src="imgSrc"
-              @mousedown="onMouseDown"
-              @mouseup="onMouseUp"
-              @mousemove="onMouseMove"
-              @load="onLoad"
-              @error="onError"
-              @dblclick="onDblclick"
-              @dragstart="
-                (e) => {
-                  e.preventDefault()
-                }
-              "
-            />
+          <div
+            v-for="frame in mediaFrames"
+            v-show="frame === visibleMedia || frame === outgoingMedia?.frame"
+            :key="frame.key"
+            class="media-layer"
+            :class="{ 'is-current': frame === visibleMedia, 'is-entering': frame === visibleMedia && outgoingMedia }"
+            :aria-hidden="frame === visibleMedia ? undefined : true"
+            @animationend.self="finishFade(frame)"
+          >
+            <div
+              v-if="frame.kind === 'image'"
+              class="v-img-wrapper"
+              :class="{ sideways: frame === outgoingMedia?.frame ? outgoingMedia.sideways : imgWrapperState.rotateDeg % 180 !== 0 }"
+              :style="frame === outgoingMedia?.frame ? outgoingMedia.style : imgWrapperStyle"
+            >
+              <img
+                draggable="false"
+                class="v-img"
+                :alt="frame.source.name || $t('md_image')"
+                :style="isSvg(frame.source.name) ? 'min-width: ' + (frame === outgoingMedia?.frame ? outgoingMedia.width : imgState.width) + 'px;' : ''"
+                :src="frame.url"
+                @mousedown="onMouseDown"
+                @mouseup="onMouseUp"
+                @mousemove="onMouseMove"
+                @load="onImageLoad(frame, $event)"
+                @error="frame === requestedMedia && onError($event)"
+                @dblclick="onDblclick"
+                @dragstart.prevent
+              />
+            </div>
+            <div v-else class="v-video-wrapper">
+              <video
+                v-bind="frame.playback"
+                :ref="element => setVideoRef(frame, element)"
+                controls
+                playsinline
+                :tabindex="frame === visibleMedia ? undefined : -1"
+                :src="frame.url"
+                @resize="sizeVideo"
+                @error="frame === requestedMedia && onError($event)"
+                @loadeddata="onVideoReady(frame)"
+                @playing="onVideoReady(frame, true)"
+                @pause="frame === requestedMedia && onPause()"
+                @volumechange="frame === requestedMedia && onVolumeChange()"
+              />
+            </div>
           </div>
         </section>
         <div v-if="!miniPlayer" class="preview-footer">
@@ -153,9 +170,10 @@
 <script setup lang="ts">
 import { isImageSource, isVideoSource } from './source'
 import { isTrashedMediaPath } from '@/lib/media/trash-path'
-import { computed, inject, ref, toRef, unref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, ref, shallowReactive, shallowRef, toRef, unref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
+import { createNativeResourceOwner, isNativeResourceUrl, type NativeResourceOwner } from '@/hooks/native-resource-url'
 import { isSvg } from '@/lib/file'
 import { openMediaInWindow, openImageEditor } from '@/lib/api/tauri-window'
 import {
@@ -169,7 +187,7 @@ import {
 } from '@/hooks/lightbox'
 import LightboxMoveToFolders from './LightboxMoveToFolders.vue'
 import { DataType } from '@/lib/data'
-import type { LightboxMove } from './types'
+import type { ISource, LightboxMove } from './types'
 
 const props = defineProps({
   loop: { type: Boolean, default: true },
@@ -192,7 +210,7 @@ const {
 const { zoomIn, zoomOut, rotateLeft, rotateRight, resize, onDblclick, onWheel } =
   useLightboxTransform(imgWrapperState, imgState, status)
 
-const { imgSrc, currentUrl, videoLoad, closeDialog, changeIndex, reloadMovedSource, onNext, onPrev } =
+const { imgSrc, currentUrl, videoLoad, resetTransform, closeDialog, changeIndex, reloadMovedSource, onNext, onPrev } =
   useLightboxNavigation(tempStore, imgIndex, current, imgWrapperState, status, toRef(props, 'loop'), emit as (event: string, ...args: any[]) => void, imageViewQuality)
 
 const miniPlayer = computed(() => tempStore.lightbox.miniPlayer)
@@ -223,6 +241,161 @@ const { downloadFile, deleteFile, renameFile, handleActionSuccess } =
 
 const { onLoad, onError, onPlaying, onPause, onVolumeChange } =
   useLightboxEvents(tempStore, current, video, status, setImgSize, refetchInfo, closeDialog, onNext, onPrev, changeIndex, emit as (event: string, ...args: any[]) => void, toRef(props, 'popup'), fullPreview)
+
+interface MediaFrameBase {
+  key: number
+  url: string
+  source: ISource
+}
+
+type Playback = NonNullable<typeof videoLoad.value>
+type MediaFrame = MediaFrameBase & ({ kind: 'image' } | { kind: 'video'; playback: Playback })
+
+const previewContent = useTemplateRef('previewContent')
+watch(previewContent, (section, _, onCleanup) => {
+  if (!section || typeof CSS === 'undefined' || CSS.supports('width', '1cqw')) return
+  const observer = new ResizeObserver(([{ contentRect }]) => {
+    section.style.setProperty('--preview-width', contentRect.width + 'px')
+    section.style.setProperty('--preview-height', contentRect.height + 'px')
+  })
+  observer.observe(section)
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
+
+const fadeDuration = 140
+let frameKey = 0
+const outgoingMedia = shallowRef<{
+  frame: MediaFrame
+  owner?: NativeResourceOwner
+  sideways: boolean
+  style: typeof imgWrapperStyle.value
+  width: number
+}>()
+let fadeTimeout: ReturnType<typeof setTimeout> | undefined
+let pendingMedia: { frame: MediaFrame; image?: HTMLImageElement } | undefined
+const visibleMedia = shallowRef<MediaFrame>()
+let visibleOwner: NativeResourceOwner | undefined
+
+const requestedMedia = computed<MediaFrame | undefined>(previous => {
+  const source = current.value
+  if (!source || status.loadError) return undefined
+  const playback = videoLoad.value
+  if (playback && isVideoSource(source) && currentUrl.value) {
+    if (previous?.kind === 'video' && previous.playback === playback) return previous
+    return shallowReactive({ key: ++frameKey, url: currentUrl.value, source, kind: 'video' as const, playback })
+  }
+  const url = imgSrc.value
+  if (!tempStore.lightbox.visible || !imagePreview.value || source !== sources.value[imgIndex.value] || !url) return undefined
+  const shown = visibleMedia.value
+  if (shown?.kind === 'image' && shown.source === source && shown.url === url) return shown
+  if (previous?.kind === 'image' && previous.source === source && previous.url === url) return previous
+  return { key: ++frameKey, url, source, kind: 'image' }
+})
+const mediaFrames = computed(() => {
+  const frames: MediaFrame[] = []
+  if (outgoingMedia.value) frames.push(outgoingMedia.value.frame)
+  if (visibleMedia.value) frames.push(visibleMedia.value)
+  const request = requestedMedia.value
+  // Wait for one of the two players to leave before mounting another decoder.
+  if (request?.kind === 'video' && frames.length === 2 && frames.every(frame => frame.kind === 'video')) return frames
+  if (request && !frames.includes(request)) frames.push(request)
+  return frames
+})
+
+function clearOutgoingMedia() {
+  clearTimeout(fadeTimeout)
+  void outgoingMedia.value?.owner?.dispose()
+  outgoingMedia.value = undefined
+}
+
+function finishFade(frame: MediaFrame) {
+  if (frame !== visibleMedia.value || !outgoingMedia.value) return
+  const next = pendingMedia
+  pendingMedia = undefined
+  clearOutgoingMedia()
+  if (next) displayMedia(next.frame, next.image)
+}
+
+function clearVisibleMedia() {
+  pendingMedia = undefined
+  clearOutgoingMedia()
+  visibleMedia.value = undefined
+  imgRef.value = undefined
+  void visibleOwner?.dispose()
+  visibleOwner = undefined
+}
+
+watch([current, () => status.loadError, () => tempStore.lightbox.visible], ([source, failed, visible]) => {
+  if (!visible || failed || !source || (!isImageSource(source) && !isVideoSource(source))) clearVisibleMedia()
+})
+watch(sources, clearVisibleMedia)
+watch(currentUrl, url => {
+  const frame = requestedMedia.value
+  if (frame?.kind === 'video' && url) frame.url = url
+})
+watch(requestedMedia, frame => {
+  if (pendingMedia?.frame !== frame) pendingMedia = undefined
+  if (frame?.kind !== 'video') video.value = undefined
+  if (frame && frame === visibleMedia.value) status.loading = false
+})
+onBeforeUnmount(clearVisibleMedia)
+
+function setVideoRef(frame: MediaFrame, element: unknown) {
+  if (frame === requestedMedia.value) video.value = (element as HTMLVideoElement | null) ?? undefined
+}
+
+async function onImageLoad(frame: MediaFrame, event: Event) {
+  if (frame !== requestedMedia.value || frame === visibleMedia.value) return
+  const image = event.currentTarget as HTMLImageElement
+  try {
+    await image.decode?.()
+  } catch {
+    // The load event already succeeded, including for formats without decode support.
+  }
+  mediaReady(frame, image)
+}
+
+function onVideoReady(frame: MediaFrame, playing = false) {
+  if (frame !== requestedMedia.value) return
+  if (playing) onPlaying()
+  mediaReady(frame)
+}
+
+function mediaReady(frame: MediaFrame, image?: HTMLImageElement) {
+  if (frame !== requestedMedia.value || frame === visibleMedia.value || !tempStore.lightbox.visible) return
+  if (outgoingMedia.value) pendingMedia = { frame, image }
+  else displayMedia(frame, image)
+}
+
+async function displayMedia(frame: MediaFrame, image?: HTMLImageElement) {
+  const previous = visibleMedia.value
+  if (frame !== requestedMedia.value || frame === previous) return
+
+  // Keep a native file alive after navigation releases its own binding.
+  const owner = isNativeResourceUrl(frame.url) ? createNativeResourceOwner() : undefined
+  owner?.retain(frame.url)
+  const changedSource = frame.source !== previous?.source
+  if (previous && (changedSource || frame.kind === 'video')) {
+    outgoingMedia.value = {
+      frame: previous,
+      owner: visibleOwner,
+      sideways: imgWrapperState.rotateDeg % 180 !== 0,
+      style: { ...imgWrapperStyle.value, transition: 'none' },
+      width: imgState.width,
+    }
+    fadeTimeout = setTimeout(() => finishFade(frame), fadeDuration + 60)
+  } else {
+    void visibleOwner?.dispose()
+  }
+  if (changedSource) resetTransform()
+  visibleOwner = owner
+  visibleMedia.value = frame
+  imgRef.value = image
+  await nextTick()
+  if (visibleMedia.value !== frame) return
+  if (frame.kind === 'image') onLoad()
+  else status.loading = false
+}
 
 function onMovedToFolder(move: LightboxMove) {
   const source = sources.value.find(item => item.data?.id === move.sourceId)
@@ -272,10 +445,8 @@ const { onMouseDown, onMouseMove, onMouseUp, onTouchStart, onTouchMove, onTouchE
     fit: resize,
   })
 
-watch([current, fullPreview], () => {
-  immersive.value = false
-  onTouchCancel()
-})
+watch(fullPreview, () => { immersive.value = false })
+watch([current, fullPreview], onTouchCancel)
 
 const touchHandlers = {
   touchstart(event: TouchEvent) {
@@ -316,6 +487,13 @@ const touchHandlers = {
   container-type: size;
 }
 
+@supports (width: 1cqw) {
+  .content {
+    --preview-width: 100cqw;
+    --preview-height: 100cqh;
+  }
+}
+
 .lightbox,
 .mini-player {
   background: var(--md-sys-color-surface);
@@ -333,6 +511,7 @@ const touchHandlers = {
 }
 
 .lightbox .layout {
+  height: 100vh;
   height: 100dvh;
   padding-bottom: env(safe-area-inset-bottom);
   box-sizing: border-box;
@@ -388,6 +567,34 @@ const touchHandlers = {
   padding: 16px 24px 24px;
 }
 
+.media-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--md-sys-color-surface);
+
+  &.is-current :is(.v-img-wrapper, video) {
+    pointer-events: auto;
+  }
+
+  &.is-entering {
+    animation: lightbox-media-fade v-bind('fadeDuration + "ms"') ease-out both;
+
+    .v-img-wrapper {
+      transition: none;
+    }
+  }
+}
+
+@keyframes lightbox-media-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-layer.is-entering { animation-duration: 1ms; }
+}
+
 .v-img-wrapper {
   user-select: none;
   position: absolute;
@@ -396,12 +603,12 @@ const touchHandlers = {
   transition: transform 180ms, top 180ms, left 180ms;
   width: max-content;
 
-  --fit-width: 100cqw;
-  --fit-height: 100cqh;
+  --fit-width: var(--preview-width, 100vw);
+  --fit-height: var(--preview-height, 100vh);
 
   &.sideways {
-    --fit-width: 100cqh;
-    --fit-height: 100cqw;
+    --fit-width: var(--preview-height, 100vh);
+    --fit-height: var(--preview-width, 100vw);
   }
 
   img {
@@ -417,8 +624,8 @@ const touchHandlers = {
   height: 100%;
 
   video {
-    width: min(100cqw, calc(100cqh * var(--ratio, 1)));
-    max-height: 100cqh;
+    width: min(var(--preview-width, 100vw), calc(var(--preview-height, 100vh) * var(--ratio, 1)));
+    max-height: var(--preview-height, 100vh);
     object-fit: contain;
   }
 }

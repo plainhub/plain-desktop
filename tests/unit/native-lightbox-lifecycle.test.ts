@@ -217,6 +217,27 @@ it('loads the selected Web image before preloading the immediate neighbours', as
   expect(images.slice(2).every(image => !new URL(image.src).searchParams.has('size'))).toBe(true)
 })
 
+it('keeps an already opened neighbour when swiping back before the next image loads', async () => {
+  mount(5)
+  await nav.changeIndex(2)
+  await flush()
+  await finishLoading()
+  const previous = fixture.store.lightbox.sources[2]
+  const url = previous.src
+
+  await nav.changeIndex(3)
+  await flush()
+  expect(status.loading).toBe(true)
+  expect(previous.src).toBe(url)
+
+  await nav.changeIndex(2)
+  await flush()
+  expect(nav.imgSrc.value).toBe(url)
+  expect(fixture.invoke.mock.calls.filter(([command, args]) =>
+    command === 'native_resource_open' && args.path === previous.path,
+  )).toHaveLength(1)
+})
+
 it('preloads adjacent images after playback starts without opening another video stream', async () => {
   mount(3)
   fixture.store.lightbox.sources[0] = { ...source(0), path: '/previous.mp4', name: 'previous.mp4' }
