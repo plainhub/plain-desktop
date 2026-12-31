@@ -46,7 +46,7 @@
 
     <div v-if="!updateOnly" class="community">
       <v-icon-button v-for="link in links" :key="link.name" :aria-label="link.name" @click="openUrl(link.url)">
-        <component :is="link.icon" />
+        <component :is="link.icon" aria-hidden="true" />
       </v-icon-button>
     </div>
   </div>

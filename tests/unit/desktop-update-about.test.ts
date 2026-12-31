@@ -43,6 +43,18 @@ async function about(supported: boolean, update = false) {
 }
 
 describe('About desktop updates', () => {
+  it('keeps social buttons named and their decorative SVGs silent', async () => {
+    const view = await about(true)
+    try {
+      for (const name of ['Discord', 'GitHub', 'X', 'Reddit', 'YouTube']) {
+        const button = nodes(view.root).find(node => node.tag === 'button' && node.props['aria-label'] === name)
+        expect(button, name).toBeDefined()
+        const icon = nodes(button!).find(node => node.tag === 'svg')
+        expect(icon, name).toBeDefined()
+        expect(icon!.props['aria-hidden'], name).toBe('true')
+      }
+    } finally { view.unmount() }
+  })
   it('checks when opened without a main window app snapshot', async () => {
     const view = await about(true)
     try {
