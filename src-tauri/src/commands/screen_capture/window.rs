@@ -61,6 +61,39 @@ pub(crate) fn overlay_native_window_ids<R: tauri::Runtime>(_app: &tauri::AppHand
     Vec::new()
 }
 
+#[cfg(target_os = "macos")]
+fn on_macos_main<R: Runtime>(
+    app: &AppHandle<R>,
+    action: impl FnOnce() -> Result<(), CaptureError> + Send + 'static,
+) -> Result<(), CaptureError> {
+    if objc2::MainThreadMarker::new().is_some() {
+        return action();
+    }
+    let (send, recv) = std::sync::mpsc::sync_channel(1);
+    app.run_on_main_thread(move || {
+        let _ = send.send(action());
+    })
+    .map_err(|error| overlay_error("dispatch capture overlay", error))?;
+    recv.recv()
+        .map_err(|error| overlay_error("await capture overlay", error))?
+}
+
+#[cfg(target_os = "macos")]
+fn set_macos_overlay_concealed<R: Runtime>(
+    window: &tauri::WebviewWindow<R>,
+    concealed: bool,
+) -> Result<(), CaptureError> {
+    use objc2_app_kit::NSWindow;
+    let pointer = window
+        .ns_window()
+        .map_err(|error| overlay_error("read native capture overlay", error))?;
+    // SAFETY: Tauri owns this NSWindow, and callers run on AppKit's main thread.
+    let native = unsafe { &*pointer.cast::<NSWindow>() };
+    native.setIgnoresMouseEvents(concealed);
+    native.setAlphaValue(if concealed { 0.0 } else { 1.0 });
+    Ok(())
+}
+
 impl<R: Runtime> TauriCaptureWindowPort<R> {
     pub fn new(app: AppHandle<R>) -> Self {
         Self { app }
@@ -154,23 +187,27 @@ impl<R: Runtime> CaptureWindowPort for TauriCaptureWindowPort<R> {
         }
         #[cfg(target_os = "macos")]
         {
-            // macOS 26 never renders a WKWebView window that is resized after
-            // creation, so the overlay is born at its final on-screen geometry
-            // and is never repositioned. It is also born VISIBLE: hiding a
-            // freshly created WKWebView and showing it later produces a
-            // zero-pixel compositor on macOS 26 (verified by selftest selfies).
-            let monitor = spec.monitor.as_ref().ok_or_else(|| {
-                CaptureError::new(
-                    CaptureErrorCode::OverlayFailed,
-                    "macOS capture overlay requires its final monitor geometry",
-                )
+            // Keep the WKWebView ordered on-screen at its final geometry;
+            // macOS 26 can detach the compositor from an initially hidden
+            // or resized window. Conceal only its opacity, in the same
+            // AppKit turn as creation, until the frontend presents the frame.
+            let app = self.app.clone();
+            let spec = spec.clone();
+            on_macos_main(&self.app, move || {
+                let monitor = spec.monitor.as_ref().ok_or_else(|| {
+                    CaptureError::new(
+                        CaptureErrorCode::OverlayFailed,
+                        "macOS capture overlay requires its final monitor geometry",
+                    )
+                })?;
+                let window = Self::overlay_builder(&app, &spec)
+                    .position(monitor.logical_origin.x, monitor.logical_origin.y)
+                    .inner_size(monitor.logical_size.width, monitor.logical_size.height)
+                    .visible(true)
+                    .build()
+                    .map_err(|error| overlay_error("create visible capture overlay", error))?;
+                set_macos_overlay_concealed(&window, true)
             })?;
-            Self::overlay_builder(&self.app, spec)
-                .position(monitor.logical_origin.x, monitor.logical_origin.y)
-                .inner_size(monitor.logical_size.width, monitor.logical_size.height)
-                .visible(true)
-                .build()
-                .map_err(|error| overlay_error("create visible capture overlay", error))?;
         }
         #[cfg(not(any(target_os = "windows", target_os = "macos")))]
         {
@@ -460,6 +497,13 @@ impl<R: Runtime> CaptureWindowPort for TauriCaptureWindowPort<R> {
         window
             .set_focusable(true)
             .map_err(|error| overlay_error("enable capture overlay focus", error))?;
+        #[cfg(target_os = "macos")]
+        {
+            let native = window.clone();
+            on_macos_main(&self.app, move || {
+                set_macos_overlay_concealed(&native, false)
+            })?;
+        }
         window
             .show()
             .map_err(|error| overlay_error("show capture overlay", error))?;

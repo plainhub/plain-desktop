@@ -15,6 +15,7 @@ export interface CaptureMessages {
     color: string
     strokeWidthOption: string
   }
+  instruction: { title: string; select: string }
   tools: {
     select: string
     rectangle: string

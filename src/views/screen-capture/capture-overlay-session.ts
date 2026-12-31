@@ -29,6 +29,7 @@ export interface CaptureOverlayMountOptions {
 }
 
 export interface CaptureOverlayMount {
+  awaitPaint(): Promise<void>
   setCanConfirm(value: boolean): void
   dispose(): void
 }
@@ -144,6 +145,7 @@ export function createCaptureOverlaySession(deps: CaptureOverlaySessionDependenc
     })
     active = { sessionId: frame.sessionId, mount, exportController, pendingDelivery: pending.current, canDeliver }
     if (unavailableSessionId === frame.sessionId) unavailableSessionId = null
+    await mount.awaitPaint()
   }
 
   function targetUnavailable(payload: CaptureTargetUnavailable): void {

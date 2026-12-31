@@ -15,6 +15,7 @@ export default {
     color: 'நிறம் {color}',
     strokeWidthOption: 'கோட்டு அகலம் {width}',
   },
+  instruction: { title: 'திரைப் பிடிப்பு', select: 'பகுதியை இழுக்கவும் அல்லது சாளரத்தைக் கிளிக் செய்யவும்' },
   tools: { select: 'தேர்ந்தெடு / நகர்த்து', rectangle: 'செவ்வகம்', ellipse: 'நீள்வட்டம்', arrow: 'அம்பு', pen: 'பேனா', text: 'உரை', mosaic: 'மொசைக்' },
   actions: { undo: 'செயல்தவிர்', redo: 'மீண்டும் செய்', save: 'சேமி', cancel: 'ரத்துசெய்', confirm: 'உறுதிசெய்' },
   status: { saving: 'பிடிப்பு சேமிக்கப்படுகிறது…', copying: 'பிடிப்பு நகலெடுக்கப்படுகிறது…', sending: 'பிடிப்பு அனுப்பப்படுகிறது…', canceling: 'பிடிப்பு ரத்துசெய்யப்படுகிறது…' },

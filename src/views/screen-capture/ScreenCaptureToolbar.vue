@@ -14,7 +14,10 @@
         :disabled="busy"
         @click="$emit('tool', tool.id)"
       >
-        <component :is="tool.icon" aria-hidden="true" />
+        <svg v-if="tool.id === 'mosaic'" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect v-for="[x, y, size, radius] in mosaicPixels" :key="x + ':' + y" :x="x" :y="y" :width="size" :height="size" :rx="radius" />
+        </svg>
+        <component v-else :is="tool.icon" aria-hidden="true" />
       </button>
     </div>
 
@@ -99,7 +102,6 @@ import Circle from '~icons/lucide/circle'
 import Arrow from '~icons/lucide/move-up-right'
 import Pencil from '~icons/lucide/pencil'
 import Type from '~icons/lucide/type'
-import Mosaic from '~icons/lucide/grid-3x3'
 import { defaultCaptureMessages, formatCaptureMessage, type CaptureMessages } from './capture-localization'
 
 interface Props {
@@ -126,16 +128,17 @@ defineEmits<{
   cancel: []
 }>()
 
-const tools = computed<ReadonlyArray<{ id: CaptureAnnotationTool; label: string; icon: Component }>>(() => [
+const tools = computed<ReadonlyArray<{ id: CaptureAnnotationTool; label: string; icon: Component | null }>>(() => [
   { id: 'select', label: props.messages.tools.select, icon: MousePointer2 },
   { id: 'rect', label: props.messages.tools.rectangle, icon: Square },
   { id: 'ellipse', label: props.messages.tools.ellipse, icon: Circle },
   { id: 'arrow', label: props.messages.tools.arrow, icon: Arrow },
   { id: 'brush', label: props.messages.tools.pen, icon: Pencil },
   { id: 'text', label: props.messages.tools.text, icon: Type },
-  { id: 'mosaic', label: props.messages.tools.mosaic, icon: Mosaic },
+  { id: 'mosaic', label: props.messages.tools.mosaic, icon: null },
 ])
 
+const mosaicPixels = [[3, 3, 8, 1.4], [13, 3, 5, 1], [13, 10, 8, 1.4], [3, 13, 5, 1], [10, 20, 3, 0.5]] as const
 const colors = ['#ef4444', '#eab308', '#22c55e', '#3b82f6', '#000000'] as const
 const strokeWidths = [2, 4, 8] as const
 

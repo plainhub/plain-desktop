@@ -60,7 +60,7 @@ it('confirms globally through the existing clipboard route and falls back after 
     })
     const session = createCaptureOverlaySession({ overlayGeneration: 1, invoke, mount: (_image, options) => {
       mounted = options
-      return { setCanConfirm: vi.fn(), dispose: vi.fn() }
+      return { awaitPaint: vi.fn(async () => {}), setCanConfirm: vi.fn(), dispose: vi.fn() }
     } })
     const frame = { sessionId: 'test', overlayGeneration: 1, canConfirm: chatTarget, descriptor: { sessionId: 'test', windows: [top] } } as CaptureFrameAvailable
     await session.present({} as ImageData, frame)
@@ -70,4 +70,22 @@ it('confirms globally through the existing clipboard route and falls back after 
     expect(invoke.mock.calls.map(([command]) => command)).toEqual(['screen_capture_submit_result', 'screen_capture_copy_result'])
     session.dispose()
   }
+})
+
+it('does not acknowledge overlay presentation before its paint completes', async () => {
+  let painted!: () => void
+  const wait = new Promise<void>(resolve => { painted = resolve })
+  const session = createCaptureOverlaySession({
+    overlayGeneration: 1, invoke: vi.fn(),
+    mount: () => ({ awaitPaint: () => wait, setCanConfirm: vi.fn(), dispose: vi.fn() }),
+  })
+  const frame = { sessionId: 'test', overlayGeneration: 1, canConfirm: false, descriptor: { sessionId: 'test' } } as CaptureFrameAvailable
+  const onPresented = vi.fn()
+  const presenting = session.present({} as ImageData, frame).then(onPresented)
+  await Promise.resolve()
+  expect(onPresented).not.toHaveBeenCalled()
+  painted()
+  await presenting
+  expect(onPresented).toHaveBeenCalledOnce()
+  session.dispose()
 })

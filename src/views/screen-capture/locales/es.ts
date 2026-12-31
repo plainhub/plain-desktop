@@ -15,6 +15,7 @@ export default {
     color: 'Color {color}',
     strokeWidthOption: 'Ancho del trazo {width}',
   },
+  instruction: { title: 'Captura de pantalla', select: 'Arrastra un área o haz clic en una ventana' },
   tools: { select: 'Seleccionar / Mover', rectangle: 'Rectángulo', ellipse: 'Elipse', arrow: 'Flecha', pen: 'Lápiz', text: 'Texto', mosaic: 'Mosaico' },
   actions: { undo: 'Deshacer', redo: 'Rehacer', save: 'Guardar', cancel: 'Cancelar', confirm: 'Confirmar' },
   status: { saving: 'Guardando captura…', copying: 'Copiando captura…', sending: 'Enviando captura…', canceling: 'Cancelando captura…' },

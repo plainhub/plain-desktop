@@ -16,8 +16,17 @@
     <canvas ref="canvasRef" class="screen-capture-overlay__canvas screen-capture-overlay__annotations" :aria-label="messages.a11y.annotations" />
     <canvas ref="overlayRef" class="screen-capture-overlay__canvas screen-capture-overlay__layer-controls" aria-hidden="true" />
 
+    <div v-if="!selectionRect" class="screen-capture-overlay__ready" aria-hidden="true" />
+    <div v-if="!selectionRect" class="screen-capture-overlay__hint" role="status">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 8V2h6m8 0h6v6m0 8v6h-6m-8 0H2v-6m7-4h6m-3-3v6" />
+      </svg>
+      <div><strong>{{ messages.instruction.title }}</strong><span>{{ messages.instruction.select }}</span></div>
+      <kbd :aria-label="messages.actions.cancel + ' (Esc)'">Esc</kbd>
+    </div>
+
     <template v-if="selectionCss">
-      <div v-for="(style, side) in dimmerStyles" :key="side" class="screen-capture-overlay__dimmer" :data-dimmer="side" :style="style" />
+      <div v-for="(style, side) in selectionRect ? dimmerStyles : {}" :key="side" class="screen-capture-overlay__dimmer" :data-dimmer="side" :style="style" />
       <div class="screen-capture-overlay__selection" data-testid="selection-chrome" :style="selectionStyle">
         <button
           v-for="handle in selectionHandles"
@@ -96,6 +105,8 @@ export type ScreenCaptureExportCallback = (action: ToolbarExportAction, payload:
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue'
+import { wrapText } from '@/views/image-editor/utils/editor-draw-layers'
+import { EditorTextAlign } from '@/views/image-editor/utils/types'
 import { useAnnotationSession } from '@/views/image-editor/composables/useAnnotationSession'
 import { cssPointToFrame, frameRectToCss, selectionToExportRect, type CssViewportRect } from './capture-geometry'
 import { defaultCaptureMessages, formatCaptureMessage, type CaptureMessages } from './capture-localization'
@@ -223,18 +234,38 @@ const selectionHandles = computed<Array<{ name: SelectionHandle; style: CSSPrope
 
 const toolbarStyle = computed<CSSProperties>(() => ({ left: `${toolbarPoint.value.x}px`, top: `${toolbarPoint.value.y}px` }))
 
-const textInputStyle = computed<CSSProperties>(() => {
+const textInputLayout = computed(() => {
   const draft = annotation.text.draft.value
-  if (!draft) return {}
+  const rect = selectionCss.value
+  const ctx = frozenCanvasRef.value?.getContext('2d')
+  if (!draft || !rect || !ctx) return null
   const viewport = viewportRect()
-  const mapped = frameRectToCss({ x: draft.x, y: draft.y, width: Math.max(1, draft.maxWidth), height: Math.max(1, draft.fontSize * 1.35) }, viewport, frameBounds)
+  const sx = viewport.width / frameBounds.width
+  const sy = viewport.height / frameBounds.height
+  const fontSize = Math.max(14, draft.fontSize * sy)
+  ctx.save()
+  ctx.font = `bold ${fontSize}px ${draft.fontFamily}`
+  const measured = Math.max(0, ...draft.text.split('\n').map(line => ctx.measureText(line).width))
+  const width = Math.min(rect.width, Math.max(180, Math.ceil(measured) + 18))
+  const contentWidth = Math.max(1, width - 14)
+  const textHeight = wrapText(ctx, draft.text, contentWidth).length * fontSize * 1.15
+  ctx.restore()
+  const height = Math.min(rect.height, Math.max(34, Math.ceil(textHeight) + 12))
+  const x = Math.min(rect.x + rect.width - width, Math.max(rect.x, draft.x * sx))
+  const y = Math.min(rect.y + rect.height - height, Math.max(rect.y, draft.y * sy))
+  return { x, y, width, height, contentWidth, textHeight, fontSize, sx, sy }
+})
+
+const textInputStyle = computed<CSSProperties>(() => {
+  const layout = textInputLayout.value
+  if (!layout) return {}
   return {
-    left: `${mapped.x - viewport.left}px`,
-    top: `${mapped.y - viewport.top}px`,
-    width: `${Math.max(120, mapped.width)}px`,
-    minHeight: `${Math.max(34, mapped.height)}px`,
-    color: draft.color,
-    fontSize: `${Math.max(14, (draft.fontSize * viewport.height) / frameBounds.height)}px`,
+    left: `${layout.x}px`,
+    top: `${layout.y}px`,
+    width: `${layout.width}px`,
+    height: `${layout.height}px`,
+    color: annotation.text.draft.value!.color,
+    fontSize: `${layout.fontSize}px`,
   }
 })
 
@@ -416,8 +447,16 @@ function updateText(event: Event) {
 }
 
 function commitText() {
-  const input = textInputRef.value
-  annotation.text.commit(input?.value)
+  const draft = annotation.text.draft.value
+  const layout = textInputLayout.value
+  if (draft && layout) {
+    draft.textAlign = EditorTextAlign.LEFT
+    draft.maxWidth = layout.contentWidth / layout.sx
+    draft.fontSize = layout.fontSize / layout.sy
+    draft.x = (layout.x + 7 + layout.contentWidth / 2) / layout.sx
+    draft.y = (layout.y + 6 + layout.textHeight / 2) / layout.sy
+  }
+  annotation.text.commit(textInputRef.value?.value)
   activeCaptureTool.value = null
 }
 
@@ -639,6 +678,45 @@ defineExpose<ScreenCaptureOverlayHandle>({ awaitPaint, dispose })
   pointer-events: none;
 }
 
+.screen-capture-overlay__ready {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: 2px solid #60a5fa;
+  pointer-events: none;
+}
+
+.screen-capture-overlay__hint {
+  position: absolute;
+  z-index: 6;
+  top: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100% - 32px);
+  padding: 12px 18px;
+  border: 1px solid rgb(255 255 255 / 13%);
+  border-radius: 14px;
+  color: #f8fafc;
+  background: #21232a;
+  box-shadow: 0 5px 18px rgb(0 0 0 / 25%);
+  font: 14px/1.35 system-ui, sans-serif;
+  pointer-events: none;
+}
+.screen-capture-overlay__hint svg { color: #93c5fd; flex-shrink: 0; }
+.screen-capture-overlay__hint strong { display: block; }
+.screen-capture-overlay__hint span { display: block; color: #cbd5e1; font-size: 12px; }
+.screen-capture-overlay__hint kbd {
+  padding: 4px 8px;
+  border: 1px solid #666a74;
+  border-radius: 7px;
+  background: #3b3e46;
+  font: inherit;
+  font-size: 12px;
+}
+
 .screen-capture-overlay__selection {
   position: absolute;
   z-index: 4;
@@ -703,14 +781,15 @@ defineExpose<ScreenCaptureOverlayHandle>({ awaitPaint, dispose })
   position: absolute;
   z-index: 7;
   box-sizing: border-box;
-  padding: 3px 5px;
-  overflow: hidden;
-  font-family: sans-serif;
-  line-height: 1.25;
-  resize: both;
-  background: rgb(15 23 42 / 72%);
-  border: 1px dashed #93c5fd;
-  border-radius: 3px;
+  padding: 5px 6px;
+  overflow: auto;
+  font-family: Inter, sans-serif;
+  font-weight: bold;
+  line-height: 1.15;
+  resize: none;
+  background: rgb(31 41 55 / 88%);
+  border: 1px solid #60a5fa;
+  border-radius: 6px;
   outline: none;
 }
 

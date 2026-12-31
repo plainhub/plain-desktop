@@ -151,16 +151,17 @@ it('routes annotation selection, corner resize and keyboard deletion without res
     addEventListener: (_name: string, fn: typeof keydown) => { keydown = fn },
     removeEventListener: vi.fn(),
   })
-  const context = new Proxy({}, { get: (target: Record<string, unknown>, key: string) => target[key] ?? (() => {}) })
+  const context = new Proxy({ measureText: (text: string) => ({ width: text.length * 10 }) }, { get: (target: Record<string, unknown>, key: string) => target[key] ?? (() => {}) })
   const view = renderView(ScreenCaptureOverlay, {
     frame: { width: 800, height: 600 },
+    windows: [{ x: 100, y: 100, width: 300, height: 300 }],
     onExport: vi.fn(), onCancel: vi.fn(),
   }, {}, element => {
     Object.setPrototypeOf(element, ElementMock.prototype)
     Object.assign(element, {
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
       getContext: () => context,
-      setAttribute: vi.fn(), setPointerCapture: vi.fn(), hasPointerCapture: () => false,
+      focus: vi.fn(), setAttribute: vi.fn(), setPointerCapture: vi.fn(), hasPointerCapture: () => false,
     })
   })
   const stage = nodes(view.root).find(node => node.props['data-testid'] === 'capture-stage')!
@@ -181,7 +182,15 @@ it('routes annotation selection, corner resize and keyboard deletion without res
   const renderedLayers = () => render.mock.lastCall?.[3]
   try {
     await flush()
+    const hint = () => nodes(view.root).find(node => node.props.role === 'status')
+    expect(hint()).toBeDefined()
+    fire(stage, 'onPointermove', { clientX: 135, clientY: 135 })
+    await flush()
+    expect(hint()).toBeDefined()
+    expect(nodes(view.root).filter(node => node.props['data-dimmer'])).toHaveLength(0)
     await drag(50, 50, 650, 500)
+    expect(hint()).toBeUndefined()
+    expect(nodes(view.root).filter(node => node.props['data-dimmer'])).toHaveLength(4)
     const region = { ...selectionStyle() }
     await tool('arrow')
     await drag(100, 100, 300, 200)
@@ -206,5 +215,17 @@ it('routes annotation selection, corner resize and keyboard deletion without res
     expect(renderedLayers()).toHaveLength(0)
     await drag(500, 400, 530, 430)
     expect(selectionStyle()).not.toEqual(region)
+    await tool('text')
+    await drag(600, 430, 600, 430)
+    const input = () => nodes(view.root).find(node => node.tag === 'textarea')!
+    expect(input().props.style.width).toBe('180px')
+    fire(input(), 'onInput', { target: { value: 'A longer annotation needs enough room to grow.' } })
+    await flush()
+    expect(parseFloat(input().props.style.width)).toBeGreaterThan(180)
+    expect(parseFloat(input().props.style.left) + parseFloat(input().props.style.width)).toBeLessThanOrEqual(parseFloat(selectionStyle().left) + parseFloat(selectionStyle().width))
+    fire(input(), 'onKeydown', { key: 'Enter', preventDefault() {}, stopPropagation() {} })
+    await flush()
+    expect(input()).toBeUndefined()
+    expect(renderedLayers()).toMatchObject([{ type: EditorLayerType.TEXT, text: 'A longer annotation needs enough room to grow.' }])
   } finally { view.unmount() }
 })

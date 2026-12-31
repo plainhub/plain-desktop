@@ -15,6 +15,7 @@ export default {
     color: '色 {color}',
     strokeWidthOption: '線の太さ {width}',
   },
+  instruction: { title: '画面キャプチャ', select: '範囲をドラッグするか、ウィンドウをクリック' },
   tools: { select: '選択 / 移動', rectangle: '長方形', ellipse: '楕円', arrow: '矢印', pen: 'ペン', text: 'テキスト', mosaic: 'モザイク' },
   actions: { undo: '元に戻す', redo: 'やり直す', save: '保存', cancel: 'キャンセル', confirm: '確定' },
   status: { saving: 'キャプチャを保存中…', copying: 'キャプチャをコピー中…', sending: 'キャプチャを送信中…', canceling: 'キャプチャをキャンセル中…' },

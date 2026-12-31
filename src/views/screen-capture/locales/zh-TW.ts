@@ -15,6 +15,7 @@ export default {
     color: '顏色 {color}',
     strokeWidthOption: '線條粗細 {width}',
   },
+  instruction: { title: '截圖模式', select: '拖曳選取區域或點擊視窗' },
   tools: { select: '選擇 / 移動', rectangle: '矩形', ellipse: '橢圓', arrow: '箭頭', pen: '畫筆', text: '文字', mosaic: '馬賽克' },
   actions: { undo: '復原', redo: '重做', save: '儲存', cancel: '取消', confirm: '確認' },
   status: { saving: '正在儲存擷取畫面…', copying: '正在複製擷取畫面…', sending: '正在傳送擷取畫面…', canceling: '正在取消擷取…' },

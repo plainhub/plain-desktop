@@ -15,6 +15,7 @@ export default {
     color: '颜色 {color}',
     strokeWidthOption: '线条粗细 {width}',
   },
+  instruction: { title: '截图模式', select: '拖动选择区域或点击窗口' },
   tools: { select: '选择 / 移动', rectangle: '矩形', ellipse: '椭圆', arrow: '箭头', pen: '画笔', text: '文字', mosaic: '马赛克' },
   actions: { undo: '撤销', redo: '重做', save: '保存', cancel: '取消', confirm: '确认' },
   status: { saving: '正在保存截图…', copying: '正在复制截图…', sending: '正在发送截图…', canceling: '正在取消截图…' },

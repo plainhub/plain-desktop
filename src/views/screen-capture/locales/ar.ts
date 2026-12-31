@@ -15,6 +15,7 @@ export default {
     color: 'اللون {color}',
     strokeWidthOption: 'سُمك الخط {width}',
   },
+  instruction: { title: 'التقاط الشاشة', select: 'اسحب لتحديد منطقة أو انقر على نافذة' },
   tools: { select: 'تحديد أو نقل', rectangle: 'مستطيل', ellipse: 'شكل بيضاوي', arrow: 'سهم', pen: 'قلم', text: 'نص', mosaic: 'فسيفساء' },
   actions: { undo: 'تراجع', redo: 'إعادة', save: 'حفظ', cancel: 'إلغاء', confirm: 'تأكيد' },
   status: { saving: 'جارٍ حفظ اللقطة…', copying: 'جارٍ نسخ اللقطة…', sending: 'جارٍ إرسال اللقطة…', canceling: 'جارٍ إلغاء الالتقاط…' },

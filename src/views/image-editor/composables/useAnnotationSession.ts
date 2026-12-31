@@ -298,7 +298,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
     if (disposed) return { ok: false, error: 'disposed' }
     const draft = createRichTextLayer(x, y, '', '')
     textDraft.value = draft
-    previewLayer.value = draft
+    if (!options.canvasPreview) previewLayer.value = draft
     selectedLayerId.value = null
     requestRender()
     return { ok: true, value: draft }

@@ -15,6 +15,7 @@ import type { CaptureFrameAvailable, CaptureInvoke, CaptureListen } from './capt
 import { captureOverlayWindowLabel, createCaptureTransport, parseOverlayGeneration } from './capture-transport'
 import { CAPTURE_OVERLAY_SESSION_ENDED_EVENT } from '@/lib/screen-capture/capture-events'
 import { listenToCaptureWindow } from '@/lib/screen-capture/tauri-event-listener'
+import { isMacPlatform } from '@/lib/platform'
 import './screen-capture.scss'
 
 const TARGET_UNAVAILABLE_EVENT = 'screen-capture://target-unavailable'
@@ -65,6 +66,9 @@ function mountOverlay(root: HTMLElement, image: ImageData, options: CaptureOverl
   }
 
   return {
+    async awaitPaint() {
+      if (isMacPlatform()) await overlay.value!.awaitPaint()
+    },
     setCanConfirm(value) {
       if (!disposed) canConfirm.value = value
     },

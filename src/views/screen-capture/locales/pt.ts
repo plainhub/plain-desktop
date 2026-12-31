@@ -15,6 +15,7 @@ export default {
     color: 'Cor {color}',
     strokeWidthOption: 'Espessura do traço {width}',
   },
+  instruction: { title: 'Captura de tela', select: 'Arraste uma área ou clique em uma janela' },
   tools: { select: 'Selecionar / Mover', rectangle: 'Retângulo', ellipse: 'Elipse', arrow: 'Seta', pen: 'Caneta', text: 'Texto', mosaic: 'Mosaico' },
   actions: { undo: 'Desfazer', redo: 'Refazer', save: 'Salvar', cancel: 'Cancelar', confirm: 'Confirmar' },
   status: { saving: 'Salvando captura…', copying: 'Copiando captura…', sending: 'Enviando captura…', canceling: 'Cancelando captura…' },

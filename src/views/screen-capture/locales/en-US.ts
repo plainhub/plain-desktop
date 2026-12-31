@@ -15,6 +15,7 @@ export default {
     color: 'Color {color}',
     strokeWidthOption: 'Stroke width {width}',
   },
+  instruction: { title: 'Screen capture', select: 'Drag an area or click a window' },
   tools: { select: 'Select / Move', rectangle: 'Rectangle', ellipse: 'Ellipse', arrow: 'Arrow', pen: 'Pen', text: 'Text', mosaic: 'Mosaic' },
   actions: { undo: 'Undo', redo: 'Redo', save: 'Save', cancel: 'Cancel', confirm: 'Confirm' },
   status: { saving: 'Saving capture…', copying: 'Copying capture…', sending: 'Sending capture…', canceling: 'Canceling capture…' },

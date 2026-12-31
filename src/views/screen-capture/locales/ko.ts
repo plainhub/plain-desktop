@@ -15,6 +15,7 @@ export default {
     color: '색상 {color}',
     strokeWidthOption: '선 두께 {width}',
   },
+  instruction: { title: '화면 캡처', select: '영역을 드래그하거나 창을 클릭하세요' },
   tools: { select: '선택 / 이동', rectangle: '사각형', ellipse: '타원', arrow: '화살표', pen: '펜', text: '텍스트', mosaic: '모자이크' },
   actions: { undo: '실행 취소', redo: '다시 실행', save: '저장', cancel: '취소', confirm: '확인' },
   status: { saving: '캡처 저장 중…', copying: '캡처 복사 중…', sending: '캡처 전송 중…', canceling: '캡처 취소 중…' },
