@@ -1,4 +1,4 @@
-import { computed, h, ref } from 'vue'
+import { computed, h, KeepAlive, ref } from 'vue'
 import { expect, it, vi } from 'vitest'
 import ChatView from '@/views/chat/ChatView.vue'
 import VIconButton from '@/components/base/VIconButton.vue'
@@ -190,6 +190,7 @@ it.each([
 })
 
 const destination = ref('peer:first')
+const selectedMessage = ref('')
 const localTransportMode = ref(false)
 vi.mock('@/lib/device/local-mode', () => ({ isLocalMode: () => localTransportMode.value }))
 vi.mock('@/views/chat/hooks/chat-route', () => ({
@@ -198,7 +199,7 @@ vi.mock('@/views/chat/hooks/chat-route', () => ({
     peerId: computed(() => destination.value.startsWith('peer:') ? destination.value.slice(5) : ''),
     channelId: computed(() => destination.value.startsWith('channel:') ? destination.value.slice(8) : ''),
     isChannel: computed(() => destination.value.startsWith('channel:')),
-    messageId: ref(''), appDir: '/fixture',
+    messageId: selectedMessage, appDir: '/fixture',
   }),
 }))
 vi.mock('@/views/chat/hooks/chat-data', () => ({
@@ -805,5 +806,63 @@ it.each(['before', 'after'] as const)('continues %s a deleted boundary without s
       .toEqual(expected.filter(item => item.id !== 'msg' + edge).reverse().map(item => item.id))
   } finally {
     view.unmount()
+  }
+})
+
+it.each(['message-5', 'message-320', 'missing'])('handles search hit %s when reopening a cached conversation', async id => {
+  vi.stubGlobal('__IS_TAURI__', false)
+  vi.stubGlobal('CSS', { escape: (id: string) => id })
+  vi.stubGlobal('localStorage', { getItem: () => null })
+  const open = ref(true)
+  const rows = Array.from({ length: 400 }, (_, i) => ({
+    id: `message-${i}`, createdAt: '2026-01-01T00:00:00Z',
+    content: { __typename: 'ChatMessageContent', format: 'PLAIN', text: `Chat message ${i}`, items: [] },
+  }))
+  const scrollIntoView = vi.fn()
+  const querySelector = vi.fn(() => ({ scrollIntoView }))
+  fetch.mockReset().mockImplementation(async (document, { query } = {}) => {
+    if (document.includes('chatItems(query:')) {
+      if (query === 'peer:first') return { data: { chatItems: rows.slice(0, 200) } }
+      if (query === 'peer:first around:message-320') return { data: { chatItems: rows.slice(220) } }
+      if (query === 'peer:first around:missing') return { data: { chatItems: [] } }
+      throw new Error(`Unexpected chat query: ${query}`)
+    }
+    return { data: { downloads: [], keyValue: '' } }
+  })
+  toast.mockClear()
+  const view = renderView({
+    setup: () => () => h(KeepAlive, null, () => open.value ? h(ChatView, { key: 'peer:first' }) : h('section', 'Search')),
+  }, {}, {
+    EmojiTextField: { render: () => null },
+    VIconButton: { render: () => h('button') },
+    VDropdown: { render: () => null },
+    VCircularProgress: { render: () => null },
+  }, element => Object.assign(element, { querySelector }))
+  try {
+    await flush()
+    destination.value = 'peer:local'
+    open.value = false
+    await flush()
+    destination.value = 'peer:first'
+    selectedMessage.value = id
+    open.value = true
+    await flush()
+    const queries = fetch.mock.calls.filter(([document]) => document.includes('chatItems(query:')).map(([, { query }]) => query)
+    expect(queries).toEqual(['peer:first', 'peer:first', ...(id === 'message-5' ? [] : [`peer:first around:${id}`])])
+    if (id === 'missing') {
+      expect(toast).toHaveBeenCalledExactlyOnceWith('search_no_results', 'error')
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    } else {
+      expect(content(view.root)).toContain(id.replace('message-', 'Chat message '))
+      expect(querySelector).toHaveBeenCalledWith(`[data-message-id="${id}"]`)
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' })
+      expect(toast).not.toHaveBeenCalled()
+    }
+  } finally {
+    view.unmount()
+    selectedMessage.value = ''
+    fetch.mockReset()
+    toast.mockClear()
+    vi.unstubAllGlobals()
   }
 })

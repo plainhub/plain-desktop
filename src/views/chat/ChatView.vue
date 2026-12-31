@@ -251,11 +251,15 @@ async function onBodyScroll() {
 watch([chatId, messageId, loading, isActive], async ([, id, fetching, active], _, onCleanup) => {
   paging = undefined
   if (!id || fetching || !active) return
-  let current = true
-  onCleanup(() => { current = false })
+  let canceled = false
+  onCleanup(() => { canceled = true })
+  const current = () => !canceled && isActive.value && !loading.value
+  // The conversation query starts on the next tick after KeepAlive reactivates the page.
+  await nextTick()
+  if (!current()) return
   try {
-    await loadThroughMessage(id, () => current)
-    if (!current) return
+    await loadThroughMessage(id, current)
+    if (!current()) return
     const index = messages.value.findIndex(item => item.id === id)
     if (index < 0) {
       toast(t('search_no_results'), 'error')
@@ -265,10 +269,10 @@ watch([chatId, messageId, loading, isActive], async ([, id, fetching, active], _
     visibleEnd.value = end < messages.value.length ? end : undefined
     visibleCount.value = INITIAL_VISIBLE
     await nextTick()
-    if (!current) return
+    if (!current()) return
     scrollContainer.value?.querySelector(`[data-message-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' })
   } catch (error) {
-    if (current) showActionError(error)
+    if (current()) showActionError(error)
   }
 }, { flush: 'post' })
 
