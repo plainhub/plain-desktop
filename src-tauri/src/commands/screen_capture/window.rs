@@ -62,10 +62,10 @@ pub(crate) fn overlay_native_window_ids<R: tauri::Runtime>(_app: &tauri::AppHand
 }
 
 #[cfg(target_os = "macos")]
-fn on_macos_main<R: Runtime>(
+fn on_macos_main<R: Runtime, T: Send + 'static>(
     app: &AppHandle<R>,
-    action: impl FnOnce() -> Result<(), CaptureError> + Send + 'static,
-) -> Result<(), CaptureError> {
+    action: impl FnOnce() -> Result<T, CaptureError> + Send + 'static,
+) -> Result<T, CaptureError> {
     if objc2::MainThreadMarker::new().is_some() {
         return action();
     }
@@ -76,6 +76,36 @@ fn on_macos_main<R: Runtime>(
     .map_err(|error| overlay_error("dispatch capture overlay", error))?;
     recv.recv()
         .map_err(|error| overlay_error("await capture overlay", error))?
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn origin_native_window_id<R: Runtime>(
+    app: &AppHandle<R>,
+    label: &str,
+) -> Result<u64, CaptureError> {
+    let window = app.get_webview_window(label).ok_or_else(|| {
+        CaptureError::new(
+            CaptureErrorCode::TargetUnavailable,
+            "capture origin is unavailable",
+        )
+    })?;
+    on_macos_main(app, move || {
+        use objc2_app_kit::NSWindow;
+        let pointer = window
+            .ns_window()
+            .map_err(|error| overlay_error("read capture origin", error))?;
+        // SAFETY: Tauri owns this NSWindow and we are on AppKit's main thread.
+        let native = unsafe { &*pointer.cast::<NSWindow>() };
+        u64::try_from(native.windowNumber())
+            .ok()
+            .filter(|id| *id != 0)
+            .ok_or_else(|| {
+                CaptureError::new(
+                    CaptureErrorCode::TargetUnavailable,
+                    "capture origin has no native window id",
+                )
+            })
+    })
 }
 
 #[cfg(target_os = "macos")]

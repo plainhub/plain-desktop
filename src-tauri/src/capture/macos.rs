@@ -45,11 +45,21 @@ pub(crate) fn parse_display_id(value: &str) -> Option<u32> {
     (cg_display_id != 0 && monitor_id(cg_display_id) == value).then_some(cg_display_id)
 }
 
-pub struct MacosCapture;
+pub struct MacosCapture {
+    required_exclusion: Option<u64>,
+}
 
 impl MacosCapture {
     pub fn new() -> Self {
-        Self
+        Self {
+            required_exclusion: None,
+        }
+    }
+
+    pub(crate) fn with_required_exclusion(id: u64) -> Self {
+        Self {
+            required_exclusion: Some(id),
+        }
     }
 }
 
@@ -73,7 +83,7 @@ impl Capture for MacosCapture {
         display: &DisplayInfo,
         exclude_window_ids: &[u64],
     ) -> Result<crate::capture::Frame, CaptureError> {
-        capture_display(display, exclude_window_ids)
+        capture_display(display, exclude_window_ids, self.required_exclusion)
     }
 }
 
@@ -348,7 +358,11 @@ fn shareable_content() -> Result<Retained<SCShareableContent>, CaptureError> {
         },
     );
 
-    unsafe { SCShareableContent::getShareableContentWithCompletionHandler(&block) };
+    unsafe {
+        SCShareableContent::getShareableContentExcludingDesktopWindows_onScreenWindowsOnly_completionHandler(
+            false, true, &block,
+        )
+    };
 
     pending.wait(
         "ScreenCaptureKit content request ended without a result",
@@ -536,6 +550,7 @@ fn window_rects(
 fn capture_display(
     display: &DisplayInfo,
     exclude_window_ids: &[u64],
+    required_exclusion: Option<u64>,
 ) -> Result<Frame, CaptureError> {
     preflight_capture_permission()?;
     let cg_display_id = parse_display_id(&display.id).ok_or_else(|| {
@@ -550,6 +565,16 @@ fn capture_display(
     // The overlay window shows the frozen frame full-screen while the stream
     // is captured; without the exclusion SCK photographs our own backdrop.
     let excluded = excluded_sc_windows(&content, exclude_window_ids);
+    if let Some(id) = required_exclusion
+        && !excluded
+            .iter()
+            .any(|window| u64::from(unsafe { window.windowID() }) == id)
+    {
+        return Err(CaptureError::new(
+            CaptureErrorCode::TargetUnavailable,
+            "capture origin could not be excluded",
+        ));
+    }
     let excluded_refs: Vec<&objc2_screen_capture_kit::SCWindow> =
         excluded.iter().map(|window| window.as_ref()).collect();
     let excluded_windows = NSArray::from_slice(&excluded_refs);

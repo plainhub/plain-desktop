@@ -576,6 +576,28 @@ impl ScreenCaptureRuntime {
         Ok(true)
     }
 
+    fn require_capture_idle(&self, windows: &dyn CaptureWindowPort) -> Result<(), CaptureError> {
+        let active = {
+            let inner = self.lock()?;
+            if inner.pending_window_actions.is_some() || inner.retiring_overlay_generation.is_some()
+            {
+                return Err(CaptureError::new(
+                    CaptureErrorCode::Busy,
+                    "capture cleanup is still pending",
+                ));
+            }
+            inner.coordinator.active_state()
+        };
+        if let Some(state) = active {
+            let _ = windows.focus_window(&overlay_window_label(state.overlay_generation));
+            return Err(CaptureError::new(
+                CaptureErrorCode::Busy,
+                "another capture is active",
+            ));
+        }
+        Ok(())
+    }
+
     /// Reserve a composer capture and, when the overlay ready barrier has
     /// already passed, transition it to `Capturing` before returning. Native
     /// acquisition must be awaited only after the caller schedules watchdogs.
@@ -585,6 +607,7 @@ impl ScreenCaptureRuntime {
         session_id: String,
         target: CaptureTarget,
         windows: &dyn CaptureWindowPort,
+        acquire: impl FnOnce(&str) -> Result<Option<CapturedFrame>, CaptureError>,
     ) -> Result<CaptureReservation, CaptureError> {
         let _start = self.lock_capture_start()?;
         if !is_regular_window_label(caller_window_label) {
@@ -605,8 +628,15 @@ impl ScreenCaptureRuntime {
             ));
         }
 
+        self.require_capture_idle(windows)?;
+        // macOS can exclude the still-visible origin instead of waiting for
+        // its compositor animation. Other platforms retain deferred capture.
+        let frame = acquire(&session_id)?;
+        let monitor = frame
+            .as_ref()
+            .map(|frame| frame.descriptor().monitor.clone());
         let overlay_generation = self
-            .prepare_overlay_for_capture(windows)?
+            .ensure_overlay(windows, false, monitor)?
             .overlay_generation;
         let overlay_label = overlay_window_label(overlay_generation);
         if !windows.window_exists(caller_window_label)
@@ -645,6 +675,7 @@ impl ScreenCaptureRuntime {
         } else {
             None
         };
+        inner.preacquired_frame = frame;
         Ok(CaptureReservation {
             response: CaptureStartResponse {
                 session_id,
@@ -774,24 +805,7 @@ impl ScreenCaptureRuntime {
         acquire: impl FnOnce(&str) -> Result<Option<CapturedFrame>, CaptureError>,
     ) -> Result<CaptureReservation, CaptureError> {
         let _start = self.lock_capture_start()?;
-        let active = {
-            let inner = self.lock()?;
-            if inner.pending_window_actions.is_some() || inner.retiring_overlay_generation.is_some()
-            {
-                return Err(CaptureError::new(
-                    CaptureErrorCode::Busy,
-                    "capture cleanup is still pending",
-                ));
-            }
-            inner.coordinator.active_state()
-        };
-        if let Some(state) = active {
-            let _ = windows.focus_window(&overlay_window_label(state.overlay_generation));
-            return Err(CaptureError::new(
-                CaptureErrorCode::Busy,
-                "another capture is active",
-            ));
-        }
+        self.require_capture_idle(windows)?;
 
         // Capture before creating a window that could change the active application.
         // Wayland's interactive portal owns capture.
@@ -3672,6 +3686,7 @@ mod tests {
                 "session-cancel-in-flight".to_string(),
                 target("window-target"),
                 &windows,
+                |_| Ok(None),
             )
             .expect("reserve capture");
         let ticket = reservation.ticket.expect("ready capture ticket");
@@ -3746,6 +3761,7 @@ mod tests {
                 "session-timeout-in-flight".to_string(),
                 target("window-target"),
                 &windows,
+                |_| Ok(None),
             )
             .expect("reserve capture");
         let generation = reservation.response.overlay_generation;
@@ -3822,6 +3838,7 @@ mod tests {
                 "session-one-acquisition".to_string(),
                 target("window-target"),
                 &windows,
+                |_| Ok(None),
             )
             .expect("reserve capture");
         let ticket = reservation.ticket.expect("ready capture ticket");
@@ -3887,6 +3904,7 @@ mod tests {
                 "session-new-overlay".to_string(),
                 target("window-target"),
                 &windows,
+                |_| Ok(None),
             )
             .expect("reserve capture behind new overlay readiness");
 
@@ -3937,6 +3955,7 @@ mod tests {
                 "session-before-retirement-ack".into(),
                 target("window-target"),
                 &windows,
+                |_| Ok(None),
             )
             .expect_err("a new capture must not race deferred overlay destruction");
         assert_eq!(error.code, CaptureErrorCode::Busy);
@@ -3954,6 +3973,7 @@ mod tests {
                 "session-after-retirement-ack".into(),
                 target("window-target"),
                 &windows,
+                |_| Ok(None),
             )
             .expect("the next capture creates a fresh overlay");
         assert_eq!(reservation.response.overlay_generation, generation + 1);
@@ -4696,6 +4716,73 @@ mod tests {
         }));
     }
 
+    #[test]
+    fn failed_composer_preacquisition_leaves_origin_visible_without_creating_overlay() {
+        let runtime = ScreenCaptureRuntime::new().expect("runtime");
+        let windows = FakeWindows::with_windows(&["main", "window-target"]);
+        windows.create_overlay_at_final_geometry();
+        let error = runtime
+            .reserve_composer_capture(
+                "main",
+                "failed-capture".into(),
+                target("window-target"),
+                &windows,
+                |_| {
+                    Err(CaptureError::new(
+                        CaptureErrorCode::TargetUnavailable,
+                        "origin not excluded",
+                    ))
+                },
+            )
+            .expect_err("fail before overlay");
+        assert_eq!(error.code, CaptureErrorCode::TargetUnavailable);
+        assert!(windows.operations().is_empty());
+        assert!(windows.window_state("main").unwrap().visible);
+    }
+
+    #[tokio::test]
+    async fn composer_preacquires_without_waiting_for_origin_hide_or_settle() {
+        let runtime = ScreenCaptureRuntime::new().expect("runtime");
+        let windows = FakeWindows::with_windows(&["main", "window-target"]);
+        windows.create_overlay_at_final_geometry();
+        let session_id = "composer-frozen";
+        let reservation = runtime
+            .reserve_composer_capture(
+                "main",
+                session_id.to_string(),
+                target("window-target"),
+                &windows,
+                |id| {
+                    assert!(windows.operations().is_empty());
+                    assert!(windows.window_state("main").unwrap().visible);
+                    Ok(Some(captured_frame(id)))
+                },
+            )
+            .expect("reserve frozen capture");
+        assert!(reservation.ticket.is_none());
+        let generation = reservation.response.overlay_generation;
+        let (_, ticket) = runtime
+            .mark_overlay_ready(
+                &overlay_window_label(generation),
+                generation,
+                CAPTURE_PROTOCOL_VERSION,
+                &windows,
+            )
+            .expect("ready");
+        assert!(!windows.window_state("main").unwrap().visible);
+        let result = acquire_and_publish_once(
+            &runtime,
+            ticket.expect("capture ticket"),
+            &windows,
+            Duration::from_secs(60),
+            Duration::from_secs(1),
+            || async { panic!("preacquired composer frame must not be acquired again") },
+        )
+        .await
+        .expect("publish");
+        assert_eq!(result, CapturePublishOutcome::Published);
+    }
+
     #[tokio::test]
     async fn global_shortcut_freezes_before_overlay_creation_and_reuses_the_frame() {
         let runtime = ScreenCaptureRuntime::new().expect("runtime");
@@ -5140,6 +5227,7 @@ mod tests {
                 "session-initial-load".into(),
                 target("window-target"),
                 &windows,
+                |_| Ok(None),
             )
             .expect("reserve before initial page finishes");
 
@@ -5317,6 +5405,7 @@ mod tests {
                 "session-after-unexpected-destruction".into(),
                 target("window-target"),
                 &windows,
+                |_| Ok(None),
             )
             .expect("the next trigger creates the replacement lazily");
         assert_eq!(reservation.response.overlay_generation, generation + 1);

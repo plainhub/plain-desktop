@@ -39,11 +39,11 @@ const MAX_CLIENT_ERROR_DETAIL_CHARS: usize = 1024;
 const CAPTURE_READINESS_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 const CAPTURE_PRESENTATION_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 const CAPTURE_LIFETIME_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15 * 60);
-// `WebviewWindow::hide` acknowledges the unmap request, not completion of the
-// desktop compositor's fade-out. 100 ms still captured a partially faded
-// origin under X11/KWin and a phantom outline under macOS; allow the animation
-// to finish before reading pixels.
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+// macOS excludes the origin and preacquires the frame. Other platforms
+// still need the compositor to finish hiding the origin before capture.
+#[cfg(target_os = "macos")]
+const COMPOSITOR_UNMAP_SETTLE: Duration = Duration::ZERO;
+#[cfg(target_os = "linux")]
 const COMPOSITOR_UNMAP_SETTLE: Duration = Duration::from_millis(250);
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
 const COMPOSITOR_UNMAP_SETTLE: Duration = Duration::from_millis(100);
@@ -267,6 +267,7 @@ pub async fn screen_capture_start(
                     target_token,
                 },
                 &windows,
+                |id| acquire_composer_frame(&reservation_app, &reservation_caller, id),
             )
         })
         .await
@@ -898,6 +899,26 @@ fn portal_display_geometries<R: Runtime>(
 fn capture_native_frame(session_id: &str, exclude: &[u64]) -> Result<CapturedFrame, CaptureError> {
     let backend = crate::capture::platform_capture()?;
     capture_frame_at_cursor_exclusive(backend.as_ref(), session_id, exclude)
+}
+
+#[cfg(target_os = "macos")]
+fn acquire_composer_frame<R: Runtime>(
+    app: &AppHandle<R>,
+    origin: &str,
+    session_id: &str,
+) -> Result<Option<CapturedFrame>, CaptureError> {
+    let id = crate::commands::screen_capture::window::origin_native_window_id(app, origin)?;
+    let backend = crate::capture::macos::MacosCapture::with_required_exclusion(id);
+    capture_frame_at_cursor_exclusive(&backend, session_id, &[id]).map(Some)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn acquire_composer_frame<R: Runtime>(
+    _app: &AppHandle<R>,
+    _origin: &str,
+    _session_id: &str,
+) -> Result<Option<CapturedFrame>, CaptureError> {
+    Ok(None)
 }
 
 /// Native shortcuts capture before any overlay is mapped. Wayland's portal
