@@ -1,4 +1,6 @@
-import type { UnlistenFn } from '@tauri-apps/api/event'
+import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
+import { invoke } from '@/lib/api/native-invoke'
 import { createApp, defineComponent, h, ref, shallowRef } from 'vue'
 import ScreenCaptureOverlay, { type ScreenCaptureOverlayHandle } from './ScreenCaptureOverlay.vue'
 import {
@@ -89,18 +91,14 @@ export async function bootstrapScreenCapture(): Promise<void> {
 
   root.dataset.bootstrap = 'screen-capture'
   const overlayGeneration = parseOverlayGeneration(window.location.search)
-  const { getCurrentWebviewWindow } = await import('@tauri-apps/api/webviewWindow')
   const overlayWindowLabel = getCurrentWebviewWindow().label
   if (overlayWindowLabel !== captureOverlayWindowLabel(overlayGeneration)) {
     throw new Error('screen capture overlay window identity does not match its generation')
   }
   const messages = captureMessagesForLanguages(navigator.languages.length ? navigator.languages : [navigator.language])
-  const [{ invoke }, { listen }] = await Promise.all([import('@/lib/api/native-invoke'), import('@tauri-apps/api/event')])
-  const tauriCaptureInvoke: CaptureInvoke = (command, args, options) => invoke(command, args, options)
-  const tauriCaptureListen: CaptureListen = <T = CaptureFrameAvailable>(event: string, handler: (event: { payload: T }) => void | Promise<void>) =>
+  const captureInvoke: CaptureInvoke = (command, args, options) => invoke(command, args, options)
+  const captureListen: CaptureListen = <T = CaptureFrameAvailable>(event: string, handler: (event: { payload: T }) => void | Promise<void>) =>
     listenToCaptureWindow<T>(listen, overlayWindowLabel, event, handler).then((unlisten: UnlistenFn) => unlisten)
-  const captureInvoke = tauriCaptureInvoke
-  const captureListen = tauriCaptureListen
   const overlaySession = createCaptureOverlaySession({
     overlayGeneration,
     invoke: captureInvoke,

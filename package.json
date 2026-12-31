@@ -12,7 +12,7 @@
     "dev:tauri:frontend": "vite --mode tauri",
     "build:tauri": "bash build-desktop.sh --native",
     "build:tauri:preview": "bash build-desktop.sh --native --debug",
-    "build:tauri:frontend": "vite build --mode tauri",
+    "build:tauri:frontend": "vite build --mode tauri && vite build --mode tauri-capture",
     "preview": "vite preview --port 5050",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",

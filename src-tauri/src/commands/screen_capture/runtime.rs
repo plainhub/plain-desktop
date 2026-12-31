@@ -29,7 +29,7 @@ use crate::commands::screen_capture::export::normalized_png_path;
 
 pub const OVERLAY_WINDOW_LABEL_PREFIX: &str = "screen-capture-overlay";
 pub const OVERLAY_WINDOW_LABEL: &str = "screen-capture-overlay-1";
-pub const OVERLAY_ROUTE: &str = "/screen-capture";
+pub const OVERLAY_ROUTE: &str = "/screen-capture.html";
 pub const FRAME_AVAILABLE_EVENT: &str = "screen-capture://frame-available";
 pub const RESULT_AVAILABLE_EVENT: &str = "screen-capture://result-available";
 pub const DELIVERY_FAILED_EVENT: &str = "screen-capture://delivery-failed";

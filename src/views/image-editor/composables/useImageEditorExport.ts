@@ -75,20 +75,6 @@ export function useImageEditorExport(
     return encodeCanvas(rendered.value, 'image/png')
   }
 
-  async function download(format: 'png' | 'jpeg' | 'webp' = 'png') {
-    const rendered = renderToTempCanvas()
-    if (!rendered.ok) return
-    const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png'
-    const quality = format === 'jpeg' ? 0.92 : format === 'webp' ? 0.9 : undefined
-    const ext = format === 'jpeg' ? 'jpg' : format
-    const { startGeneratedDownload } = await import('@/lib/download-batch')
-    startGeneratedDownload(`edited-${Date.now()}.${ext}`, async () => {
-      const result = await encodeCanvas(rendered.value, mimeType, quality)
-      if (!result.ok) throw new Error(result.error)
-      return result.value
-    })
-  }
-
   async function copyToClipboard() {
     const rendered = renderToTempCanvas()
     if (!rendered.ok) return
@@ -105,7 +91,7 @@ export function useImageEditorExport(
     return URL.createObjectURL(result.value)
   }
 
-  return { renderToTempCanvas, renderPng, download, copyToClipboard, getPreviewBlobUrl }
+  return { renderToTempCanvas, encodeCanvas, renderPng, copyToClipboard, getPreviewBlobUrl }
 }
 
 /** Export the frozen screen before the annotation session finishes loading. */

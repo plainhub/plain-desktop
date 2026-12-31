@@ -4,6 +4,6 @@ cd "$(dirname "$0")/.."
 unset VITE_APP_MODE
 yarn typecheck
 yarn build
-VITE_APP_MODE=tauri yarn build
+yarn build:tauri:frontend
 yarn test
 VITE_APP_MODE=tauri yarn test

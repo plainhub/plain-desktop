@@ -53,6 +53,8 @@ export default defineConfig(({ mode, command, isPreview }) => {
   const proxy = command === 'serve' && !isPreview && apiHost && !isTauriMode && !isSecurePort(apiHost)
     ? devApiProxy(apiHost)
     : undefined
+  const captureBuild = mode === 'tauri-capture'
+  const assetsDir = captureBuild ? 'capture-assets' : 'assets'
   const isTauri = JSON.stringify(isTauriMode)
   const appVersion = (JSON.parse(readFileSync(new URL('./src-tauri/tauri.conf.json', import.meta.url), 'utf-8')) as { version: string }).version
 
@@ -66,6 +68,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
   }
 
   return {
+  publicDir: captureBuild ? false : undefined,
   css: {
     preprocessorOptions: {
       scss: {
@@ -81,16 +84,17 @@ export default defineConfig(({ mode, command, isPreview }) => {
     proxy,
   },
   build: {
+    assetsDir,
+    emptyOutDir: !captureBuild,
     chunkSizeWarningLimit: 700,
     rolldownOptions: {
+      input: captureBuild ? 'screen-capture.html' : undefined,
       output: {
         // Android Java-resource packaging excludes underscore-prefixed names.
         // Name every chunk safely before imports and hashes are generated.
-        chunkFileNames: 'assets/chunk-[name]-[hash].js',
-        codeSplitting: {
+        chunkFileNames: `${assetsDir}/chunk-[name]-[hash].js`,
+        codeSplitting: captureBuild ? undefined : {
           groups: [
-            { name: 'bootstrap-shared', test: /src\/lib\/(?:api\/native-(?:invoke|client|error-code)|api\/peer-connection-error-code|platform|locale|record-id\.generated|strutil)\.ts$|vite\/preload-helper\.js$|plugin-vue:export-helper$|@tauri-apps\/api\/event\.js$|plain-icon:lucide\/(?:x|pencil)$/, priority: 10 },
-            { name: 'vue-runtime', test: /node_modules\/@vue\//, priority: 5 },
             { name: 'framework', test: /node_modules\/(?:@vue|vue-router|vue-i18n|@intlify|pinia)\// },
             { name: 'full-app', test: /src\/bootstrap\/full-app\.ts$/ },
             { name: 'home', test: /src\/views\/home\/HomeView\.vue$/ },
@@ -107,7 +111,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
   },
   oxc: { legalComments: 'none' },
   plugins: [
-    fileIconAssets(),
+    ...(captureBuild ? [] : [fileIconAssets()]),
     crossOriginIsolation(),
     vue({
       template: {

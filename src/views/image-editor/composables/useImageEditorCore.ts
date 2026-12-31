@@ -1,4 +1,5 @@
 import { onMounted, onUnmounted, watch } from 'vue'
+import { startGeneratedDownload } from '@/lib/download-batch'
 import { useI18n } from 'vue-i18n'
 import toast from '@/components/toaster'
 import { renderEditorCanvas } from '@/views/image-editor/utils/renderer'
@@ -140,6 +141,19 @@ export function useImageEditorCore() {
     session.dispose()
   })
 
+  function download(format: 'png' | 'jpeg' | 'webp' = 'png') {
+    const rendered = session.exportOps.renderToTempCanvas()
+    if (!rendered.ok) return
+    const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png'
+    const quality = format === 'jpeg' ? 0.92 : format === 'webp' ? 0.9 : undefined
+    const ext = format === 'jpeg' ? 'jpg' : format
+    startGeneratedDownload(`edited-${Date.now()}.${ext}`, async () => {
+      const result = await session.exportOps.encodeCanvas(rendered.value, mimeType, quality)
+      if (!result.ok) throw new Error(result.error)
+      return result.value
+    })
+  }
+
   return {
     canvasRef,
     overlayRef,
@@ -167,7 +181,7 @@ export function useImageEditorCore() {
     layerOps: session.layerOps,
     sticker: session.sticker,
     exportOps: {
-      download: session.exportOps.download,
+      download,
       copyToClipboard: session.exportOps.copyToClipboard,
       getPreviewBlobUrl: session.exportOps.getPreviewBlobUrl,
     },
