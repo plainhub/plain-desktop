@@ -169,10 +169,14 @@ defineExpose({
   font-size: 1.375rem;
   font-weight: 500;
   line-height: 1.6;
+  color: var(--md-sys-color-on-surface);
+}
+
+.v-modal-headline,
+:slotted(.modal-headline-row) {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--md-sys-color-on-surface);
 }
 
 .v-modal-body {

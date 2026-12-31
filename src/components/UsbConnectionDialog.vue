@@ -1,7 +1,7 @@
 <template>
   <v-modal :modal-id="modalId" width="min(464px, 92vw)" :background-close="!busy" :escape-close="!busy" @close="close">
     <template #headline>
-      <div ref="heading" class="usb-heading" tabindex="-1" role="heading" aria-level="2">
+      <div ref="heading" class="modal-headline-row usb-heading" tabindex="-1" role="heading" aria-level="2">
         <DeviceTransportIcon class="usb-symbol" aria-hidden="true" />
         <span>{{ $t('usb_prompt.title', { device: phone.name }) }}</span>
       </div>
@@ -57,9 +57,6 @@ async function confirm() {
 
 <style scoped>
 .usb-heading {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5em;
   overflow-wrap: anywhere;
   outline: none;
 }
@@ -67,7 +64,6 @@ async function confirm() {
   flex: none;
   width: 1em;
   height: 1em;
-  margin-block-start: 0.3em;
   color: var(--md-sys-color-primary);
 }
 .message {

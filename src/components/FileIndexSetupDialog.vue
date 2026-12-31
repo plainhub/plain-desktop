@@ -1,10 +1,8 @@
 <template>
   <v-modal width="480px" modal :background-close="!saving" @close="cancel">
     <template #headline>
-      <div class="file-access-title">
-        <i-lucide:folder-lock aria-hidden="true" />
-        <span>{{ $t('file_index_setup_title') }}</span>
-      </div>
+      <i-lucide:folder-lock class="file-access-icon" aria-hidden="true" />
+      <span>{{ $t('file_index_setup_title') }}</span>
     </template>
     <template #content>
       <div class="file-access-content">
@@ -63,14 +61,14 @@ async function submit(action: 'continue' | 'dismiss') {
 </script>
 
 <style scoped>
-.file-access-title,
 .file-access-content {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.file-access-title svg {
+.file-access-icon {
+  flex: none;
   width: 24px;
   height: 24px;
   color: var(--md-sys-color-primary);

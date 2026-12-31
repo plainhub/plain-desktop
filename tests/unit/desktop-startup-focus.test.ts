@@ -102,6 +102,8 @@ it.each([true, false])('names the setup dialog and restores Home on close (rail 
     expect(headline?.props.id).toBeTruthy()
     expect(dialog?.props['aria-labelledby']).toBe(headline?.props.id)
     expect(content(headline!)).toBe('file_index_setup_title')
+    expect(headline?.children.find(node => node.props.class === 'file-access-icon')?.props['aria-hidden']).toBe('true')
+    expect(headline?.children.find(node => node.tag === 'span')?.text).toBe('file_index_setup_title')
     expect(dialog?.props['aria-modal']).toBe(true)
     const dismiss = elements.find(node => node.tag === 'button' && content(node) === 'file_index_setup_dismiss')
     expect(dismiss).toBeDefined()
