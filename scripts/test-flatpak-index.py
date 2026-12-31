@@ -48,10 +48,11 @@ def smoke(app_id, media, excluded, evidence):
     with (evidence / "startup.log").open("w") as log:
         # Xvfb lacks the DMA-BUF rendering path used by WebKitGTK on real desktops.
         # Keep the headless test on the rendering path that worked in our VM.
-        process = subprocess.Popen([
+        command = [
             "flatpak", "run", "--env=WEBKIT_DISABLE_DMABUF_RENDERER=1",
             "--env=GDK_SCALE=1", "--env=GDK_DPI_SCALE=1", app_id,
-        ], stdout=log, stderr=subprocess.STDOUT)
+        ]
+        process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
         try:
             def window():
                 if process.poll() is not None:
@@ -61,6 +62,10 @@ def smoke(app_id, media, excluded, evidence):
                 return windows[0] if windows else None
 
             win = wait_for("PlainApp window", window)
+            subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=30)
+            if window() != win or run("xdotool", "search", "--onlyvisible", "--class", "plainapp-desktop").splitlines() != [win]:
+                raise RuntimeError("Second Flatpak launch did not preserve the original window")
+            print("Flatpak cold and second launch passed.")
             run("xdotool", "windowsize", "--sync", win, "1920", "1080", "windowmove", "--sync", win, "0", "0", "windowfocus", "--sync", win)
             geometry = run("xdotool", "getwindowgeometry", "--shell", win)
             if "WIDTH=1920" not in geometry or "HEIGHT=1080" not in geometry:

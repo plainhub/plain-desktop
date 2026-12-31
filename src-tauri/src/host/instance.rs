@@ -12,7 +12,13 @@ pub(crate) fn init() -> tauri::plugin::TauriPlugin<tauri::Wry> {
                 use gtk::gio;
                 let bus = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE)?;
                 let handle = app.clone();
-                let primary = super::dbus::register_instance(&bus, id, move || focus(&handle))?;
+                // Flatpak restricts D-Bus ownership to its application ID.
+                let flatpak_id = std::env::var("FLATPAK_ID").ok();
+                let primary = super::dbus::register_instance(
+                    &bus,
+                    flatpak_id.as_deref().unwrap_or(id),
+                    move || focus(&handle),
+                )?;
                 if primary {
                     app.manage(bus);
                 }
