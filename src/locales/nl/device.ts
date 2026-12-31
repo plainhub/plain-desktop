@@ -1,12 +1,9 @@
 export default {
   usb_prompt: {
     title: "Via USB verbinding maken met {device}?",
-    body: "PlainApp moet je telefoon naar de USB-accessoiremodus schakelen.",
-    files: "Dit onderbreekt lopende bestandsoverdrachten via USB.",
-    tethering: "Hierdoor wordt USB-tethering uitgeschakeld.",
-    unknown: "Dit kan bestandsoverdracht of USB-tethering onderbreken.",
+    body: "Maak verbinding om de foto’s en bestanden op je telefoon in PlainApp te bekijken.",
     later: "Niet nu",
-    confirm: "Omschakelen en verbinden",
+    confirm: "Verbinden",
     failed: "Verbinding mislukt. Controleer PlainApp op de telefoon en sluit de kabel opnieuw aan.",
   },
   device_info: 'Apparaatinformatie',

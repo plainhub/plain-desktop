@@ -1,12 +1,9 @@
 export default {
   usb_prompt: {
     title: "Conectar a {device} via USB?",
-    body: "O PlainApp precisa mudar o celular para o modo de acessório USB.",
-    files: "Isso interromperá as transferências de arquivos por USB em andamento.",
-    tethering: "Isso desativará a ancoragem USB.",
-    unknown: "Isso pode interromper a transferência de arquivos ou a ancoragem USB.",
+    body: "Conecte o celular para ver suas fotos e arquivos no PlainApp.",
     later: "Agora não",
-    confirm: "Mudar e conectar",
+    confirm: "Conectar",
     failed: "Não foi possível conectar. Verifique o PlainApp no celular e reconecte o cabo.",
   },
   device_info: 'Informações do dispositivo',

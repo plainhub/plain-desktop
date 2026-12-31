@@ -1,12 +1,9 @@
 export default {
   usb_prompt: {
     title: "¿Conectar con {device} por USB?",
-    body: "PlainApp necesita cambiar el teléfono al modo de accesorio USB.",
-    files: "Se interrumpirán las transferencias de archivos por USB en curso.",
-    tethering: "Se dejará de compartir Internet por USB.",
-    unknown: "Esto puede interrumpir la transferencia de archivos o la conexión compartida por USB.",
+    body: "Conéctate para ver las fotos y los archivos de tu teléfono en PlainApp.",
     later: "Ahora no",
-    confirm: "Cambiar y conectar",
+    confirm: "Conectar",
     failed: "No se pudo conectar. Revisa PlainApp en el teléfono y vuelve a conectar el cable.",
   },
   device_info: 'Información del dispositivo',

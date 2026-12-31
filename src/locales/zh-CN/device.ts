@@ -1,12 +1,9 @@
 export default {
   usb_prompt: {
     title: "通过 USB 连接 {device}？",
-    body: "PlainApp 需要将手机切换到 USB 配件模式。",
-    files: "这会中断正在进行的 USB 文件传输。",
-    tethering: "这会关闭手机的 USB 网络共享。",
-    unknown: "这可能会中断文件传输或 USB 网络共享。",
+    body: "连接后，就能用 PlainApp 查看手机里的照片和文件。",
     later: "暂不连接",
-    confirm: "切换并连接",
+    confirm: "连接",
     failed: "连接失败，请检查手机上的 PlainApp 并重新插线。",
   },
   device_info: '设备信息',

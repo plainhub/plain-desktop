@@ -1,12 +1,9 @@
 export default {
   usb_prompt: {
     title: "Connettere {device} tramite USB?",
-    body: "PlainApp deve attivare la modalità accessorio USB sul telefono.",
-    files: "I trasferimenti di file USB in corso verranno interrotti.",
-    tethering: "Il tethering USB verrà disattivato.",
-    unknown: "I trasferimenti di file o il tethering USB potrebbero interrompersi.",
+    body: "Collega il telefono per vedere foto e file in PlainApp.",
     later: "Non ora",
-    confirm: "Cambia e connetti",
+    confirm: "Collega",
     failed: "Connessione non riuscita. Controlla PlainApp sul telefono e ricollega il cavo.",
   },
   device_info: 'Informazioni sul dispositivo',

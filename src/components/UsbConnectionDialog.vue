@@ -2,12 +2,12 @@
   <v-modal :modal-id="modalId" width="min(464px, 92vw)" :background-close="!busy" :escape-close="!busy" @close="close">
     <template #headline>
       <div ref="heading" class="usb-heading" tabindex="-1" role="heading" aria-level="2">
-        <DeviceTransportIcon class="usb-symbol" />
-        {{ $t('usb_prompt.title', { device: phone.name }) }}
+        <DeviceTransportIcon class="usb-symbol" aria-hidden="true" />
+        <span>{{ $t('usb_prompt.title', { device: phone.name }) }}</span>
       </div>
     </template>
     <template #content>
-      <p class="message">{{ $t('usb_prompt.body') }} {{ $t('usb_prompt.' + phone.mode) }}</p>
+      <p class="message">{{ $t('usb_prompt.body') }}</p>
     </template>
     <template #actions>
       <v-text-button :disabled="busy" @click="close">{{ $t('usb_prompt.later') }}</v-text-button>
@@ -57,14 +57,17 @@ async function confirm() {
 
 <style scoped>
 .usb-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
   overflow-wrap: anywhere;
   outline: none;
 }
 .usb-symbol {
-  display: block;
-  width: 28px;
-  height: 28px;
-  margin-bottom: 16px;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-block-start: 0.3em;
   color: var(--md-sys-color-primary);
 }
 .message {

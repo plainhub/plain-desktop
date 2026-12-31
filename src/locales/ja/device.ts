@@ -1,12 +1,9 @@
 export default {
   usb_prompt: {
     title: "USB で {device} に接続しますか？",
-    body: "PlainApp がスマホを USB アクセサリモードに切り替えます。",
-    files: "USB で転送中のファイルの送受信が中断されます。",
-    tethering: "USB テザリングがオフになります。",
-    unknown: "ファイル転送や USB テザリングが中断される場合があります。",
+    body: "接続すると、スマートフォンの写真やファイルを PlainApp で確認できます。",
     later: "今はしない",
-    confirm: "切り替えて接続",
+    confirm: "接続",
     failed: "接続できませんでした。スマホの PlainApp を確認し、ケーブルを挿し直してください。",
   },
   device_info: 'デバイス情報',

@@ -1,12 +1,9 @@
 export default {
   usb_prompt: {
     title: "USB로 {device}에 연결할까요?",
-    body: "PlainApp에서 휴대폰을 USB 액세서리 모드로 전환해야 합니다.",
-    files: "진행 중인 USB 파일 전송이 중단됩니다.",
-    tethering: "USB 테더링이 꺼집니다.",
-    unknown: "파일 전송이나 USB 테더링이 중단될 수 있습니다.",
+    body: "연결하면 PlainApp에서 휴대전화의 사진과 파일을 볼 수 있습니다.",
     later: "나중에",
-    confirm: "전환 후 연결",
+    confirm: "연결",
     failed: "연결하지 못했습니다. 휴대폰에서 PlainApp을 확인하고 케이블을 다시 연결하세요.",
   },
   device_info: '장치 정보',
