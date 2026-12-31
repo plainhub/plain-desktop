@@ -15,7 +15,7 @@ export default {
     color: 'Renk {color}',
     strokeWidthOption: 'Çizgi kalınlığı {width}',
   },
-  tools: { rectangle: 'Dikdörtgen', ellipse: 'Elips', arrow: 'Ok', pen: 'Kalem', text: 'Metin', mosaic: 'Mozaik' },
+  tools: { select: 'Seç / Taşı', rectangle: 'Dikdörtgen', ellipse: 'Elips', arrow: 'Ok', pen: 'Kalem', text: 'Metin', mosaic: 'Mozaik' },
   actions: { undo: 'Geri al', redo: 'Yinele', save: 'Kaydet', cancel: 'İptal', confirm: 'Onayla' },
   status: { saving: 'Görüntü kaydediliyor…', copying: 'Görüntü kopyalanıyor…', sending: 'Görüntü gönderiliyor…', canceling: 'Görüntü iptal ediliyor…' },
   errors: {

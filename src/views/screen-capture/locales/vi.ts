@@ -15,7 +15,7 @@ export default {
     color: 'Màu {color}',
     strokeWidthOption: 'Độ dày nét {width}',
   },
-  tools: { rectangle: 'Hình chữ nhật', ellipse: 'Hình elip', arrow: 'Mũi tên', pen: 'Bút', text: 'Văn bản', mosaic: 'Khảm' },
+  tools: { select: 'Chọn / Di chuyển', rectangle: 'Hình chữ nhật', ellipse: 'Hình elip', arrow: 'Mũi tên', pen: 'Bút', text: 'Văn bản', mosaic: 'Khảm' },
   actions: { undo: 'Hoàn tác', redo: 'Làm lại', save: 'Lưu', cancel: 'Hủy', confirm: 'Xác nhận' },
   status: { saving: 'Đang lưu ảnh chụp…', copying: 'Đang sao chép ảnh chụp…', sending: 'Đang gửi ảnh chụp…', canceling: 'Đang hủy ảnh chụp…' },
   errors: {

@@ -4,6 +4,7 @@
     class="screen-capture-overlay"
     data-testid="capture-stage"
     tabindex="-1"
+    :style="{ cursor: activeCaptureTool === 'select' && selectionRect ? annotation.tools.overlayCursor.value : undefined }"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
@@ -301,11 +302,14 @@ function onPointerDown(event: PointerEvent) {
   const point = pointFromEvent(event)
   const handle = selectionHandle(event.target)
   const rect = selection.rect
-  const selectionGesture = !rect || Boolean(handle) || !isInside(rect, point) || activeCaptureTool.value === null
+  const selectingAnnotation = activeCaptureTool.value === 'select'
+  const selectionGesture = !rect || Boolean(handle) || activeCaptureTool.value === null ||
+    (selectingAnnotation ? !annotation.pointer.canSelectAt(event) : !isInside(rect, point))
 
   event.preventDefault()
   capturePointer(target, event.pointerId)
   if (selectionGesture) {
+    if (selectingAnnotation) annotation.state.selectedLayerId.value = null
     hoverWindow.value = null
     selection.begin(event.pointerId, point, handle, windowAtPoint(windows, point))
     activePointer.value = { pointerId: event.pointerId, owner: 'selection', captureTarget: target }
@@ -327,6 +331,8 @@ function onPointerMove(event: PointerEvent) {
     if (!selection.rect) {
       const next = windowAtPoint(windows, pointFromEvent(event))
       if (hoverWindow.value !== next) hoverWindow.value = next
+    } else if (activeCaptureTool.value === 'select') {
+      annotation.pointer.onPointerMove(event)
     }
     return
   }
@@ -378,7 +384,7 @@ function onPointerCancel(event: PointerEvent) {
 
 function selectTool(tool: CaptureAnnotationTool) {
   if (controlsLocked.value) return
-  activeCaptureTool.value = activeCaptureTool.value === tool ? null : tool
+  activeCaptureTool.value = tool !== 'select' && activeCaptureTool.value === tool ? null : tool
   annotation.tools.activeTool.value = activeCaptureTool.value ?? 'select'
 }
 
@@ -493,6 +499,14 @@ function onWindowKeyDown(event: KeyboardEvent) {
     else annotation.history.undo()
     return
   }
+  if ((event.key === 'Delete' || event.key === 'Backspace') && !controlsLocked.value && annotation.state.selectedLayerId.value) {
+    const index = annotation.state.layers.findIndex(layer => layer.id === annotation.state.selectedLayerId.value)
+    if (index !== -1) {
+      event.preventDefault()
+      annotation.layerOps.removeLayer(index)
+    }
+    return
+  }
   if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
     event.preventDefault()
     void performAction('confirm')
@@ -509,6 +523,7 @@ function onContextMenu(event: MouseEvent) {
 function onDoubleClick(event: MouseEvent) {
   event.preventDefault()
   if (activePointer.value || annotation.text.draft.value || busyAction.value || !selection.rect) return
+  if (activeCaptureTool.value === 'select' && annotation.pointer.canSelectAt(event)) return
   if (isInside(selection.rect, pointFromEvent(event))) void performAction('confirm')
 }
 

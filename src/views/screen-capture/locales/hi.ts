@@ -15,7 +15,7 @@ export default {
     color: 'रंग {color}',
     strokeWidthOption: 'रेखा की मोटाई {width}',
   },
-  tools: { rectangle: 'आयत', ellipse: 'दीर्घवृत्त', arrow: 'तीर', pen: 'पेन', text: 'टेक्स्ट', mosaic: 'मोज़ेक' },
+  tools: { select: 'चुनें / ले जाएँ', rectangle: 'आयत', ellipse: 'दीर्घवृत्त', arrow: 'तीर', pen: 'पेन', text: 'टेक्स्ट', mosaic: 'मोज़ेक' },
   actions: { undo: 'पूर्ववत करें', redo: 'फिर करें', save: 'सहेजें', cancel: 'रद्द करें', confirm: 'पुष्टि करें' },
   status: { saving: 'कैप्चर सहेजा जा रहा है…', copying: 'कैप्चर कॉपी किया जा रहा है…', sending: 'कैप्चर भेजा जा रहा है…', canceling: 'कैप्चर रद्द किया जा रहा है…' },
   errors: {

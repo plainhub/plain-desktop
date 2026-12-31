@@ -31,15 +31,15 @@ it('selects the visible topmost window with a click and preserves drag selection
 })
 
 clientTemplate(ScreenCaptureToolbar, 'src/views/screen-capture/ScreenCaptureToolbar.vue')
-it.each([null, 'brush'] as const)('shows the approved toolbar and always enables confirmation (tool=%s)', activeTool => {
+it.each([null, 'select', 'brush'] as const)('shows the approved toolbar and always enables confirmation (tool=%s)', activeTool => {
   const confirm = vi.fn()
   const view = renderView(ScreenCaptureToolbar, { activeTool, color: '#ef4444', strokeWidth: 4, canUndo: false, canRedo: false, busy: false, onAction: confirm })
   try {
     const buttons = nodes(view.root).filter(node => node.tag === 'button')
     expect(buttons.filter(node => node.props['data-action']).map(node => node.props['data-action'])).toEqual(['save', 'cancel', 'confirm'])
-    expect(buttons.filter(node => node.props['data-tool'])).toHaveLength(6)
-    expect(buttons.filter(node => node.props['data-color'])).toHaveLength(activeTool ? 5 : 0)
-    expect(buttons.filter(node => node.props['data-stroke-width'])).toHaveLength(activeTool ? 3 : 0)
+    expect(buttons.filter(node => node.props['data-tool']).map(node => node.props['data-tool'])).toEqual(['select', 'rect', 'ellipse', 'arrow', 'brush', 'text', 'mosaic'])
+    expect(buttons.filter(node => node.props['data-color'])).toHaveLength(activeTool === 'brush' ? 5 : 0)
+    expect(buttons.filter(node => node.props['data-stroke-width'])).toHaveLength(activeTool === 'brush' ? 3 : 0)
     const check = buttons.find(node => node.props['data-action'] === 'confirm')!
     expect(check.props.disabled).toBe(false)
     check.props.onClick()

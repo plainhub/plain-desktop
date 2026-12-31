@@ -15,7 +15,7 @@ export default {
     color: 'Couleur {color}',
     strokeWidthOption: 'Épaisseur du trait {width}',
   },
-  tools: { rectangle: 'Rectangle', ellipse: 'Ellipse', arrow: 'Flèche', pen: 'Stylo', text: 'Texte', mosaic: 'Mosaïque' },
+  tools: { select: 'Sélectionner / Déplacer', rectangle: 'Rectangle', ellipse: 'Ellipse', arrow: 'Flèche', pen: 'Stylo', text: 'Texte', mosaic: 'Mosaïque' },
   actions: { undo: 'Annuler', redo: 'Rétablir', save: 'Enregistrer', cancel: 'Annuler', confirm: 'Confirmer' },
   status: { saving: 'Enregistrement de la capture…', copying: 'Copie de la capture…', sending: 'Envoi de la capture…', canceling: 'Annulation de la capture…' },
   errors: {

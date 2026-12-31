@@ -16,6 +16,7 @@ export interface CaptureMessages {
     strokeWidthOption: string
   }
   tools: {
+    select: string
     rectangle: string
     ellipse: string
     arrow: string

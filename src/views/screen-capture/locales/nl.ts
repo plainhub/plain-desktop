@@ -15,7 +15,7 @@ export default {
     color: 'Kleur {color}',
     strokeWidthOption: 'Lijndikte {width}',
   },
-  tools: { rectangle: 'Rechthoek', ellipse: 'Ellips', arrow: 'Pijl', pen: 'Pen', text: 'Tekst', mosaic: 'Mozaïek' },
+  tools: { select: 'Selecteren / Verplaatsen', rectangle: 'Rechthoek', ellipse: 'Ellips', arrow: 'Pijl', pen: 'Pen', text: 'Tekst', mosaic: 'Mozaïek' },
   actions: { undo: 'Ongedaan maken', redo: 'Opnieuw', save: 'Opslaan', cancel: 'Annuleren', confirm: 'Bevestigen' },
   status: { saving: 'Opname opslaan…', copying: 'Opname kopiëren…', sending: 'Opname verzenden…', canceling: 'Opname annuleren…' },
   errors: {

@@ -243,8 +243,10 @@ export function hitTestLayer(layer: EditorLayer, px: number, py: number): boolea
         && p.y >= l.y - l.h / 2 - HIT_TOL && p.y <= l.y + l.h / 2 + HIT_TOL
     }
     case EditorLayerType.FREEHAND: {
-      for (const pt of layer.points) {
-        if (Math.hypot(px - pt.x, py - pt.y) < HIT_TOL + layer.lineWidth) return true
+      for (let i = 0; i < layer.points.length; i++) {
+        const pt = layer.points[i]!
+        const prev = layer.points[Math.max(0, i - 1)]!
+        if (distToSeg(px, py, prev.x, prev.y, pt.x, pt.y) < HIT_TOL + layer.lineWidth) return true
       }
       return false
     }

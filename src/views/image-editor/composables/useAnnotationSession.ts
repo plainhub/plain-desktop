@@ -271,7 +271,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
     requestRender()
   }
 
-  function clientToCanvas(event: PointerEvent): { x: number; y: number } | null {
+  function clientToCanvas(event: MouseEvent): { x: number; y: number } | null {
     const canvas = canvasRef.value
     if (!canvas) return null
     const rect = canvas.getBoundingClientRect()
@@ -341,6 +341,15 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
     return { ok: true, value: draft.id }
   }
 
+  function layerAtPoint(position: { x: number; y: number }): EditorLayer | undefined {
+    return layers.findLast(layer => layer.visible && hitTestLayer(layer, position.x, position.y))
+  }
+
+  function canSelectAt(event: MouseEvent): boolean {
+    const position = clientToCanvas(event)
+    return !!position && (!!transform.hitTestHandle(position.x, position.y) || !!layerAtPoint(position))
+  }
+
   function onPointerDown(event: PointerEvent) {
     if (disposed || event.button !== 0) return
     const position = clientToCanvas(event)
@@ -348,16 +357,14 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
 
     if (activeTool.value === 'select') {
       if (transform.beginTransform(position)) return
-      for (let index = layers.length - 1; index >= 0; index--) {
-        const layer = layers[index]!
-        if (layer.visible && hitTestLayer(layer, position.x, position.y)) {
-          selectedLayerId.value = layer.id
-          beginGesture()
-          isDraggingLayer.value = true
-          layerDragStart.value = { mx: position.x, my: position.y }
-          requestRender()
-          return
-        }
+      const layer = layerAtPoint(position)
+      if (layer) {
+        selectedLayerId.value = layer.id
+        beginGesture()
+        isDraggingLayer.value = true
+        layerDragStart.value = { mx: position.x, my: position.y }
+        requestRender()
+        return
       }
       selectedLayerId.value = null
       requestRender()
@@ -438,16 +445,10 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
     }
 
     if (activeTool.value === 'select' && !isDraggingLayer.value && !isDrawing.value) {
-      overlayCursor.value = transform.getCursorForHandle(position)
-      let nextHovered: string | null = null
-      for (let index = layers.length - 1; index >= 0; index--) {
-        const layer = layers[index]!
-        if (layer.visible && hitTestLayer(layer, position.x, position.y)) {
-          nextHovered = layer.id
-          break
-        }
-      }
-      if (nextHovered !== hoveredLayerId.value) hoveredLayerId.value = nextHovered
+      const cursor = transform.getCursorForHandle(position)
+      const nextHovered = layerAtPoint(position)?.id ?? null
+      overlayCursor.value = cursor === 'default' && nextHovered ? 'move' : cursor
+      hoveredLayerId.value = nextHovered
     }
 
     if (activeTool.value === 'crop' && cropRect.value && !isDrawing.value) {
@@ -519,7 +520,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
 
   function onDoubleClick(event: MouseEvent) {
     if (disposed) return null
-    const position = clientToCanvas(event as unknown as PointerEvent)
+    const position = clientToCanvas(event)
     if (!position) return null
     if (crop.onDoubleClickCrop(position)) return null
     for (let index = layers.length - 1; index >= 0; index--) {
@@ -611,7 +612,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
     source: { set: setSource, clear: clearSource },
     text: { draft: textDraft, begin: beginTextDraft, update: updateTextDraft, commit: commitTextDraft, cancel: cancelTextDraft },
     image: imageApi,
-    pointer: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onDoubleClick },
+    pointer: { canSelectAt, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onDoubleClick },
     layerOps: {
       clearLayers,
       removeLayer,

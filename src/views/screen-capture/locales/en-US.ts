@@ -15,7 +15,7 @@ export default {
     color: 'Color {color}',
     strokeWidthOption: 'Stroke width {width}',
   },
-  tools: { rectangle: 'Rectangle', ellipse: 'Ellipse', arrow: 'Arrow', pen: 'Pen', text: 'Text', mosaic: 'Mosaic' },
+  tools: { select: 'Select / Move', rectangle: 'Rectangle', ellipse: 'Ellipse', arrow: 'Arrow', pen: 'Pen', text: 'Text', mosaic: 'Mosaic' },
   actions: { undo: 'Undo', redo: 'Redo', save: 'Save', cancel: 'Cancel', confirm: 'Confirm' },
   status: { saving: 'Saving capture…', copying: 'Copying capture…', sending: 'Sending capture…', canceling: 'Canceling capture…' },
   errors: {

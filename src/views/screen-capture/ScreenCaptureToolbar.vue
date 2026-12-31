@@ -25,9 +25,9 @@
       <button type="button" class="capture-toolbar__button" :aria-label="messages.actions.redo" :title="messages.actions.redo" :disabled="busy || !canRedo" @click="$emit('redo')"><i-lucide-redo-2 /></button>
     </div>
 
-    <span v-if="activeTool" class="capture-toolbar__divider" aria-hidden="true" />
+    <span v-if="activeTool && activeTool !== 'select'" class="capture-toolbar__divider" aria-hidden="true" />
 
-    <div v-if="activeTool" class="capture-toolbar__group capture-toolbar__colors" :aria-label="messages.a11y.colors">
+    <div v-if="activeTool && activeTool !== 'select'" class="capture-toolbar__group capture-toolbar__colors" :aria-label="messages.a11y.colors">
       <button
         v-for="preset in colors"
         :key="preset"
@@ -44,7 +44,7 @@
       />
     </div>
 
-    <div v-if="activeTool" class="capture-toolbar__group" :aria-label="messages.a11y.strokeWidth">
+    <div v-if="activeTool && activeTool !== 'select'" class="capture-toolbar__group" :aria-label="messages.a11y.strokeWidth">
       <button
         v-for="width in strokeWidths"
         :key="width"
@@ -87,12 +87,13 @@
 </template>
 
 <script lang="ts">
-export type CaptureAnnotationTool = 'rect' | 'ellipse' | 'arrow' | 'brush' | 'text' | 'mosaic'
+export type CaptureAnnotationTool = 'select' | 'rect' | 'ellipse' | 'arrow' | 'brush' | 'text' | 'mosaic'
 export type CaptureExportAction = 'save' | 'copy' | 'confirm'
 </script>
 
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
+import MousePointer2 from '~icons/lucide/mouse-pointer-2'
 import Square from '~icons/lucide/square'
 import Circle from '~icons/lucide/circle'
 import Arrow from '~icons/lucide/move-up-right'
@@ -126,6 +127,7 @@ defineEmits<{
 }>()
 
 const tools = computed<ReadonlyArray<{ id: CaptureAnnotationTool; label: string; icon: Component }>>(() => [
+  { id: 'select', label: props.messages.tools.select, icon: MousePointer2 },
   { id: 'rect', label: props.messages.tools.rectangle, icon: Square },
   { id: 'ellipse', label: props.messages.tools.ellipse, icon: Circle },
   { id: 'arrow', label: props.messages.tools.arrow, icon: Arrow },

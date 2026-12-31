@@ -15,7 +15,7 @@ export default {
     color: 'রং {color}',
     strokeWidthOption: 'রেখার প্রস্থ {width}',
   },
-  tools: { rectangle: 'আয়তক্ষেত্র', ellipse: 'উপবৃত্ত', arrow: 'তীর', pen: 'কলম', text: 'লেখা', mosaic: 'মোজাইক' },
+  tools: { select: 'নির্বাচন / সরান', rectangle: 'আয়তক্ষেত্র', ellipse: 'উপবৃত্ত', arrow: 'তীর', pen: 'কলম', text: 'লেখা', mosaic: 'মোজাইক' },
   actions: { undo: 'পূর্বাবস্থায় ফেরান', redo: 'আবার করুন', save: 'সংরক্ষণ', cancel: 'বাতিল', confirm: 'নিশ্চিত করুন' },
   status: { saving: 'ক্যাপচার সংরক্ষণ করা হচ্ছে…', copying: 'ক্যাপচার কপি করা হচ্ছে…', sending: 'ক্যাপচার পাঠানো হচ্ছে…', canceling: 'ক্যাপচার বাতিল করা হচ্ছে…' },
   errors: {

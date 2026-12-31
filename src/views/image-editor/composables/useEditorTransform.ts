@@ -1,5 +1,6 @@
 import { ref, computed, type Ref } from 'vue'
-import { EditorLayerType, type EditorLayer, type EditorTextLayer, type EditorImageLayer, type ArrowLayer, type EllipseLayer } from '@/views/image-editor/utils/types'
+import { EditorLayerType, type EditorLayer, type EditorTextLayer, type EditorImageLayer, type ArrowLayer, type FreehandLayer } from '@/views/image-editor/utils/types'
+import { Array as YArray } from 'yjs'
 import { SELECTION } from '@/views/image-editor/utils/selection-border'
 import { getSelectionLayout } from '@/views/image-editor/utils/renderer'
 import type { ImageEditorDoc } from './useImageEditorDoc'
@@ -28,6 +29,7 @@ export function useEditorTransform(
   let scaleStartCx = 0, scaleStartCy = 0
   let scaleStartFontSize = 0, scaleStartMaxWidth = 0
   let scaleStartX1 = 0, scaleStartY1 = 0, scaleStartX2 = 0, scaleStartY2 = 0
+  let scaleStartPoints: FreehandLayer['points'] = []
   let widthDragSide: 'left' | 'right' = 'right'
   let widthDragStartX = 0, widthDragStartW = 0, widthDragStartH = 0, widthDragStartMaxWidth = 0
 
@@ -83,6 +85,7 @@ export function useEditorTransform(
       if (sel.type === EditorLayerType.IMAGE) { scaleStartW = (sel as EditorImageLayer).w; scaleStartH = (sel as EditorImageLayer).h }
       else if (sel.type === EditorLayerType.TEXT) { scaleStartFontSize = (sel as EditorTextLayer).fontSize; scaleStartMaxWidth = (sel as EditorTextLayer).maxWidth }
       else if (sel.type === EditorLayerType.ARROW) { const a = sel as ArrowLayer; scaleStartX1 = a.x1; scaleStartY1 = a.y1; scaleStartX2 = a.x2; scaleStartY2 = a.y2 }
+      else if (sel.type === EditorLayerType.FREEHAND) { scaleStartPoints = sel.points }
       else if ('w' in sel && 'h' in sel) { scaleStartW = (sel as any).w; scaleStartH = (sel as any).h }
       else if ('rx' in sel) { scaleStartW = sel.rx; scaleStartH = sel.ry }
       return true
@@ -162,6 +165,14 @@ export function useEditorTransform(
         x2: Math.round(sCx + (scaleStartX2 - sCx) * ratio),
         y2: Math.round(sCy + (scaleStartY2 - sCy) * ratio),
       })
+    } else if (sel.type === EditorLayerType.FREEHAND) {
+      const factor = Math.max(0.01, ratio)
+      const points = new YArray<[number, number]>()
+      points.push(scaleStartPoints.map(p => [
+        scaleStartCx + (p.x - scaleStartCx) * factor,
+        scaleStartCy + (p.y - scaleStartCy) * factor,
+      ]))
+      doc.setLayerProps(id, { points })
     } else if ('w' in sel && 'h' in sel) {
       const nw = Math.max(4, Math.round(scaleStartW * ratio))
       const nh = Math.max(4, Math.round(scaleStartH * ratio))
@@ -180,6 +191,7 @@ export function useEditorTransform(
   }
 
   function endTransform() {
+    scaleStartPoints = []
     isRotating.value = false
     isScaling.value = false
     isWidthDragging.value = false
