@@ -455,6 +455,7 @@ watch([current, fullPreview], onTouchCancel)
 const touchHandlers = {
   touchstart(event: TouchEvent) {
     if (!fullPreview.value) return
+    if (status.loadError) return onTouchCancel()
     const player = video.value
     if (player && event.target === player) {
       const rect = player.getBoundingClientRect()
@@ -477,6 +478,10 @@ const touchHandlers = {
   inset: 0;
   display: grid;
   place-items: center;
+}
+
+.v-on-error {
+  pointer-events: none;
 }
 
 .loading {
