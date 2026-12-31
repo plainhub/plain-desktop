@@ -1,10 +1,7 @@
 export default {
   usb_prompt: {
-    title: "Kết nối với {device} qua USB?",
-    body: "Kết nối để xem ảnh và tệp trên điện thoại trong PlainApp.",
-    later: "Để sau",
-    confirm: "Kết nối",
     failed: "Không kết nối được. Hãy kiểm tra PlainApp trên điện thoại và cắm lại cáp.",
+    busy: "USB đang được sử dụng. Hãy đóng ứng dụng khác rồi thử lại.",
   },
   device_info: 'Thông tin thiết bị',
   basic_info: 'Thông tin cơ bản',

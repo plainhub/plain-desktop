@@ -1,10 +1,7 @@
 export default {
   usb_prompt: {
-    title: "Se connecter à {device} par USB ?",
-    body: "Connectez votre téléphone pour voir ses photos et fichiers dans PlainApp.",
-    later: "Pas maintenant",
-    confirm: "Connecter",
     failed: "Échec de la connexion. Vérifiez PlainApp sur le téléphone et rebranchez le câble.",
+    busy: "L’USB est déjà utilisé. Fermez l’autre application et réessayez.",
   },
   device_info: 'Informations sur l\'appareil',
   basic_info: 'Informations de base',

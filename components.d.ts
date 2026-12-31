@@ -545,7 +545,7 @@ declare module 'vue' {
     TransferIndicators: typeof import('./src/components/TransferIndicators.vue')['default']
     TransferProgress: typeof import('./src/components/TransferProgress.vue')['default']
     TransferTaskItem: typeof import('./src/components/TransferTaskItem.vue')['default']
-    UsbConnectionDialog: typeof import('./src/components/UsbConnectionDialog.vue')['default']
+    UsbConnectionMenu: typeof import('./src/components/UsbConnectionMenu.vue')['default']
     UxButtons: typeof import('./src/views/ux/UxButtons.vue')['default']
     UxCodeBlock: typeof import('./src/views/ux/UxCodeBlock.vue')['default']
     UxCssUtilities: typeof import('./src/views/ux/UxCssUtilities.vue')['default']

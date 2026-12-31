@@ -1,10 +1,7 @@
 export default {
   usb_prompt: {
-    title: "USB で {device} に接続しますか？",
-    body: "接続すると、スマートフォンの写真やファイルを PlainApp で確認できます。",
-    later: "今はしない",
-    confirm: "接続",
     failed: "接続できませんでした。スマホの PlainApp を確認し、ケーブルを挿し直してください。",
+    busy: "USB は使用中です。他のアプリを閉じて再試行してください。",
   },
   device_info: 'デバイス情報',
   basic_info: '基本情報',

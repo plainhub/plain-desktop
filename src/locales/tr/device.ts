@@ -1,10 +1,7 @@
 export default {
   usb_prompt: {
-    title: "{device} cihazına USB ile bağlanılsın mı?",
-    body: "Bağlandıktan sonra telefonunuzdaki fotoğrafları ve dosyaları PlainApp’te görebilirsiniz.",
-    later: "Şimdi değil",
-    confirm: "Bağlan",
     failed: "Bağlanılamadı. Telefonda PlainApp uygulamasını kontrol edip kabloyu tekrar takın.",
+    busy: "USB kullanımda. Diğer uygulamayı kapatıp tekrar deneyin.",
   },
   device_info: 'Cihaz bilgisi',
   basic_info: 'Temel bilgi',

@@ -1,10 +1,7 @@
 export default {
   usb_prompt: {
-    title: "通过 USB 连接 {device}？",
-    body: "连接后，就能用 PlainApp 查看手机里的照片和文件。",
-    later: "暂不连接",
-    confirm: "连接",
     failed: "连接失败，请检查手机上的 PlainApp 并重新插线。",
+    busy: "USB 正在被占用。关闭其他应用后重试。",
   },
   device_info: '设备信息',
   basic_info: '基本信息',

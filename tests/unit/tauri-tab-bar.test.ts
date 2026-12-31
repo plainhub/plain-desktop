@@ -52,7 +52,7 @@ vi.mock('@/lib/api/gql-client', () => ({ nativeGqlFetch: fixture.native, gqlFetc
 vi.mock('@/lib/api/local-server', () => ({ readLocalAddresses: fixture.addresses }))
 vi.mock('@/plugins/i18n', () => ({ default: {} }))
 vi.mock('@/components/modal', () => ({ pushModal: fixture.pushModal }))
-vi.mock('@/hooks/usb-connection', () => ({ useUsbConnection: () => ({ usbPhones: [], requestUsb: vi.fn() }) }))
+vi.mock('@/components/UsbConnectionMenu.vue', () => ({ default: () => null }))
 vi.mock('@/components/contextmenu', () => ({ contextmenu: vi.fn() }))
 vi.mock('@/views/chat/NearbyView.vue', () => ({ default: {} }))
 
@@ -128,6 +128,8 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
   const app = renderer.createApp(TauriTabBar)
   app.provide(ssrContextKey, { modules: new Set() })
   app.config.globalProperties.$t = (key: string) => key
+  app.component('DeviceTransportIcon', DeviceTransportIcon)
+  app.component('UsbConnectionMenu', () => null)
   app.component('PeerIcon', clientTemplate(PeerIcon, 'src/components/PeerIcon.vue'))
   app.component('DeviceTypeIcon', (props: any) => h('svg', { title: props.deviceType }))
   app.component('VCheckCircle', clientTemplate(VCheckCircle, 'src/components/base/VCheckCircle.vue'))
@@ -170,21 +172,21 @@ it.each(['706c6169-8ed4-8fb1-b534-79c532096b42', ''])('shows the local name with
     expect(descendants(root).some(item => item.className === 'login-badge')).toBe(false)
     expect(descendants(root).filter(item => item.className === 'online-dot')).toHaveLength(2)
     expect(descendants(root).some(item => item.text === 'Remote device')).toBe(true)
-    const icons = () => descendants(root).filter(item => item.title === 'USB' || item.text === 'USB')
+    const icons = () => descendants(root).filter(item => item.className === 'usb-badge')
     expect(icons()).toHaveLength(0)
     usbPeerIds.value = ['706c6169-8ed4-8fb1-b534-79c532096b42']
     await nextTick()
-    expect(icons()).toHaveLength(peerId ? 2 : 1)
-    expect(icons().every(icon => icon.parent?.children.some(child => child.text === 'Remote device'))).toBe(true)
+    expect(icons()).toHaveLength(1)
+    expect(icons()[0].parent?.className).toBe('peer-icon')
+    expect(options().find(item => item.title === 'Remote device')).toBeDefined()
+    expect(descendants(options().find(item => item.title === 'Remote device')!).includes(icons()[0])).toBe(true)
+    expect(descendants(selector).some(item => item.title === 'USB')).toBe(false)
     toggleMenu()
     await nextTick()
-    expect(icons()).toHaveLength(peerId ? 1 : 0)
+    expect(icons()).toHaveLength(0)
     usbPeerIds.value = ['other']
     await nextTick()
     expect(icons()).toHaveLength(0)
-    usbPeerIds.value = peerId ? [peerId] : []
-    await nextTick()
-    expect(icons()).toHaveLength(peerId ? 1 : 0)
     usbPeerIds.value = []
     await nextTick()
     expect(icons()).toHaveLength(0)

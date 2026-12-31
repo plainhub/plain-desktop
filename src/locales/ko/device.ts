@@ -1,10 +1,7 @@
 export default {
   usb_prompt: {
-    title: "USB로 {device}에 연결할까요?",
-    body: "연결하면 PlainApp에서 휴대전화의 사진과 파일을 볼 수 있습니다.",
-    later: "나중에",
-    confirm: "연결",
     failed: "연결하지 못했습니다. 휴대폰에서 PlainApp을 확인하고 케이블을 다시 연결하세요.",
+    busy: "USB가 사용 중입니다. 다른 앱을 닫고 다시 시도하세요.",
   },
   device_info: '장치 정보',
   basic_info: '기본 정보',

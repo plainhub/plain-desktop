@@ -23,7 +23,6 @@
               @contextmenu="onTabContextMenu($event, tab)"
             >
               <span class="tab-title">{{ homeTabTitle }}</span>
-              <DeviceTransportIcon v-if="currentSession" :peer-id="currentSession.id" />
               <span class="tab-switch"><i-material-symbols:keyboard-arrow-down-rounded /></span>
             </button>
           </template>
@@ -34,17 +33,6 @@
             </div>
             <div class="popup-grid">
               <button
-                v-for="phone in usbPhones"
-                :key="'usb-' + phone.id"
-                type="button"
-                class="card interactive-card device-option"
-                @click="requestUsb(phone)"
-              >
-                <DeviceTransportIcon />
-                <span class="device-name">{{ phone.name }}</span>
-                <span class="usb-connect">{{ $t('connect') }}</span>
-              </button>
-              <button
                 v-for="device in devices"
                 :key="device.id"
                 class="card interactive-card device-option"
@@ -53,10 +41,9 @@
                 :aria-current="device.id === currentDeviceId"
                 @click="switchToSession(device.id)"
               >
-                <PeerIcon :device-type="device.deviceType" :online="device.online" />
+                <PeerIcon :device-type="device.deviceType" :online="device.online" :usb="usbPeerIds.includes(device.id)" />
                 <span class="device-name">{{ device.name || $t('this_device') }}</span>
                 <v-check-circle v-if="device.id === currentDeviceId" checked />
-                <span v-if="usbPeerIds.includes(device.id)" class="usb-label">USB</span>
               </button>
             </div>
           </div>
@@ -73,6 +60,7 @@
             <i-material-symbols:close-small-rounded />
           </button>
         </div>
+        <UsbConnectionMenu v-if="tab.id === 'home'" />
       </template>
     </div>
 
@@ -83,8 +71,6 @@
 </template>
 
 <script setup lang="ts">
-import DeviceTransportIcon from '@/components/DeviceTransportIcon.vue'
-
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useMainStore } from '@/stores/main'
@@ -99,7 +85,6 @@ import { storeToRefs } from 'pinia'
 import { pushModal } from '@/components/modal'
 import i18n from '@/plugins/i18n'
 import { readNativeDevice, type NativeDevice } from '@/lib/device/native-device'
-import { useUsbConnection } from '@/hooks/usb-connection'
 import { usbPeerIds } from '@/lib/device/usb-route'
 import { isLocalMode } from '@/lib/device/local-mode'
 import DesktopUpdateButton from '@/views/about/DesktopUpdateButton.vue'
@@ -117,7 +102,6 @@ const route = useRoute()
 const mainStore = useMainStore()
 const { app } = storeToRefs(useTempStore())
 const homeDeviceMenuOpen = ref(false)
-const { usbPhones, requestUsb } = useUsbConnection(homeDeviceMenuOpen)
 const localMode = isLocalMode()
 const nativeDevice = ref<NativeDevice>()
 const currentDeviceId = getRemoteClientId()
@@ -427,19 +411,6 @@ function refreshPage() {
   .peer-icon { font-size: 24px; }
   .peer-icon, .check-circle { flex: none; }
   .device-name { text-align: start; }
-}
-
-.usb-connect { color: var(--md-sys-color-primary); }
-
-.usb-label {
-  position: absolute;
-  inset-block-start: 4px;
-  inset-inline-end: 4px;
-  padding-inline: 4px;
-  border-radius: 999px;
-  background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: .6875rem;
 }
 
 .tab-spacer {

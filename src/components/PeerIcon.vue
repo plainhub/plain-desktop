@@ -2,6 +2,7 @@
   <span class="peer-icon" aria-hidden="true">
     <DeviceTypeIcon :device-type="deviceType" />
     <span v-if="fullControl" v-tooltip="$t('login_device_hint')" class="login-badge"><i-material-symbols:key-rounded /></span>
+    <span v-else-if="usb" class="usb-badge"><DeviceTransportIcon /></span>
     <span v-if="online" class="online-dot" />
   </span>
 </template>
@@ -9,7 +10,7 @@
 <script setup lang="ts">
 import type { DeviceType } from '@/lib/status'
 
-defineProps<{ deviceType?: DeviceType; online?: boolean; fullControl?: boolean }>()
+defineProps<{ deviceType?: DeviceType; online?: boolean; fullControl?: boolean; usb?: boolean }>()
 </script>
 
 <style scoped lang="scss">
@@ -23,7 +24,8 @@ defineProps<{ deviceType?: DeviceType; online?: boolean; fullControl?: boolean }
   height: 24px;
 }
 .online-dot,
-.login-badge {
+.login-badge,
+.usb-badge {
   position: absolute;
   inset-inline-end: -4px;
   border-radius: 999px;
@@ -38,7 +40,8 @@ defineProps<{ deviceType?: DeviceType; online?: boolean; fullControl?: boolean }
 :global(:root.dark .peer-icon .online-dot) {
   background: #66bb6a;
 }
-.login-badge {
+.login-badge,
+.usb-badge {
   top: -4px;
   display: inline-flex;
   align-items: center;

@@ -1,46 +1,34 @@
-import { onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
-import { modalQueue, pushModal } from '@/components/modal'
-import UsbConnectionDialog from '@/components/UsbConnectionDialog.vue'
-import { claimUsbPrompt, usbPhones, watchUsbPhones, type UsbPhone } from '@/lib/device/usb-phones'
+import { computed, onMounted, shallowRef } from 'vue'
+import { claimUsbPrompt, connectUsbPhone, usbPhones, watchUsbPhones, type UsbPhone } from '@/lib/device/usb-phones'
 
-export function useUsbConnection(menu: Ref<boolean>) {
-  const focused = ref(false)
-  const updateFocus = () => { focused.value = document.hasFocus() && !document.hidden }
-
-  onMounted(() => {
-    window.addEventListener('focus', updateFocus)
-    window.addEventListener('blur', updateFocus)
-    document.addEventListener('visibilitychange', updateFocus)
-    updateFocus()
-    void watchUsbPhones().catch(console.error)
-  })
-  onUnmounted(() => {
-    focused.value = false
-    window.removeEventListener('focus', updateFocus)
-    window.removeEventListener('blur', updateFocus)
-    document.removeEventListener('visibilitychange', updateFocus)
+export function useUsbConnection() {
+  const connecting = shallowRef<UsbPhone>()
+  const failure = shallowRef<{ id: string; message: string }>()
+  const pendingPhones = computed(() => {
+    const phone = connecting.value
+    return phone && !usbPhones.value.some(item => item.id === phone.id) ? [...usbPhones.value, phone] : usbPhones.value
   })
 
-  function available(phone: UsbPhone) {
-    return focused.value && !modalQueue.value.length && usbPhones.value.some(item => item.id === phone.id)
-  }
+  onMounted(() => { void watchUsbPhones().catch(console.error) })
 
-  async function requestUsb(phone: UsbPhone, manual = true) {
-    if (!available(phone)) return
+  async function requestUsb(phone: UsbPhone) {
+    if (connecting.value) return
+    connecting.value = phone
+    failure.value = undefined
     try {
-      if (!await claimUsbPrompt(phone, manual) || !available(phone) || (!manual && menu.value)) return
-      await pushModal(UsbConnectionDialog, { phone })
-      menu.value = false
+      if (!await claimUsbPrompt(phone, true)) throw Error('usb_device_unavailable')
+      await connectUsbPhone(phone)
     } catch (error) {
-      console.error(error)
+      const code = error instanceof Error ? error.message : error
+      const message = code === 'usb_interface_busy' || code === 'usb_already_in_use'
+        ? 'usb_prompt.busy'
+        : code === 'usb_access_denied' ? 'access_denied'
+          : code === 'usb_timeout' ? 'CONNECTION_TIMEOUT' : 'usb_prompt.failed'
+      failure.value = { id: phone.id, message }
+    } finally {
+      connecting.value = undefined
     }
   }
 
-  // The native attachment claim is shared by all windows and survives page reloads.
-  watch([usbPhones, focused, () => modalQueue.value.length, menu], async () => {
-    const [phone] = usbPhones.value
-    if (!phone || usbPhones.value.length !== 1 || menu.value || !available(phone)) return
-    await requestUsb(phone, false)
-  })
-  return { usbPhones, requestUsb }
+  return { pendingPhones, connecting, failure, requestUsb }
 }

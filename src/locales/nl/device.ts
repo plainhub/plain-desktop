@@ -1,10 +1,7 @@
 export default {
   usb_prompt: {
-    title: "Via USB verbinding maken met {device}?",
-    body: "Maak verbinding om de foto’s en bestanden op je telefoon in PlainApp te bekijken.",
-    later: "Niet nu",
-    confirm: "Verbinden",
     failed: "Verbinding mislukt. Controleer PlainApp op de telefoon en sluit de kabel opnieuw aan.",
+    busy: "USB is in gebruik. Sluit de andere app en probeer het opnieuw.",
   },
   device_info: 'Apparaatinformatie',
   basic_info: 'Basisinformatie',
