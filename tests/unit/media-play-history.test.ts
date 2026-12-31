@@ -103,6 +103,24 @@ it('does not start a previous device video when metadata arrives', async () => {
   expect(writes()).toHaveLength(0)
 })
 
+it('keeps the restored video paused and records playback once the viewer presses Play after an autoplay block', async () => {
+  const media = element()
+  const blocked = vi.fn()
+  media.play.mockRejectedValueOnce(new DOMException('Playback requires a user gesture', 'NotAllowedError'))
+  const release = await useMediaPlayHistory().restoreAndPlay(
+    media, { mediaId: 'owned', type: 'VIDEO', video: { positionMs: 18000 } }, () => true, blocked,
+  )
+  expect(blocked).toHaveBeenCalledOnce()
+  expect(media.currentTime).toBe(18)
+  expect(writes()).toHaveLength(0)
+
+  await media.play()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(writes()[0]![1]).toEqual({ mediaId: 'owned', type: 'VIDEO', positionMs: 18000 })
+  release?.()
+  expect(vi.getTimerCount()).toBe(0)
+})
+
 it('releases the binding when the browser refuses playback', async () => {
   const media = element()
   const error = new Error('Browser playback refused')

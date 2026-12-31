@@ -82,15 +82,28 @@ export function useMediaPlayHistory() {
     if (position !== undefined && current() && context === getGraphqlContextKey()) element.currentTime = position
   }
 
-  async function restoreAndPlay(ready: HTMLMediaElement | Promise<HTMLMediaElement | undefined>, media: PlaybackMedia | undefined, current: () => boolean) {
+  async function restoreAndPlay(
+    ready: HTMLMediaElement | Promise<HTMLMediaElement | undefined>,
+    media: PlaybackMedia | undefined,
+    current: () => boolean,
+    onAutoplayBlocked?: () => void,
+  ) {
     const context = getGraphqlContextKey()
     const element = await ready
     if (!element || !current() || context !== getGraphqlContextKey()) return
     const position = (media?.video?.positionMs ?? 0) / 1000
     if (position && element.currentTime !== position) element.currentTime = position
     const release = media ? bind(element, media, current) : undefined
-    try { await element.play() }
-    catch (error) { release?.(); throw error }
+    try {
+      await element.play()
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'NotAllowedError') {
+        if (current() && context === getGraphqlContextKey()) onAutoplayBlocked?.()
+      } else {
+        release?.()
+        throw error
+      }
+    }
     return release
   }
 

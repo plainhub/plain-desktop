@@ -87,8 +87,8 @@
                 @error="frame === requestedMedia && onError($event)"
                 @loadeddata="onVideoReady(frame)"
                 @playing="onVideoReady(frame, true)"
-                @pause="frame === requestedMedia && onPause()"
-                @volumechange="frame === requestedMedia && onVolumeChange()"
+                @pause="frame === requestedMedia && blurVideo()"
+                @volumechange="frame === requestedMedia && blurVideo()"
               />
             </div>
           </div>
@@ -239,7 +239,7 @@ const showMoveToFolders = computed(
 const { downloadFile, deleteFile, renameFile, handleActionSuccess } =
   useLightboxFileActions(current, refetchInfo, isPhone, lightboxInfoVisible)
 
-const { onLoad, onError, onPlaying, onPause, onVolumeChange } =
+const { onLoad, onError, onPlaying, blurVideo } =
   useLightboxEvents(tempStore, current, video, status, setImgSize, refetchInfo, closeDialog, onNext, onPrev, changeIndex, emit as (event: string, ...args: any[]) => void, toRef(props, 'popup'), fullPreview)
 
 interface MediaFrameBase {
@@ -337,6 +337,10 @@ watch(requestedMedia, frame => {
   if (pendingMedia?.frame !== frame) pendingMedia = undefined
   if (frame?.kind !== 'video') video.value = undefined
   if (frame && frame === visibleMedia.value) status.loading = false
+})
+// Some browsers omit loadeddata in data-saving mode. Expose the paused controls when autoplay is blocked.
+watch([requestedMedia, () => status.loading], ([frame, loading]) => {
+  if (frame?.kind === 'video' && !loading) mediaReady(frame)
 })
 onBeforeUnmount(clearVisibleMedia)
 

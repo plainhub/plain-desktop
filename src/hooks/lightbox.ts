@@ -459,7 +459,10 @@ export function useLightboxNavigation(
         release?.()
       }
       const mediaId = source.type === DataType.VIDEO ? source.data?.id : undefined
-      void history.restoreAndPlay(ready, mediaId ? { mediaId, type: 'VIDEO', video: source.data } : undefined, playbackActive).then(stop => {
+      const media = mediaId ? { mediaId, type: 'VIDEO' as const, video: source.data } : undefined
+      void history.restoreAndPlay(ready, media, playbackActive, () => {
+        if (active()) status.loading = false
+      }).then(stop => {
         if (playbackActive()) release = stop
         else stop?.()
       }).catch(error => {
@@ -705,8 +708,6 @@ export function useLightboxEvents(
   popup: Ref<boolean>,
   fullPreview: Ref<boolean>,
 ) {
-  let isVideoPlaying = true
-
   const onLoad = () => {
     status.loading = false
     if (current.value && isImageSource(current.value)) {
@@ -720,9 +721,8 @@ export function useLightboxEvents(
     emit('on-error', e)
   }
 
-  const onPlaying = () => { status.loading = false; isVideoPlaying = true; video.value?.blur() }
-  const onPause = () => { isVideoPlaying = false; video.value?.blur() }
-  const onVolumeChange = () => { video.value?.blur() }
+  const blurVideo = () => { video.value?.blur() }
+  const onPlaying = () => { status.loading = false; blurVideo() }
 
   const onKeyPress = (e: Event) => {
     if (!fullPreview.value) return
@@ -741,8 +741,12 @@ export function useLightboxEvents(
     } else if (evt.key === ' ') {
       const v = video.value
       if (v) {
-        if (v.paused && !isVideoPlaying) v.play()
-        else v.pause()
+        evt.preventDefault()
+        if (v.paused) {
+          void v.play().catch(error => {
+            if (video.value === v) emitter.emit('toast', error instanceof Error ? error.message : HttpErrorCode.NetworkError)
+          })
+        } else v.pause()
       }
     }
   }
@@ -821,7 +825,7 @@ export function useLightboxEvents(
     emitter.off('file_renamed', fileRenamedHandler)
   })
 
-  return { onLoad, onError, onPlaying, onPause, onVolumeChange }
+  return { onLoad, onError, onPlaying, blurVideo }
 }
 
 export function useLightboxMouseTouch(
