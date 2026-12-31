@@ -23,8 +23,18 @@ export class RenderScheduler {
   }
 
   requestRender(scope: Partial<RenderScope> = { main: true, overlay: true }): void {
-    if (!this.pending) {
-      this.pending = { main: false, overlay: false }
+    const needsSchedule = !this.pending
+    this.pending ??= { main: false, overlay: false }
+    // WebKit may report an active capture overlay as hidden and suspend RAF.
+    if (typeof document !== 'undefined' && document.hidden) {
+      if (this.rafId) {
+        cancelAnimationFrame(this.rafId)
+        this.rafId = 0
+        queueMicrotask(this.flushBound)
+      } else if (needsSchedule) {
+        queueMicrotask(this.flushBound)
+      }
+    } else if (needsSchedule) {
       this.rafId = requestAnimationFrame(this.flushBound)
     }
     if (scope.main) {

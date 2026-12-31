@@ -481,6 +481,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
         selectedLayerId.value = previewLayer.value.id
       }
       previewLayer.value = null
+      requestRender()
     }
   }
 
@@ -535,7 +536,7 @@ export function useAnnotationSession(options: AnnotationSessionOptions = {}) {
     if (!pixi.isReady) return { ok: false, error: 'preview-not-ready' }
     await scheduler.requestMainAndWait()
     if (disposed) return { ok: false, error: 'disposed' }
-    if (!pixi.paint()) return { ok: false, error: 'preview-not-ready' }
+    if (!pixi.isReady) return { ok: false, error: 'preview-not-ready' }
     return { ok: true, value: undefined }
   }
 

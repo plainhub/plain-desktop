@@ -199,6 +199,7 @@ export class PixiEditorRenderer {
       background: 0xffffff,
       antialias: true,
       autoDensity: false,
+      autoStart: false,
       resolution: 1,
       width: canvas.clientWidth || 1920,
       height: canvas.clientHeight || 1080,
@@ -265,12 +266,7 @@ export class PixiEditorRenderer {
 
     this.lastCanvasW = cw
     this.lastCanvasH = ch
-  }
-
-  paint(): boolean {
-    if (!this.ready || !this.app) return false
-    this.app.render()
-    return true
+    this.app?.render()
   }
 
   private syncCheckerboard(cw: number, ch: number): void {
