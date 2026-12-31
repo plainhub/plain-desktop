@@ -2,19 +2,30 @@ use super::*;
 use usb::tests::device;
 
 #[test]
-fn only_the_scoped_window_can_cancel_and_an_opening_port_stays_reserved() {
+fn only_a_live_validated_window_can_disconnect_an_established_lease() {
     let state = UsbSessions::default();
-    let owner = NativeRequestScope::default();
-    let other = NativeRequestScope::default();
+    let views = NativeViews::default();
+    let owner = views.scope("main");
+    let other = views.scope("other");
     let phone = device(1, 1, true, b"a");
     let (generation, canceled) = state.reserve(&owner, &phone).unwrap();
     assert!(state.reserve(&other, &phone).is_err());
-    assert!(!state.cancel(|lease| lease.owner == other.id()));
+    assert!(state.disconnect(&other, 1).is_none());
+    assert!(state.connected(generation, &phone).unwrap().connected);
+    assert!(views.existing_scope("other", owner.id()).is_err());
+    assert!(state.disconnect(&other, 99).is_none());
+    let stale = NativeRequestScope::default();
+    stale.close();
+    assert!(state.disconnect(&stale, 1).is_none());
     assert!(!*canceled.borrow());
-    assert!(state.cancel(|lease| lease.owner == owner.id()));
+    let trusted = views.existing_scope("other", other.id()).unwrap();
+    let mut stopped = state.disconnect(&trusted, 1).unwrap();
     assert!(*canceled.borrow());
     assert!(state.reserve(&other, &phone).is_err());
-    state.finished(generation, false);
+    assert!(*stopped.borrow_and_update());
+    assert!(!stopped.has_changed().unwrap());
+    state.finished(generation);
+    assert!(stopped.has_changed().is_err());
     let (_, second) = state.reserve(&other, &phone).unwrap();
     assert!(!state.cancel(|lease| lease.generation == generation));
     assert!(!*second.borrow());
@@ -45,12 +56,14 @@ fn pending_phone_does_not_block_another_attachment_or_cancel_its_session() {
     sessions.opened(&switched);
     let phones = vec![switched, second];
     assert!(sessions.attachments(phones.clone()).is_empty());
-    assert!(sessions.cancel(|lease| lease.owner == owner.id() && lease.device_id == 3));
+    assert!(sessions.connected(a, &phones[0]).is_some());
+    assert!(sessions.connected(b, &phones[1]).is_some());
+    assert!(sessions.disconnect(&owner, 3).is_some());
     assert!(*canceled.borrow());
     assert!(!*active.borrow());
-    sessions.finished(a, true);
+    sessions.finished(a);
     assert!(sessions.attachments(phones.clone()).is_empty());
-    sessions.finished(b, true);
+    sessions.finished(b);
     let retry = sessions.attachments(phones);
     assert_eq!(retry.iter().map(|d| d.id).collect::<Vec<_>>(), [2]);
 }
@@ -64,7 +77,7 @@ fn replug_during_release_waits_for_its_port_and_leaves_the_other_phone_connected
     let (_, active) = sessions.reserve(&scope, &second).unwrap();
     let phones = vec![device(3, 11, true, b"a"), second];
     assert!(sessions.attachments(phones.clone()).is_empty());
-    sessions.finished(a, false);
+    sessions.finished(a);
     let fresh = sessions.attachments(phones);
     assert_eq!(fresh.iter().map(|d| d.id).collect::<Vec<_>>(), [3]);
     assert!(!*active.borrow());
@@ -215,7 +228,7 @@ async fn selected_android_answers_scoped_usb_connection_probe() {
     let bytes = js.bytes().await.unwrap();
     assert!(!bytes.is_empty());
     println!("USB entry SHA256 {}", plain_libs::crypto::hash::sha256_reader(&bytes[..]).unwrap());
-    assert!(sessions.cancel(|lease| lease.owner == scope.id()));
+    scope.close();
     wait_for_usb_count(&sessions, 0, 5)
         .await
         .expect("USB lease released after port close");
@@ -371,7 +384,7 @@ async fn automatic_usb_recovers_a_lost_session_but_respects_disconnect() {
         if attempt == 0 {
             core.stop_public().await;
         } else {
-            assert!(sessions.cancel(|lease| lease.owner == scope.id()));
+            scope.close();
         }
         wait_for_usb_count(&sessions, 0, 5).await.unwrap();
     }

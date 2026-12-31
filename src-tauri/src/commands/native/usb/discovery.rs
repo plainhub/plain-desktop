@@ -8,6 +8,7 @@ pub struct UsbDevice {
     pub(super) id: String,
     pub(super) name: String,
     mode: usb::Mode,
+    pub(super) connected: bool,
 }
 
 impl From<&usb::Device> for UsbDevice {
@@ -16,6 +17,7 @@ impl From<&usb::Device> for UsbDevice {
             id: device.id.to_string(),
             name: device.name.clone(),
             mode: device.mode,
+            connected: false,
         }
     }
 }
@@ -35,13 +37,16 @@ impl Default for Catalog {
 }
 
 impl Catalog {
-    pub(super) fn update(&self, list: &[usb::Device], busy: impl Fn(&usb::Device) -> bool) {
+    pub(super) fn update(&self, list: &[usb::Device], connected: impl Fn(&usb::Device) -> Option<bool>) {
         let mut prompted = self.prompted.lock().unwrap();
         prompted.retain(|id| list.iter().any(|d| d.id.to_string() == *id));
         let available: Vec<_> = list
             .iter()
-            .filter(|d| !busy(d) && d.can_offer())
-            .map(UsbDevice::from)
+            .filter_map(|device| {
+                let mut row = UsbDevice::from(device);
+                row.connected = connected(device)?;
+                Some(row)
+            })
             .collect();
         self.devices.send_if_modified(|current| {
             if *current == available {
@@ -53,7 +58,7 @@ impl Catalog {
     }
 
     pub(super) fn was_prompted(&self, id: &str) -> bool {
-        self.prompted.lock().unwrap().contains(id) && self.contains(id)
+        self.prompted.lock().unwrap().contains(id) && self.available(id)
     }
 
     pub(super) fn hide(&self, id: u64) {
@@ -64,14 +69,30 @@ impl Catalog {
         });
     }
 
-    fn contains(&self, id: &str) -> bool {
-        self.devices.borrow().iter().any(|device| device.id == id)
+    pub(super) fn connected(&self, device: &UsbDevice) {
+        self.devices.send_modify(|rows| {
+            rows.retain(|row| row.id != device.id);
+            rows.push(device.clone());
+        });
     }
 
-    // Only one focused window may present the automatic prompt for this attachment.
+    pub(super) fn release(&self, id: u64) {
+        self.devices.send_if_modified(|rows| {
+            let Some(row) = rows.iter_mut().find(|row| row.id == id.to_string() && row.connected) else {
+                return false;
+            };
+            row.connected = false;
+            true
+        });
+    }
+
+    fn available(&self, id: &str) -> bool {
+        self.devices.borrow().iter().any(|device| device.id == id && !device.connected)
+    }
+
     fn claim(&self, id: String, manual: bool) -> bool {
         let mut prompted = self.prompted.lock().unwrap();
-        self.contains(&id) && (prompted.insert(id) || manual)
+        self.available(&id) && (prompted.insert(id) || manual)
     }
 }
 

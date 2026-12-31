@@ -1,5 +1,12 @@
 export default {
   usb_prompt: {
+    title: "通过 USB 连接",
+    description: "使用数据线直接连接。如果手机弹出授权提示，请允许访问。",
+    connected: "已连接",
+    disconnect: "断开连接",
+    connecting: "连接中…",
+    disconnecting: "正在断开…",
+    disconnect_failed: "断开连接失败，请重试。",
     failed: "连接失败，请检查手机上的 PlainApp 并重新插线。",
     busy: "USB 正在被占用。关闭其他应用后重试。",
   },

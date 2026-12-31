@@ -1,5 +1,12 @@
 export default {
   usb_prompt: {
+    title: "USB で接続",
+    description: "ケーブルで直接接続します。スマートフォンに確認が表示されたらアクセスを許可してください。",
+    connected: "接続済み",
+    disconnect: "切断",
+    connecting: "接続中…",
+    disconnecting: "切断中…",
+    disconnect_failed: "切断できませんでした。再試行してください。",
     failed: "接続できませんでした。スマホの PlainApp を確認し、ケーブルを挿し直してください。",
     busy: "USB は使用中です。他のアプリを閉じて再試行してください。",
   },

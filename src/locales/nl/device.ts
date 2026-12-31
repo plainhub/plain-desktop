@@ -1,5 +1,12 @@
 export default {
   usb_prompt: {
+    title: "Verbinden via USB",
+    description: "Gebruik de kabel voor een directe verbinding. Sta toegang op je telefoon toe als daarom wordt gevraagd.",
+    connected: "Verbonden",
+    disconnect: "Verbreken",
+    connecting: "Verbinden…",
+    disconnecting: "Verbinding verbreken…",
+    disconnect_failed: "De verbinding kon niet worden verbroken. Probeer opnieuw.",
     failed: "Verbinding mislukt. Controleer PlainApp op de telefoon en sluit de kabel opnieuw aan.",
     busy: "USB is in gebruik. Sluit de andere app en probeer het opnieuw.",
   },

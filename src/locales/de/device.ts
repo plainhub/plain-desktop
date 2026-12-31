@@ -1,5 +1,12 @@
 export default {
   usb_prompt: {
+    title: "Über USB verbinden",
+    description: "Nutze das Kabel für eine direkte Verbindung. Erlaube den Zugriff auf deinem Smartphone, falls du dazu aufgefordert wirst.",
+    connected: "Verbunden",
+    disconnect: "Trennen",
+    connecting: "Verbindung wird hergestellt…",
+    disconnecting: "Verbindung wird getrennt…",
+    disconnect_failed: "Verbindung konnte nicht getrennt werden. Versuche es erneut.",
     failed: "Verbindung fehlgeschlagen. Prüfe PlainApp auf dem Smartphone und stecke das Kabel neu ein.",
     busy: "USB wird bereits verwendet. Schließe die andere App und versuche es erneut.",
   },

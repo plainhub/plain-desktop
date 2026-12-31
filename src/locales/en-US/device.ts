@@ -1,5 +1,12 @@
 export default {
   usb_prompt: {
+    title: "Connect via USB",
+    description: "Use the cable for a direct connection. Allow access on your phone if prompted.",
+    connected: "Connected",
+    disconnect: "Disconnect",
+    connecting: "Connecting…",
+    disconnecting: "Disconnecting…",
+    disconnect_failed: "Couldn’t disconnect. Try again.",
     failed: "Couldn’t connect. Check PlainApp on your phone and reconnect the cable.",
     busy: "USB is in use. Close the other app and try again.",
   },

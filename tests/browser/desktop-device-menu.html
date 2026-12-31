@@ -24,6 +24,8 @@
       const prompted = new Set()
       window.usbConnections = []
       window.usbClaims = []
+      window.usbDisconnects = []
+      let usbDevices = []
       window.__TAURI_INTERNALS__ = { transformCallback: () => 1, invoke: async (command, args) => {
         if (command === 'native_register_network_changes' && args.deviceRoute) {
           route = args.channel
@@ -31,7 +33,7 @@
           return 1
         }
         if (command === 'usb_list_devices') {
-          window.usbDevices = devices => args.channel.onmessage(devices)
+          window.usbDevices = devices => { usbDevices = devices; args.channel.onmessage(devices) }
           return
         }
         if (command === 'usb_claim_prompt') {
@@ -42,8 +44,12 @@
         }
         if (command === 'usb_connect') {
           window.usbConnections.push(args.deviceId)
-          window.usbDevices([])
+          window.usbDevices(usbDevices.filter(device => device.id !== args.deviceId))
           return new Promise((resolve, reject) => { window.usbConnected = resolve; window.usbFailed = reject })
+        }
+        if (command === 'usb_disconnect') {
+          window.usbDisconnects.push(args.deviceId)
+          return new Promise(resolve => { window.usbDisconnected = resolve })
         }
         if (command === 'native_device_identity') return { clientId: 'desktop-device-menu' }
         if (command === 'native_view_scope') return 'desktop-device-menu'
@@ -59,7 +65,8 @@
         { id: 'laptop', name: 'Office laptop', deviceType: 'COMPUTER', online: true },
       ]
       watchDeviceRoute()
-      window.connectPhone = () => route.onmessage(['phone', 'tablet'])
+      window.connectPhone = () => { loginPeers.value[1].online = true; route.onmessage(['phone', 'tablet']) }
+      window.removeUsbPhone = () => route.onmessage(['tablet'])
       window.disconnectPhone = () => {
         loginPeers.value[1].online = false
         route.onmessage(['tablet'])

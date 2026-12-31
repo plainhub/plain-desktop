@@ -57,6 +57,12 @@ pub(super) async fn connect_for_scope(
                 let _ = closed.wait_for(|done| *done).await;
                 return Err(error);
             }
+            let connected = if *closed.borrow() { None } else { sessions.connected(generation, &device) };
+            let Some(connected) = connected else {
+                sessions.cancel(|lease| lease.generation == generation);
+                let _ = closed.wait_for(|done| *done).await;
+                return Err("usb_canceled");
+            };
             let client_id = peer.client_id();
             let registered = plain_rs::infrastructure::transport::connector::virtual_address(client_id)
                 .and_then(plain_libs::protocols::network::registered)
@@ -75,15 +81,15 @@ pub(super) async fn connect_for_scope(
                     connections.route.lock().unwrap().update(peer.client_id(), false);
                 }
                 drop(peer);
-                connections.finished(generation, true);
+                connections.finished(generation);
                 log::info!("USB transport released");
             });
-            Ok(UsbDevice::from(&device))
+            Ok(connected)
         }
         .await;
         if result.is_err() {
             watcher.abort();
-            sessions.finished(generation, false);
+            sessions.finished(generation);
         }
         result
     })

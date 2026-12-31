@@ -1,5 +1,12 @@
 export default {
   usb_prompt: {
+    title: "USB ile bağlan",
+    description: "Doğrudan bağlantı için kabloyu kullan. İstenirse telefonda erişime izin ver.",
+    connected: "Bağlandı",
+    disconnect: "Bağlantıyı kes",
+    connecting: "Bağlanıyor…",
+    disconnecting: "Bağlantı kesiliyor…",
+    disconnect_failed: "Bağlantı kesilemedi. Tekrar dene.",
     failed: "Bağlanılamadı. Telefonda PlainApp uygulamasını kontrol edip kabloyu tekrar takın.",
     busy: "USB kullanımda. Diğer uygulamayı kapatıp tekrar deneyin.",
   },

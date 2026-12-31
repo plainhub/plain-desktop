@@ -1,5 +1,12 @@
 export default {
   usb_prompt: {
+    title: "Kết nối qua USB",
+    description: "Dùng cáp để kết nối trực tiếp. Cho phép truy cập trên điện thoại nếu được hỏi.",
+    connected: "Đã kết nối",
+    disconnect: "Ngắt kết nối",
+    connecting: "Đang kết nối…",
+    disconnecting: "Đang ngắt kết nối…",
+    disconnect_failed: "Không thể ngắt kết nối. Hãy thử lại.",
     failed: "Không kết nối được. Hãy kiểm tra PlainApp trên điện thoại và cắm lại cáp.",
     busy: "USB đang được sử dụng. Hãy đóng ứng dụng khác rồi thử lại.",
   },

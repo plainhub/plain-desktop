@@ -36,13 +36,14 @@ fn one_automatic_prompt_across_windows_but_manual_retry_is_allowed() {
         id: id.into(),
         name: "Phone".into(),
         mode: usb::Mode::Files,
+        connected: false,
     }]);
     assert!(!catalog.was_prompted(id));
     assert!(catalog.claim(id.into(), false));
     assert!(!catalog.claim(id.into(), false));
     assert!(catalog.claim(id.into(), true));
     assert!(catalog.was_prompted(id));
-    catalog.update(&[], |_| false);
+    catalog.update(&[], |_| None);
     assert!(!catalog.was_prompted(id));
     assert!(!catalog.claim(id.into(), true));
 }
@@ -59,7 +60,51 @@ fn opening_one_phone_keeps_other_phone_available_for_confirmation() {
     assert!(sessions.attachments(vec![first.clone(), second.clone()]).is_empty());
     assert!(sessions.catalog.claim("2".into(), false));
     assert!(!sessions.catalog.was_prompted("1"));
-    sessions.finished(generation, false);
+    sessions.finished(generation);
     assert!(sessions.attachments(vec![first, second]).is_empty());
     assert!(sessions.catalog.claim("1".into(), true));
+}
+
+#[test]
+fn switched_and_automatic_attachments_publish_only_after_probe_and_can_reconnect() {
+    let sessions = UsbSessions::default();
+    let scope = super::super::NativeRequestScope::default();
+    let auto_scope = super::super::NativeRequestScope::default();
+    let initial = usb::tests::device(1, 11, false, b"a");
+    let automatic = usb::tests::device(2, 12, true, b"b");
+    let connected = usb::tests::device(3, 11, true, b"a");
+    let snapshot = || sessions.catalog.devices.borrow().iter()
+        .map(|row| (row.id.clone(), row.connected)).collect::<Vec<_>>();
+    assert_eq!(sessions.attachments(vec![initial.clone(), automatic.clone()]).iter().map(|d| d.id).collect::<Vec<_>>(), [2]);
+    assert_eq!(snapshot(), [("1".into(), false)]);
+    assert!(sessions.catalog.claim("1".into(), true));
+    let (manual, _) = sessions.reserve(&scope, &initial).unwrap();
+    let (auto, _) = sessions.reserve(&auto_scope, &automatic).unwrap();
+    sessions.opened(&connected);
+    assert!(sessions.attachments(vec![initial, connected.clone(), automatic.clone()]).is_empty());
+    assert!(snapshot().is_empty());
+    assert!(sessions.connected(manual, &connected).unwrap().connected);
+    assert_eq!(sessions.connected(auto, &automatic).unwrap().id, "2");
+    assert_eq!(snapshot(), [("3".into(), true), ("2".into(), true)]);
+    assert!(!sessions.catalog.claim("3".into(), true));
+    assert!(sessions.disconnect(&scope, 1).is_none());
+    assert!(sessions.disconnect(&scope, 2).is_some());
+    sessions.finished(auto);
+    assert_eq!(snapshot(), [("3".into(), true), ("2".into(), false)]);
+    assert!(sessions.attachments(vec![connected.clone(), automatic.clone()]).is_empty());
+    assert!(sessions.catalog.claim("2".into(), true));
+    let (reconnected, _) = sessions.reserve(&scope, &automatic).unwrap();
+    assert!(sessions.connected(reconnected, &automatic).is_some());
+    assert!(sessions.disconnect(&scope, 3).is_some());
+    sessions.finished(manual);
+    assert!(sessions.attachments(vec![connected.clone(), automatic.clone()]).is_empty());
+    assert!(sessions.catalog.claim("3".into(), true));
+    let (manual_again, _) = sessions.reserve(&scope, &connected).unwrap();
+    assert!(sessions.connected(manual_again, &connected).is_some());
+    sessions.attachments(vec![automatic.clone()]);
+    assert_eq!(snapshot(), [("2".into(), true)]);
+    sessions.finished(manual_again);
+    let replug = usb::tests::device(4, 11, true, b"a");
+    assert_eq!(sessions.attachments(vec![replug, automatic]).iter().map(|d| d.id).collect::<Vec<_>>(), [4]);
+    assert_eq!(snapshot(), [("2".into(), true)]);
 }

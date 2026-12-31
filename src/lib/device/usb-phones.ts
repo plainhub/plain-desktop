@@ -6,6 +6,7 @@ export interface UsbPhone {
   id: string
   name: string
   mode: 'files' | 'tethering' | 'unknown'
+  connected: boolean
 }
 
 export const usbPhones = shallowRef<UsbPhone[]>([])
@@ -28,6 +29,12 @@ export async function claimUsbPrompt(phone: UsbPhone, manual: boolean) {
 
 export async function connectUsbPhone(phone: UsbPhone) {
   const scope = await nativeViewScope()
-  if (!usbPhones.value.some(item => item.id === phone.id)) throw new Error('usb_device_unavailable')
+  if (!usbPhones.value.some(item => item.id === phone.id && !item.connected)) throw new Error('usb_device_unavailable')
   await invoke('usb_connect', { scope, deviceId: phone.id })
+}
+
+export async function disconnectUsbPhone(phone: UsbPhone) {
+  const scope = await nativeViewScope()
+  if (!usbPhones.value.some(item => item.id === phone.id && item.connected)) throw new Error('usb_device_unavailable')
+  if (!await invoke<boolean>('usb_disconnect', { scope, deviceId: phone.id })) throw new Error('usb_device_unavailable')
 }

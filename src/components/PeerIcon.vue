@@ -24,8 +24,7 @@ defineProps<{ deviceType?: DeviceType; online?: boolean; fullControl?: boolean; 
   height: 24px;
 }
 .online-dot,
-.login-badge,
-.usb-badge {
+.login-badge {
   position: absolute;
   inset-inline-end: -4px;
   border-radius: 999px;
@@ -40,8 +39,7 @@ defineProps<{ deviceType?: DeviceType; online?: boolean; fullControl?: boolean; 
 :global(:root.dark .peer-icon .online-dot) {
   background: #66bb6a;
 }
-.login-badge,
-.usb-badge {
+.login-badge {
   top: -4px;
   display: inline-flex;
   align-items: center;
@@ -54,6 +52,22 @@ defineProps<{ deviceType?: DeviceType; online?: boolean; fullControl?: boolean; 
   svg {
     width: 8px;
     height: 8px;
+  }
+}
+.usb-badge {
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+
+  svg {
+    width: 11px;
+    height: 11px;
   }
 }
 </style>

@@ -28,7 +28,7 @@ struct UsbState {
 
 struct Lease {
     device_id: u64,
-    owner: String,
+    connected: bool,
     generation: Uuid,
     stop: watch::Sender<bool>,
 }
@@ -44,7 +44,13 @@ impl UsbSessions {
     fn attachments(&self, devices: Vec<usb::Device>) -> Vec<usb::Device> {
         let mut state = self.state.lock().unwrap();
         let fresh = state.selection.next(&devices);
-        self.catalog.update(&devices, |device| state.leases.contains_key(&device.location));
+        self.catalog.update(&devices, |device| {
+            if let Some(lease) = state.leases.get(&device.location) {
+                (lease.connected && lease.device_id == device.id).then_some(true)
+            } else {
+                (!fresh.contains(&device.id) && device.can_offer()).then_some(false)
+            }
+        });
         devices
             .into_iter()
             .filter(|device| {
@@ -81,7 +87,7 @@ impl UsbSessions {
             device.location.clone(),
             Lease {
                 device_id: device.id,
-                owner: scope.id().into(),
+                connected: false,
                 generation,
                 stop,
             },
@@ -106,7 +112,31 @@ impl UsbSessions {
         true
     }
 
-    fn finished(&self, generation: Uuid, connected: bool) {
+    fn connected(&self, generation: Uuid, device: &usb::Device) -> Option<UsbDevice> {
+        let mut state = self.state.lock().unwrap();
+        let lease = state.leases.get_mut(&device.location)?;
+        if lease.generation != generation || lease.device_id != device.id || *lease.stop.borrow() {
+            return None;
+        }
+        lease.connected = true;
+        let mut row = UsbDevice::from(device);
+        row.connected = true;
+        self.catalog.connected(&row);
+        Some(row)
+    }
+
+    fn disconnect(&self, scope: &NativeRequestScope, id: u64) -> Option<watch::Receiver<bool>> {
+        let state = self.state.lock().unwrap();
+        if scope.is_closed() {
+            return None;
+        }
+        let lease = state.leases.values().find(|lease| lease.connected && lease.device_id == id)?;
+        let stopped = lease.stop.subscribe();
+        lease.stop.send_replace(true);
+        Some(stopped)
+    }
+
+    fn finished(&self, generation: Uuid) {
         let mut state = self.state.lock().unwrap();
         let Some((_, lease)) = state
             .leases
@@ -115,8 +145,13 @@ impl UsbSessions {
         else {
             return;
         };
-        if connected && !*lease.stop.borrow() {
-            state.selection.lost(lease.device_id);
+        if lease.connected && *lease.stop.borrow() {
+            self.catalog.release(lease.device_id);
+        } else {
+            self.catalog.hide(lease.device_id);
+            if lease.connected {
+                state.selection.lost(lease.device_id);
+            }
         }
         usb::ATTACHED.notify_one();
     }
@@ -164,7 +199,11 @@ pub async fn usb_disconnect(
     let id = device_id
         .parse::<u64>()
         .map_err(|_| "usb_device_unavailable")?;
-    Ok(usb.cancel(|lease| lease.owner == scope.id() && lease.device_id == id))
+    let Some(mut stopped) = usb.disconnect(&scope, id) else {
+        return Ok(false);
+    };
+    while stopped.changed().await.is_ok() {}
+    Ok(true)
 }
 
 #[cfg(test)]

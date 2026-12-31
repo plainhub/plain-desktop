@@ -20,7 +20,7 @@ impl Mode {
 
 impl Device {
     pub(crate) fn can_offer(&self) -> bool {
-        !self.accessory && self.serial.is_some()
+        self.serial.is_some()
     }
 
     pub(super) fn require_confirmation(&self, confirmed: bool) -> Result<(), &'static str> {

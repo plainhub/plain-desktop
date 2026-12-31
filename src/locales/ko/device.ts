@@ -1,5 +1,12 @@
 export default {
   usb_prompt: {
+    title: "USB로 연결",
+    description: "케이블로 직접 연결합니다. 휴대전화에 메시지가 표시되면 접근을 허용하세요.",
+    connected: "연결됨",
+    disconnect: "연결 해제",
+    connecting: "연결 중…",
+    disconnecting: "연결 해제 중…",
+    disconnect_failed: "연결을 해제하지 못했습니다. 다시 시도하세요.",
     failed: "연결하지 못했습니다. 휴대폰에서 PlainApp을 확인하고 케이블을 다시 연결하세요.",
     busy: "USB가 사용 중입니다. 다른 앱을 닫고 다시 시도하세요.",
   },
