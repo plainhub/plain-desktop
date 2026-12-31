@@ -86,11 +86,11 @@ export function useFeedsSidebar() {
   })
 
   function uploadChanged(e: Event) {
-    const files = (e.target as HTMLInputElement).files
-    if (!files) return
+    const file = (e.target as HTMLInputElement).files?.[0]
+    if (!file) return
     const reader = new FileReader()
     reader.addEventListener('load', () => importOPML({ content: reader.result }), false)
-    reader.readAsText(files[0])
+    reader.readAsText(file)
   }
 
   function add() { openModal(AddFeedModal, { done: () => refetch() }) }
