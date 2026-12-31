@@ -156,6 +156,16 @@ onUnmounted(() => {
     background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
   }
 
+  &[aria-current="true"] {
+    background: var(--md-sys-color-primary-container);
+    box-shadow: inset 0 0 0 2px var(--md-sys-color-primary);
+
+    .name {
+      color: var(--md-sys-color-on-primary-container);
+      font-weight: 600;
+    }
+  }
+
   &.busy {
     cursor: progress;
     opacity: 0.6;
