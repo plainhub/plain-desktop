@@ -38,6 +38,11 @@ it.each([null, 'select', 'brush'] as const)('shows the approved toolbar and alwa
     const buttons = nodes(view.root).filter(node => node.tag === 'button')
     expect(buttons.filter(node => node.props['data-action']).map(node => node.props['data-action'])).toEqual(['save', 'cancel', 'confirm'])
     expect(buttons.filter(node => node.props['data-tool']).map(node => node.props['data-tool'])).toEqual(['select', 'rect', 'ellipse', 'arrow', 'brush', 'text', 'mosaic'])
+    const mosaic = nodes(buttons.find(node => node.props['data-tool'] === 'mosaic')!)
+    const pixels = mosaic.filter(node => node.tag === 'rect' && node.props['fill-opacity'] !== undefined)
+    expect(pixels).toHaveLength(16)
+    expect(new Set(pixels.map(node => node.props['fill-opacity'])).size).toBeGreaterThan(4)
+    expect(mosaic.some(node => node.tag === 'rect' && Number(node.props.rx) === 3)).toBe(true)
     expect(buttons.filter(node => node.props['data-color'])).toHaveLength(activeTool === 'brush' ? 5 : 0)
     expect(buttons.filter(node => node.props['data-stroke-width'])).toHaveLength(activeTool === 'brush' ? 3 : 0)
     const check = buttons.find(node => node.props['data-action'] === 'confirm')!

@@ -15,7 +15,12 @@
         @click="$emit('tool', tool.id)"
       >
         <svg v-if="tool.id === 'mosaic'" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <rect v-for="[x, y, size, radius] in mosaicPixels" :key="x + ':' + y" :x="x" :y="y" :width="size" :height="size" :rx="radius" />
+          <defs>
+            <clipPath id="capture-mosaic-clip"><rect x="2" y="2" width="20" height="20" rx="3" /></clipPath>
+          </defs>
+          <g clip-path="url(#capture-mosaic-clip)">
+            <rect v-for="(opacity, index) in mosaicPixels" :key="index" :x="2 + index % 4 * 5" :y="2 + Math.floor(index / 4) * 5" width="5" height="5" :fill-opacity="opacity" />
+          </g>
         </svg>
         <component v-else :is="tool.icon" aria-hidden="true" />
       </button>
@@ -138,7 +143,7 @@ const tools = computed<ReadonlyArray<{ id: CaptureAnnotationTool; label: string;
   { id: 'mosaic', label: props.messages.tools.mosaic, icon: null },
 ])
 
-const mosaicPixels = [[3, 3, 8, 1.4], [13, 3, 5, 1], [13, 10, 8, 1.4], [3, 13, 5, 1], [10, 20, 3, 0.5]] as const
+const mosaicPixels = [0.95, 0.48, 0.72, 0.28, 0.58, 0.93, 0.35, 0.62, 0.31, 0.64, 1, 0.52, 0.78, 0.38, 0.62, 0.9] as const
 const colors = ['#ef4444', '#eab308', '#22c55e', '#3b82f6', '#000000'] as const
 const strokeWidths = [2, 4, 8] as const
 
