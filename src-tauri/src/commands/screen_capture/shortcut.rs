@@ -2,6 +2,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime, plugin::TauriPlugin};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
+use crate::commands::screen_capture::commands::acquire_global_frame;
 use crate::commands::screen_capture::commands::finish_reserved_capture;
 use crate::commands::screen_capture::commands::new_capture_session_id;
 use crate::commands::screen_capture::commands::schedule_capture_timeouts;
@@ -237,6 +238,7 @@ pub(crate) fn trigger_global_capture<R: Runtime>(app: &AppHandle<R>) {
                 new_capture_session_id(),
                 origin,
                 &windows,
+                |session_id| acquire_global_frame(&reservation_app, session_id),
             )
         })
         .await;

@@ -409,6 +409,7 @@ struct RuntimeInner {
     overlay_creation_monitor_id: Option<String>,
     next_overlay_generation: u64,
     hidden_origin: Option<HiddenOrigin>,
+    preacquired_frame: Option<CapturedFrame>,
     pending_overlay_monitor: Option<DisplayInfo>,
     pending_window_actions: Option<PendingWindowActions>,
     active_delivery_lease: Option<DeliveryLease>,
@@ -456,6 +457,7 @@ impl ScreenCaptureRuntime {
                 overlay_creation_monitor_id: None,
                 next_overlay_generation: 1,
                 hidden_origin: None,
+                preacquired_frame: None,
                 pending_overlay_monitor: None,
                 pending_window_actions: None,
                 active_delivery_lease: None,
@@ -534,7 +536,7 @@ impl ScreenCaptureRuntime {
         if needs_overlay {
             // Creation is performed before retrying the serialized hide/restore
             // actions so WebView lifecycle callbacks can re-enter capture state.
-            let _ = self.ensure_overlay(windows, true);
+            let _ = self.ensure_overlay(windows, true, None);
         }
         self.lock()?.retry_pending_window_actions(windows)
     }
@@ -769,10 +771,36 @@ impl ScreenCaptureRuntime {
         session_id: String,
         origin: Option<CaptureOrigin>,
         windows: &dyn CaptureWindowPort,
+        acquire: impl FnOnce(&str) -> Result<Option<CapturedFrame>, CaptureError>,
     ) -> Result<CaptureReservation, CaptureError> {
         let _start = self.lock_capture_start()?;
+        let active = {
+            let inner = self.lock()?;
+            if inner.pending_window_actions.is_some() || inner.retiring_overlay_generation.is_some()
+            {
+                return Err(CaptureError::new(
+                    CaptureErrorCode::Busy,
+                    "capture cleanup is still pending",
+                ));
+            }
+            inner.coordinator.active_state()
+        };
+        if let Some(state) = active {
+            let _ = windows.focus_window(&overlay_window_label(state.overlay_generation));
+            return Err(CaptureError::new(
+                CaptureErrorCode::Busy,
+                "another capture is active",
+            ));
+        }
+
+        // Capture before creating a window that could change the active application.
+        // Wayland's interactive portal owns capture.
+        let frame = acquire(&session_id)?;
+        let monitor = frame
+            .as_ref()
+            .map(|frame| frame.descriptor().monitor.clone());
         let overlay_generation = self
-            .prepare_overlay_for_capture(windows)?
+            .ensure_overlay(windows, false, monitor)?
             .overlay_generation;
         let (reservation, session_started_target) = {
             let mut inner = self.lock()?;
@@ -791,13 +819,9 @@ impl ScreenCaptureRuntime {
                 })
                 .or_else(|| inner.eligible_targets.last())
                 .cloned();
-            let reservation = inner.reserve_global(
-                session_id,
-                origin,
-                target.clone(),
-                overlay_generation,
-                windows,
-            )?;
+            let reservation =
+                inner.reserve_global(session_id, target.clone(), overlay_generation, windows)?;
+            inner.preacquired_frame = frame;
             (reservation, target)
         };
         self.publish_global_session_started(
@@ -838,7 +862,7 @@ impl ScreenCaptureRuntime {
     pub fn start_global(
         &self,
         session_id: String,
-        origin: Option<CaptureOrigin>,
+        _origin: Option<CaptureOrigin>,
         target: Option<CaptureTarget>,
         windows: &dyn CaptureWindowPort,
         backend: &dyn Capture,
@@ -856,14 +880,8 @@ impl ScreenCaptureRuntime {
         let overlay_generation = self
             .prepare_overlay_for_capture(windows)?
             .overlay_generation;
-        self.lock()?.start_global(
-            session_id,
-            origin,
-            target,
-            overlay_generation,
-            windows,
-            backend,
-        )
+        self.lock()?
+            .start_global(session_id, target, overlay_generation, windows, backend)
     }
 
     /// Trusted native shortcut entry point. Target pruning, selection, and
@@ -897,14 +915,7 @@ impl ScreenCaptureRuntime {
             })
             .or_else(|| inner.eligible_targets.last())
             .cloned();
-        inner.start_global(
-            session_id,
-            origin,
-            target,
-            overlay_generation,
-            windows,
-            backend,
-        )
+        inner.start_global(session_id, target, overlay_generation, windows, backend)
     }
 
     pub fn mark_overlay_ready(
@@ -1073,6 +1084,21 @@ impl ScreenCaptureRuntime {
             descriptor,
             can_confirm,
         }))
+    }
+
+    fn take_preacquired_frame(
+        &self,
+        ticket: &CaptureTicket,
+    ) -> Result<Option<CapturedFrame>, CaptureError> {
+        let mut inner = self.lock()?;
+        if inner.coordinator.active_state().is_some_and(|state| {
+            state.session_id == ticket.session_id
+                && state.overlay_generation == ticket.overlay_generation
+                && state.phase == NativeCapturePhase::Capturing
+        }) {
+            return Ok(inner.preacquired_frame.take());
+        }
+        Ok(None)
     }
 
     fn capture_ticket_is_active(&self, ticket: &CaptureTicket) -> Result<bool, CaptureError> {
@@ -1775,7 +1801,7 @@ impl ScreenCaptureRuntime {
         &self,
         windows: &dyn CaptureWindowPort,
     ) -> Result<OverlayInit, CaptureError> {
-        self.ensure_overlay(windows, false)
+        self.ensure_overlay(windows, false, None)
     }
 
     fn prepare_overlay_for_capture(
@@ -1789,6 +1815,7 @@ impl ScreenCaptureRuntime {
         &self,
         windows: &dyn CaptureWindowPort,
         allow_pending_cleanup: bool,
+        captured_monitor: Option<DisplayInfo>,
     ) -> Result<OverlayInit, CaptureError> {
         // Webview creation can synchronously run Tauri page-load callbacks on
         // Windows. Those callbacks re-enter this runtime, so the mutable state
@@ -1803,7 +1830,10 @@ impl ScreenCaptureRuntime {
         // The destination monitor must be resolved before the runtime lock so
         // platform window queries can never re-enter this runtime.
         let creation_monitor = if windows.creates_overlay_at_final_geometry() {
-            Some(windows.overlay_creation_monitor()?)
+            Some(match captured_monitor {
+                Some(monitor) => monitor,
+                None => windows.overlay_creation_monitor()?,
+            })
         } else {
             None
         };
@@ -1887,6 +1917,10 @@ where
 {
     const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(25);
 
+    if let Some(frame) = runtime.take_preacquired_frame(&ticket)? {
+        return runtime.complete_capture(&ticket, Ok(frame), windows);
+    }
+
     tokio::time::sleep(compositor_settle).await;
     if !runtime.capture_ticket_is_active(&ticket)? {
         return Ok(CapturePublishOutcome::Stale);
@@ -1919,7 +1953,6 @@ impl RuntimeInner {
     fn reserve_global(
         &mut self,
         session_id: String,
-        origin: Option<CaptureOrigin>,
         target: Option<CaptureTarget>,
         overlay_generation: u64,
         windows: &dyn CaptureWindowPort,
@@ -1927,7 +1960,7 @@ impl RuntimeInner {
         let request = CaptureRequest {
             session_id: session_id.clone(),
             trigger: CaptureTriggerKind::Global,
-            origin,
+            origin: None,
             target,
         };
         let state = match self.coordinator.start_global(request, overlay_generation) {
@@ -2001,7 +2034,6 @@ impl RuntimeInner {
     fn start_global(
         &mut self,
         session_id: String,
-        origin: Option<CaptureOrigin>,
         target: Option<CaptureTarget>,
         overlay_generation: u64,
         windows: &dyn CaptureWindowPort,
@@ -2010,7 +2042,7 @@ impl RuntimeInner {
         let request = CaptureRequest {
             session_id: session_id.clone(),
             trigger: CaptureTriggerKind::Global,
-            origin,
+            origin: None,
             target,
         };
         let state = match self.coordinator.start_global(request, overlay_generation) {
@@ -2655,6 +2687,7 @@ impl RuntimeInner {
                 .note_overlay_unavailable(&overlay_label, cleanup.overlay_generation)?;
             debug_assert!(follow_up_cleanup.is_none());
         }
+        self.preacquired_frame = None;
         self.pending_overlay_monitor = None;
         self.active_delivery_lease = None;
         self.invalidated_target = None;
@@ -4311,7 +4344,9 @@ mod tests {
                 },
             ))
         );
-        assert!(matches!(operations.get(1), Some(WindowOperation::Hide(label)) if label == "main"));
+        assert!(!operations.iter().any(|operation| {
+            matches!(operation, WindowOperation::Hide(label) if label == "main")
+        }));
         let WindowOperation::EmitStarted(_, payload) = &operations[0] else {
             unreachable!()
         };
@@ -4637,6 +4672,90 @@ mod tests {
     }
 
     #[test]
+    fn global_shortcut_does_not_hide_the_focused_window() {
+        let runtime = ScreenCaptureRuntime::new().expect("runtime");
+        let windows = FakeWindows::with_windows(&["main"]);
+        let backend = FakeBackend::one_frame();
+        init_ready(&runtime, &windows, &backend);
+        windows.clear_operations();
+
+        runtime
+            .reserve_global_with_registered_target_capture(
+                "global-visible".to_string(),
+                Some(CaptureOrigin {
+                    window_label: "main".to_string(),
+                }),
+                &windows,
+                |session_id| Ok(Some(captured_frame(session_id))),
+            )
+            .expect("reserve shortcut capture");
+
+        assert!(windows.window_state("main").unwrap().visible);
+        assert!(!windows.operations().iter().any(|operation| {
+            matches!(operation, WindowOperation::Hide(label) if label == "main")
+        }));
+    }
+
+    #[tokio::test]
+    async fn global_shortcut_freezes_before_overlay_creation_and_reuses_the_frame() {
+        let runtime = ScreenCaptureRuntime::new().expect("runtime");
+        let windows = FakeWindows::with_windows(&["main"]);
+        windows.create_overlay_at_final_geometry();
+        let mut later_monitor = windows.overlay_creation_monitor().unwrap();
+        later_monitor.id = "cursor-moved-after-capture".to_string();
+        windows.set_creation_monitor(later_monitor);
+        let session_id = "global-frozen";
+        let expected_monitor = captured_frame(session_id).descriptor().monitor.clone();
+
+        let reservation = runtime
+            .reserve_global_with_registered_target_capture(
+                session_id.to_string(),
+                Some(CaptureOrigin {
+                    window_label: "main".to_string(),
+                }),
+                &windows,
+                |id| {
+                    assert!(
+                        windows.operations().is_empty(),
+                        "capture before creating or focusing overlay"
+                    );
+                    Ok(Some(captured_frame(id)))
+                },
+            )
+            .expect("reserve frozen capture");
+        assert!(reservation.ticket.is_none());
+        assert!(windows.operations().iter().any(|operation| {
+            matches!(operation, WindowOperation::Create(spec) if spec.monitor.as_ref() == Some(&expected_monitor))
+        }));
+
+        let generation = reservation.response.overlay_generation;
+        let (_, ticket) = runtime
+            .mark_overlay_ready(
+                &overlay_window_label(generation),
+                generation,
+                CAPTURE_PROTOCOL_VERSION,
+                &windows,
+            )
+            .expect("overlay ready");
+        let outcome = acquire_and_publish_once(
+            &runtime,
+            ticket.expect("ticket"),
+            &windows,
+            Duration::ZERO,
+            Duration::from_secs(1),
+            || async { panic!("the already captured screenshot must not be acquired again") },
+        )
+        .await
+        .expect("publish original screenshot");
+        assert_eq!(outcome, CapturePublishOutcome::Published);
+        assert!(windows.window_state("main").unwrap().visible);
+        assert_eq!(
+            runtime.active_phase().unwrap(),
+            NativeCapturePhase::FrameAvailable
+        );
+    }
+
+    #[test]
     fn global_session_started_publication_does_not_hold_the_runtime_lock() {
         let runtime = Arc::new(ScreenCaptureRuntime::new().expect("runtime"));
         let windows = FakeWindows::with_windows(&["main"]);
@@ -4652,6 +4771,7 @@ mod tests {
                 "session-global-event".to_string(),
                 None,
                 &windows,
+                |session_id| Ok(Some(captured_frame(session_id))),
             )
             .expect("session-started publication must not reenter under the runtime lock");
 

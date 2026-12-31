@@ -895,6 +895,28 @@ fn portal_display_geometries<R: Runtime>(
     crate::capture::linux::wayland::display_geometries_from_snapshots(snapshots)
 }
 
+fn capture_native_frame(session_id: &str, exclude: &[u64]) -> Result<CapturedFrame, CaptureError> {
+    let backend = crate::capture::platform_capture()?;
+    capture_frame_at_cursor_exclusive(backend.as_ref(), session_id, exclude)
+}
+
+/// Native shortcuts capture before any overlay is mapped. Wayland's portal
+/// requires compositor interaction, so its existing deferred path is retained.
+pub(crate) fn acquire_global_frame<R: Runtime>(
+    app: &AppHandle<R>,
+    session_id: &str,
+) -> Result<Option<CapturedFrame>, CaptureError> {
+    #[cfg(target_os = "linux")]
+    if crate::capture::wayland_cursor_is_unavailable(
+        std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
+        std::env::var_os("WAYLAND_DISPLAY").is_some(),
+    ) {
+        return Ok(None);
+    }
+    let exclude = crate::commands::screen_capture::window::overlay_native_window_ids(app);
+    capture_native_frame(session_id, &exclude).map(Some)
+}
+
 #[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
 async fn acquire_native_frame<R: Runtime>(
     app: AppHandle<R>,
@@ -923,17 +945,14 @@ async fn acquire_native_frame<R: Runtime>(
     }
 
     let exclude = crate::commands::screen_capture::window::overlay_native_window_ids(&app);
-    tauri::async_runtime::spawn_blocking(move || {
-        let backend = crate::capture::platform_capture()?;
-        capture_frame_at_cursor_exclusive(backend.as_ref(), &session_id, &exclude)
-    })
-    .await
-    .map_err(|_| {
-        CaptureError::new(
-            CaptureErrorCode::CaptureFailed,
-            "screen capture backend task failed",
-        )
-    })?
+    tauri::async_runtime::spawn_blocking(move || capture_native_frame(&session_id, &exclude))
+        .await
+        .map_err(|_| {
+            CaptureError::new(
+                CaptureErrorCode::CaptureFailed,
+                "screen capture backend task failed",
+            )
+        })?
 }
 
 /// Session IDs are correlation handles, not caller-provided authority. Native
