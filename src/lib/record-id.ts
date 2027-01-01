@@ -1,8 +1,7 @@
 import { bytesToHex } from '@/lib/strutil'
 
-export function generateRecordId(): string {
+export function generateRecordId(millis = Date.now()): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16))
-  let millis = Date.now()
   for (let i = 5; i >= 0; i--) {
     bytes[i] = millis % 256
     millis = Math.floor(millis / 256)

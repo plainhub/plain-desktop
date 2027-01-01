@@ -16,7 +16,6 @@ vi.mock('@/lib/device/client-id', () => ({ getActiveClientId: () => fixture.sele
 vi.mock('@/lib/device/current', () => ({ getCurrentAuthToken: () => 'selected-session', clearCurrentSession: vi.fn() }))
 vi.mock('@/lib/device/login-peers', async original => ({ ...(await original<typeof import('@/lib/device/login-peers')>()), getLoginPeerRevision: () => 1 }))
 vi.mock('@/lib/api/file', () => ({ tokenToKey: fixture.key }))
-vi.mock('@/lib/api/time-sync', () => ({ wrapWithReplayProtection: (value: string) => value }))
 vi.mock('@/lib/api/crypto', async original => ({
   ...(await original<typeof import('@/lib/api/crypto')>()),
 

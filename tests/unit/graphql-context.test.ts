@@ -24,7 +24,6 @@ vi.mock('@/plugins/eventbus', () => ({ default: { emit: vi.fn() } }))
 vi.mock('@/lib/api/native-client', () => ({ nativeGraphql: vi.fn() }))
 vi.mock('@/lib/api/http', () => ({ httpRequest: vi.fn() }))
 vi.mock('@/lib/api/file', () => ({ tokenToKey: (token: string) => token }))
-vi.mock('@/lib/api/time-sync', () => ({ wrapWithReplayProtection: (value: string) => value }))
 vi.mock('@/lib/api/crypto', async original => ({
   ...(await original<typeof import('@/lib/api/crypto')>()),
 
