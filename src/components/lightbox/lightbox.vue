@@ -32,6 +32,7 @@
           @open-in-window="onOpenInWindow"
           @edit-image="onEditImage"
         />
+        <div v-if="showLoading" class="loading" aria-hidden="true" />
         <section ref="previewContent" class="content" v-on="touchHandlers" @wheel="imagePreview && onWheel($event)" @click.self="onBackdropClick">
           <button v-if="showArrows && (loop || imgIndex > 0)" type="button" class="btn-prev" :aria-label="$t('a11y.previous_item')" @keydown.space.stop @keydown.enter.stop @touchstart.stop @click="onPrev">
             <i-material-symbols:chevron-left-rounded />
@@ -39,10 +40,7 @@
           <button v-if="showArrows && (loop || imgIndex < sources.length - 1)" type="button" class="btn-next" :aria-label="$t('a11y.next_item')" @keydown.space.stop @keydown.enter.stop @touchstart.stop @click="onNext">
             <i-material-symbols:chevron-right-rounded />
           </button>
-          <div v-if="status.loading && !visibleMedia" class="loading">
-            <v-circular-progress indeterminate />
-          </div>
-          <div v-else-if="status.loadError" class="v-on-error">
+          <div v-if="status.loadError" class="v-on-error">
             {{ $t('load_failed', { name: current?.name }) }}
           </div>
           <div
@@ -291,6 +289,11 @@ const requestedMedia = computed<MediaFrame | undefined>(previous => {
   if (previous?.kind === 'image' && previous.source === source && previous.url === url) return previous
   return { key: ++frameKey, url, source, kind: 'image' }
 })
+const showLoading = computed(() => {
+  const source = sources.value[imgIndex.value]
+  return !status.loadError && !!source && (isImageSource(source) || isVideoSource(source)) &&
+    (visibleMedia.value?.source !== source || status.loading || (!!requestedMedia.value && requestedMedia.value !== visibleMedia.value))
+})
 const mediaFrames = computed(() => {
   const frames: MediaFrame[] = []
   if (outgoingMedia.value) frames.push(outgoingMedia.value.frame)
@@ -472,21 +475,45 @@ const touchHandlers = {
 }
 </script>
 <style lang="scss" scoped>
-.v-on-error,
-.loading {
+.v-on-error {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-}
-
-.v-on-error {
   pointer-events: none;
 }
 
 .loading {
+  grid-area: toolbar;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
   opacity: 0;
-  animation: showDiv 0.5s ease-in-out 0.5s forwards;
+  animation: showDiv 1ms 300ms forwards;
+
+  &::before {
+    content: '';
+    display: block;
+    width: 32%;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--md-sys-color-primary);
+    animation: lightbox-loading 1.55s cubic-bezier(.38, 0, .62, 1) 300ms infinite alternate both;
+
+    @media (prefers-reduced-motion: reduce) {
+      margin-inline: auto;
+      animation: none;
+    }
+  }
+}
+
+@keyframes lightbox-loading {
+  from { transform: translateX(-32%) scaleX(.36); }
+  50% { transform: translateX(106.25%); }
+  to { transform: translateX(244.5%) scaleX(.36); }
 }
 
 .content {
@@ -510,6 +537,7 @@ const touchHandlers = {
 }
 
 .layout {
+  position: relative;
   display: grid;
   grid-template-areas:
     'toolbar info'
