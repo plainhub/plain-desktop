@@ -473,6 +473,8 @@ export function useLightboxNavigation(
       })
     }
     const oldIndex = imgIndex.value
+    // Include source resolution and the video codec probe in the loading delay.
+    status.loading = !(image && decodedUrls.has(displayUrl(source) ?? ''))
     imgIndex.value = newIndex
     tempStore.lightbox.onNavigate?.(source)
     if (newIndex >= sources.length - PREFETCH_AHEAD) tempStore.lightbox.onLoadMore?.()
@@ -490,7 +492,6 @@ export function useLightboxNavigation(
         source.transcoded = transcoded
       }
       status.loadError = false
-      status.loading = !(image && decodedUrls.has(displayUrl(source) ?? ''))
       current.value = source
       if (metadata) videoLoad.value = {
         key: change,
