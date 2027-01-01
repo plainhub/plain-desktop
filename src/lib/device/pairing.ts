@@ -1,4 +1,5 @@
-import { PairingErrorCode, parsePairingErrorCode } from '@/lib/api/pairing-error-code'
+import { PairingErrorCode } from '@/lib/api/pairing-error-code'
+import { parsePairingErrorCode } from '@/lib/api/error-code-parser'
 import { GqlError } from '@/lib/api/gql-error'
 import { cancelPairingGQL, pairPeerGQL } from '@/lib/api/mutation'
 import { computed, reactive, ref } from 'vue'

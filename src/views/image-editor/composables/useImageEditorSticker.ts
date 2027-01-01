@@ -2,7 +2,7 @@ import type { Ref } from 'vue'
 import { EditorLayerType, EditorFontWeight, EditorFontStyle, type EditorLayer, type CanvasSize, type StickerLayer } from '@/views/image-editor/utils/types'
 import { measureStickerSize } from '@/views/image-editor/utils/editor-draw-layers'
 import type { ImageEditorDoc } from './useImageEditorDoc'
-import { generateRecordId } from '@/lib/record-id.generated'
+import { generateRecordId } from '@/lib/record-id'
 
 const STICKER_COLORS = ['#fef08a', '#bbf7d0', '#bfdbfe', '#fbcfe8', '#fde68a']
 let _stickerColorIdx = 0

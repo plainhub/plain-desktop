@@ -1,5 +1,6 @@
 import { isLogEnabled } from '@/lib/log'
-import { AccessErrorCode, parseAccessErrorCode } from '@/lib/api/access-error-code'
+import { AccessErrorCode } from '@/lib/api/access-error-code'
+import { parseAccessErrorCode } from '@/lib/api/error-code-parser'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 import { NativeErrorCode } from '@/lib/api/native-error-code'
 import { PeerConnectionErrorCode } from '@/lib/api/peer-connection-error-code'

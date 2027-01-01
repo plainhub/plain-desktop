@@ -1,6 +1,6 @@
 import { clear as browserClear, get as browserGet, set as browserSet } from '@/lib/prefs/browser'
 import { readNativeDeviceIdentity } from './native-settings'
-import { generateClientId } from './client-identity.generated'
+import { generateClientId } from './client-identity'
 import { deviceRouteId } from './route'
 
 let desktopClientId = ''

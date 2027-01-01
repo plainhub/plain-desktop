@@ -17,7 +17,7 @@ import { useTempStore } from '@/stores/temp'
 import { storeToRefs } from 'pinia'
 import emitter from '@/plugins/eventbus'
 import { upload as uploadFile } from '@/lib/upload/upload'
-import { generateRecordId } from '@/lib/record-id.generated'
+import { generateRecordId } from '@/lib/record-id'
 import { getMarkdownTitle } from '@/lib/strutil'
 import type { IUploadItem } from '@/stores/temp'
 

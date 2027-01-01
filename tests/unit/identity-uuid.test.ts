@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { generateClientId } from '@/lib/device/client-identity.generated'
-import { generateRecordId } from '@/lib/record-id.generated'
+import { generateClientId } from '@/lib/device/client-identity'
+import { generateRecordId } from '@/lib/record-id'
 
 afterEach(() => vi.restoreAllMocks())
 

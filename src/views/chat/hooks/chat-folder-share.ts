@@ -5,7 +5,7 @@ import { getGraphqlContextKey } from '@/lib/api/gql-client'
 import { createShareGQL, initMutation, sendChatItemsGQL } from '@/lib/api/mutation'
 import { directoryPathKey, getFileName, normalizeDirectoryPath } from '@/lib/file-path'
 import ShareOptionsModal, { type ShareOptionsDecision } from '@/components/ShareOptionsModal.vue'
-import { generateRecordId } from '@/lib/record-id.generated'
+import { generateRecordId } from '@/lib/record-id'
 import { shareExpiresAt } from '@/lib/share-options'
 
 export function useChatFolderShare(chatId: Readonly<Ref<string>>) {

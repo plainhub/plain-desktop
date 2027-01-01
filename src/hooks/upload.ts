@@ -1,7 +1,7 @@
 import { joinPath } from '@/lib/file-path'
 import { ref, type Ref } from 'vue'
 import { type IUploadItem } from '@/stores/temp'
-import { generateRecordId } from '@/lib/record-id.generated'
+import { generateRecordId } from '@/lib/record-id'
 
 let uploadItemSeq = 0
 

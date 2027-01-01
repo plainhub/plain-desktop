@@ -10,7 +10,7 @@ import {
   writeFileToBrowserDirectory,
   type BrowserDownloadDirectory,
 } from '@/lib/browser-download-directory'
-import { generateRecordId } from '@/lib/record-id.generated'
+import { generateRecordId } from '@/lib/record-id'
 import { downloadBatches, type BrowserDownloadSource, type GeneratedDownload, type DownloadBatch, type DownloadItem } from '@/lib/transfer-progress'
 import { nextTaskTime } from '@/lib/download-records'
 import { showActionError } from '@/hooks/show-action-error'

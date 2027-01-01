@@ -2,7 +2,7 @@ import { isVideo } from './video-file'
 import { getFileId, getFileName, getFileExtension, getFileUrl } from './api/file'
 import type { IData, IBreadcrumbItem } from './interfaces'
 import { directoryWithinRoot, normalizeDirectoryPath } from './file-path'
-import { isTextFile } from './text-file.generated'
+import { isTextFile } from './text-file'
 
 export { isTextFile, isVideo }
 

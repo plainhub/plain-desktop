@@ -2,7 +2,7 @@ import { onMounted, onUnmounted, nextTick, type Ref } from 'vue'
 import type { EditorLayer } from '@/views/image-editor/utils/types'
 import { isEditorTextLayer, isEditorImageLayer } from '@/views/image-editor/utils/types'
 import type { ImageEditorDoc } from './useImageEditorDoc'
-import { generateRecordId } from '@/lib/record-id.generated'
+import { generateRecordId } from '@/lib/record-id'
 import { copyTextToClipboard } from '@/lib/clipboard'
 
 interface KeyboardCallbacks {

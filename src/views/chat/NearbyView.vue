@@ -100,8 +100,9 @@
 </template>
 
 <script setup lang="ts">
-import { pairingErrorMessage } from '@/lib/api/pairing-error-code'
-import { AccessErrorCode, parseAccessErrorCode } from '@/lib/api/access-error-code'
+import { pairingErrorMessage } from '@/lib/api/login-error'
+import { AccessErrorCode } from '@/lib/api/access-error-code'
+import { parseAccessErrorCode } from '@/lib/api/error-code-parser'
 import { HttpErrorCode } from '@/lib/api/http-error-code'
 
 import { computed, onBeforeUnmount, onMounted, ref, shallowReactive, watch } from 'vue'

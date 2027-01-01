@@ -4,7 +4,7 @@ import {
   type EditorLayer, type EditorTool, type CanvasSize, type EditorTextLayer, type EditorImageLayer,
 } from '@/views/image-editor/utils/types'
 import type { ImageEditorDoc } from './useImageEditorDoc'
-import { generateRecordId } from '@/lib/record-id.generated'
+import { generateRecordId } from '@/lib/record-id'
 import { serializeEditorImage } from '../utils/image-resource'
 
 let _layerCounter = 0

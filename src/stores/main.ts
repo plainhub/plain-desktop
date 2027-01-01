@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { DEFAULT_HOME_FEATURES } from '@/views/home/features'
-import { generateRecordId } from '@/lib/record-id.generated'
+import { generateRecordId } from '@/lib/record-id'
 import { DEFAULT_RAIL_FEATURES } from '@/views/app-rail/features'
 import type { AppFeatureType } from '@/lib/app-feature.generated'
 

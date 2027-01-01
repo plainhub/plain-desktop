@@ -1,4 +1,5 @@
-import { AuthErrorCode, parseAuthErrorCode } from '@/lib/api/auth-error-code'
+import { AuthErrorCode } from '@/lib/api/auth-error-code'
+import { parseAuthErrorCode, parsePairingErrorCode } from '@/lib/api/error-code-parser'
 import { expect, it } from 'vitest'
 import { loginErrorMessage, loginErrorReason } from '../../src/lib/api/login-error'
 
@@ -58,7 +59,7 @@ it('renders the timeout reason recorded in a login audit event', async () => {
 })
 
 it('accepts only the public pairing error codes', async () => {
-  const { PairingErrorCode, parsePairingErrorCode } = await import('../../src/lib/api/pairing-error-code')
+  const { PairingErrorCode } = await import('../../src/lib/api/pairing-error-code')
   expect(Object.values(PairingErrorCode).sort()).toEqual([
     'INTERNAL_ERROR', 'INVALID_PASSWORD', 'PASSWORD_REQUIRED', 'PEER_IDENTITY_CHANGED',
     'REJECTED', 'TIMEOUT', 'TOO_MANY_LOGIN_ATTEMPTS',

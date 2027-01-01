@@ -8,9 +8,3 @@ export enum PeerConnectionErrorCode {
   PeerHttpsUnavailable = 'PEER_HTTPS_UNAVAILABLE',
   PeerAddressUnavailable = 'PEER_ADDRESS_UNAVAILABLE',
 }
-
-const codes = new Set<string>(Object.values(PeerConnectionErrorCode))
-
-export function parsePeerConnectionErrorCode(value: unknown): PeerConnectionErrorCode | undefined {
-  return typeof value === 'string' && codes.has(value) ? value as PeerConnectionErrorCode : undefined
-}

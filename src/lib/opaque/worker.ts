@@ -1,4 +1,5 @@
-import { AuthErrorCode, parseAuthErrorCode } from '@/lib/api/auth-error-code'
+import { AuthErrorCode } from '@/lib/api/auth-error-code'
+import { parseAuthErrorCode } from '@/lib/api/error-code-parser'
 import init, { OpaqueLogin } from './pkg/plain_auth'
 import type { OpaqueCommand, OpaqueReply } from './client'
 

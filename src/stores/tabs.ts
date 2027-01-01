@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { generateRecordId } from '@/lib/record-id.generated'
+import { generateRecordId } from '@/lib/record-id'
 
 export interface AppTab {
   id: string

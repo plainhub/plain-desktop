@@ -7,7 +7,7 @@ import {
 import { drawHoverRect, drawSelectionRect, renderEditorCanvas } from '@/views/image-editor/utils/renderer'
 import { updateLayerFromDrag } from '@/views/image-editor/utils/drag-helpers'
 import { drawCenterCrosshair, drawDistanceGuides } from '@/views/image-editor/utils/overlay-guides'
-import { generateRecordId } from '@/lib/record-id.generated'
+import { generateRecordId } from '@/lib/record-id'
 import type { PixiEditorRenderer } from '../pixi/PixiEditorRenderer'
 import { useEditorCrop } from './useEditorCrop'
 import { useEditorImage } from './useEditorImage'

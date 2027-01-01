@@ -1,8 +1,8 @@
 import { createI18n } from 'vue-i18n'
 import { expect, it } from 'vitest'
 import { AuthErrorCode } from '@/lib/api/auth-error-code'
-import { loginErrorMessage } from '@/lib/api/login-error'
-import { PairingErrorCode, pairingErrorMessage } from '@/lib/api/pairing-error-code'
+import { loginErrorMessage, pairingErrorMessage } from '@/lib/api/login-error'
+import { PairingErrorCode } from '@/lib/api/pairing-error-code'
 import { AccessErrorCode } from '@/lib/api/access-error-code'
 
 const locales = import.meta.glob<{ default: Record<string, string> }>('../../src/locales/*/index.ts')

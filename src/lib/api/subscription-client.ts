@@ -1,4 +1,5 @@
-import { SubscriptionErrorCode, parseSubscriptionErrorCode } from '@/lib/api/subscription-error-code'
+import { SubscriptionErrorCode } from '@/lib/api/subscription-error-code'
+import { parseSubscriptionErrorCode } from '@/lib/api/error-code-parser'
 import { isLocalMode } from '@/lib/device/local-mode'
 import { openSubscriptionConnection, type SubscriptionCallbacks, type SubscriptionConnection } from './subscription-connection'
 import type { SubscriptionOperation } from './subscription-operations'

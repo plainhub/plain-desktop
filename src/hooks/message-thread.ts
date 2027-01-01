@@ -24,7 +24,7 @@ import {
   visiblePendingSms,
 } from '@/lib/sms-state-sync'
 import { getConversationAddresses } from '@/lib/contact/name-resolution'
-import { generateRecordId } from '@/lib/record-id.generated'
+import { generateRecordId } from '@/lib/record-id'
 import { createKeyedSmsSendDeadlines, SMS_SEND_RESULT_TIMEOUT_MS } from '@/lib/sms-send-deadline'
 import { takeSmsSendResult } from '@/lib/sms-result-ledger'
 

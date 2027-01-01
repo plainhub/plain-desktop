@@ -1,7 +1,7 @@
 import { ref, type Ref } from 'vue'
 import type { ImageEditorDoc } from './useImageEditorDoc'
 import type { ProjectStore, ProjectSummary } from '../store/project-store'
-import { generateRecordId } from '@/lib/record-id.generated'
+import { generateRecordId } from '@/lib/record-id'
 import { deviceRoutePath } from '@/lib/device/route'
 
 export type { ProjectSummary }
