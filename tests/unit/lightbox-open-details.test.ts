@@ -258,6 +258,7 @@ it('keeps the old frame until the next image or video is ready and retires the p
   fixture.main.imageViewQuality = 'original'
   const media = (src: string) => nodes(view.portal).find(node => node.props.src === src)!
   const layer = (src: string) => media(src).parent!.parent!
+  const loading = () => nodes(view.portal).some(node => node.props.class === 'loading')
   const finish = async (src: string) => {
     const frame = layer(src)
     fire(frame, 'onAnimationend', { target: frame, currentTarget: frame })
@@ -287,7 +288,9 @@ it('keeps the old frame until the next image or video is ready and retires the p
     await next()
     expect(layer('/a.png').style.display).toBe('')
     expect(layer('/first.mp4').style.display).toBe('none')
+    expect(loading()).toBe(true)
     const first = await readyVideo('/first.mp4')
+    expect(loading()).toBe(false)
     expect(layer('/first.mp4').props.class).toContain('is-entering')
     await finish('/first.mp4')
     expect(media('/a.png')).toBeUndefined()
@@ -297,7 +300,9 @@ it('keeps the old frame until the next image or video is ready and retires the p
     expect(first.load).not.toHaveBeenCalled()
     expect(layer('/first.mp4').style.display).toBe('')
     expect(layer('/second.mp4').style.display).toBe('none')
+    expect(loading()).toBe(true)
     const second = await readyVideo('/second.mp4')
+    expect(loading()).toBe(false)
     expect(layer('/second.mp4').props.class).toContain('is-entering')
     await finish('/second.mp4')
     expect(first.load).toHaveBeenCalledOnce()

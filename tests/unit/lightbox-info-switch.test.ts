@@ -119,6 +119,7 @@ it('waits for the newest decoded image and keeps both frames during each fade', 
   respondPerImage()
   const image = (name: string) => nodes(view.portal).find(node => node.tag === 'img' && node.props.alt === name)!
   const layer = (name: string) => image(name).parent!.parent!
+  const loading = () => nodes(view.portal).some(node => node.props.class === 'loading')
   const loaded = (name: string, decode?: () => Promise<void>) =>
     fire(image(name), 'onLoad', { currentTarget: { decode, width: 50, naturalWidth: 100 } })
   const finishFade = (name: string) => {
@@ -132,6 +133,7 @@ it('waits for the newest decoded image and keeps both frames during each fade', 
     loaded('a.png')
     await settle()
     expect(layer('a.png').style.display).toBe('')
+    expect(loading()).toBe(false)
 
     next(view)
     await settle()
@@ -140,6 +142,7 @@ it('waits for the newest decoded image and keeps both frames during each fade', 
     await settle()
     expect(layer('a.png').style.display).toBe('')
     expect(layer('b.png').style.display).toBe('none')
+    expect(loading()).toBe(true)
 
     next(view)
     await settle()
@@ -147,6 +150,7 @@ it('waits for the newest decoded image and keeps both frames during each fade', 
     await settle()
     expect(image('b.png')).toBeUndefined()
     expect(layer('a.png').style.display).toBe('')
+    expect(loading()).toBe(true)
 
     const third = image('c.png')
     loaded('c.png')
@@ -156,6 +160,7 @@ it('waits for the newest decoded image and keeps both frames during each fade', 
     expect(image('c.png')).toBe(third)
     expect(layer('c.png').props.class).toContain('is-entering')
     expect(layer('c.png').style.display).toBe('')
+    expect(loading()).toBe(false)
 
     click(nodes(view.portal).find(node => node.props.class === 'btn-prev')!)
     await settle()
