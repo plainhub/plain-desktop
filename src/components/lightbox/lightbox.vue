@@ -14,7 +14,6 @@
           v-else
           v-show="!immersive"
           :current="current"
-          :loading="status.loading"
           :popup="popup"
           :compact="compact"
           :position="multiple ? (imgIndex + 1) + ' / ' + sources.length : undefined"
@@ -40,7 +39,10 @@
           <button v-if="showArrows && (loop || imgIndex < sources.length - 1)" type="button" class="btn-next" :aria-label="$t('a11y.next_item')" @keydown.space.stop @keydown.enter.stop @touchstart.stop @click="onNext">
             <i-material-symbols:chevron-right-rounded />
           </button>
-          <div v-if="status.loadError" class="v-on-error">
+          <div v-if="status.loading && !visibleMedia" class="loading">
+            <v-circular-progress indeterminate />
+          </div>
+          <div v-else-if="status.loadError" class="v-on-error">
             {{ $t('load_failed', { name: current?.name }) }}
           </div>
           <div
@@ -470,12 +472,21 @@ const touchHandlers = {
 }
 </script>
 <style lang="scss" scoped>
-.v-on-error {
+.v-on-error,
+.loading {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
+}
+
+.v-on-error {
   pointer-events: none;
+}
+
+.loading {
+  opacity: 0;
+  animation: showDiv 0.5s ease-in-out 0.5s forwards;
 }
 
 .content {

@@ -10,16 +10,8 @@
         <i-material-symbols:arrow-back-rounded />
       </v-icon-button>
       <div class="name-block">
-        <span v-if="subtitle" class="file-name">{{ current.name }}</span>
-        <span class="media-label" :class="{ subtle: subtitle }">
-          <span :class="{ 'file-name': !subtitle }">{{ subtitle || current.name }}</span>
-          <span class="loading-slot" aria-hidden="true">
-            <span v-if="loading" :key="position" class="loading-dots">
-              <span v-for="dot in 3" :key="dot" />
-            </span>
-          </span>
-          <span v-if="position && current.deviceName">{{ current.deviceName }}</span>
-        </span>
+        <span class="file-name">{{ current.name }}</span>
+        <span v-if="position || current.deviceName" class="subtle">{{ position }} {{ current.deviceName }}</span>
         <span v-if="transcoded && isVideoSource(current)" class="codec-tip">
           {{ $t('video_transcode_tip') }}
           <a :href="hevcHelpUrl" target="_blank" rel="noopener" class="codec-tip-link">{{ $t('video_transcode_help') }}</a>
@@ -73,7 +65,6 @@ const props = withDefaults(
     popup?: boolean
     compact?: boolean
     position?: string
-    loading?: boolean
     readOnly?: boolean
     transcoded?: boolean
     infoVisible?: boolean
@@ -83,7 +74,6 @@ const props = withDefaults(
     position: '',
   },
 )
-const subtitle = computed(() => props.position || props.current?.deviceName)
 const emit = defineEmits([
   'close', 'download', 'minimize', 'zoom-in', 'zoom-out', 'resize',
   'rotate-left', 'rotate-right', 'toggle-info', 'open-in-window', 'edit-image',
@@ -221,50 +211,5 @@ const imageActions = computed(() => ([
   width: 44px;
   height: 44px;
   flex-basis: 44px;
-}
-
-.media-label {
-  display: flex;
-  align-items: center;
-
-  > span:not(.loading-slot) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-.loading-slot {
-  flex: 0 0 20px;
-  margin-inline-start: 8px;
-
-  + span { margin-inline-start: 4px; }
-}
-
-.loading-dots {
-  display: flex;
-  gap: 4px;
-  opacity: 0;
-  animation: showDiv 0s 500ms forwards;
-
-  span {
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background-color: currentColor;
-    opacity: 0.6;
-
-    @media (prefers-reduced-motion: no-preference) {
-      animation: pulse-dot 600ms ease-in-out infinite;
-
-      &:nth-child(2) { animation-delay: -400ms; }
-      &:nth-child(3) { animation-delay: -200ms; }
-    }
-  }
-}
-
-@keyframes pulse-dot {
-  0%, 100% { opacity: 0.9; }
-  50% { opacity: 0.25; }
 }
 </style>
