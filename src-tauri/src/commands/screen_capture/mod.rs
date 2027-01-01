@@ -1,3 +1,5 @@
+#[cfg(target_os = "macos")]
+mod macos_panel;
 pub mod backend;
 pub mod buffers;
 pub mod commands;

@@ -225,6 +225,7 @@ pub fn run() {
             crate::commands::desktop_update::check_desktop_update,
             crate::commands::desktop_update::install_desktop_update,
             crate::commands::window::set_window_device_name,
+            crate::commands::voice_over_enabled,
             crate::commands::media_preview_pool::media_preview_init,
             crate::commands::media_preview_pool::media_preview_activate,
             crate::commands::reveal::reveal_file,

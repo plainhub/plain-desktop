@@ -20,6 +20,7 @@ commands.allow = [
   "open_device_window",
   "open_about_window",
   "set_window_device_name",
+  "voice_over_enabled",
   "media_preview_init",
   "media_preview_activate",
   "reveal_file",

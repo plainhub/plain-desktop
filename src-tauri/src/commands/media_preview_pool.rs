@@ -21,14 +21,7 @@ pub struct MediaPreviewState {
 }
 
 fn init(app: &AppHandle) {
-    #[cfg(target_os = "macos")]
-    let voice_over: bool = unsafe {
-        objc2::msg_send![&*objc2_app_kit::NSWorkspace::sharedWorkspace(), isVoiceOverEnabled]
-    };
-    #[cfg(not(target_os = "macos"))]
-    let voice_over = false;
-
-    prewarm(voice_over, || build_warm(app));
+    prewarm(super::voice_over_enabled(), || build_warm(app));
 }
 
 fn prewarm(voice_over: bool, build: impl FnOnce() -> tauri::Result<()>) {

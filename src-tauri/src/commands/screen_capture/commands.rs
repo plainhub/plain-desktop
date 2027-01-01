@@ -799,6 +799,8 @@ pub fn on_window_destroyed(app: &AppHandle, label: &str) {
     }
     let runtime = app.state::<ScreenCaptureRuntime>();
     let windows = TauriCaptureWindowPort::new(app.clone());
+    #[cfg(target_os = "macos")]
+    super::macos_panel::retire(label);
     let rebuild = match runtime.overlay_destroyed(label, &windows) {
         Ok(rebuild) => rebuild,
         Err(error) => {

@@ -31,3 +31,4 @@ strip = "symbols"
 
 [patch.crates-io]
 glib = { path = "vendor/glib" }
+wry = { path = "vendor/wry" }

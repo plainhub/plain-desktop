@@ -13,3 +13,13 @@ pub mod reveal;
 pub mod screen_capture;
 pub mod webview_creation;
 pub mod window;
+
+#[tauri::command]
+pub fn voice_over_enabled() -> bool {
+    #[cfg(target_os = "macos")]
+    unsafe {
+        objc2::msg_send![&*objc2_app_kit::NSWorkspace::sharedWorkspace(), isVoiceOverEnabled]
+    }
+    #[cfg(not(target_os = "macos"))]
+    false
+}

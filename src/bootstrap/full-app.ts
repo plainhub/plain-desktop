@@ -1,3 +1,5 @@
+import { isMacPlatform } from '@/lib/platform'
+import { installMacFocusRing } from '@/lib/mac-focus-ring'
 import { watchDeviceRoute } from '@/lib/device/usb-route'
 import { isLocalMode } from '@/lib/device/local-mode'
 import { createApp } from 'vue'
@@ -25,6 +27,7 @@ export async function bootstrapFullApp(): Promise<void> {
   }
   if (__IS_TAURI__) {
     document.documentElement.classList.add('tauri')
+    if (isMacPlatform()) installMacFocusRing()
     watchDeviceRoute()
     preventUnhandledFileDrop()
     await preloadClientIdentity()

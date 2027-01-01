@@ -41,19 +41,9 @@ pub struct TauriCaptureWindowPort<R: Runtime> {
 
 #[cfg(target_os = "macos")]
 pub(crate) fn overlay_native_window_ids<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Vec<u64> {
-    use objc2_app_kit::NSWindow;
-
-    app.webview_windows()
-        .into_iter()
-        .filter(|(label, _)| {
-            crate::commands::screen_capture::runtime::is_overlay_window_label(label.as_str())
-        })
-        .filter_map(|(_, window)| {
-            let ns_window = window.ns_window().ok()? as *mut NSWindow;
-            let number = unsafe { ns_window.as_ref()? }.windowNumber();
-            u64::try_from(number).ok()
-        })
-        .collect()
+    // Only the panels carry screenshot pixels. A previous generation may
+    // still be on screen while Tauri processes its asynchronous destruction.
+    on_macos_main(app, || Ok(super::macos_panel::window_ids())).unwrap_or_default()
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -109,19 +99,16 @@ pub(crate) fn origin_native_window_id<R: Runtime>(
 }
 
 #[cfg(target_os = "macos")]
-fn set_macos_overlay_concealed<R: Runtime>(
-    window: &tauri::WebviewWindow<R>,
-    concealed: bool,
-) -> Result<(), CaptureError> {
+fn prepare_macos_overlay<R: Runtime>(window: &tauri::WebviewWindow<R>) -> Result<(), CaptureError> {
     use objc2_app_kit::NSWindow;
     let pointer = window
         .ns_window()
         .map_err(|error| overlay_error("read native capture overlay", error))?;
     // SAFETY: Tauri owns this NSWindow, and callers run on AppKit's main thread.
     let native = unsafe { &*pointer.cast::<NSWindow>() };
-    native.setIgnoresMouseEvents(concealed);
-    native.setAlphaValue(if concealed { 0.0 } else { 1.0 });
-    Ok(())
+    native.setIgnoresMouseEvents(true);
+    native.setAlphaValue(0.0);
+    super::macos_panel::prepare(window.label(), native)
 }
 
 impl<R: Runtime> TauriCaptureWindowPort<R> {
@@ -236,7 +223,7 @@ impl<R: Runtime> CaptureWindowPort for TauriCaptureWindowPort<R> {
                     .visible(true)
                     .build()
                     .map_err(|error| overlay_error("create visible capture overlay", error))?;
-                set_macos_overlay_concealed(&window, true)
+                prepare_macos_overlay(&window)
             })?;
         }
         #[cfg(not(any(target_os = "windows", target_os = "macos")))]
@@ -441,6 +428,12 @@ impl<R: Runtime> CaptureWindowPort for TauriCaptureWindowPort<R> {
     }
 
     fn focus_window(&self, label: &str) -> Result<(), CaptureError> {
+        #[cfg(target_os = "macos")]
+        {
+            let label = label.to_owned();
+            return on_macos_main(&self.app, move || super::macos_panel::focus(&label, false));
+        }
+        #[cfg(not(target_os = "macos"))]
         self.webview(label)?
             .set_focus()
             .map_err(|error| overlay_error("focus active capture", error))
@@ -521,35 +514,37 @@ impl<R: Runtime> CaptureWindowPort for TauriCaptureWindowPort<R> {
     fn show_overlay(&self, label: &str) -> Result<(), CaptureError> {
         let window = self.webview(label)?;
         log::info!("screen capture showing overlay label={label}");
-        window
-            .set_ignore_cursor_events(false)
-            .map_err(|error| overlay_error("make capture overlay interactive", error))?;
-        window
-            .set_focusable(true)
-            .map_err(|error| overlay_error("enable capture overlay focus", error))?;
         #[cfg(target_os = "macos")]
         {
-            let native = window.clone();
-            on_macos_main(&self.app, move || {
-                set_macos_overlay_concealed(&native, false)
-            })?;
+            return on_macos_main(&self.app, move || {
+                super::macos_panel::focus(window.label(), true)
+            });
         }
-        window
-            .show()
-            .map_err(|error| overlay_error("show capture overlay", error))?;
-        window
-            .unminimize()
-            .map_err(|error| overlay_error("unminimize capture overlay", error))?;
-        #[cfg(target_os = "windows")]
+        #[cfg(not(target_os = "macos"))]
         {
-            let webview: &tauri::Webview<R> = window.as_ref();
-            webview
+            window
+                .set_ignore_cursor_events(false)
+                .map_err(|error| overlay_error("make capture overlay interactive", error))?;
+            window
+                .set_focusable(true)
+                .map_err(|error| overlay_error("enable capture overlay focus", error))?;
+            window
                 .show()
-                .map_err(|error| overlay_error("show capture overlay webview", error))?;
+                .map_err(|error| overlay_error("show capture overlay", error))?;
+            window
+                .unminimize()
+                .map_err(|error| overlay_error("unminimize capture overlay", error))?;
+            #[cfg(target_os = "windows")]
+            {
+                let webview: &tauri::Webview<R> = window.as_ref();
+                webview
+                    .show()
+                    .map_err(|error| overlay_error("show capture overlay webview", error))?;
+            }
+            window
+                .set_focus()
+                .map_err(|error| overlay_error("focus capture overlay", error))
         }
-        window
-            .set_focus()
-            .map_err(|error| overlay_error("focus capture overlay", error))
     }
 
     fn emit_frame_available(
@@ -674,7 +669,7 @@ impl<R: Runtime> CaptureWindowPort for TauriCaptureWindowPort<R> {
     }
 }
 
-fn overlay_error(stage: &str, error: impl std::fmt::Display) -> CaptureError {
+pub(super) fn overlay_error(stage: &str, error: impl std::fmt::Display) -> CaptureError {
     CaptureError::new(CaptureErrorCode::OverlayFailed, format!("{stage}: {error}"))
 }
 

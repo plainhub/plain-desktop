@@ -169,6 +169,11 @@ a {
   cursor: pointer;
 }
 
+/* WebKit can show a keyboard ring when desktop navigation restores focus. */
+:where(html.mac-desktop:not(.voiceover-keyboard) :is(a, button, [tabindex]:not(input, textarea, select, [contenteditable])):focus) {
+  outline: none;
+}
+
 a:hover,
 a:focus-visible {
   text-decoration: underline;
