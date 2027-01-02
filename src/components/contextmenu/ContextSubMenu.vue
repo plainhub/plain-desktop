@@ -12,10 +12,10 @@
     @mouseenter="onMenuMouseEnter"
     @mouseleave="onMenuMouseLeave($event)"
   >
-    <div v-show="menuOverflow" class="context-menu-updown up" role="button" tabindex="0" :aria-label="$t('a11y.scroll_up')" @keydown.enter.stop.prevent="onScroll(false)" @keydown.space.stop.prevent="onScroll(false)" @click="onScroll(false)">
+    <div v-show="menuOverflow" class="context-menu-updown up" role="button" tabindex="0" :aria-label="i18n.global.t('a11y.scroll_up')" @keydown.enter.stop.prevent="onScroll(false)" @keydown.space.stop.prevent="onScroll(false)" @click="onScroll(false)">
       <span class="right-arrow" />
     </div>
-    <div v-show="menuOverflow" class="context-menu-updown down" role="button" tabindex="0" :aria-label="$t('a11y.scroll_down')" @keydown.enter.stop.prevent="onScroll(true)" @keydown.space.stop.prevent="onScroll(true)" @click="onScroll(true)">
+    <div v-show="menuOverflow" class="context-menu-updown down" role="button" tabindex="0" :aria-label="i18n.global.t('a11y.scroll_down')" @keydown.enter.stop.prevent="onScroll(true)" @keydown.space.stop.prevent="onScroll(true)" @click="onScroll(true)">
       <span class="right-arrow" />
     </div>
     <div
@@ -60,6 +60,7 @@
 
 <script lang="ts" setup>
 import { onBeforeUnmount, onMounted, type PropType, ref, toRefs, watch } from 'vue'
+import i18n from '@/plugins/i18n'
 import type { MenuOptions, MenuItem, ContextMenuGlobalData, ContextMenuPositionData } from './ContextMenuDefine'
 
 const props = defineProps({
