@@ -1,7 +1,8 @@
 <template>
   <div class="staged-attachment">
     <button v-if="preview" type="button" class="staged-preview" v-tooltip="file.name" :aria-label="`${$t('preview')}: ${file.name}`" @click="previewMedia">
-      <video v-if="video" :src="preview" muted playsinline preload="metadata" />
+      <FileThumb v-if="videoFailed" thumb-url="" :extension="getFileExtension(file.name)" />
+      <video v-else-if="video" :src="preview" muted playsinline preload="auto" @loadedmetadata="seekThumbnail" @error="videoFailed = true" />
       <img v-else :src="preview" alt="" />
     </button>
     <div v-else class="staged-file" v-tooltip="file.name" role="img" :aria-label="file.name">
@@ -15,7 +16,7 @@
 </template>
 
 <script setup lang="ts">
-import { onUnmounted } from 'vue'
+import { onUnmounted, ref } from 'vue'
 import FileThumb from '@/components/files/FileThumb.vue'
 import { useOpenMedia } from '@/hooks/open-media'
 import { getFileExtension } from '@/lib/api/file'
@@ -26,10 +27,17 @@ const props = defineProps<{ file: File; imageOrigin?: 'attachment'; previewIdent
 defineEmits<{ remove: [] }>()
 const { file, previewIdentity } = props
 const video = isVideo(file.name) || file.type.startsWith('video/')
+const videoFailed = ref(false)
 const preview = video || isImage(file.name) || file.type.startsWith('image/') ? URL.createObjectURL(file) : ''
 const { open } = useOpenMedia()
 
 if (preview) onUnmounted(() => URL.revokeObjectURL(preview))
+
+function seekThumbnail(event: Event) {
+  // WebKit may leave a paused video blank until it seeks to a frame.
+  const element = event.currentTarget as HTMLVideoElement
+  if (element.duration > 0) element.currentTime = Math.min(0.1, element.duration / 2)
+}
 
 function previewMedia() {
   const { name, size } = file
@@ -66,10 +74,10 @@ function previewMedia() {
   object-fit: cover;
   border-radius: inherit;
 }
-.staged-file {
+.staged-file, .staged-preview {
   justify-content: center;
 }
-.staged-file :deep(img) { width: 32px; height: 32px; }
+.staged-file :deep(img), .staged-preview :deep(img.svg) { width: 32px; height: 32px; }
 .staged-size {
   position: absolute;
   inset: auto 8px 0 0;

@@ -259,6 +259,13 @@ it('previews local media inside the field and removes only the selected attachme
       click(media.parent!)
       expect(openMedia).toHaveBeenLastCalledWith(0, [expect.objectContaining({ name, src: media.props.src })], true)
     }
+    const clip = inside.find(node => node.tag === 'video')!
+    const element = { duration: 0.08, currentTime: 0 }
+    fire(clip, 'onLoadedmetadata', { currentTarget: element })
+    expect(element.currentTime).toBeCloseTo(0.04)
+    fire(clip, 'onError', {})
+    await flush()
+    expect(nodes(field).some(node => node.props.src === '/ficons/mp4.svg')).toBe(true)
     const removeClip = inside.find(node => node.props['aria-label'] === 'remove: clip.mp4')!
     expect(removeClip.props.class.split(' ')).toContain('filled')
     const send = inside.find(node => node.props.class?.split(' ').includes('toolbar-send'))!
