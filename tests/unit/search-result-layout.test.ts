@@ -66,6 +66,15 @@ it('spaces visible search groups consistently and reuses the document and sideba
       fire(tile, 'onKeydown', { key, target: tile, currentTarget: tile, preventDefault() {} })
     }
     expect(open).toHaveBeenCalledTimes(3)
+    for (const [target, remote] of [['current', false], ['peer', true], ['managed', true], ['local', false]] as const) {
+      groups.value[0]!.device.target = target
+      click(tile)
+      expect(open.mock.lastCall?.[1]).toEqual([
+        expect.objectContaining({ path: '/images', remote }),
+        expect.objectContaining({ path: '/videos', remote }),
+      ])
+    }
+    groups.value[0]!.device.target = 'current'
     const pageSpinner = nodes(resultGroups[1]!).find(node => node.props.role === 'progressbar')
     expect(pageSpinner?.parent?.props.class).toBe('secondary-actions search-page-loading')
     const deviceSpinner = nodes(loading!).find(node => node.props.role === 'progressbar')

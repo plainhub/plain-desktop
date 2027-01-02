@@ -126,6 +126,7 @@ function mediaResults(group: SearchGroup) {
     .map(hit => ({
       hit,
       source: {
+        remote: group.device.target === 'peer' || group.device.target === 'managed',
         previewIdentity: `${group.device.id}:${hit.domain}:${hit.item.id}`,
         src: client.url(hit), thumbnail: client.thumbnailUrl(hit), path: hit.item.path,
         name: mediaFileName(hit.item) || hit.item.title, size: hit.item.size,

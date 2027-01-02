@@ -30,7 +30,7 @@ export function useShareActions(
   }
 
   function toSource(entry: SharedFile): ISource {
-    return { src: fileUrl(entry), path: entry.relativePath, name: entry.name, size: entry.size, durationMs: 0 }
+    return { remote: true, src: fileUrl(entry), path: entry.relativePath, name: entry.name, size: entry.size, durationMs: 0 }
   }
 
   function downloadEntry(entry: SharedFile) {

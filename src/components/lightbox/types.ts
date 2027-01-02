@@ -26,6 +26,7 @@ export interface IStatus {
 }
 
 export interface ISource {
+  remote?: boolean
   previewIdentity?: string
   imageOrigin?: 'web' | 'attachment'
   src: string

@@ -23,6 +23,14 @@
       <v-icon-button :aria-label="$t('open_in_window')" v-if="!popup && isTauri" v-tooltip="$t('open_in_window')" :disabled="readOnly && !current.imageOrigin" @click="$emit('open-in-window')">
         <i-material-symbols:open-in-new-rounded />
       </v-icon-button>
+      <v-icon-button
+        v-if="canReveal"
+        :aria-label="$t('show_in_finder')"
+        v-tooltip="$t('show_in_finder')"
+        @click="revealLocalFile(current.path).catch(() => toast($t('failed_to_load_file'), 'error'))"
+      >
+        <i-lucide:folder-open />
+      </v-icon-button>
       <DownloadButton @download="$emit('download')" />
       <v-icon-button v-if="!popup && !isTauri && isVideoSource(current)" v-tooltip="$t('mini_player')" :aria-label="$t('mini_player')" @click="$emit('minimize')">
         <i-material-symbols:picture-in-picture-alt-rounded />
@@ -52,6 +60,11 @@ import ZoomOut from '~icons/material-symbols/zoom-out-rounded'
 import Resize from '~icons/material-symbols/aspect-ratio-outline-rounded'
 import RotateLeft from '~icons/material-symbols/rotate-left-rounded'
 import RotateRight from '~icons/material-symbols/rotate-right-rounded'
+import toast from '@/components/toaster'
+import { isLocalMode } from '@/lib/device/local-mode'
+import { isDownloadReference } from '@/lib/download-dir'
+import { isZipPath } from '@/lib/file'
+import { revealLocalFile } from '@/lib/native-file-actions'
 import { isMacPlatform } from '@/lib/platform'
 import { HEVC_HELP_URL as hevcHelpUrl } from '@/lib/video-codec'
 import type { ISource } from './types'
@@ -78,6 +91,10 @@ const emit = defineEmits([
   'close', 'download', 'minimize', 'zoom-in', 'zoom-out', 'resize',
   'rotate-left', 'rotate-right', 'toggle-info', 'open-in-window', 'edit-image',
 ])
+const canReveal = computed(() => {
+  const path = props.current?.path
+  return isLocalMode() && !props.current?.remote && !!path && isDownloadReference(path) && !isZipPath(path)
+})
 const imageActions = computed(() => ([
   { event: 'edit-image', label: 'edit_image', icon: Edit },
   { event: 'zoom-in', label: 'zoom_in', icon: ZoomIn },

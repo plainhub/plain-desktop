@@ -37,7 +37,7 @@ it('plays a guest audio row using the share token and excludes it from picture n
     expect(openMedia).not.toHaveBeenCalled()
     share.onItemClick(entries.value[2]!)
     expect(openMedia).toHaveBeenCalledWith(1, [
-      expect.objectContaining({ name: 'fixture.jpg' }), expect.objectContaining({ name: 'fixture.mp4' }),
+      expect.objectContaining({ name: 'fixture.jpg', remote: true }), expect.objectContaining({ name: 'fixture.mp4', remote: true }),
     ], true)
   } finally { view.unmount() }
 })
