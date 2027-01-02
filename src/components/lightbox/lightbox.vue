@@ -74,7 +74,9 @@
               />
             </div>
             <div v-else class="v-video-wrapper">
+              <canvas v-show="frame.frozen" aria-hidden="true" />
               <video
+                v-if="!frame.frozen"
                 v-bind="frame.playback"
                 :ref="element => setVideoRef(frame, element)"
                 controls
@@ -247,7 +249,7 @@ interface MediaFrameBase {
 }
 
 type Playback = NonNullable<typeof videoLoad.value>
-type MediaFrame = MediaFrameBase & ({ kind: 'image' } | { kind: 'video'; playback: Playback })
+type MediaFrame = MediaFrameBase & ({ kind: 'image' } | { kind: 'video'; playback: Playback; frozen?: boolean })
 
 const previewContent = useTemplateRef('previewContent')
 watch(previewContent, (section, _, onCleanup) => {
@@ -336,7 +338,20 @@ watch(currentUrl, url => {
   const frame = requestedMedia.value
   if (frame?.kind === 'video' && url) frame.url = url
 })
-watch(requestedMedia, frame => {
+watch(requestedMedia, (frame, previous) => {
+  // Keep only the last frame. Unmounting the player cancels its HTTP range
+  // request before the replacement has to compete for bandwidth.
+  if (previous?.kind === 'video' && previous === visibleMedia.value && video.value) {
+    const player = video.value
+    const still = player.previousElementSibling as HTMLCanvasElement
+    if (player.videoWidth && player.videoHeight) {
+      still.width = player.videoWidth
+      still.height = player.videoHeight
+      still.style.setProperty('--ratio', String(still.width / still.height))
+      still.getContext('2d')?.drawImage(player, 0, 0)
+    }
+    previous.frozen = true
+  }
   if (pendingMedia?.frame !== frame) pendingMedia = undefined
   if (frame?.kind !== 'video') video.value = undefined
   if (frame && frame === visibleMedia.value) status.loading = false
@@ -660,7 +675,7 @@ const touchHandlers = {
   place-items: center;
   height: 100%;
 
-  video {
+  canvas, video {
     width: min(var(--preview-width, 100vw), calc(var(--preview-height, 100vh) * var(--ratio, 1)));
     max-height: var(--preview-height, 100vh);
     object-fit: contain;

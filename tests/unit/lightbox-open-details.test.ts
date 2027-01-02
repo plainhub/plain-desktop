@@ -252,7 +252,7 @@ it.each([
   }
 })
 
-it('keeps the old frame until the next image or video is ready and retires the paused player after the fade', async () => {
+it('keeps the old frame until the next image or video is ready and cancels the previous stream before the next frame arrives', async () => {
   vi.stubGlobal('Image', class { removeAttribute() {} })
   const view = mountLightbox(false, false)
   fixture.main.imageViewQuality = 'original'
@@ -295,10 +295,20 @@ it('keeps the old frame until the next image or video is ready and retires the p
     await finish('/first.mp4')
     expect(media('/a.png')).toBeUndefined()
 
+    const drawImage = vi.fn()
+    const still = Object.assign(nodes(view.portal).find(node => node.tag === 'canvas')!, {
+      getContext: () => ({ drawImage }),
+    })
+    Object.assign(still.style, { setProperty: vi.fn() })
+    Object.assign(first, { previousElementSibling: still, videoWidth: 1920, videoHeight: 1080 })
     await next()
+    expect(drawImage).toHaveBeenCalledOnce()
+    expect(still).toMatchObject({ width: 1920, height: 1080 })
     expect(first.pause).toHaveBeenCalledOnce()
-    expect(first.load).not.toHaveBeenCalled()
-    expect(layer('/first.mp4').style.display).toBe('')
+    expect(first.removeAttribute).toHaveBeenCalledWith('src')
+    expect(first.load).toHaveBeenCalledOnce()
+    expect(media('/first.mp4')).toBeUndefined()
+    expect(still.style.display).toBe('')
     expect(layer('/second.mp4').style.display).toBe('none')
     expect(loading()).toBe(true)
     const second = await readyVideo('/second.mp4')
@@ -309,7 +319,8 @@ it('keeps the old frame until the next image or video is ready and retires the p
 
     await next()
     expect(second.pause).toHaveBeenCalledOnce()
-    expect(layer('/second.mp4').style.display).toBe('')
+    expect(second.load).toHaveBeenCalledOnce()
+    expect(media('/second.mp4')).toBeUndefined()
     expect(layer('/b.png').style.display).toBe('none')
     fire(media('/b.png'), 'onLoad', { currentTarget: media('/b.png') })
     await flush()
