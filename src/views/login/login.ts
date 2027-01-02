@@ -108,7 +108,7 @@ export function useLogin(options: UseLoginOptions = {}) {
 
   // Returns true when the stored token was accepted and login completed.
   function applyInitResult(result: InitResult): boolean {
-    if (result.status === 403) {
+    if (result.data?.remoteAccess === false) {
       showError.value = true; webAccessDisabled.value = true; error.value = AuthErrorCode.RemoteAccessDisabled; return false
     }
     webAccessDisabled.value = false
@@ -118,7 +118,7 @@ export function useLogin(options: UseLoginOptions = {}) {
     if (initData?.signaturePublicKey) {
       lastInitSignaturePublicKey = initData.signaturePublicKey
     }
-    if (result.status !== 200 || !initData || typeof initData.authenticated !== 'boolean' || typeof initData.passwordRequired !== 'boolean') {
+    if (result.status !== 200 || initData?.remoteAccess !== true || typeof initData.authenticated !== 'boolean' || typeof initData.passwordRequired !== 'boolean') {
       showError.value = true; webAccessDisabled.value = true; error.value = loginErrorMessage(AuthErrorCode.InternalError); return false
     }
     showPasswordInput.value = initData.passwordRequired

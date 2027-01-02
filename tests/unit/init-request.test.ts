@@ -10,7 +10,7 @@ const key = new Uint8Array(32).fill(7)
 beforeEach(() => {
   state.token = Buffer.from(key).toString('base64')
   state.base = 'https://fixture.test'
-  state.request.mockResolvedValue({ status: 200, text: async () => JSON.stringify({ authenticated: false, passwordRequired: true, signaturePublicKey: 'fixture' }) })
+  state.request.mockResolvedValue({ status: 200, text: async () => JSON.stringify({ remoteAccess: true, authenticated: false, passwordRequired: true, signaturePublicKey: 'fixture' }) })
 })
 afterEach(() => vi.clearAllMocks())
 it.each(['', '/proxy/target'])('binds the replay-protected init probe to its logical endpoint through %s', async path => {

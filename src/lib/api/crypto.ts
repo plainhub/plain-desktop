@@ -50,6 +50,7 @@ export function bitArrayToBase64(arr: Uint8Array): string {
 }
 
 export interface InitResponse {
+  remoteAccess: boolean
   httpsPort?: number
   signaturePublicKey: string
   opaquePublicKey?: string

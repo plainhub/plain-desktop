@@ -33,7 +33,7 @@ async function fetchInit(): Promise<InitResult> {
   }
   const initUrl = `${getApiBaseUrl()}/init`
   const r = await httpRequest(initUrl, { method: 'POST', headers, body })
-  if (r.status === 403) return { status: r.status }
+  if (r.status !== 200) return { status: r.status }
   const bodyText = await r.text()
   return { status: r.status, data: bodyText ? (JSON.parse(bodyText) as InitResponse) : undefined }
 }

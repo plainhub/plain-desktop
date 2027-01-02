@@ -57,7 +57,7 @@ it.each([
   { authenticated: false, passwordRequired: true },
   { authenticated: false, passwordRequired: false, needsSetup: true },
 ])('initializes the login form directly for %j', async state => {
-  const result = { status: 200, data: { signaturePublicKey: 'trusted-key', ...state } }
+  const result = { status: 200, data: { remoteAccess: true, signaturePublicKey: 'trusted-key', ...state } }
   mock.requestInit.mockResolvedValue(result)
   const app = renderer.createApp(LoginView)
   app.provide(ssrContextKey, { modules: new Set() })

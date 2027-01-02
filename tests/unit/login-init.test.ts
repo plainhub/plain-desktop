@@ -73,7 +73,7 @@ function mountLoginForm() {
 const visibleElements = (node: Element): Element[] => node.style.display === 'none' || node.tag === '#comment'
   ? [] : [node, ...node.children.flatMap(visibleElements)]
 
-const data = { signaturePublicKey: 'trusted-key', authenticated: false, passwordRequired: false }
+const data = { remoteAccess: true, signaturePublicKey: 'trusted-key', authenticated: false, passwordRequired: false }
 beforeEach(() => {
   vi.clearAllMocks()
   vi.stubGlobal('__IS_TAURI__', false)
@@ -81,6 +81,15 @@ beforeEach(() => {
   mock.token.mockReturnValue('stale-token')
 })
 afterEach(() => vi.unstubAllGlobals())
+
+it('stops login when remote access is disabled even with a stored token', () => {
+  const success = vi.fn()
+  const login = useLogin({ redirectOnSuccess: false, onSuccess: success })
+  expect(login.applyInitResult({ status: 200, data: { ...data, remoteAccess: false } })).toBe(false)
+  expect(login.webAccessDisabled.value).toBe(true)
+  expect(success).not.toHaveBeenCalled()
+  expect(clearCurrentSession).not.toHaveBeenCalled()
+})
 
 it('does not treat a missing password as acceptance of a stale stored token', () => {
   const success = vi.fn()
